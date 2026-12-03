@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הבנתי — אב־טיפוס ניווט מורה v2 (נתוני דמה)</title>
+<style>
+:root{--bg:#eef1f5;--ink:#1c2430;--mut:#566170;--line:#8a94a3;--soft:#dde2e9;--pri:#1f5fbf;--priSoft:#e6effc;--ok:#1d7a46;--okSoft:#e3f4ea;--warn:#a85a00;--warnSoft:#fff1dc;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #f2a900;outline-offset:1px}
+header.top{padding:10px 16px;background:#fff;border-bottom:1px solid var(--soft)}
+header.top small{color:var(--mut)}
+.layout{display:flex;gap:20px;flex-wrap:wrap;padding:14px 16px;align-items:flex-start;justify-content:center}
+.stage{width:392px;max-width:100%}
+.alts{display:flex;gap:6px;margin-bottom:6px}
+.alts button{flex:1;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:13px;padding:2px 4px}
+.alts button[aria-selected=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.altdesc{font-size:13px;color:var(--mut);margin:0 0 8px;min-height:38px}
+.phone{position:relative;width:390px;max-width:100%;height:780px;background:#fff;border:2px solid #2b3340;border-radius:24px;display:flex;flex-direction:column;overflow:hidden}
+.appbar{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--soft);min-height:52px;background:#fff}
+.appbar h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{min-width:44px;min-height:44px;border:0;background:none;font-size:20px;border-radius:8px}
+.ib:hover{background:var(--bg)}
+.crumb{font-size:12px;color:var(--mut);padding:3px 12px;background:#f7f8fa;border-bottom:1px solid var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.view{flex:1;overflow:auto;padding:12px;background:#fbfcfd}
+.bottom{display:flex;border-top:1px solid var(--soft);background:#fff}
+.bottom button{flex:1;min-height:58px;border:0;background:none;font-size:11.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative}
+.bottom button .ic{font-size:19px;line-height:1}
+.bottom button[aria-current=page]{color:var(--pri);font-weight:700;background:var(--priSoft)}
+.bottom .plus{flex:0 0 64px}
+.bottom .plus span.pl{background:var(--pri);color:#fff;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:26px;margin-top:-14px;box-shadow:0 2px 6px #0004}
+.dot{position:absolute;top:6px;inset-inline-start:calc(50% + 6px);background:var(--bad);color:#fff;border-radius:9px;font-size:10px;min-width:17px;height:17px;display:flex;align-items:center;justify-content:center;font-weight:700}
+h2.sh{font-size:15px;margin:14px 0 6px}
+h2.sh:first-child{margin-top:0}
+.row{display:flex;align-items:center;gap:8px;width:100%;text-align:start;background:#fff;border:1px solid var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 7px;min-height:56px}
+.row .rt{flex:1;display:flex;flex-direction:column;min-width:0}
+.row .rt b{font-size:14.5px}
+.row .rt small{color:var(--mut);font-size:12.5px}
+.row .chev{color:var(--mut);font-size:20px}
+.row.static{cursor:default}
+.bd{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11.5px;border:1px solid var(--line);white-space:nowrap;background:#fff}
+.bd.ok{background:var(--okSoft);border-color:#7fc197;color:#14582f}
+.bd.warn{background:var(--warnSoft);border-color:#e0ad66;color:#7a4300}
+.bd.pri{background:var(--priSoft);border-color:#8fb2e6;color:#174a95}
+.bd.mut{color:var(--mut)}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:14px}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.p[disabled]{opacity:.45;cursor:not-allowed}
+.btn.w{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 10px;background:#fff}
+.seg button{flex:1;min-height:42px;border:0;background:#fff;font-size:13.5px;border-inline-start:1px solid var(--soft)}
+.seg button:first-child{border-inline-start:0}
+.seg button[aria-selected=true]{background:var(--priSoft);color:#174a95;font-weight:700}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--soft);margin:0 -12px 10px;padding:0 8px;background:#fff}
+.tabs button{min-height:44px;border:0;background:none;border-bottom:3px solid transparent;padding:0 12px;white-space:nowrap;font-size:14px}
+.tabs button[aria-selected=true]{color:var(--pri);border-bottom-color:var(--pri);font-weight:700}
+.card{background:#fff;border:1px solid var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 8px}
+.card.alert{border-color:#e0ad66;background:var(--warnSoft)}
+.muted{color:var(--mut);font-size:12.5px}
+label.f{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+select,input[type=text],textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;background:#fff}
+textarea{min-height:70px}
+.chk{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--soft);border-radius:10px;padding:8px 10px;margin:0 0 7px;min-height:52px}
+.chk input{width:22px;height:22px;margin-top:2px;flex:none}
+.chk .rt{flex:1}.chk b{font-size:14px}
+.sticky{position:sticky;bottom:-12px;margin:10px -12px -12px;background:#fff;border-top:1px solid var(--soft);padding:8px 12px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+pre{direction:ltr;text-align:left;background:#f1f3f6;border-radius:8px;padding:8px;font-size:12.5px;margin:6px 0;overflow:auto}
+.bar{height:7px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.overlay{position:absolute;inset:0;background:#0006;z-index:5;display:flex;align-items:flex-end}
+.sheet{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:10px 12px 14px;max-height:80%;overflow:auto}
+.sheet h3{margin:4px 0 8px;font-size:15px}
+.drawer{position:absolute;top:0;bottom:0;inset-inline-start:0;width:84%;background:#fff;z-index:6;box-shadow:4px 0 18px #0005;overflow:auto;padding:10px}
+.drawer .grp{font-size:12px;color:var(--mut);margin:12px 6px 4px}
+.drawer button.it{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:0;background:none;border-radius:8px;padding:0 10px;font-size:15px;text-align:start}
+.drawer button.it[aria-current=page]{background:var(--priSoft);color:#174a95;font-weight:700}
+.toast{position:absolute;bottom:76px;inset-inline:16px;background:#1c2430;color:#fff;border-radius:10px;padding:10px 12px;font-size:13px;z-index:9}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#fff;border:1px solid var(--soft);border-radius:12px;padding:12px;text-align:start;min-height:92px;display:flex;flex-direction:column;gap:3px}
+.tile .ic{font-size:24px}.tile b{font-size:15px}.tile small{color:var(--mut);font-size:12px}
+.tile.hot{border-color:#e0ad66;background:var(--warnSoft)}
+.side{width:360px;max-width:100%;background:#fff;border:1px solid var(--soft);border-radius:12px;padding:12px;font-size:14px}
+.side h2{font-size:15px;margin:12px 0 6px}
+.side h2:first-child{margin-top:0}
+.scn{display:flex;flex-direction:column;gap:5px}
+.scn button{text-align:start;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px}
+.scn button[aria-pressed=true]{border-color:var(--pri);background:var(--priSoft)}
+ol.steps{margin:6px 0;padding-inline-start:22px}
+ol.steps li{margin:3px 0;color:var(--mut)}
+ol.steps li.d{color:var(--ok);font-weight:600}
+ol.steps li.d::marker{content:"✔ "}
+.cnt{font-size:22px;font-weight:700}
+.where{background:#f4f6f9;border-radius:8px;padding:6px 8px;font-size:13px}
+table.cmp{border-collapse:collapse;width:100%;font-size:13px;background:#fff}
+table.cmp th,table.cmp td{border:1px solid var(--soft);padding:6px 8px;text-align:start;vertical-align:top}
+table.cmp th{background:#f4f6f9}
+section.cmpw{max-width:1100px;margin:6px auto 40px;padding:0 16px;overflow-x:auto}
+.rec{background:var(--okSoft);border:1px solid #7fc197;border-radius:10px;padding:10px 14px;margin-top:12px}
+</style>
+</head>
+<body>
+<header class="top"><strong>הבנתי — אב־טיפוס ניווט מורה v2</strong> · <small>נתוני דמה בלבד · ללא חיבור לשרת · לא משנה את המערכת הפעילה</small></header>
+
+<div class="layout">
+  <div class="stage">
+    <div class="alts" role="tablist" aria-label="חלופות ניווט" id="alts"></div>
+    <p class="altdesc" id="altdesc"></p>
+    <div class="phone" id="phone"></div>
+  </div>
+  <aside class="side" aria-label="תרחישי בדיקה">
+    <h2>תרחיש לבדיקה</h2>
+    <div class="scn" id="scn"></div>
+    <h2>שלבים</h2>
+    <ol class="steps" id="steps"></ol>
+    <div id="result" class="muted" aria-live="polite"></div>
+    <h2>מונה פעולות (בחלופה זו)</h2>
+    <div class="cnt" id="cnt">0</div>
+    <h2>מיקום נוכחי</h2>
+    <div class="where" id="where"></div>
+    <h2>הפעולות שביצעתי</h2>
+    <div class="muted" id="trail"></div>
+    <div class="btns"><button class="btn" id="reset">התחלה מחדש (איפוס מונה)</button></div>
+    <h2>תוצאות שלי</h2>
+    <div id="res"></div>
+  </aside>
+</div>
+
+<section class="cmpw" aria-label="השוואה">
+  <h2>השוואה בין החלופות</h2>
+  <p class="muted">מספר הלחיצות הוא מדד אחד בלבד; בהירות, גילוי פעולות והתמצאות חשובים באותה מידה. "מסלול קצר" נמדד בהרצה אוטומטית של אב־הטיפוס (ראו מסמך ההשוואה).</p>
+  <div id="cmptable"></div>
+</section>
+
+<script>
+/* ================= DATA (dummy) ================= */
+const COURSES=['מדעי המחשב י׳','מדעי המחשב יא׳','פיזיקה יא׳'];
+const TOPICS={'מדעי המחשב י׳':['משתנים וטיפוסים','תנאים','לולאות','מערכים'],'מדעי המחשב יא׳':['רקורסיה','מחלקות וירושה'],'פיזיקה יא׳':['קינמטיקה','חוקי ניוטון']};
+const CLASSES=[
+ {id:'c1',name:'י׳2 — מדעי המחשב',course:COURSES[0],students:['דנה כהן','יונתן לוי','נועה מזרחי','איתי ברק','מיכל אבני','עומר שדה','רוני פרידמן','תמר גולן']},
+ {id:'c2',name:'י׳4 — מדעי המחשב',course:COURSES[0],students:['אורי נחום','שירה דיין','אלון פז','ליהי רום','גיל חזן','מאיה סלע']},
+ {id:'c3',name:'יא׳1 — מדעי המחשב',course:COURSES[1],students:['רותם אשכנזי','עדי קורן','בן־ציון מור','הילה שני','אסף לביא']}];
+const CTOPICS={c1:[['משתנים וטיפוסים','נלמד'],['תנאים','נלמד'],['לולאות','בלמידה'],['מערכים','טרם נלמד']],c2:[['משתנים וטיפוסים','נלמד'],['תנאים','בלמידה'],['לולאות','טרם נלמד']],c3:[['רקורסיה','בלמידה'],['מחלקות וירושה','טרם נלמד']]};
+const STATE={none:'לא התחיל',in_progress:'בעבודה',pending:'ממתין לבדיקה',reviewed:'נבדק',returned:'הוחזר לתיקון'};
+const STONE={none:'mut',in_progress:'mut',pending:'warn',reviewed:'ok',returned:'pri'};
+const ASG=[
+ {id:'a1',t:'תרגיל לולאות',cls:'c1',st:'published',due:'25.11 ב־23:59',nq:3,subs:['pending','pending','reviewed','in_progress','none','pending','returned','pending']},
+ {id:'a2',t:'חזרה — תנאים',cls:'c1',st:'closed',due:'12.11',nq:4,subs:['reviewed','reviewed','reviewed','reviewed','reviewed','reviewed','reviewed','reviewed']},
+ {id:'a3',t:'מערכים — תרגול ראשון',cls:'c2',st:'published',due:'27.11',nq:5,subs:['pending','in_progress','none','reviewed','none','none']},
+ {id:'a4',t:'רקורסיה — מבוא',cls:'c3',st:'draft',due:'',nq:0,subs:[]}];
+const STL={draft:'טיוטה',published:'פתוחה',closed:'סגורה'};
+const STK={draft:'mut',published:'ok',closed:'mut'};
+const QS=[
+ {id:'q1',t:'הדפסת מספרים זוגיים',topic:'לולאות',d:'קל',body:'כתבו לולאה המדפיסה את כל המספרים הזוגיים בין 1 ל־20.'},
+ {id:'q2',t:'סכום מערך',topic:'מערכים',d:'קל',body:'כתבו פעולה המחזירה את סכום איברי מערך שלמים.'},
+ {id:'q3',t:'מציאת מקסימום',topic:'מערכים',d:'בינוני',body:'מצאו את האיבר הגדול ביותר במערך ללא מיון.'},
+ {id:'q4',t:'היפוך מערך',topic:'מערכים',d:'בינוני',body:'הפכו את סדר האיברים במערך במקום (in place).'},
+ {id:'q5',t:'חיפוש בינארי',topic:'מערכים',d:'קשה',body:'ממשו חיפוש בינארי במערך ממוין והסבירו את הסיבוכיות.'},
+ {id:'q6',t:'לולאה מקוננת — משולש כוכביות',topic:'לולאות',d:'בינוני',body:'הדפיסו משולש כוכביות בגובה n.'},
+ {id:'q7',t:'ספירת ספרות',topic:'לולאות',d:'קל',body:'חשבו כמה ספרות יש במספר שלם חיובי.'},
+ {id:'q8',t:'תנאי מורכב — שנה מעוברת',topic:'תנאים',d:'בינוני',body:'קבעו אם שנה נתונה היא שנה מעוברת.'}];
+const LESSONS=[
+ {id:'l1',t:'לולאות for — צעד אחר צעד',course:COURSES[0],topic:'לולאות',st:'פורסם',v:3,cls:['י׳2','י׳4']},
+ {id:'l2',t:'לולאות while ותנאי עצירה',course:COURSES[0],topic:'לולאות',st:'פורסם',v:2,cls:['י׳2']},
+ {id:'l3',t:'מערכים חד־ממדיים',course:COURSES[0],topic:'מערכים',st:'טיוטה',v:1,cls:[]},
+ {id:'l4',t:'תנאים ופעולות לוגיות',course:COURSES[0],topic:'תנאים',st:'פורסם',v:2,cls:['י׳2','י׳4']},
+ {id:'l5',t:'רקורסיה: חישוב עצרת',course:COURSES[1],topic:'רקורסיה',st:'פורסם',v:1,cls:['יא׳1']},
+ {id:'l6',t:'חוק ניוטון השני בפעולה',course:COURSES[2],topic:'חוקי ניוטון',st:'פורסם',v:4,cls:[]}];
+const REF={q1:'for (int i = 2; i <= 20; i += 2) {\n    System.out.println(i);\n}'};
+const ANS={0:'for (int i = 1; i <= 20; i++) {\n    if (i % 2 == 0)\n        System.out.println(i);\n}',1:'int sum = 0;\nfor (int x : arr) sum += x;\nreturn sum;',2:'int max = arr[0];\nfor (int i = 1; i < arr.length; i++)\n    if (arr[i] > max) max = arr[i];'};
+
+/* ================= STATE ================= */
+const SCN={
+ a:{t:'א. ניהול כיתה',steps:[['class-list','כניסה לאזור הכיתות'],['class-open','בחירת כיתה'],['class-students','צפייה בתלמידים'],['class-topics','מעבר לנושאים שנלמדו'],['home','חזרה למסך הראשי']]},
+ b:{t:'ב. יצירת מטלה',steps:[['asg-area','כניסה לאזור הרלוונטי'],['asg-new','יצירת מטלה'],['asg-form','בחירת קורס/כיתה והמשך'],['pick','מעבר לבחירת שאלות'],['asg-draft','חזרה למסך המטלה (עם השאלות)']]},
+ c:{t:'ג. בדיקת תלמידים',steps:[['asg-find','איתור מטלה עם הגשות'],['subs-list','צפייה בתלמידים שהגישו'],['open-sub','פתיחת הגשה'],['review-answer','בדיקת תשובה ושחרור משוב']]},
+ d:{t:'ד. איתור שיעורון',steps:[['lessons-open','כניסה לאזור המתאים'],['lessons-filter','סינון לפי קורס ונושא'],['lesson-detail','פתיחת פרטי השיעורון']]}};
+const ALTS={A:{n:'א׳ — סרגל תחתון לפי אובייקטים',d:'5 לשוניות קבועות: בית · כיתות · מטלות · תוכן · עוד. בדיקות הגשות בתוך "מטלות".'},
+ B:{n:'ב׳ — יום עבודה + יצירה מהירה',d:'ממוקד־משימה: "היום" מציג מה ממתין לבדיקה. כפתור + ליצירה (מטלה/שאלה/כיתה).'},
+ C:{n:'ג׳ — אזורי עבודה + מגירה',d:'מסך ראשי של אזורי עבודה, מגירה מקובצת, פירורי לחם. ללא סרגל תחתון.'}};
+let S;
+const RES={};
+function fresh(keep){S={alt:keep?.alt||'A',scn:keep?.scn||'a',stack:[],acts:0,trail:[],step:0,ui:{sheet:null,drawer:false,toast:''},f:{course:'',topic:'',qtopic:'',qdiff:''},draft:{title:'תרגיל מערכים',course:COURSES[0],mode:'class',cls:'c1',sel:{}},asgs:ASG.map(a=>({...a,subs:[...a.subs]})),extra:null};
+ S.stack=[{screen:rootHome(),p:{},s:{}}];}
+const rootHome=()=>S.alt==='A'?'home':S.alt==='B'?'today':'launcher';
+const topS=()=>S.stack[S.stack.length-1];
+const $=(s,r=document)=>r.querySelector(s);
+const cls=id=>CLASSES.find(c=>c.id===id);
+const asg=id=>S.asgs.find(a=>a.id===id);
+const pendOf=a=>a.subs.filter(s=>s==='pending').length;
+const subOf=a=>a.subs.filter(s=>s!=='none'&&s!=='in_progress').length;
+const totalPend=()=>S.asgs.reduce((n,a)=>n+pendOf(a),0);
+function emit(e){const st=SCN[S.scn].steps;if(S.step<st.length&&st[S.step][0]===e){S.step++;if(S.step===st.length){RES[S.alt+S.scn]={acts:S.acts};}}}
+const chain=(...e)=>e.forEach(emit);
+function act(l){S.acts++;S.trail.push(l);}
+
+/* ================= helpers ================= */
+const bd=(t,k='')=>`<span class="bd ${k}">${t}</span>`;
+const row=(title,sub,right,d,x,lab)=>`<button class="row" data-d="${d}" data-x="${x}" data-l="${lab||title}"><span class="rt"><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span>${right||''}<span class="chev" aria-hidden="true">‹</span></button>`;
+const seg=(items,cur,d)=>`<div class="seg" role="tablist">${items.map(([k,l])=>`<button role="tab" aria-selected="${k===cur}" data-d="${d}" data-x="${k}" data-l="${l}">${l}</button>`).join('')}</div>`;
+const tabs=(items,cur)=>`<div class="tabs" role="tablist">${items.map(([k,l])=>`<button role="tab" aria-selected="${k===cur}" data-d="tab" data-x="${k}" data-l="לשונית ${l.replace(/<[^>]*>/g,'')}">${l}</button>`).join('')}</div>`;
+const inert=(l,msg)=>`<button class="btn" data-d="toast" data-x="${msg||'פעולה זו אינה חלק מההדמיה'}">${l}</button>`;
+
+/* ================= screens ================= */
+const SC={};
+SC.home=()=>{ // A
+  const p=totalPend();
+  return `<div class="card alert"><b>${p} הגשות ממתינות לבדיקה</b><div class="muted">ב־2 מטלות פתוחות</div><div class="btns"><button class="btn p" data-d="root" data-x="asgHub|review" data-l="בדיקת הגשות">לבדיקת ההגשות</button></div></div>
+  <h2 class="sh">הכיתות שלי</h2>${CLASSES.map(c=>row(c.name,`${c.students.length} תלמידים`,'','go',`class|${c.id}`,c.name)).join('')}
+  <h2 class="sh">מטלות פתוחות</h2>${S.asgs.filter(a=>a.st==='published').map(rowAsg).join('')}`;};
+SC.today=()=>{ // B
+  const t=S.ui.tab||'agenda';
+  const list=S.asgs.filter(a=>pendOf(a)>0);
+  return `${seg([['agenda','לטיפול היום'],['all','כל המטלות']],t,'utab')}`+(t==='agenda'?
+   `<h2 class="sh">ממתינות לבדיקה (${totalPend()})</h2>${queueGroups()}
+    <h2 class="sh">מסתיימות השבוע</h2>${S.asgs.filter(a=>a.st==='published').map(rowAsg).join('')}`:
+   `${asgListHtml()}`);};
+SC.launcher=()=>{ // C
+  const p=totalPend();
+  return `<div class="grid">
+  <button class="tile hot" data-d="go" data-x="queue|" data-l="בדיקת הגשות"><span class="ic">✅</span><b>בדיקת הגשות</b><small>${p} ממתינות</small></button>
+  <button class="tile" data-d="go" data-x="asgs|" data-l="מטלות"><span class="ic">📝</span><b>מטלות</b><small>${S.asgs.length} מטלות · מטלה חדשה</small></button>
+  <button class="tile" data-d="go" data-x="classes|" data-l="כיתות"><span class="ic">🏫</span><b>כיתות</b><small>${CLASSES.length} כיתות</small></button>
+  <button class="tile" data-d="go" data-x="lessons|" data-l="שיעורונים"><span class="ic">▶️</span><b>שיעורונים</b><small>${LESSONS.length} שיעורונים</small></button>
+  <button class="tile" data-d="go" data-x="bank|" data-l="מאגר שאלות"><span class="ic">❓</span><b>מאגר שאלות</b><small>${QS.length} שאלות</small></button>
+  <button class="tile" data-d="go" data-x="courses|" data-l="קורסים"><span class="ic">📚</span><b>קורסים</b><small>${COURSES.length} קורסים</small></button>
+  <button class="tile" data-d="go" data-x="students|" data-l="תלמידים"><span class="ic">👥</span><b>תלמידים</b><small>19 תלמידים</small></button></div>`;};
+SC.classes=()=>{emit('class-list');return `${CLASSES.map(c=>{const open=S.asgs.filter(a=>a.cls===c.id&&a.st==='published');const p=S.asgs.filter(a=>a.cls===c.id).reduce((n,a)=>n+pendOf(a),0);return row(c.name,`${c.students.length} תלמידים · ${open.length} מטלות פתוחות`,p?bd(p+' לבדיקה','warn'):'','go',`class|${c.id}`,c.name);}).join('')}
+  <div class="btns">${inert('+ כיתה חדשה')}</div>`;};
+SC.class=(cur)=>{const c=cls(cur.p.id);const t=cur.s.tab||'students';chain('class-list','class-open');if(t==='students')emit('class-students');if(t==='topics')emit('class-topics');
+  const as=S.asgs.filter(a=>a.cls===c.id);
+  const head=`<div class="card"><b>${c.course}</b><div class="muted">${c.students.length} תלמידים · ${as.filter(a=>a.st==='published').length} מטלות פתוחות</div>
+   <div class="btns"><button class="btn p" data-d="newasg" data-x="${c.id}" data-l="מטלה חדשה לכיתה">+ מטלה לכיתה</button>${inert('קישור הצטרפות','קישור הצטרפות — מחוץ להדמיה')}</div></div>`;
+  const tb=tabs([['students','תלמידים'],['topics','נושאים'],['asgs','מטלות'],['board','לוח'],['set','הגדרות']],t);
+  let b='';
+  if(t==='students')b=c.students.map((n,i)=>{const done=[3,2,4,1,0,2,3,1][i%8];return `<div class="row static"><span class="rt"><b>${n}</b><small>השלים ${done} מתוך 4 מטלות</small><span class="bar"><i style="width:${done*25}%"></i></span></span></div>`}).join('')+`<div class="btns">${inert('הוספת תלמיד')}${inert('ייבוא רשימה')}</div>`;
+  if(t==='topics')b=(CTOPICS[c.id]||[]).map(([n,s])=>`<div class="row static"><span class="rt"><b>${n}</b></span>${bd(s,s==='נלמד'?'ok':s==='בלמידה'?'pri':'mut')}</div>`).join('')+`<div class="muted">הסימון "נלמד" קובע אילו נושאים פתוחים לתלמידי הכיתה.</div>`;
+  if(t==='asgs')b=as.map(rowAsg).join('')||'<p class="muted">אין מטלות לכיתה זו.</p>';
+  if(t==='board')b=`<div class="card"><b>שיעורי בית לשבוע הבא</b><div class="muted">3 תגובות · לפני יומיים</div></div>`+inert('פוסט חדש');
+  if(t==='set')b=`<label class="f">שם הכיתה</label><input type="text" value="${c.name}">${inert('שמירה')}${inert('העברה לארכיון')}`;
+  return head+tb+b;};
+function rowAsg(a){const p=pendOf(a);const sub=a.st==='draft'?'טיוטה · אין שאלות':`${cls(a.cls).name} · הוגשו ${subOf(a)} מתוך ${a.subs.length}${a.due?' · עד '+a.due:''}`;
+  return row(a.t,sub,(p?bd(p+' לבדיקה','warn'):'')+' '+bd(STL[a.st],STK[a.st]),'go',`asg|${a.id}`,a.t);}
+function asgListHtml(){return `<div class="btns"><button class="btn p w" data-d="newasg" data-x="" data-l="מטלה חדשה">+ מטלה חדשה</button></div>`+['published','draft','closed'].map(st=>{const l=S.asgs.filter(a=>a.st===st);return l.length?`<h2 class="sh">${STL[st]==='פתוחה'?'פתוחות':STL[st]==='טיוטה'?'טיוטות':'סגורות'}</h2>`+l.map(rowAsg).join(''):''}).join('');}
+function queueGroups(){const g=S.asgs.filter(a=>pendOf(a)>0);if(!g.length)return '<p class="muted">אין הגשות שממתינות לבדיקה.</p>';
+  return g.map(a=>`<div class="card"><b>${a.t}</b> <span class="muted">· ${cls(a.cls).name}</span>
+   ${a.subs.map((s,i)=>s==='pending'?`<button class="row" data-d="go" data-x="review|${a.id}|${i}" data-l="בדיקת ${cls(a.cls).students[i]}"><span class="rt"><b>${cls(a.cls).students[i]}</b><small>הוגש לפני ${i+1} ימים</small></span>${bd('ממתין לבדיקה','warn')}<span class="chev">‹</span></button>`:'').join('')}
+   <button class="btn w" data-d="go" data-x="asg|${a.id}" data-l="${a.t}">פתיחת המטלה</button></div>`).join('');}
+SC.asgHub=(cur)=>{const t=cur.s.tab||'list';emit('asg-area');
+  return seg([['list','מטלות'],['review',`לבדיקה (${totalPend()})`]],t,'tab')+(t==='list'?asgListHtml():queueGroups());};
+SC.asgs=()=>{emit('asg-area');return asgListHtml();};
+SC.queue=()=>`<h2 class="sh">ממתינות לבדיקה (${totalPend()})</h2>${queueGroups()}`;
+SC.asg=(cur)=>{const a=asg(cur.p.id);const t=cur.s.tab||(a.st==='draft'?'qs':'subs');
+  if(pendOf(a)>0)emit('asg-find');
+  const c=cls(a.cls);
+  const head=`<div class="card"><div>${bd(STL[a.st],STK[a.st])} <span class="muted">${c.name} · ${a.nq} שאלות${a.due?' · עד '+a.due:''}</span></div>${a.st==='published'?`<div class="btns">${inert('סגירת המטלה')}${inert('שכפול')}</div>`:''}</div>`;
+  const tb=tabs([['subs',`הגשות${pendOf(a)?` <span class="bd warn">${pendOf(a)}</span>`:''}`],['qs','שאלות'],['info','פרטים']],t);
+  let b='';
+  if(t==='subs'){if(a.st==='draft')b='<p class="muted">המטלה עדיין בטיוטה – אין הגשות לבדוק.</p>';else{emit('subs-list');b=a.subs.map((s,i)=>`<button class="row" data-d="${s==='none'||s==='in_progress'?'toast':'go'}" data-x="${s==='none'||s==='in_progress'?'התלמיד עוד לא הגיש':'review|'+a.id+'|'+i}" data-l="בדיקת ${c.students[i]}"><span class="rt"><b>${c.students[i]}</b></span>${bd(STATE[s],STONE[s])}<span class="chev">‹</span></button>`).join('');}}
+  if(t==='qs')b=(a.nq?(S.extra&&S.extra.aid===a.id?S.extra.qs:QS.slice(0,a.nq)).map((q,i)=>`<div class="row static"><span class="rt"><b>${i+1}. ${q.t}</b><small>${q.topic} · ${q.d}</small></span></div>`).join(''):'<p class="muted">עדיין לא נוספו שאלות.</p>')+`<div class="btns"><button class="btn" data-d="pickfor" data-x="${a.id}" data-l="הוספת שאלות">+ הוספת שאלות</button></div>`;
+  if(t==='info')b=`<div class="card"><b>${a.t}</b><div class="muted">${c.course}</div></div>`+inert('עריכת פרטים');
+  return head+tb+b;};
+SC.newAsg=(cur)=>{chain('asg-area','asg-new');const d=S.draft;const cl=CLASSES.filter(c=>c.course===d.course);
+  return `<label class="f" for="t">שם המטלה</label><input id="t" type="text" value="${d.title}" data-c="title">
+  <label class="f" for="co">קורס</label><select id="co" data-c="course">${COURSES.map(c=>`<option ${c===d.course?'selected':''}>${c}</option>`).join('')}</select>
+  <label class="f">שיוך המטלה</label>${seg([['class','כיתה שלמה'],['some','תלמידים נבחרים']],d.mode,'mode')}
+  ${d.mode==='class'?`<select data-c="cls" aria-label="כיתה">${cl.map(c=>`<option value="${c.id}" ${c.id===d.cls?'selected':''}>${c.name} (${c.students.length})</option>`).join('')}</select>`:
+   cl.flatMap(c=>c.students.map(n=>`<label class="chk"><input type="checkbox" data-d="stu" data-x="${n}" ${d.sel[n]?'checked':''}><span class="rt"><b>${n}</b><small>${c.name}</small></span></label>`)).join('')}
+  <div class="sticky"><span class="muted">${d.mode==='class'?cls(d.cls)?.name||'':Object.keys(d.sel).filter(k=>d.sel[k]).length+' תלמידים'}</span><button class="btn p" data-d="toPick" data-l="המשך לבחירת שאלות" ${d.mode==='class'&&!cls(d.cls)?'disabled':''}>המשך לבחירת שאלות</button></div>`;};
+SC.pick=(cur)=>{emit('pick');const f=S.f;const sel=cur.s.sel||(cur.s.sel={});
+  const list=QS.filter(q=>(!f.qtopic||q.topic===f.qtopic)&&(!f.qdiff||q.d===f.qdiff));const n=Object.keys(sel).filter(k=>sel[k]).length;
+  return `<div style="display:flex;gap:8px"><div style="flex:1"><label class="f" for="qt">נושא</label><select id="qt" data-c="qtopic"><option value="">כל הנושאים</option>${TOPICS[COURSES[0]].map(t=>`<option ${t===f.qtopic?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div style="flex:1"><label class="f" for="qd">קושי</label><select id="qd" data-c="qdiff"><option value="">הכול</option>${['קל','בינוני','קשה'].map(t=>`<option ${t===f.qdiff?'selected':''}>${t}</option>`).join('')}</select></div></div>
+  <p class="muted">${list.length} שאלות</p>
+  ${list.map(q=>`<label class="chk"><input type="checkbox" data-d="selq" data-x="${q.id}" ${sel[q.id]?'checked':''}><span class="rt"><b>${q.t}</b><small>${q.topic} · ${q.d}</small><small>${q.body}</small></span></label>`).join('')||'<p class="muted">לא נמצאו שאלות. נסו לנקות את הסינון.</p>'}
+  <div class="sticky"><span aria-live="polite"><b>נבחרו ${n}</b></span><button class="btn p" data-d="addq" data-l="הוספה למטלה" ${n?'':'disabled'}>הוספה למטלה</button></div>`;};
+SC.asgdraft=()=>{emit('asg-draft');const d=S.draft;const who=d.mode==='class'?cls(d.cls).name:Object.keys(d.sel).filter(k=>d.sel[k]).length+' תלמידים נבחרים';
+  return `<div class="card">${bd('טיוטה','mut')}<div><b>${d.title}</b></div><div class="muted">${d.course} · ${who}</div></div>
+  <h2 class="sh">שאלות (${S.draft.qs.length})</h2>${S.draft.qs.map((q,i)=>`<div class="row static"><span class="rt"><b>${i+1}. ${q.t}</b><small>${q.topic} · ${q.d}</small></span></div>`).join('')}
+  <div class="btns">${inert('+ הוספת שאלות')}${inert('מועד הגשה')}</div><button class="btn p w" data-d="publish" data-l="פרסום">פרסום המטלה</button>`;};
+SC.review=(cur)=>{const a=asg(cur.p.id);const i=+cur.p.i;const c=cls(a.cls);const qi=cur.s.q||0;chain('asg-find','subs-list','open-sub');
+  const st=a.subs[i];const v=cur.s.v||'';
+  const nextI=a.subs.findIndex((s,j)=>s==='pending'&&j!==i);
+  return `<div class="card"><b>${c.students[i]}</b> ${bd(STATE[st],STONE[st])}<div class="muted">${a.t} · הוגש לפני ${i+1} ימים</div></div>
+  <div class="seg">${[0,1,2].slice(0,a.nq||3).map(k=>`<button aria-selected="${k===qi}" data-d="qsel" data-x="${k}" data-l="שאלה ${k+1}">שאלה ${k+1}</button>`).join('')}</div>
+  <h2 class="sh">השאלה כפי שהתלמיד קיבל</h2><div class="card">${QS[qi].body}</div>
+  <h2 class="sh">התשובה שהוגשה</h2><pre>${ANS[qi]}</pre>
+  <div class="muted">רמזים שנחשפו: ${qi===0?'1 מתוך 2':'0 מתוך 2'} · הוגש ניסיון 1</div>
+  <h2 class="sh">משוב</h2>
+  <div class="seg" role="radiogroup">${['נכון','נכון חלקית','לתיקון'].map(x=>`<button role="radio" aria-checked="${v===x}" aria-selected="${v===x}" data-d="verdict" data-x="${x}" data-l="משוב: ${x}">${x}</button>`).join('')}</div>
+  <label class="f" for="msg">הודעה לתלמיד</label><textarea id="msg" placeholder="${v==='נכון'||!v?'אופציונלי':'חובה בכל משוב שאינו "נכון"'}"></textarea>
+  <div class="btns"><button class="btn p" data-d="release" data-l="שחרור משוב" ${v?'':'disabled'}>שחרור משוב</button>${nextI>=0?`<button class="btn" data-d="nextsub" data-x="${nextI}" data-l="הבא לבדיקה">הבא לבדיקה ‹</button>`:''}<button class="btn" data-d="back" data-l="חזרה לרשימה">חזרה לרשימה</button></div>`;};
+SC.content=(cur)=>{const t=cur.s.tab||'lessons';return seg([['lessons','שיעורונים'],['bank','מאגר שאלות'],['courses','קורסים']],t,'tab')+(t==='lessons'?lessonsBody():t==='bank'?bankBody():coursesBody());};
+SC.lessons=()=>lessonsBody();SC.bank=()=>bankBody();SC.courses=()=>coursesBody();
+function lessonsBody(){emit('lessons-open');const f=S.f;const tl=f.course?TOPICS[f.course]:[...new Set(Object.values(TOPICS).flat())];
+  const l=LESSONS.filter(x=>(!f.course||x.course===f.course)&&(!f.topic||x.topic===f.topic));
+  if(f.course&&f.topic)emit('lessons-filter');
+  return `<div style="display:flex;gap:8px"><div style="flex:1"><label class="f" for="lc">קורס</label><select id="lc" data-c="course"><option value="">כל הקורסים</option>${COURSES.map(c=>`<option ${c===f.course?'selected':''}>${c}</option>`).join('')}</select></div>
+  <div style="flex:1"><label class="f" for="lt">נושא</label><select id="lt" data-c="topic"><option value="">כל הנושאים</option>${tl.map(c=>`<option ${c===f.topic?'selected':''}>${c}</option>`).join('')}</select></div></div>
+  <p class="muted">${l.length} שיעורונים</p>${l.map(x=>row(x.t,`${x.course} · ${x.topic} · ${x.v} גרסאות`,bd(x.st,x.st==='פורסם'?'ok':'mut'),'go',`lesson|${x.id}`,x.t)).join('')||'<p class="muted">לא נמצאו שיעורונים לסינון זה.</p>'}
+  <div class="btns">${inert('+ העלאת שיעורון')}</div>`;}
+SC.lesson=(cur)=>{emit('lesson-detail');const x=LESSONS.find(l=>l.id===cur.p.id);
+  return `<div class="card"><b>${x.t}</b><div class="muted">${x.course}</div><div style="margin-top:6px">${bd(x.topic,'pri')} ${bd(x.st,x.st==='פורסם'?'ok':'mut')}</div></div>
+  <div class="btns"><button class="btn p" data-d="toast" data-x="תצוגה מקדימה — מחוץ להדמיה">תצוגה מקדימה</button>${inert('פרסום גרסה')}</div>
+  <h2 class="sh">גרסאות</h2>${Array.from({length:x.v},(_,i)=>`<div class="row static"><span class="rt"><b>גרסה ${x.v-i}</b><small>${i===0?'הגרסה הנוכחית':'ישנה'}</small></span>${i===0&&x.st==='פורסם'?bd('פורסמה','ok'):''}</div>`).join('')}
+  <h2 class="sh">זמינות לכיתות</h2>${x.cls.length?x.cls.map(c=>`<div class="row static"><b>${c}</b></div>`).join(''):'<p class="muted">עדיין לא פורסם לאף כיתה.</p>'}`;};
+function bankBody(){const f=S.f;const l=QS.filter(q=>(!f.qtopic||q.topic===f.qtopic));
+  return `<label class="f" for="bt">נושא</label><select id="bt" data-c="qtopic"><option value="">כל הנושאים</option>${TOPICS[COURSES[0]].map(t=>`<option ${t===f.qtopic?'selected':''}>${t}</option>`).join('')}</select>
+  <p class="muted">${l.length} שאלות</p>${l.map(q=>row(q.t,`${q.topic} · ${q.d}`,'','toast','עריכת שאלה — מחוץ להדמיה')).join('')}<div class="btns"><button class="btn p" data-d="toast" data-x="עורך שאלה — מחוץ להדמיה">+ שאלה חדשה</button>${inert('ייבוא מ־PDF')}</div>`;}
+function coursesBody(){return COURSES.map(c=>row(c,`${TOPICS[c].length} נושאים`,'','toast','עמוד קורס — מחוץ להדמיה')).join('');}
+SC.students=()=>CLASSES.flatMap(c=>c.students.map(n=>`<div class="row static"><span class="rt"><b>${n}</b><small>${c.name}</small></span></div>`)).join('');
+
+/* ================= shells ================= */
+const TITLES={home:'בית',today:'היום',launcher:'בית',classes:'כיתות',asgHub:'מטלות',asgs:'מטלות',queue:'בדיקת הגשות',newAsg:'מטלה חדשה',pick:'בחירת שאלות',asgdraft:'מטלה חדשה (טיוטה)',review:'בדיקת הגשה',content:'תוכן',lessons:'שיעורונים',bank:'מאגר שאלות',courses:'קורסים',students:'תלמידים'};
+function titleOf(c){if(c.screen==='class')return cls(c.p.id).name;if(c.screen==='asg')return asg(c.p.id).t;if(c.screen==='lesson')return LESSONS.find(l=>l.id===c.p.id).t;return TITLES[c.screen]||'';}
+function crumbs(){return S.stack.map(titleOf).join(' › ');}
+function activeRoot(){const r=S.stack[0].screen;return r;}
+const NAVA=[['home','🏠','בית'],['classes','🏫','כיתות'],['asgHub','📝','מטלות'],['content','📚','תוכן'],['more','⋯','עוד']];
+const NAVB=[['today','📅','היום'],['classes','🏫','כיתות'],['plus','+','יצירה'],['content','📚','תוכן'],['more','⋯','עוד']];
+const DRAWER=[['',[['launcher','🏠','בית']]],['הוראה',[['courses','📚','קורסים'],['lessons','▶️','שיעורונים'],['bank','❓','מאגר שאלות']]],['כיתות ותלמידים',[['classes','🏫','כיתות'],['students','👥','תלמידים']]],['מטלות ובדיקות',[['asgs','📝','מטלות'],['queue','✅','בדיקת הגשות']]]];
+function bottomHtml(){
+  if(S.alt==='C')return '';
+  const nav=S.alt==='A'?NAVA:NAVB;const root=activeRoot();
+  return `<nav class="bottom" aria-label="ניווט ראשי">${nav.map(([k,ic,l])=>{
+    if(k==='plus')return `<button class="plus" data-d="sheet" data-x="create" data-l="יצירה" aria-label="יצירה חדשה"><span class="pl">+</span></button>`;
+    const cur=k===root||(k==='more'&&root==='students');
+    const dot=(k==='asgHub'||k==='today')&&totalPend()?`<span class="dot">${totalPend()}</span>`:'';
+    return `<button data-d="${k==='more'?'sheet':'root'}" data-x="${k==='more'?'more':k}" data-l="${l}" ${cur?'aria-current="page"':''}><span class="ic" aria-hidden="true">${ic}</span>${l}${dot}</button>`;}).join('')}</nav>`;}
+function appbarHtml(){const c=topS();const deep=S.stack.length>1;
+  const left=S.alt==='C'?`<button class="ib" data-d="drawer" data-x="open" data-l="פתיחת תפריט" aria-label="תפריט">☰</button>`:'';
+  const back=deep?`<button class="ib" data-d="back" data-l="חזרה" aria-label="חזרה">→</button>`:'';
+  return `<div class="appbar">${back}${deep&&S.alt==='C'?'':''}${!deep||S.alt!=='C'?'':''}<h1>${titleOf(c)}</h1>${left}</div>${S.alt==='C'?`<div class="crumb" aria-label="מיקום">${crumbs()}</div>`:(deep?`<div class="crumb">${crumbs()}</div>`:'')}`;}
+function overlaysHtml(){let h='';
+  if(S.ui.sheet==='create')h=`<div class="overlay" data-d="sheet" data-x=""><div class="sheet" role="dialog" aria-label="יצירה"><h3>יצירה חדשה</h3>
+   <button class="row" data-d="newasg" data-x="" data-l="מטלה חדשה"><span class="rt"><b>מטלה חדשה</b><small>בחירת קורס, כיתה ושאלות</small></span></button>
+   <button class="row" data-d="toast" data-x="עורך שאלה — מחוץ להדמיה"><span class="rt"><b>שאלה חדשה</b><small>לשמירה במאגר</small></span></button>
+   <button class="row" data-d="root" data-x="classes" data-l="כיתות"><span class="rt"><b>כיתה חדשה</b><small>מרשימת הכיתות</small></span></button>
+   <button class="row" data-d="toast" data-x="העלאת שיעורון — מחוץ להדמיה"><span class="rt"><b>העלאת שיעורון</b></span></button></div></div>`;
+  if(S.ui.sheet==='more')h=`<div class="overlay" data-d="sheet" data-x=""><div class="sheet" role="dialog" aria-label="עוד"><h3>עוד</h3>
+   <button class="row" data-d="root" data-x="students" data-l="תלמידים"><span class="rt"><b>תלמידים</b></span></button>
+   <button class="row" data-d="toast" data-x="מחוץ להדמיה"><span class="rt"><b>החשבון שלי</b></span></button>
+   <button class="row" data-d="toast" data-x="מחוץ להדמיה"><span class="rt"><b>יציאה</b></span></button></div></div>`;
+  if(S.ui.drawer)h=`<div class="overlay" data-d="drawer" data-x="close" style="align-items:stretch"></div><div class="drawer" role="dialog" aria-label="תפריט ראשי"><b style="padding:6px">הבנתי</b>${DRAWER.map(([g,its])=>(g?`<div class="grp">${g}</div>`:'')+its.map(([k,ic,l])=>`<button class="it" data-d="root" data-x="${k}" data-l="${l}" ${activeRoot()===k?'aria-current="page"':''}><span aria-hidden="true">${ic}</span>${l}${k==='queue'&&totalPend()?` <span class="bd warn">${totalPend()}</span>`:''}</button>`).join('')).join('')}</div>`;
+  if(S.ui.toast)h+=`<div class="toast" role="status">${S.ui.toast}</div>`;
+  return h;}
+
+function render(){
+  const ph=$('#phone');const old=$('.view',ph);const sc=old?old.scrollTop:0;
+  const cur=topS();
+  const body=SC[cur.screen](cur);
+  ph.innerHTML=appbarHtml()+`<main class="view">${body}</main>`+bottomHtml()+overlaysHtml();
+  const v=$('.view',ph);if(v&&!S.resetScroll)v.scrollTop=sc;S.resetScroll=false;
+  side();
+}
+function side(){
+  $('#alts').innerHTML=Object.keys(ALTS).map(k=>`<button role="tab" aria-selected="${k===S.alt}" data-alt="${k}">${ALTS[k].n}</button>`).join('');
+  $('#altdesc').textContent=ALTS[S.alt].d;
+  $('#scn').innerHTML=Object.keys(SCN).map(k=>`<button aria-pressed="${k===S.scn}" data-scn="${k}">${SCN[k].t}</button>`).join('');
+  const st=SCN[S.scn].steps;
+  $('#steps').innerHTML=st.map((s,i)=>`<li class="${i<S.step?'d':''}">${s[1]}</li>`).join('');
+  $('#result').innerHTML=S.step===st.length?`<b style="color:var(--ok)">התרחיש הושלם ב־${RES[S.alt+S.scn]?.acts} פעולות.</b>`:'התחילו מהמסך הראשי של החלופה. השלבים מסומנים אוטומטית.';
+  $('#cnt').textContent=S.acts;
+  const t=topS();$('#where').textContent=crumbs()+(t.s.tab?' › '+({students:'תלמידים',topics:'נושאים',asgs:'מטלות',board:'לוח',set:'הגדרות',subs:'הגשות',qs:'שאלות',info:'פרטים',list:'מטלות',review:'לבדיקה',lessons:'שיעורונים',bank:'מאגר שאלות',courses:'קורסים',agenda:'לטיפול היום',all:'כל המטלות'}[t.s.tab]||''):'');
+  $('#trail').textContent=S.trail.length?S.trail.join(' › '):'—';
+  const rows=[];for(const a of Object.keys(ALTS)){rows.push(`<tr><th>${ALTS[a].n.split(' — ')[0]}</th>${Object.keys(SCN).map(k=>`<td>${RES[a+k]?RES[a+k].acts:'—'}</td>`).join('')}</tr>`);}
+  $('#res').innerHTML=`<table class="cmp"><tr><th></th>${Object.keys(SCN).map(k=>`<th>${k==='a'?'כיתה':k==='b'?'מטלה':k==='c'?'בדיקה':'שיעורון'}</th>`).join('')}</tr>${rows.join('')}</table><div class="muted">מספר פעולות שביצעתם בכל תרחיש שהושלם.</div>`;
+}
+
+/* ================= events ================= */
+const toast=m=>{S.ui.toast=m;clearTimeout(toast.t);toast.t=setTimeout(()=>{S.ui.toast='';render()},2200);};
+function doAct(d,x,el){
+  const l=el.dataset.l;
+  switch(d){
+   case'root':S.stack=[{screen:x[0],p:{},s:x[0]==='asgHub'&&x[1]==='review'?{tab:'review'}:{}}];S.ui={sheet:null,drawer:false,toast:''};act(l);S.resetScroll=true;if(x[0]==='home'||x[0]==='today'||x[0]==='launcher')emit('home');break;
+   case'go':S.stack.push({screen:x[0],p:{id:x[1],i:x[2]},s:{}});S.ui.drawer=false;act(l||x[0]);S.resetScroll=true;break;
+   case'back':S.stack.pop();act('חזרה');S.resetScroll=true;if(S.stack.length===1&&(topS().screen==='home'||topS().screen==='today'||topS().screen==='launcher'))emit('home');break;
+   case'tab':topS().s.tab=x[0];act(l);break;
+   case'utab':S.ui.tab=x[0];act(l);break;
+   case'sheet':S.ui.sheet=x[0]||null;if(x[0])act(l);break;
+   case'drawer':S.ui.drawer=x[0]==='open';if(x[0]==='open')act(l);break;
+   case'toast':toast(x.join('|'));break;
+   case'newasg':{const cid=x[0];S.draft={title:'תרגיל חדש',course:cid?cls(cid).course:COURSES[0],mode:'class',cls:cid||'c1',sel:{},qs:[]};if(!cid)S.draft.title='תרגיל מערכים';S.ui.sheet=null;S.stack.push({screen:'newAsg',p:{},s:{}});act(l||'מטלה חדשה');S.resetScroll=true;break;}
+   case'mode':S.draft.mode=x[0];act(l);break;
+   case'stu':S.draft.sel[x[0]]=!S.draft.sel[x[0]];act('בחירת תלמיד');break;
+   case'toPick':emit('asg-form');S.stack.push({screen:'pick',p:{},s:{sel:{}}});act(l);S.resetScroll=true;break;
+   case'pickfor':{S.draft=S.draft&&S.draft.aid===x[0]?S.draft:{...S.draft,aid:x[0]};S.stack.push({screen:'pick',p:{aid:x[0]},s:{sel:{}}});act(l);S.resetScroll=true;break;}
+   case'selq':{const s=topS().s.sel;s[x[0]]=!s[x[0]];act('בחירת שאלה');break;}
+   case'addq':{const s=topS().s.sel;const qs=QS.filter(q=>s[q.id]);const aid=topS().p.aid;
+     if(aid){S.extra={aid,qs:[...(S.extra&&S.extra.aid===aid?S.extra.qs:QS.slice(0,asg(aid).nq)),...qs]};asg(aid).nq=S.extra.qs.length;S.stack.pop();}
+     else{S.draft.qs=qs;S.stack.splice(-2,2,{screen:'asgdraft',p:{},s:{}});}
+     act(l);S.resetScroll=true;break;}
+   case'publish':toast('בהדמיה: המטלה לא נשמרת');break;
+   case'qsel':topS().s.q=+x[0];act(l);break;
+   case'verdict':topS().s.v=x[0];act(l);break;
+   case'release':{const c=topS();const a=asg(c.p.id);a.subs[+c.p.i]=c.s.v==='לתיקון'?'returned':'reviewed';emit('review-answer');act(l);toast('המשוב שוחרר לתלמיד');break;}
+   case'nextsub':{const c=topS();c.p.i=x[0];c.s={};act(l);S.resetScroll=true;break;}
+  }
+  render();
+}
+document.addEventListener('click',e=>{
+  const alt=e.target.closest('[data-alt]');if(alt){fresh({alt:alt.dataset.alt,scn:S.scn});render();return;}
+  const sc=e.target.closest('[data-scn]');if(sc){fresh({alt:S.alt,scn:sc.dataset.scn});render();return;}
+  if(e.target.closest('#reset')){fresh({alt:S.alt,scn:S.scn});render();return;}
+  const ph=e.target.closest('#phone');if(!ph)return;
+  const t=e.target.closest('[data-d]');if(!t)return;
+  if(t.tagName==='INPUT')return;
+  if(t.classList.contains('overlay')&&e.target!==t)return;
+  doAct(t.dataset.d,(t.dataset.x||'').split('|'),t);
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t.closest('#phone'))return;
+  if(t.dataset.d==='selq'||t.dataset.d==='stu'){doAct(t.dataset.d,[t.dataset.x],t);return;}
+  const c=t.dataset.c;if(!c)return;
+  const v=t.value;
+  if(c==='title'){S.draft.title=v;return;}
+  if(c==='course'&&t.closest('#phone')&&topS().screen==='newAsg'){S.draft.course=v;S.draft.cls=(CLASSES.find(x=>x.course===v)||{}).id||'';S.draft.sel={};act('בחירת קורס');render();return;}
+  if(c==='cls'){S.draft.cls=v;act('בחירת כיתה');render();return;}
+  if(c==='course'){S.f.course=v;S.f.topic='';act('סינון לפי קורס');render();return;}
+  S.f[c]=v;act('סינון: '+v);render();
+});
+fresh();render();
+window.__proto={get S(){return S},RES,doAct,render,fresh};
+
+/* comparison table (static) */
+$('#cmptable').innerHTML=`<table class="cmp"><tr><th></th><th>א׳ סרגל תחתון לפי אובייקטים</th><th>ב׳ יום עבודה + יצירה מהירה</th><th>ג׳ אזורי עבודה + מגירה</th></tr>
+<tr><th>בהירות לאן להיכנס</th><td>גבוהה — שמות אובייקטים מוכרים; "בדיקות" מקופל בתוך "מטלות"</td><td>גבוהה למשימה יומית; "מטלות" מוסתר בלשונית משנה של "היום"</td><td>גבוהה במסך הראשי (כל האזורים גלויים); תלויה במגירה/חזרה לבית מכל מקום</td></tr>
+<tr><th>עומס מסך</th><td>נמוך</td><td>בינוני (דף "היום" עמוס)</td><td>נמוך במסכי עבודה; מסך הבית גדול</td></tr>
+<tr><th>קלות חזרה</th><td>גבוהה — לשונית תחתונה תמיד זמינה + חץ חזרה</td><td>גבוהה — כמו א׳</td><td>בינונית — חץ חזרה ופירורי לחם; מעבר בין אזורים דרך מגירה (שתי פעולות)</td></tr>
+<tr><th>מעבר בין כיתות/מטלות/תלמידים</th><td>טוב — לשוניות</td><td>טוב לבדיקה, פחות למטלות</td><td>דורש חזרה לבית או מגירה</td></tr>
+<tr><th>פעולות שנחבאות עמוק</th><td>תלמידים (ב"עוד"); קורסים (ב"תוכן")</td><td>רשימת כל המטלות; תלמידים</td><td>כלום מוסתר — אך הכול מאחורי מסך/מגירה</td></tr>
+<tr><th>התאמה לשימוש יומי</th><td>טובה</td><td>הטובה ביותר לבדיקה יומית</td><td>טובה פחות — לחיצה נוספת תמיד</td></tr>
+<tr><th>נגישות/עלות</th><td>פשוטה, עלות נמוכה</td><td>גיליון יצירה דורש מלכודת פוקוס; עלות בינונית</td><td>מגירה דורשת מלכודת פוקוס ו־ESC; עלות בינונית</td></tr></table>`;
+</script>
+</body>
+</html>
