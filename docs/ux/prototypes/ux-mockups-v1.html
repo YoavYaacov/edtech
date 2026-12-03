@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הבנתי — הדמיות UX (נתוני דמה, ללא חיבור למערכת)</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#5b6675;--line:#8a94a3;--soft:#d9dee5;--pri:#1f5fbf;--ok:#1d7a46;--warn:#b25e00}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{padding:12px 16px;background:#fff;border-bottom:1px solid var(--soft)}
+header small{color:var(--mut)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px}
+button{font:inherit;cursor:pointer;min-height:44px;padding:0 14px;border:1px solid var(--line);background:#fff;border-radius:8px;color:var(--ink)}
+button[aria-selected=true],button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+main{padding:0 16px 40px}
+.panel[hidden]{display:none}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:320px;height:560px;border:2px solid #333;border-radius:22px;background:#fff;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.phone .top{padding:10px 12px;border-bottom:1px solid var(--soft);font-weight:600}
+.phone .body{flex:1;padding:12px;overflow:auto;font-size:14px}
+.bar{display:flex;border-top:1px solid var(--soft)}
+.bar button{flex:1;border:0;border-radius:0;min-height:52px;font-size:12px;padding:0 2px}
+.bar button.on{background:#e7f0ff;color:var(--pri);font-weight:700}
+.sheet{position:absolute;inset:auto 0 52px 0;background:#fff;border-top:2px solid var(--pri);padding:10px;box-shadow:0 -6px 16px #0002}
+.sheet button{display:block;width:100%;text-align:right;margin:4px 0}
+.drawer{position:absolute;inset:0 0 0 30%;background:#fff;border-right:2px solid var(--pri);padding:10px;box-shadow:-6px 0 16px #0003;z-index:3}
+.drawer button{display:block;width:100%;text-align:right;margin:4px 0}
+.note{max-width:420px;font-size:14px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--soft);border-radius:10px;padding:12px;margin:8px 0}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:12px;margin-inline-end:4px}
+.dash{border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mut);background:#eef1f5}
+.subtabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--soft);margin-bottom:10px}
+.subtabs button{border:0;border-bottom:3px solid transparent;border-radius:0;white-space:nowrap}
+.subtabs button[aria-selected=true]{background:none;color:var(--pri);border-bottom-color:var(--pri)}
+.split{display:flex;gap:12px}
+.sticky{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--soft);padding:8px;display:flex;justify-content:space-between;align-items:center}
+label{display:block;font-size:13px;color:var(--mut)}
+select,input[type=text]{min-height:44px;width:100%;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit}
+.frame{border:1px solid var(--soft);background:#fff;border-radius:10px;padding:12px}
+.frame.m{max-width:340px}
+.qrow{display:flex;gap:8px;align-items:flex-start;padding:8px;border-bottom:1px solid var(--soft)}
+</style>
+</head>
+<body>
+<header><strong>הבנתי — הדמיות תכנון</strong> · <small>נתוני דמה בלבד, ללא חיבור לבסיס הנתונים. אינו משנה את המערכת הפעילה.</small></header>
+<div class="tabs" role="tablist" aria-label="הדמיות" id="main-tabs">
+  <button role="tab" aria-selected="true" data-p="nav">ניווט מורה</button>
+  <button role="tab" aria-selected="false" data-p="cls">ניהול כיתה</button>
+  <button role="tab" aria-selected="false" data-p="pick">בורר שאלות</button>
+  <button role="tab" aria-selected="false" data-p="img">שאלה עם תמונה</button>
+</div>
+<main>
+
+<section class="panel" id="p-nav" role="tabpanel">
+  <h2>ניווט מורה במובייל — 4 חלופות</h2>
+  <div class="row" id="navs"></div>
+</section>
+
+<section class="panel" id="p-cls" role="tabpanel" hidden>
+  <h2>מסך ניהול כיתה</h2>
+  <div class="frame" style="max-width:760px">
+    <h3 style="margin:0">כיתה י׳2 — מדעי המחשב</h3>
+    <div class="subtabs" role="tablist" aria-label="לשוניות כיתה" id="cls-tabs"></div>
+    <div id="cls-body" role="tabpanel"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-pick" role="tabpanel" hidden>
+  <h2>בורר שאלות</h2>
+  <div class="tabs" style="padding:0 0 8px"><button class="on" data-v="a">א׳ — קומפקטי + תצוגה מקדימה</button><button data-v="b">ב׳ — כרטיסים מורחבים</button></div>
+  <div class="frame" style="max-width:820px" id="picker"></div>
+</section>
+
+<section class="panel" id="p-img" role="tabpanel" hidden>
+  <h2>שאלה עם טקסט ותמונה</h2>
+  <div class="tabs" style="padding:0 0 8px"><button class="on" data-w="d">דסקטופ</button><button data-w="m">מובייל</button></div>
+  <div id="imgwrap"></div>
+</section>
+</main>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+// main tabs
+document.querySelectorAll('#main-tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#main-tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+b.dataset.p);
+});
+
+// ---------- NAV ----------
+const items={home:'בית',classes:'כיתות',asg:'מטלות',rev:'בדיקות',stu:'תלמידים',crs:'קורסים',les:'שיעורונים',bank:'בנק שאלות'};
+const navs=[
+ {t:'1. תחתון + "עוד"',n:'4 קבועים + גיליון',mk:(s,set)=>{
+   const main=['home','classes','asg','rev'];
+   return {bar:main.map(k=>`<button data-k="${k}" class="${s.k===k?'on':''}">${items[k]}</button>`).join('')+`<button data-more="1" aria-expanded="${!!s.more}">עוד</button>`,
+     over:s.more?`<div class="sheet" role="dialog" aria-label="עוד">${['stu','crs','les','bank'].map(k=>`<button data-k="${k}">${items[k]}</button>`).join('')}</div>`:''}}},
+ {t:'2. תחתון + מגירה',n:'מגירה מלאה',mk:(s)=>{
+   const main=['home','classes','asg','rev'];
+   return {bar:main.map(k=>`<button data-k="${k}" class="${s.k===k?'on':''}">${items[k]}</button>`).join('')+`<button data-more="1" aria-expanded="${!!s.more}">☰ תפריט</button>`,
+     over:s.more?`<div class="drawer" role="dialog" aria-label="תפריט">${Object.keys(items).map(k=>`<button data-k="${k}">${items[k]}</button>`).join('')}</div>`:''}}},
+ {t:'3. אזורי עבודה',n:'4 אזורים + תת־ניווט',mk:(s)=>{
+   const areas={home:'בית',teach:'הוראה',people:'כיתות ותלמידים',work:'מטלות ובדיקות'};
+   const subs={teach:['crs','les','bank'],people:['classes','stu'],work:['asg','rev']};
+   const a=s.a||'home';
+   return {bar:Object.keys(areas).map(k=>`<button data-a="${k}" class="${a===k?'on':''}">${areas[k]}</button>`).join(''),
+     sub:subs[a]?`<div class="subtabs" role="tablist">${subs[a].map(k=>`<button role="tab" data-k="${k}" aria-selected="${s.k===k}">${items[k]}</button>`).join('')}</div>`:'',over:''}}},
+ {t:'4. תחתון + פעולה מהירה',n:'חיפוש ו"+ מטלה"',mk:(s)=>{
+   const main=['home','classes','asg','rev'];
+   return {bar:main.slice(0,2).map(k=>`<button data-k="${k}" class="${s.k===k?'on':''}">${items[k]}</button>`).join('')+`<button data-k="new" style="background:var(--pri);color:#fff;border-radius:50%;flex:0 0 52px;min-height:52px;font-size:20px" aria-label="מטלה חדשה">+</button>`+main.slice(2).map(k=>`<button data-k="${k}" class="${s.k===k?'on':''}">${items[k]}</button>`).join(''),
+     over:'',top:'<input type="text" placeholder="חיפוש כיתה, תלמיד, מטלה" aria-label="חיפוש" style="min-height:36px;margin-top:6px">'}}}
+];
+const nr=$('#navs');
+navs.forEach((cfg,i)=>{
+  const st={k:'home',more:false,a:'home',clicks:0};
+  const wrap=document.createElement('div');
+  wrap.innerHTML=`<h3>${cfg.t}</h3><p class="note">${cfg.n}</p><div class="phone"><div class="top"></div><div class="body"></div><div class="bar"></div></div><p class="note" aria-live="polite" id="c${i}"></p>`;
+  nr.append(wrap);
+  const render=()=>{
+    const m=cfg.mk(st);
+    $('.top',wrap).innerHTML=(items[st.k]||'יצירת מטלה')+(m.top||'');
+    $('.body',wrap).innerHTML=(m.sub||'')+`<div class="card">תוכן המסך: ${items[st.k]||'מטלה חדשה'}</div><div class="card">…</div>`;
+    $('.bar',wrap).innerHTML=m.bar;
+    const ph=$('.phone',wrap);ph.querySelectorAll('.sheet,.drawer').forEach(e=>e.remove());
+    if(m.over)ph.insertAdjacentHTML('beforeend',m.over);
+    $('#c'+i,wrap).textContent='לחיצות מצטברות בהדמיה: '+st.clicks;
+    ph.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st.k=b.dataset.k;st.more=false;st.clicks++;render()});
+    ph.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{st.more=!st.more;st.clicks++;render()});
+    ph.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{st.a=b.dataset.a;st.clicks++;st.k=null;render()});
+  };
+  render();
+});
+
+// ---------- CLASS ----------
+const ctabs=['סקירה','תלמידים','הצטרפות','TeacherApp','לוח כיתה','נושאים','מטלות'];
+const cbody={
+ 'סקירה':`<label>שם הכיתה</label><input type="text" value="י׳2 — מדעי המחשב"><p><button>שמירת שם</button> <button>העברה לארכיון</button></p><p class="note">מחיקה תדרוש הקלדת שם הכיתה.</p>`,
+ 'תלמידים':`<div class="card">28 תלמידים</div><p><button>הוספת תלמיד</button> <button>ייבוא רשימה</button></p><ul><li>דנה כהן <button>הסרה</button></li><li>יונתן לוי <button>הסרה</button></li></ul>`,
+ 'הצטרפות':`<div class="card">קישור הצטרפות פעיל · <button>העתקה</button> <button>ביטול</button> <button>חידוש</button></div><div class="card">תנאי הצטרפות: אישור מורה נדרש · 2 בקשות ממתינות</div>`,
+ 'TeacherApp':`<div class="card" style="border-color:var(--warn)">⚠ 3 שינויים ממתינים לאישור <button>סקירה</button></div><div class="card">מקושר · סנכרון אחרון: היום 09:12 · <button>סנכרון</button></div><div class="card">גיבוי זהויות (בעלים בלבד) <button>ייצוא</button> <button>ייבוא</button></div>`,
+ 'לוח כיתה':`<div class="card">פוסט: שיעורי בית לשבוע הבא · 3 תגובות</div>`,
+ 'נושאים':`<div class="card">לולאות — נלמד ✔</div><div class="card">מערכים — בתהליך</div><div class="card">רקורסיה — טרם</div>`,
+ 'מטלות':`<div class="card">תרגיל לולאות · הוגש 20/28</div><div class="card">תרגיל מערכים · פתוח</div>`
+};
+let ct=ctabs[0];
+function rc(){
+  $('#cls-tabs').innerHTML=ctabs.map(t=>`<button role="tab" aria-selected="${t===ct}">${t}</button>`).join('');
+  $('#cls-tabs').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{ct=ctabs[i];rc()});
+  $('#cls-body').innerHTML=cbody[ct];
+}
+rc();
+
+// ---------- PICKER ----------
+const Q=Array.from({length:14},(_,i)=>({id:i,t:['לולאת for','סכום מערך','חיפוש בינארי','רקורסיה פיבונאצ׳י','מחרוזות','מיון בועות','מחלקות','ירושה'][i%8]+' '+(i+1),d:['קל','בינוני','קשה'][i%3],topic:['לולאות','מערכים','רקורסיה'][i%3],body:'כתבו פונקציה שמקבלת n ומחזירה את הערך המבוקש. נמקו את הסיבוכיות.'}));
+let pv='a',sel=new Set(),prev=null,course='מדעי המחשב',unit='',diff='',shown=6;
+function rp(){
+  const list=Q.filter(q=>(!unit||q.topic===unit)&&(!diff||q.d===diff));
+  const vis=unit||diff?list:list.slice(0,shown);
+  const row=q=>pv==='a'
+   ?`<div class="qrow"><input type="checkbox" aria-label="בחירת ${q.t}" data-s="${q.id}" ${sel.has(q.id)?'checked':''} style="width:24px;height:24px"><div style="flex:1"><strong>${q.t}</strong><br><span class="chip">${q.topic}</span><span class="chip">${q.d}</span></div><button data-v="${q.id}">תצוגה</button></div>`
+   :`<div class="card"><label style="display:flex;gap:8px;color:var(--ink)"><input type="checkbox" data-s="${q.id}" ${sel.has(q.id)?'checked':''} style="width:24px;height:24px"><strong>${q.t}</strong></label><span class="chip">${q.topic}</span><span class="chip">${q.d}</span><p>${q.body}</p></div>`;
+  $('#picker').innerHTML=`
+   <div class="split" style="flex-wrap:wrap"><div style="flex:1;min-width:160px"><label>קורס</label><select disabled><option>${course}</option></select></div>
+   <div style="flex:1;min-width:160px"><label>יחידה / נושא</label><select id="fu"><option value="">בחרו נושא…</option>${['לולאות','מערכים','רקורסיה'].map(x=>`<option ${x===unit?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div style="flex:1;min-width:160px"><label>קושי (רשות)</label><select id="fd"><option value="">הכול</option>${['קל','בינוני','קשה'].map(x=>`<option ${x===diff?'selected':''}>${x}</option>`).join('')}</select></div></div>
+   ${!unit&&!diff?`<p class="note">מוצגות ${vis.length} מתוך ${list.length}. <button id="all">הצג הכול</button></p>`:`<p class="note">${list.length} תוצאות</p>`}
+   <div class="split"><div style="flex:1">${vis.map(row).join('')}</div>
+   ${pv==='a'&&prev!==null?`<aside class="card" style="flex:1" aria-label="תצוגה מקדימה"><strong>${Q[prev].t}</strong><p>${Q[prev].body}</p><button id="cl">סגירה</button></aside>`:''}</div>
+   <div class="sticky"><span aria-live="polite">נבחרו ${sel.size}</span><span><button id="clr">נקה בחירה</button> <button class="on" ${sel.size?'':'disabled'}>הוספה למטלה</button></span></div>`;
+  $('#fu').onchange=e=>{unit=e.target.value;rp()};$('#fd').onchange=e=>{diff=e.target.value;rp()};
+  const al=$('#all');if(al)al.onclick=()=>{shown=99;rp()};
+  $('#clr').onclick=()=>{sel.clear();rp()};
+  $('#picker').querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{const y=window.scrollY;c.checked?sel.add(+c.dataset.s):sel.delete(+c.dataset.s);const f=$('#picker').querySelector('.sticky span');f.textContent='נבחרו '+sel.size;$('#picker .sticky .on').disabled=!sel.size;window.scrollTo(0,y)});
+  $('#picker').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{prev=+b.dataset.v;rp()});
+  const cl=$('#cl');if(cl)cl.onclick=()=>{prev=null;rp()};
+}
+document.querySelectorAll('#p-pick .tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#p-pick .tabs button').forEach(x=>x.classList.toggle('on',x===b));pv=b.dataset.v;rp()});
+rp();
+
+// ---------- IMAGE ----------
+function ri(w){
+  const text=`<h3>שאלה 3</h3><p>נתון הגרף שבתמונה. כתבו פונקציה המחשבת את מספר הצמתים בעומק k.</p><pre dir="ltr" style="background:#f1f3f6;padding:8px;border-radius:6px">int count(Node r, int k)</pre>`;
+  const fig=`<figure style="margin:0"><div class="dash" style="width:100%;aspect-ratio:4/3;cursor:zoom-in" role="img" aria-label="תיאור: עץ בינארי בעומק 3" tabindex="0">תמונה (יחס מקורי 4:3, ללא חיתוך)</div><figcaption style="font-size:12px;color:var(--mut)">עץ בינארי בעומק 3 · tree.png · 84KB · לחיצה להגדלה</figcaption></figure>`;
+  const ed=`<div class="card"><strong>עורך — אחרי שדה הגוף</strong><br><button>העלאה</button> <button>החלפה</button> <button>הסרה</button><label>טקסט חלופי</label><input type="text" value="עץ בינארי בעומק 3"><small>PNG / JPEG / WebP עד 5MB</small></div>`;
+  $('#imgwrap').innerHTML=w==='d'
+   ?`<div class="frame" style="max-width:900px"><div class="split"><div style="flex:3">${text}</div><div style="flex:2">${fig}</div></div>${ed}</div>`
+   :`<div class="frame m">${text}${fig}${ed}</div>`;
+}
+document.querySelectorAll('#p-img .tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#p-img .tabs button').forEach(x=>x.classList.toggle('on',x===b));ri(b.dataset.w)});
+ri('d');
+</script>
+</body>
+</html>
