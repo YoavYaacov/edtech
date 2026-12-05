@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ChevronLeft, Plus, RefreshCw, UserPlus } from 'lucide-react';
+import { ChevronLeft, ClipboardPlus, RefreshCw, UserPlus } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import Section from '../../components/ui/Section';
@@ -16,6 +16,11 @@ import styles from './dashboard.module.css';
 // Only real data. What depends on the class↔assignment model (open assignments per class, topics, due dates,
 // progress) is not shown until that model exists — nothing is inferred. Operational items (reviews waiting)
 // live in the notification bell; integration (TeacherApp) matters live in the classes screen.
+// compact icon action (+ and a worksheet) with a tooltip and an accessible name
+function NewAssignmentIcon({ to, label }) {
+  return <Link to={to} className={styles.iconAction} aria-label={label} title={label}><ClipboardPlus size={20} aria-hidden="true" /></Link>;
+}
+
 function SectionError({ onRetry }) {
   return <Notice tone="error" action={<Button variant="ghost" icon={RefreshCw} onClick={onRetry}>{t.retry}</Button>}>{t.loadFailed}</Notice>;
 }
@@ -45,7 +50,7 @@ export default function TeacherHomePage() {
       <PageHeader title={common.hello(profile.full_name)}
         actions={<>
           <Button variant="outline" icon={UserPlus} to="/teacher/students">{t.inviteStudent}</Button>
-          <Button icon={Plus} to="/teacher/assignments?new=1">{t.newAssignment}</Button>
+          <Button icon={ClipboardPlus} to="/teacher/assignments?new=1">{t.newAssignment}</Button>
         </>} />
 
       {firstRun ? (
@@ -69,8 +74,7 @@ export default function TeacherHomePage() {
                       </span>
                       <ChevronLeft size={16} aria-hidden="true" className={styles.chevron} />
                     </Link>
-                    <Button variant="ghost" icon={Plus} to={`/teacher/assignments?new=1&course=${c.course_id}`}
-                      aria-label={`${t.newAssignmentFor} — ${c.title}`}>{t.newAssignmentFor}</Button>
+                    <NewAssignmentIcon to={`/teacher/assignments?new=1&course=${c.course_id}`} label={`${t.newAssignmentFor} — ${c.title}`} />
                   </li>
                 ))}
               </Section.List>
@@ -94,14 +98,13 @@ export default function TeacherHomePage() {
                             <span className={styles.rowTitle}>{s.full_name}</span>
                             <span className={styles.rowSub}>
                               {[courses.length ? courses.map((c) => c.title).join(', ') : t.noCourse,
-                                openQ.status === 'ready' ? (open.length ? t.openAssignments(open.length) : t.noOpenAssignments) : null].filter(Boolean).join(' · ')}
+                                open.length ? t.openAssignments(open.length) : null].filter(Boolean).join(' · ')}
                             </span>
                           </span>
                           <ChevronLeft size={16} aria-hidden="true" className={styles.chevron} />
                         </Link>
-                        <Button variant="ghost" icon={Plus}
-                          to={`/teacher/assignments?new=1&student=${s.id}${courses[0] ? `&course=${courses[0].id}` : ''}`}
-                          aria-label={`${t.newAssignment} — ${s.full_name}`}>{t.newAssignment}</Button>
+                        <NewAssignmentIcon to={`/teacher/assignments?new=1&student=${s.id}${courses[0] ? `&course=${courses[0].id}` : ''}`}
+                          label={`${t.newAssignment} — ${s.full_name}`} />
                       </li>
                     );
                   })}

@@ -8,7 +8,7 @@ import { fetchTeacherClasses } from './classesApi';
 import { useTaChanges } from './TaChangesBanner';
 import TaOpenClasses from './TaOpenClasses';
 import IdentityBackupCard from './IdentityBackupCard';
-import { classes as ct, errors, teacherClasses as t } from '../../i18n/he';
+import { classes as ct, errors, nav, teacherClasses as t } from '../../i18n/he';
 import styles from './classesList.module.css';
 
 // Active classes (one click to the class), then — only when there are any — the TeacherApp classes not opened yet.
@@ -19,7 +19,7 @@ export default function TeacherClassesPage() {
   const pendingOf = (classId) => taItems.find((i) => i.key === classId);
   return (
     <>
-      <PageHeader title={t.title} />
+      <PageHeader title={t.title} back={{ to: '/teacher', label: nav.teacherHome }} />
       {q.status === 'loading' && <LoadingState />}
       {q.status === 'error' && <ErrorState message={errors.generic} onRetry={q.reload} />}
       {q.status === 'ready' && (

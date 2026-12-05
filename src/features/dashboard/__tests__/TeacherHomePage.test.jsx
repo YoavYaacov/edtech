@@ -71,3 +71,16 @@ describe('TeacherHomePage', () => {
     expect(await screen.findByText('בואו נתחיל')).toBeTruthy();
   });
 });
+
+describe('TeacherHomePage polish', () => {
+  it('new-assignment actions are icon links with an accessible name and tooltip; no "no open assignments" filler', async () => {
+    renderHome();
+    await screen.findByText('יא׳ 1');
+    const link = screen.getByRole('link', { name: 'מטלה חדשה — יא׳ 1' });
+    expect(link.getAttribute('title')).toBe('מטלה חדשה — יא׳ 1');
+    expect(link.textContent).toBe('');
+    expect(document.body.textContent).not.toMatch(/אין מטלות פתוחות/);
+    const row = screen.getByText('גלי').closest('li');
+    expect(await within(row).findByText(/מטלה פתוחה אחת/)).toBeTruthy();
+  });
+});

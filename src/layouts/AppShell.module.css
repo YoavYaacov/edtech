@@ -104,3 +104,5 @@
   .tab:hover { text-decoration: none; }
   .tabActive { color: var(--primary); font-weight: 600; }
 }
+.homeLink { display: inline-flex; color: inherit; }
+.homeLink:hover { text-decoration: none; }

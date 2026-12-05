@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import DisplaySettings from '../components/ui/DisplaySettings';
 import { ToastHost } from '../components/ui/Toast';
@@ -29,7 +29,7 @@ export default function AppShell({ items }) {
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <div className={styles.brandRow}>
-          <div className={styles.brand}><Logo /></div>
+          <div className={styles.brand}><Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}><Logo /></Link></div>
           <div className={styles.brandActions}><DisplaySettings /><NotificationBell {...bellProps} /></div>
         </div>
         <nav aria-label={nav.mainNav} className={styles.nav}>
@@ -54,7 +54,7 @@ export default function AppShell({ items }) {
       </aside>
 
       <header className={styles.topbar}>
-        <Logo size="sm" />
+        <Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}><Logo size="sm" /></Link>
         <div className={styles.topbarActions}>
           <DisplaySettings className={styles.touchTrigger} />
           <NotificationBell {...bellProps} />

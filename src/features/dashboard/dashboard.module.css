@@ -37,4 +37,7 @@
 .chevron { flex: none; color: var(--text-muted); }
 .sectionLink { font-size: var(--fs-xs); }
 .quiet { color: var(--text-muted); font-size: var(--fs-sm); padding-block: var(--space-2); }
-@media (max-width: 640px) { .itemRow { flex-wrap: wrap; padding-bottom: var(--space-2); } .itemRow > a:last-child, .itemRow > button { margin-inline-start: auto; } }
+@media (max-width: 640px) { .itemRow { flex-wrap: wrap; padding-bottom: var(--space-2); }  }
+
+.iconAction { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--control-h); height: var(--control-h); border-radius: var(--radius-md); color: var(--text-muted); }
+.iconAction:hover { text-decoration: none; background: var(--surface-hover); color: var(--primary); }
