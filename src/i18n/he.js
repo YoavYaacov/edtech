@@ -86,6 +86,7 @@ export const errors = {
   rateLimited: 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.',
   network: 'אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב.',
   generic: 'משהו השתבש. נסו שוב.',
+  refreshFailed: 'לא הצלחנו לרענן את הנתונים. מוצג המידע האחרון שנטען.',
   profileMissing: 'לא נמצא פרופיל למשתמש הזה. פנו למורה.',
   profileLoad: 'לא הצלחנו לטעון את הפרופיל.',
   retry: 'לנסות שוב',
@@ -107,6 +108,10 @@ export const passwordErrors = {
 };
 
 export const common = {
+  unsavedTitle: 'יש שינויים שלא נשמרו',
+  unsavedBody: 'אם תעזבו עכשיו, השינויים יאבדו.',
+  unsavedLeave: 'עזיבה בלי לשמור',
+  unsavedStay: 'המשך עריכה',
   loading: 'טוען…',
   hello: (name) => (name ? `שלום, ${name}` : 'שלום'),
   since: 'מאז',

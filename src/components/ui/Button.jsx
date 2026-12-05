@@ -19,7 +19,7 @@ export default function Button({
       aria-busy={loading || undefined}
       {...rest}
     >
-      {Icon && <Icon size={18} aria-hidden="true" />}
+      {loading ? <span className={styles.spinner} aria-hidden="true" /> : Icon && <Icon size={18} aria-hidden="true" />}
       <span>{children}</span>
     </button>
   );
