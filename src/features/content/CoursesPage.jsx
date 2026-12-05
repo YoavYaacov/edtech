@@ -12,6 +12,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
 import { common, courseOrder as co, courses as t, errors, languages } from '../../i18n/he';
 import styles from './content.module.css';
+import Notice from '../../components/ui/Notice';
 
 export default function CoursesPage() {
   const { user } = useAuth();
@@ -54,7 +55,7 @@ export default function CoursesPage() {
           </>
         )} />
 
-      {(flashMsg || notice) && <p className={styles.successNote} role="status">{notice || flashMsg}</p>}
+      {(flashMsg || notice) && <Notice tone="success" autoHideMs={6000}>{notice || flashMsg}</Notice>}
       {creating && (
         <section className={styles.panel}>
           <h2 className={styles.panelTitle}>{t.newCourse}</h2>

@@ -11,7 +11,8 @@ body {
   color: var(--text);
   font-family: var(--font-ui);
   font-size: var(--fs-md);
-  line-height: 1.6;
+  line-height: var(--lh-body);
+  letter-spacing: var(--ls-body);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -49,3 +50,11 @@ code, pre, kbd, .code {
     transition-duration: 0.01ms !important;
   }
 }
+html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-contrast='high'] a { text-decoration: underline; }
+html[data-contrast='high'] :focus-visible { outline-width: 4px; }

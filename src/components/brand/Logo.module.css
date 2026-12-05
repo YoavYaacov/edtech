@@ -9,6 +9,7 @@
   color: var(--logo-ink);
   font-family: var(--font-ui);
 }
+:global(:root[data-theme='dark']) .logo { --logo-ink: #EDEFF7; --logo-soft: #A4AAC0; } /* same lockup, readable on dark surfaces */
 .compact { flex-direction: row; align-items: center; gap: 0.4em; }
 .full { flex-direction: column; align-items: center; text-align: center; gap: 0.257em; }
 

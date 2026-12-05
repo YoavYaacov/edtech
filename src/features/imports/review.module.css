@@ -34,8 +34,8 @@
   border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); min-width: 0;
 }
 .card p { margin: 0; }
-.warn { border-color: var(--butter-200); background: linear-gradient(180deg, var(--butter-50), var(--surface) 90px); }
-.ok { border-color: var(--mint-200); background: linear-gradient(180deg, var(--mint-50), var(--surface) 90px); }
+.warn { border-color: var(--butter-200); background: var(--butter-50); }
+.ok { border-color: var(--mint-200); background: var(--mint-50); }
 .cardTitle { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-lg); margin: 0; }
 .cardHeadRow { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .subTitle { font-size: var(--fs-md, 1rem); margin: var(--space-2) 0 0; }

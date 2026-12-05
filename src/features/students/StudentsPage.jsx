@@ -12,6 +12,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
 import { common, errors, formatDate, students as t } from '../../i18n/he';
 import styles from './students.module.css';
+import Notice from '../../components/ui/Notice';
 
 export default function StudentsPage() {
   const { user } = useAuth();
@@ -46,7 +47,7 @@ export default function StudentsPage() {
       <InviteStudentForm onInvited={() => { reload(); authStatus.reload(); }} />
 
       {notice.text && (
-        <p className={notice.kind === 'error' ? styles.error : styles.success} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.text}</p>
+        <Notice tone={notice.kind === 'error' ? 'error' : 'success'} autoHideMs={6000} className={styles.notice}>{notice.text}</Notice>
       )}
 
       <div className={styles.listArea}>

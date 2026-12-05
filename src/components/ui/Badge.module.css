@@ -2,7 +2,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   box-sizing: border-box; height: 22px; max-width: 100%; flex: none;
   font-size: var(--fs-xs); font-weight: 500; line-height: 1;
-  padding: 0 10px; border-radius: 999px; white-space: nowrap; vertical-align: middle;
+  padding: 0 8px; border-radius: var(--radius-sm); white-space: nowrap; vertical-align: middle;
   background: var(--surface-sunken); color: var(--text-muted);
 }
 /* the text is its own bidi island, so a Hebrew label with a year or a language name never changes the tag's height */

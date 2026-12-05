@@ -37,6 +37,22 @@ export const roles = {
   student: 'תלמיד',
 };
 
+export const display = {
+  open: 'תצוגה והנגשה',
+  title: 'תצוגה והנגשה',
+  note: 'ההגדרות נשמרות במכשיר הזה בלבד.',
+  theme: 'מצב תצוגה',
+  themes: { device: 'לפי המכשיר', light: 'בהיר', dark: 'כהה' },
+  font: 'גודל גופן',
+  fonts: { 1: 'רגיל', 2: 'גדול', 3: 'גדול מאוד', 4: 'ענק' },
+  contrast: 'ניגודיות גבוהה',
+  soft: 'תצוגה מרוככת',
+  reading: 'מרווחי קריאה',
+  motion: 'הפחתת אנימציות',
+  reset: 'איפוס',
+  done: 'סגירה',
+};
+
 export const nav = {
   teacherHome: 'לוח בקרה',
   students: 'תלמידים',
@@ -346,17 +362,31 @@ export const students = {
 };
 
 export const teacherHome = {
-  studentsCard: 'תלמידים',
+  attention: 'דורש תשומת לב',
+  attentionNone: 'אין כרגע דבר שמחכה לך.',
+  reviewsWaiting: (n) => (n === 1 ? 'הגשה אחת ממתינה לבדיקה' : `${n} הגשות ממתינות לבדיקה`),
+  draftsWaiting: (n) => (n === 1 ? 'מטלה אחת בטיוטה, שטרם פורסמה' : `${n} מטלות בטיוטה, שטרם פורסמו`),
+  assignments: 'מטלות אחרונות',
+  allAssignments: 'כל המטלות',
+  noAssignments: 'עוד לא נוצרו מטלות.',
+  dueOn: (d) => `הגשה עד ${d}`,
+  recipients: (n) => (n === 1 ? 'תלמיד אחד' : `${n} תלמידים`),
+  pendingBadge: (n) => `${n} לבדיקה`,
+  classes: 'כיתות',
+  allClasses: 'כל הכיתות',
+  noClasses: 'עוד לא הוגדרו כיתות.',
+  members: (n) => (n === 1 ? 'תלמיד אחד' : `${n} תלמידים`),
+  system: 'במערכת',
   studentsCount: (n) => (n === 1 ? 'תלמיד אחד' : `${n} תלמידים`),
-  coursesCard: 'קורסים',
   coursesCount: (n) => (n === 1 ? 'קורס אחד' : `${n} קורסים`),
-  questionsCard: 'מאגר שאלות',
   questionsCount: (n) => (n === 1 ? 'שאלה אחת' : `${n} שאלות`),
-  open: 'פתיחה',
-  manageStudents: 'ניהול תלמידים',
+  newAssignment: 'מטלה חדשה',
+  inviteStudent: 'הזמנת תלמיד',
   noStudentsTitle: 'בואו נתחיל',
   noStudentsBody: 'הזמינו את התלמיד הראשון כדי להתחיל לעבוד.',
   inviteFirst: 'הזמנת תלמיד',
+  loadFailed: 'לא הצלחנו לטעון.',
+  retry: 'ניסיון חוזר',
 };
 
 export const studentHome = {

@@ -1,0 +1,36 @@
+.trigger {
+  display: grid; place-items: center; flex: none;
+  width: 40px; height: 40px;
+  border: none; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-muted); cursor: pointer;
+}
+.trigger:hover { background: var(--surface-sunken); color: var(--text); }
+.dialog {
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text);
+  padding: var(--space-5); width: min(420px, calc(100vw - 32px)); box-shadow: var(--shadow-pop);
+}
+.dialog::backdrop { background: var(--overlay); }
+.head { display: flex; align-items: center; justify-content: space-between; margin-block-end: var(--space-4); }
+.title { font-size: var(--fs-lg); }
+.close { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); cursor: pointer; }
+.close:hover { background: var(--surface-sunken); color: var(--text); }
+.group { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-block-end: var(--space-4); }
+.group > div { max-width: 100%; flex-wrap: wrap; }
+.label { font-size: var(--fs-xs); font-weight: 500; color: var(--text-muted); }
+.switches { border-block-start: 1px solid var(--border); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; border-block-end: 1px solid var(--border); cursor: pointer; font-size: var(--fs-sm); }
+.switch {
+  appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0;
+  border-radius: 999px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1.5px var(--border-strong); cursor: pointer; transition: background-color 120ms ease;
+}
+.switch::after {
+  content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--text-muted); transition: inset-inline-start 120ms ease;
+}
+.switch:checked { background: var(--primary); box-shadow: none; }
+.switch:checked::after { inset-inline-start: 19px; background: var(--on-primary); }
+.note { margin-block: var(--space-3) 0; font-size: var(--fs-xs); color: var(--text-muted); }
+.actions { display: flex; justify-content: space-between; gap: var(--space-2); margin-block-start: var(--space-4); }
+@media (max-width: 560px) {
+  .dialog { margin: auto auto 0; width: 100%; max-width: none; border-end-start-radius: 0; border-end-end-radius: 0; padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); }
+}

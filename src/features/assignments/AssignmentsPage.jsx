@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ClipboardList, Plus } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
@@ -22,7 +22,8 @@ export default function AssignmentsPage() {
   const navigate = useNavigate();
   const list = useAsync(() => fetchAssignments(), []);
   const coursesQ = useAsync(() => fetchCourses(), []);
-  const [creating, setCreating] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [creating, setCreating] = useState(searchParams.get('new') === '1'); // the teacher home's "new assignment" opens the form directly
   const [courseId, setCourseId] = useState('');
   const [title, setTitle] = useState('');
   const [language, setLanguage] = useState('');

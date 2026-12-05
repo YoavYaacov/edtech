@@ -12,6 +12,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
 import { courseLanguages as cl, enrollment as t, errors, languages as names, students as st } from '../../i18n/he';
 import styles from './content.module.css';
+import Notice from '../../components/ui/Notice';
 
 // "Students in course". A clear "+ add student" action is always available,
 // with two paths: an existing student of mine, or a NEW student invited through
@@ -86,7 +87,7 @@ export default function EnrollmentPanel({ courseId, languages = [], primaryLangu
       {failed && <ErrorState message={errors.generic} onRetry={() => { enrolled.reload(); mine.reload(); }} />}
       {!loading && !failed && (
         <>
-          {success && <p className={styles.successNote} role="status">{success}</p>}
+          {success && <Notice tone="success" autoHideMs={6000}>{success}</Notice>}
           {enrolled.data.length === 0 ? (
             <p className={styles.muted}>{t.empty}</p>
           ) : (

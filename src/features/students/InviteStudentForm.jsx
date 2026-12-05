@@ -6,6 +6,7 @@ import Select from '../../components/ui/Select';
 import { inviteStudent } from './studentsApi';
 import { errors, languages as languageNames, students as t } from '../../i18n/he';
 import styles from './students.module.css';
+import Notice from '../../components/ui/Notice';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -80,7 +81,7 @@ export default function InviteStudentForm({ onInvited, courseId = null, embedded
           )}
         </div>
       )}
-      {success && <p className={styles.success} role="status">{success}</p>}
+      {success && <Notice tone="success" autoHideMs={6000}>{success}</Notice>}
     </>
   );
   if (embedded) return content;
