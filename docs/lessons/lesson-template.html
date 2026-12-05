@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- חובה: מצהיר שהשיעורון תומך בהגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, מרווחי קריאה, מרוכך, הפחתת אנימציות) -->
+<meta name="hevanti-display" content="1">
+<script type="application/json" id="hevanti-manifest">
+{ "format": 1, "lessonId": "template-example", "title": "שם השיעורון", "subject": "מתמטיקה", "contentVersion": "1.0" }
+</script>
+<style>
+  /* כל הצבעים והגדלים דרך משתני --hv-*; גדלים ב-rem/em בלבד (לא px) כדי שגודל הגופן יעבוד */
+  body { margin: 0; font-family: "Rubik", system-ui, sans-serif; font-size: 1rem; }
+  main { max-width: 46rem; margin-inline: auto; padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+  h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+  .card { background: var(--hv-surface); border: 1px solid var(--hv-border); border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
+  .muted { color: var(--hv-muted); }
+  button { font: inherit; min-height: 2.75rem; padding-inline: 1rem; border-radius: .5rem; border: 1px solid transparent; background: var(--hv-primary); color: var(--hv-on-primary); cursor: pointer; }
+  /* שרטוטים, גרפים ותרשימים: על רקע בהיר קבוע, ובצבעי --hv-c1..c6 (זהים בכל מצב, כדי שהמשמעות הפדגוגית לא תשתנה) */
+  figure { margin: 1rem 0; padding: 1rem; background: var(--hv-figure-bg); color: var(--hv-figure-ink); border-radius: .75rem; border: 1px solid var(--hv-border); }
+  figure svg { max-width: 100%; height: auto; }
+  .reveal { transition: opacity .3s ease; }   /* אנימציות: הן מצומצמות אוטומטית כשהמשתמש הפעיל "הפחתת אנימציות" */
+</style>
+</head>
+<body>
+<main>
+  <h1>שם השיעורון</h1>
+  <p class="muted">מבוא קצר.</p>
+
+  <figure aria-labelledby="fig1">
+    <svg viewBox="0 0 300 160" role="img" aria-label="גרף: שתי פונקציות">
+      <line x1="20" y1="140" x2="290" y2="140" stroke="currentColor"/><line x1="20" y1="10" x2="20" y2="140" stroke="currentColor"/>
+      <polyline points="20,130 100,90 180,60 280,20" fill="none" stroke="var(--hv-c1)" stroke-width="3"/>
+      <polyline points="20,40 100,70 180,100 280,125" fill="none" stroke="var(--hv-c2)" stroke-width="3"/>
+    </svg>
+    <figcaption id="fig1">כחול: פונקציה עולה. כתום: פונקציה יורדת. (הצבעים זהים בכל מצב תצוגה.)</figcaption>
+  </figure>
+
+  <div class="card"><button id="b">בדקו את עצמכם</button> <span id="r" class="reveal muted" aria-live="polite"></span></div>
+</main>
+<script>
+  // התקדמות נשמרת דרך Hevanti.progress (מקומית במכשיר). אין localStorage / רשת.
+  var r = document.getElementById('r');
+  document.getElementById('b').addEventListener('click', function () { r.textContent = 'כל הכבוד!'; });
+  // אופציונלי: תגובה לשינוי מצב תצוגה (למשל ציור מחדש של קנבס): Hevanti.display.onChange(function (d) { /* d.theme, d.font … */ });
+</script>
+</body>
+</html>

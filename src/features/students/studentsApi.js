@@ -72,3 +72,17 @@ export async function deleteStudent(studentId, confirmName) {
   const res = await callFunction('delete-student', { student_id: studentId, mode: 'delete', confirm_name: confirmName });
   return res.ok ? { ok: true } : res;
 }
+
+// Private-student view of the teacher home: courses each student is enrolled in, and the PUBLISHED assignments
+// they were assigned (assignment_students rows — real links only, never inferred). RLS limits both to the teacher's own.
+export function fetchStudentCourses(studentIds) {
+  return supabase.from('course_enrollments')
+    .select('student_id, course:courses(id, title, is_archived)')
+    .in('student_id', studentIds);
+}
+export function fetchStudentOpenAssignments(studentIds) {
+  return supabase.from('assignment_students')
+    .select('student_id, assignment:assignments!inner(id, title, status, due_at)')
+    .in('student_id', studentIds)
+    .eq('assignment.status', 'published');
+}

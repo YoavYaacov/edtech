@@ -26,18 +26,15 @@
 .fill { display: block; height: 100%; background: var(--mint-700); border-radius: 999px; }
 
 /* ---- teacher home ---- */
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-6); align-items: start; }
-.main, .side { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
-.row { display: flex; align-items: center; gap: var(--space-3); min-height: 52px; padding: var(--space-2) var(--space-3); color: var(--text); }
-.row:hover { background: var(--surface-hover); text-decoration: none; }
-.rowIcon { flex: none; color: var(--primary); }
+.stack { display: flex; flex-direction: column; gap: var(--space-6); max-width: 760px; }
+.itemRow { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-2); }
+.itemRow:hover { background: var(--surface-hover); }
+.row { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-width: 0; min-height: 52px; padding: var(--space-2) var(--space-3); color: var(--text); }
+.row:hover { text-decoration: none; }
 .rowMain { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-sm); }
 .rowTitle { font-weight: 500; overflow-wrap: anywhere; }
 .rowSub { font-size: var(--fs-xs); color: var(--text-muted); overflow-wrap: anywhere; }
 .chevron { flex: none; color: var(--text-muted); }
-.meta { font-size: var(--fs-xs); color: var(--primary); flex: none; }
-.badges { display: flex; gap: var(--space-1); flex: none; }
 .sectionLink { font-size: var(--fs-xs); }
 .quiet { color: var(--text-muted); font-size: var(--fs-sm); padding-block: var(--space-2); }
-@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); } }
-@media (max-width: 640px) { .row { flex-wrap: wrap; } .rowMain { flex: 1 1 60%; } .badges { flex-basis: 100%; order: 3; } }
+@media (max-width: 640px) { .itemRow { flex-wrap: wrap; padding-bottom: var(--space-2); } .itemRow > a:last-child, .itemRow > button { margin-inline-start: auto; } }

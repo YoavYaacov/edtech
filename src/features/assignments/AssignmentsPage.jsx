@@ -8,7 +8,7 @@ import CourseGroups from '../../components/ui/CourseGroups';
 import Select from '../../components/ui/Select';
 import TextField from '../../components/ui/TextField';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
-import { createAssignment, fetchAssignments } from './assignmentsApi';
+import { addRecipient, createAssignment, fetchAssignments } from './assignmentsApi';
 import { courseLanguageList, fetchCourses } from '../content/contentApi';
 import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
@@ -24,19 +24,20 @@ export default function AssignmentsPage() {
   const coursesQ = useAsync(() => fetchCourses(), []);
   const [searchParams] = useSearchParams();
   const [creating, setCreating] = useState(searchParams.get('new') === '1'); // the teacher home's "new assignment" opens the form directly
-  const [courseId, setCourseId] = useState('');
+  const [courseId, setCourseId] = useState(searchParams.get('course') ?? ''); // prefilled from the teacher home
+  const presetStudent = searchParams.get('student');
   const [title, setTitle] = useState('');
   const [language, setLanguage] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const courses = (coursesQ.data ?? []).filter((c) => !c.is_archived);
-  const selectedCourse = courses.find((c) => c.id === (courseId || courses[0]?.id));
+  const selectedCourse = courses.find((c) => c.id === (courses.some((c) => c.id === courseId) ? courseId : courses[0]?.id));
   const createLangs = courseLanguageList(selectedCourse);
 
   async function create(e) {
     e.preventDefault();
-    const cid = courseId || courses[0]?.id;
+    const cid = courses.some((c) => c.id === courseId) ? courseId : courses[0]?.id;
     if (!title.trim()) return setError(t.titleRequired);
     setBusy(true);
     setError('');
@@ -45,6 +46,7 @@ export default function AssignmentsPage() {
     const { data, error: err } = await createAssignment(user.id, { courseId: cid, title: title.trim(), language: langs.length > 1 ? (langs.includes(language) ? language : chosen.programming_language) : undefined });
     setBusy(false);
     if (err) return setError(errors.generic);
+    if (presetStudent) await addRecipient(data.id, presetStudent); // "new assignment" from a private student: recipient already chosen (a draft; nothing is published)
     navigate(`/teacher/assignments/${data.id}`);
   }
 
@@ -58,7 +60,7 @@ export default function AssignmentsPage() {
           <h2 className={styles.panelTitle}>{t.newAssignment}</h2>
           <div className={styles.createGrid}>
             <TextField label={t.titleLabel} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} autoFocus />
-            <Select label={t.course} value={courseId || courses[0]?.id || ''} onChange={(e) => setCourseId(e.target.value)}
+            <Select label={t.course} value={courses.some((c) => c.id === courseId) ? courseId : (courses[0]?.id || '')} onChange={(e) => setCourseId(e.target.value)}
               options={courses.map((c) => ({ value: c.id, label: c.title }))} />
             {createLangs.length > 1 && (
               <Select label={al.label} value={createLangs.includes(language) ? language : selectedCourse.programming_language}

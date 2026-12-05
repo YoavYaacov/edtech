@@ -13,12 +13,12 @@ export function useTaChanges() {
   }, []);
   const d = q.data;
   if (!d) return [];
-  const items = (d.classes ?? []).map((c) => ({ key: c.class_id, text: t.bannerClass(c.title, c.pending), to: `/teacher/courses/${c.course_id}` }));
+  const items = (d.classes ?? []).map((c) => ({ key: c.class_id, text: t.bannerClass(c.title, c.pending), to: `/teacher/courses/${c.course_id}`, count: c.pending }));
   if (d.unlinked_groups > 0) items.push({ key: 'groups', text: t.bannerGroups(d.unlinked_groups), to: '/teacher/courses' });
   return items;
 }
 
-// Shown on the classes page, where the change can be acted on. (The teacher home lists the same items as rows.)
+// Kept for reuse; the classes screen now shows these on the class they concern (see TeacherClassesPage).
 export default function TaChangesBanner() {
   const items = useTaChanges();
   if (items.length === 0) return null;

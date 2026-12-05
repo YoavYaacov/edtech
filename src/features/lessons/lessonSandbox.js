@@ -23,6 +23,53 @@ export const CSP = [
   "form-action 'none'",
 ].join('; ');
 
+// ---- display settings for lessons that opt in (<meta name="hevanti-display" content="1">) ----
+// The app sends its resolved display settings; the lesson gets them as attributes on <html> and CSS variables, plus a
+// small base stylesheet (tokens). Lessons that do not opt in are left exactly as authored (their own colors/sizes).
+export const FONT_SCALE = { 1: 1, 2: 1.125, 3: 1.25, 4: 1.5 };
+export function normalizeDisplay(v) {
+  const d = v && typeof v === 'object' ? v : {};
+  return {
+    theme: d.theme === 'dark' ? 'dark' : 'light',
+    font: [1, 2, 3, 4].includes(Number(d.font)) ? Number(d.font) : 1,
+    contrast: d.contrast === true, soft: d.soft === true, reading: d.reading === true, motion: d.motion === true,
+  };
+}
+export function displayAttrs(v) {
+  const d = normalizeDisplay(v);
+  const a = { 'data-hv-theme': d.theme, 'data-hv-font': String(d.font) };
+  if (d.contrast) a['data-hv-contrast'] = 'high';
+  if (d.soft) a['data-hv-soft'] = 'on';
+  if (d.reading) a['data-hv-reading'] = 'relaxed';
+  if (d.motion) a['data-hv-motion'] = 'reduce';
+  return a;
+}
+export const supportsDisplay = (doc) => !!doc.head.querySelector('meta[name="hevanti-display"]');
+
+// Tokens a lesson can use as var(--hv-*). Figures (graphs, diagrams, drawings) sit on --hv-figure-bg, which stays light in
+// every mode, and use --hv-c1..c6 (colorblind-safe, identical in every mode) so colors keep their pedagogical meaning.
+export const DISPLAY_CSS = `
+:root{--hv-font-scale:1;--hv-lh:1.6;color-scheme:light;
+--hv-bg:#fff;--hv-surface:#fff;--hv-sunken:#f0f2f6;--hv-text:#1a1d2b;--hv-muted:#5b6176;--hv-border:#e4e7ee;
+--hv-primary:#4f47bd;--hv-on-primary:#fff;--hv-focus:#5b53c9;--hv-ok:#1f7048;--hv-warn:#735a06;--hv-bad:#a3304d;
+--hv-figure-bg:#fff;--hv-figure-ink:#1a1d2b;
+--hv-c1:#0072b2;--hv-c2:#d55e00;--hv-c3:#009e73;--hv-c4:#cc79a7;--hv-c5:#e69f00;--hv-c6:#56b4e9}
+:root[data-hv-theme=dark]{color-scheme:dark;--hv-bg:#0f1117;--hv-surface:#171a23;--hv-sunken:#1e222d;--hv-text:#e9ebf3;--hv-muted:#a4aac0;--hv-border:#2a2f3d;
+--hv-primary:#8f89f7;--hv-on-primary:#14122e;--hv-focus:#a9a4ff;--hv-ok:#73d3a3;--hv-warn:#e8c95e;--hv-bad:#f28ca6}
+:root[data-hv-soft=on]{--hv-bg:#f3f1ec;--hv-surface:#fbfaf7;--hv-sunken:#ece9e2;--hv-text:#2b2d36;--hv-muted:#5e6070;--hv-border:#ddd9cf;--hv-figure-bg:#fbfaf7}
+:root[data-hv-soft=on][data-hv-theme=dark]{--hv-bg:#15161b;--hv-surface:#1c1e25;--hv-sunken:#23252e;--hv-text:#d9dbe3;--hv-muted:#9ea3b6;--hv-border:#2e313c;--hv-figure-bg:#fbfaf7}
+:root[data-hv-contrast=high]{--hv-bg:#fff;--hv-surface:#fff;--hv-sunken:#eef0f4;--hv-text:#000;--hv-muted:#2c3042;--hv-border:#5a5f73;--hv-primary:#2f2799;--hv-focus:#1b14a6}
+:root[data-hv-contrast=high][data-hv-theme=dark]{--hv-bg:#000;--hv-surface:#0a0b0f;--hv-sunken:#16181f;--hv-text:#fff;--hv-muted:#d6d9e6;--hv-border:#a9aec4;--hv-primary:#b9b5ff;--hv-on-primary:#000;--hv-focus:#ffe56b}
+:root[data-hv-reading=relaxed]{--hv-lh:1.85}
+html{font-size:calc(100% * var(--hv-font-scale))}
+:where(body){background:var(--hv-bg);color:var(--hv-text);line-height:var(--hv-lh);letter-spacing:0}
+:root[data-hv-reading=relaxed] :where(body){letter-spacing:.015em}
+:where(a){color:var(--hv-primary)}
+:where(:focus-visible){outline:3px solid var(--hv-focus);outline-offset:2px}
+:root[data-hv-motion=reduce] *,:root[data-hv-motion=reduce] *::before,:root[data-hv-motion=reduce] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+`.replace(/\n/g, '').trim();
+
 export const MAX_PROGRESS_BYTES = 64 * 1024;
 export const MIN_FRAME_HEIGHT = 200;
 export const MAX_FRAME_HEIGHT = 40000;
@@ -35,11 +82,16 @@ function post(m){m.hevanti=1;m.token=INIT.token;P.postMessage(m,'*');}
 function clone(v){return v===undefined?null:JSON.parse(JSON.stringify(v));}
 function setVh(v){document.documentElement.style.setProperty('--hv-vh',v+'px');}
 setVh(INIT.vh);
+var FS={1:1,2:1.125,3:1.25,4:1.5},cur=null,subs=[];
+function norm(v){v=v&&typeof v==='object'?v:{};var f=Number(v.font);return{theme:v.theme==='dark'?'dark':'light',font:FS[f]?f:1,contrast:v.contrast===true,soft:v.soft===true,reading:v.reading===true,motion:v.motion===true};}
+function setA(r,n,on,val){if(on)r.setAttribute(n,val);else r.removeAttribute(n);}
+function applyDisplay(v){var d=norm(v),r=document.documentElement;cur=d;r.setAttribute('data-hv-theme',d.theme);r.setAttribute('data-hv-font',String(d.font));setA(r,'data-hv-contrast',d.contrast,'high');setA(r,'data-hv-soft',d.soft,'on');setA(r,'data-hv-reading',d.reading,'relaxed');setA(r,'data-hv-motion',d.motion,'reduce');r.style.setProperty('--hv-font-scale',String(FS[d.font]));subs.forEach(function(f){try{f(clone(d));}catch(e){}});}
+if(INIT.display)applyDisplay(INIT.display);
 window.Hevanti=Object.freeze({version:1,
 progress:Object.freeze({get:function(){return clone(progress);},set:function(v){progress=clone(v);post({type:'progress',value:progress});}}),
 scrollTo:function(t){var y=typeof t==='number'?t:(t&&t.getBoundingClientRect?t.getBoundingClientRect().top+window.pageYOffset:0);post({type:'scroll',y:y});},
-viewportHeight:function(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hv-vh'))||INIT.vh;}});
-window.addEventListener('message',function(e){var d=e.data;if(e.source===P&&d&&d.hevanti===1&&d.token===INIT.token&&d.type==='viewport'&&typeof d.vh==='number')setVh(d.vh);});
+viewportHeight:function(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hv-vh'))||INIT.vh;},\ndisplay:Object.freeze({get:function(){return clone(cur);},onChange:function(f){if(typeof f==='function')subs.push(f);}})});
+window.addEventListener('message',function(e){var d=e.data;if(!(e.source===P&&d&&d.hevanti===1&&d.token===INIT.token))return;if(d.type==='viewport'&&typeof d.vh==='number')setVh(d.vh);else if(d.type==='display'&&INIT.display)applyDisplay(d.value);});
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a');if(!a)return;e.preventDefault();var h=a.getAttribute('href');if(h&&h.charAt(0)==='#'&&h.length>1){var el=document.getElementById(decodeURIComponent(h.slice(1)));if(el)window.Hevanti.scrollTo(el);}},true);
 var last=0,raf=0;function h(){var d=document.documentElement,b=document.body;return Math.ceil(Math.max(d.getBoundingClientRect().height,b?b.scrollHeight:0));}
 function send(){raf=0;var v=h();if(Math.abs(v-last)>=2){last=v;post({type:'height',h:v});}}
@@ -56,13 +108,17 @@ export function safeJson(v) {
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-// bundleHtml: the stored, already-sanitised document. init: { token, progress, vh }.
+// bundleHtml: the stored, already-sanitised document. init: { token, progress, vh, display }.
 export function buildSrcdoc(bundleHtml, init) {
   const parsed = new DOMParser().parseFromString(String(bundleHtml), 'text/html'); // inert: nothing runs here
   parsed.head.querySelectorAll('meta[http-equiv], base').forEach((n) => n.remove());
-  const attrs = Array.from(parsed.documentElement.attributes)
-    .map((a) => ` ${a.name}="${esc(a.value)}"`).join('');
-  const inject = `<meta http-equiv="Content-Security-Policy" content="${esc(CSP)}"><script>${BRIDGE.replace('__INIT__', safeJson(init))}</script>`;
+  const optIn = supportsDisplay(parsed);
+  const own = Array.from(parsed.documentElement.attributes).filter((a) => !a.name.startsWith('data-hv-'));
+  const shown = optIn ? displayAttrs(init.display) : {};
+  const attrs = [...own.map((a) => [a.name, a.value]), ...Object.entries(shown)]
+    .map(([n, v]) => ` ${n}="${esc(v)}"`).join('');
+  const base = optIn ? `<style id="hv-display">${DISPLAY_CSS}</style>` : '';
+  const inject = `<meta http-equiv="Content-Security-Policy" content="${esc(CSP)}"><script>${BRIDGE.replace('__INIT__', safeJson({ ...init, display: optIn ? normalizeDisplay(init.display) : null }))}</script>${base}`;
   return `<!DOCTYPE html><html${attrs}><head>${inject}${parsed.head.innerHTML}</head>${parsed.body.outerHTML}</html>`;
 }
 
@@ -89,3 +145,7 @@ export const newToken = () => {
   globalThis.crypto.getRandomValues(a);
   return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
 };
+
+// What the shell sends when the user's display settings change (only lessons that opted in react to it).
+export const displayMessage = (token, display) => ({ hevanti: 1, token, type: 'display', value: normalizeDisplay(display) });
+export const bridgeSource = (init) => BRIDGE.replace('__INIT__', safeJson(init));

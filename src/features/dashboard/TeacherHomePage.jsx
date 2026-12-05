@@ -1,89 +1,44 @@
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ClipboardCheck, ClipboardList, RefreshCw, UserPlus, Plus } from 'lucide-react';
+import { ChevronLeft, Plus, RefreshCw, UserPlus } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
-import Badge from '../../components/ui/Badge';
 import Section from '../../components/ui/Section';
 import Notice from '../../components/ui/Notice';
 import { EmptyState, LoadingState } from '../../components/ui/States';
 import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
-import { fetchMyStudents } from '../students/studentsApi';
-import { fetchCourses, fetchClasses } from '../content/contentApi';
-import { fetchAssignments } from '../assignments/assignmentsApi';
-import { fetchReviewQueue } from '../review/reviewApi';
-import { fetchActiveQuestionCount } from '../questions/questionsApi';
-import { useTaChanges } from '../classes/TaChangesBanner';
-import { assignmentLabels as AL, common, formatDate, taSync, teacherHome as t } from '../../i18n/he';
-import { statusTone } from '../assignments/AssignmentsPage';
+import { fetchMyStudents, fetchStudentCourses, fetchStudentOpenAssignments } from '../students/studentsApi';
+import { fetchTeacherClasses } from '../classes/classesApi';
+import { common, teacherHome as t } from '../../i18n/he';
 import styles from './dashboard.module.css';
 
-const MAX_ASSIGNMENTS = 6;
-const MAX_CLASSES = 8;
-
-// Every figure here comes from existing data (students, courses, classes, assignments, the review queue,
-// TeacherApp differences). Nothing is estimated or invented.
-function Row({ to, icon: Icon, children, meta }) {
-  return (
-    <li>
-      <Link to={to} className={styles.row}>
-        {Icon && <Icon size={18} aria-hidden="true" className={styles.rowIcon} />}
-        <span className={styles.rowMain}>{children}</span>
-        {meta}
-        <ChevronLeft size={16} aria-hidden="true" className={styles.chevron} />
-      </Link>
-    </li>
-  );
-}
-
+// The teacher's working surface: my classes, and my private students (students who belong to no class).
+// Only real data. What depends on the class↔assignment model (open assignments per class, topics, due dates,
+// progress) is not shown until that model exists — nothing is inferred. Operational items (reviews waiting)
+// live in the notification bell; integration (TeacherApp) matters live in the classes screen.
 function SectionError({ onRetry }) {
-  return (
-    <Notice tone="error" action={<Button variant="ghost" icon={RefreshCw} onClick={onRetry}>{t.retry}</Button>}>{t.loadFailed}</Notice>
-  );
-}
-
-function Attention({ queue, assignments, taItems }) {
-  if (queue.status === 'loading' || assignments.status === 'loading') return <p className={styles.quiet}>{common.loading}</p>;
-  const reviews = queue.data?.length ?? 0;
-  const drafts = (assignments.data ?? []).filter((a) => a.status === 'draft').length;
-  if (!reviews && !drafts && taItems.length === 0) {
-    return (queue.status === 'error' || assignments.status === 'error') ? null : <p className={styles.quiet}>{t.attentionNone}</p>;
-  }
-  return (
-    <Section.List>
-      {reviews > 0 && <Row to="/teacher/review" icon={ClipboardCheck}>{t.reviewsWaiting(reviews)}</Row>}
-      {drafts > 0 && <Row to="/teacher/assignments" icon={ClipboardList}>{t.draftsWaiting(drafts)}</Row>}
-      {taItems.map((i) => <Row key={i.key} to={i.to} icon={RefreshCw} meta={<span className={styles.meta}>{taSync.review}</span>}>{i.text}</Row>)}
-    </Section.List>
-  );
+  return <Notice tone="error" action={<Button variant="ghost" icon={RefreshCw} onClick={onRetry}>{t.retry}</Button>}>{t.loadFailed}</Notice>;
 }
 
 export default function TeacherHomePage() {
   const { user, profile } = useAuth();
   const studentsQ = useAsync(() => fetchMyStudents(user.id), [user.id]);
-  const coursesQ = useAsync(() => fetchCourses(), []);
-  const assignmentsQ = useAsync(() => fetchAssignments(), []);
-  const queueQ = useAsync(() => fetchReviewQueue(), []);
-  const countQ = useAsync(() => fetchActiveQuestionCount(), []);
-  const taItems = useTaChanges();
+  const classesQ = useAsync(() => fetchTeacherClasses(), []);
 
-  const activeCourses = (coursesQ.data ?? []).filter((c) => !c.is_archived);
-  const courseIds = activeCourses.map((c) => c.id).join(',');
-  const classesQ = useAsync(async () => {
-    const results = await Promise.all(activeCourses.map((c) => fetchClasses(c.id)));
-    const failed = results.find((r) => r.error);
-    return {
-      data: failed ? null : results.flatMap((r, i) => (r.data ?? []).map((cl) => ({ ...cl, courseTitle: activeCourses[i].title }))),
-      error: failed?.error ?? null,
-    };
-  }, [courseIds]);
+  const inClass = new Set((classesQ.data ?? []).flatMap((c) => c.members.map((m) => m.student_id)));
+  const privateStudents = (studentsQ.data ?? [])
+    .filter((r) => r.status === 'active' && !inClass.has(r.student.id))
+    .map((r) => r.student);
+  const idsKey = privateStudents.map((s) => s.id).join(',');
+  const coursesQ = useAsync(async () => (idsKey ? fetchStudentCourses(idsKey.split(',')) : { data: [], error: null }), [idsKey]);
+  const openQ = useAsync(async () => (idsKey ? fetchStudentOpenAssignments(idsKey.split(',')) : { data: [], error: null }), [idsKey]);
 
-  const activeStudents = (studentsQ.data ?? []).filter((r) => r.status === 'active').length;
-  const pendingByAssignment = new Map();
-  for (const g of queueQ.data ?? []) pendingByAssignment.set(g.assignmentId, (pendingByAssignment.get(g.assignmentId) ?? 0) + 1);
-  const recent = (assignmentsQ.data ?? []).slice(0, MAX_ASSIGNMENTS);
-  const classes = (classesQ.data ?? []).slice(0, MAX_CLASSES);
-  const firstRun = studentsQ.status === 'ready' && activeStudents === 0 && coursesQ.status === 'ready' && activeCourses.length === 0;
+  const coursesOf = (id) => (coursesQ.data ?? []).filter((r) => r.student_id === id && r.course && !r.course.is_archived).map((r) => r.course);
+  const openOf = (id) => (openQ.data ?? []).filter((r) => r.student_id === id && r.assignment);
+
+  const classes = classesQ.data ?? [];
+  const firstRun = studentsQ.status === 'ready' && classesQ.status === 'ready'
+    && classes.length === 0 && (studentsQ.data ?? []).filter((r) => r.status === 'active').length === 0;
 
   return (
     <>
@@ -97,66 +52,63 @@ export default function TeacherHomePage() {
         <EmptyState icon={UserPlus} title={t.noStudentsTitle} body={t.noStudentsBody}
           action={<Link to="/teacher/students" className={styles.linkButton}>{t.inviteFirst}</Link>} />
       ) : (
-        <div className={styles.layout}>
-          <div className={styles.main}>
-            <Section title={t.attention} id="home-attention">
-              <Attention queue={queueQ} assignments={assignmentsQ} taItems={taItems} />
-            </Section>
+        <div className={styles.stack}>
+          <Section title={t.myClasses} id="home-classes"
+            action={<Link to="/teacher/classes" className={styles.sectionLink}>{t.allClasses}</Link>}>
+            {classesQ.status === 'loading' && <LoadingState />}
+            {classesQ.status === 'error' && <SectionError onRetry={classesQ.reload} />}
+            {classesQ.status === 'ready' && classes.length === 0 && <p className={styles.quiet}>{t.noClasses}</p>}
+            {classesQ.status === 'ready' && classes.length > 0 && (
+              <Section.List>
+                {classes.map((c) => (
+                  <li key={c.id} className={styles.itemRow}>
+                    <Link to={`/teacher/classes/${c.id}`} className={styles.row}>
+                      <span className={styles.rowMain}>
+                        <span className={styles.rowTitle}>{c.title}</span>
+                        <span className={styles.rowSub}>{[c.course?.title, t.members(c.members.length)].filter(Boolean).join(' · ')}</span>
+                      </span>
+                      <ChevronLeft size={16} aria-hidden="true" className={styles.chevron} />
+                    </Link>
+                    <Button variant="ghost" icon={Plus} to={`/teacher/assignments?new=1&course=${c.course_id}`}
+                      aria-label={`${t.newAssignmentFor} — ${c.title}`}>{t.newAssignmentFor}</Button>
+                  </li>
+                ))}
+              </Section.List>
+            )}
+          </Section>
 
-            <Section title={t.assignments} id="home-assignments"
-              action={<Link to="/teacher/assignments" className={styles.sectionLink}>{t.allAssignments}</Link>}>
-              {assignmentsQ.status === 'loading' && <LoadingState />}
-              {assignmentsQ.status === 'error' && <SectionError onRetry={assignmentsQ.reload} />}
-              {assignmentsQ.status === 'ready' && recent.length === 0 && <p className={styles.quiet}>{t.noAssignments}</p>}
-              {assignmentsQ.status === 'ready' && recent.length > 0 && (
+          {(studentsQ.status === 'error') && <SectionError onRetry={studentsQ.reload} />}
+          {studentsQ.status === 'ready' && classesQ.status === 'ready' && (
+            <Section title={t.privateStudents} id="home-private"
+              action={<Link to="/teacher/students" className={styles.sectionLink}>{t.allStudents}</Link>}>
+              {privateStudents.length === 0 && <p className={styles.quiet}>{t.noPrivate}</p>}
+              {privateStudents.length > 0 && (
                 <Section.List>
-                  {recent.map((a) => {
-                    const pending = pendingByAssignment.get(a.id) ?? 0;
-                    const recipients = a.assignment_students?.[0]?.count ?? 0;
+                  {privateStudents.map((s) => {
+                    const courses = coursesOf(s.id);
+                    const open = openOf(s.id);
                     return (
-                      <Row key={a.id} to={`/teacher/assignments/${a.id}`}
-                        meta={<span className={styles.badges}>
-                          {pending > 0 && <Badge tone="butter">{t.pendingBadge(pending)}</Badge>}
-                          <Badge tone={statusTone[a.status]}>{AL.status[a.status] ?? a.status}</Badge>
-                        </span>}>
-                        <span className={styles.rowTitle}>{a.title}</span>
-                        <span className={styles.rowSub}>
-                          {[a.course?.title, a.due_at ? t.dueOn(formatDate(a.due_at)) : null, t.recipients(recipients)].filter(Boolean).join(' · ')}
-                        </span>
-                      </Row>
+                      <li key={s.id} className={styles.itemRow}>
+                        <Link to="/teacher/students" className={styles.row}>
+                          <span className={styles.rowMain}>
+                            <span className={styles.rowTitle}>{s.full_name}</span>
+                            <span className={styles.rowSub}>
+                              {[courses.length ? courses.map((c) => c.title).join(', ') : t.noCourse,
+                                openQ.status === 'ready' ? (open.length ? t.openAssignments(open.length) : t.noOpenAssignments) : null].filter(Boolean).join(' · ')}
+                            </span>
+                          </span>
+                          <ChevronLeft size={16} aria-hidden="true" className={styles.chevron} />
+                        </Link>
+                        <Button variant="ghost" icon={Plus}
+                          to={`/teacher/assignments?new=1&student=${s.id}${courses[0] ? `&course=${courses[0].id}` : ''}`}
+                          aria-label={`${t.newAssignment} — ${s.full_name}`}>{t.newAssignment}</Button>
+                      </li>
                     );
                   })}
                 </Section.List>
               )}
             </Section>
-          </div>
-
-          <aside className={styles.side}>
-            <Section title={t.classes} id="home-classes"
-              action={<Link to="/teacher/classes" className={styles.sectionLink}>{t.allClasses}</Link>}>
-              {(coursesQ.status === 'loading' || (coursesQ.status === 'ready' && classesQ.status === 'loading' && !classesQ.data)) && <LoadingState />}
-              {(coursesQ.status === 'error' || classesQ.status === 'error') && <SectionError onRetry={() => { coursesQ.reload(); classesQ.reload(); }} />}
-              {coursesQ.status === 'ready' && classesQ.status === 'ready' && classes.length === 0 && <p className={styles.quiet}>{t.noClasses}</p>}
-              {classesQ.status === 'ready' && classes.length > 0 && (
-                <Section.List>
-                  {classes.map((c) => (
-                    <Row key={c.id} to={`/teacher/classes/${c.id}`}>
-                      <span className={styles.rowTitle}>{c.title}</span>
-                      <span className={styles.rowSub}>{c.courseTitle} · {t.members(c.members?.length ?? 0)}</span>
-                    </Row>
-                  ))}
-                </Section.List>
-              )}
-            </Section>
-
-            <Section title={t.system} id="home-system">
-              <Section.List>
-                {studentsQ.status === 'ready' && <Row to="/teacher/students">{t.studentsCount(activeStudents)}</Row>}
-                {coursesQ.status === 'ready' && <Row to="/teacher/courses">{t.coursesCount(activeCourses.length)}</Row>}
-                {countQ.status === 'ready' && <Row to="/teacher/questions">{t.questionsCount(countQ.data)}</Row>}
-              </Section.List>
-            </Section>
-          </aside>
+          )}
         </div>
       )}
     </>
