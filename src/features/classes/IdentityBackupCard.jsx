@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Button from '../../components/ui/Button';
 import { useAsync } from '../../lib/useAsync';
 import { identityBackupExport, identityBackupImport, identityBackupStatus } from './classesApi';
@@ -14,6 +14,7 @@ export default function IdentityBackupCard() {
     const { data, error } = await identityBackupStatus();
     return { data: error || !data?.ok ? null : data, error: null };
   }, []);
+  const fileRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [pkg, setPkg] = useState(null);
@@ -56,15 +57,14 @@ export default function IdentityBackupCard() {
 
   return (
     <section data-testid="identity-backup" aria-label={t.title}>
-      <h3>{t.title}</h3>
+      <h2 className={styles.panelTitle}>{t.title}</h2>
       <p className={styles.muted}>{t.status(st.total, age)}{st.readable < st.total ? ` ${t.unreadable2(st.total - st.readable)}` : ''}</p>
       {(age === null || age > 30) && st.total > 0 && <p className={styles.muted} role="status">{t.remind}</p>}
       <div className={styles.classHead}>
         <Button variant="outline" loading={busy} onClick={exportPkg}>{t.export}</Button>
-        <label className={styles.linkBtn}>
-          {t.restore}
-          <input type="file" accept=".json" hidden aria-label={t.restore} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
-        </label>
+        {/* A real button (focusable, Enter/Space) that opens the hidden file picker; a bare <label> around a hidden input is unreachable by keyboard. */}
+        <Button variant="outline" onClick={() => fileRef.current?.click()}>{t.restore}</Button>
+        <input ref={fileRef} type="file" accept=".json" hidden tabIndex={-1} aria-label={t.restore} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       {pkg && (
         <p role="status">

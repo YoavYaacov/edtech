@@ -11,7 +11,7 @@ export default function RequireRole({ role, children }) {
 
   if (isInitializing) return <LoadingState fullPage />;
 
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!session) return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />;
 
   if (profileStatus === 'error' || profileStatus === 'missing') {
     return (
