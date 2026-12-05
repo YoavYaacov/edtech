@@ -9,7 +9,8 @@
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const SHARED_LINK = new RegExp(`^/(student|teacher)/assignments/${UUID}(/review)?$`, 'i');
 
-export const isSharedLink = (path) => typeof path === 'string' && SHARED_LINK.test(path);
+// A shared link may carry ?query / #hash (kept through login); only the path decides whether it is a shared link.
+export const isSharedLink = (path) => typeof path === 'string' && SHARED_LINK.test(path.split(/[?#]/)[0]);
 
 export function postLoginPath(from, { narrow = false } = {}) {
   if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//') || from === '/login') return '/';

@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import Markdown from '../../components/markdown/Markdown';
 import { useAsync } from '../../lib/useAsync';
+import { submitQuestions } from './submitFlow';
 import { useAutosave } from './useAutosave';
 import { fetchHints, fetchSolution, fetchWorkspace, revealHint, revealSolution, saveAnswer, submitAnswer } from './workspaceApi';
 import { errors, formatDateTime, formatTime, languages, questionLabels as L, studentFeedback as sf, verdictLabels, workspace as t } from '../../i18n/he';
@@ -127,19 +128,14 @@ function WorkspaceView({ data }) {
 
   async function confirmSubmitAssignment() {
     setSubmitState((s) => ({ ...s, busy: true }));
-    const failedIds = [];
-    for (const aqId of submitState.ids) {
-      await flushRefs.current[aqId]?.();
-      const { data: res, error: err } = await submitAnswer(aqId);
-      // A retry after a partial failure calls this again with a fresh
-      // submittableIds list; if a question happened to already make it
-      // through on a previous pass, submit_answer safely no-ops (ok:false,
-      // reason:'already_submitted') rather than erroring — treated as
-      // success here, never as a real failure.
-      if (err || (!res.ok && res.reason !== 'already_submitted')) { failedIds.push(aqId); continue; }
-      patchAnswer(aqId, { status: 'submitted', submitted_at: new Date().toISOString() });
-      setReviews((m) => ({ ...m, [aqId]: { attempts: (m[aqId]?.attempts ?? 0) + 1, feedback: null } }));
-    }
+    const failedIds = await submitQuestions(submitState.ids, {
+      flush: (aqId) => flushRefs.current[aqId]?.(),
+      submit: submitAnswer,
+      onSubmitted: (aqId) => {
+        patchAnswer(aqId, { status: 'submitted', submitted_at: new Date().toISOString() });
+        setReviews((m) => ({ ...m, [aqId]: { attempts: (m[aqId]?.attempts ?? 0) + 1, feedback: null } }));
+      },
+    });
     if (failedIds.length) {
       setSubmitState({ error: t.submitAssignmentPartialError });
     } else {

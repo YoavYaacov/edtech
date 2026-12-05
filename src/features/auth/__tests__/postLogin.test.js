@@ -25,4 +25,10 @@ describe('postLoginPath', () => {
     expect(isSharedLink(`/teacher/assignments/${id}/other`)).toBe(false);
     expect(isSharedLink('/teacher/assignments/new')).toBe(false);
   });
+  it('keeps ?query and #hash of the remembered page, and still recognises a shared link that carries them', () => {
+    expect(postLoginPath('/teacher/questions?course=1&q=x#top')).toBe('/teacher/questions?course=1&q=x#top');
+    expect(isSharedLink(`/student/assignments/${id}?q=2`)).toBe(true);
+    expect(postLoginPath(`/student/assignments/${id}?q=2`, { narrow: true })).toBe(`/student/assignments/${id}?q=2`);
+    expect(postLoginPath('/teacher/questions?x=1', { narrow: true })).toBe('/');
+  });
 });

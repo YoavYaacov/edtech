@@ -34,3 +34,13 @@
 
 .outline { background: transparent; color: var(--text); border-color: var(--border); }
 .outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+
+/* Visible "working" indicator for loading buttons (color follows the button text; no layout shift: replaces the icon slot). */
+.spinner {
+  width: 18px; height: 18px; flex: none;
+  border: 2px solid currentColor; border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 700ms linear infinite;
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-inline-end-color: currentColor; opacity: 0.6; } }

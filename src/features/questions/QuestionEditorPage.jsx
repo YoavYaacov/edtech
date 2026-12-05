@@ -14,6 +14,7 @@ import VariantsPanel from './VariantsPanel';
 import SourceCard from './SourceCard';
 import { courseLanguageList, fetchCourses, fetchTopics } from '../content/contentApi';
 import { showsProgrammingLanguage } from '../content/courseKind';
+import { useUnsavedGuard } from '../../lib/useUnsavedGuard';
 import { useAsync } from '../../lib/useAsync';
 import { common, errors, flash, languages, nav, questionEditor as t, questionLabels as L, variants as vt } from '../../i18n/he';
 import styles from './questions.module.css';
@@ -102,12 +103,7 @@ export default function QuestionEditorPage() {
 
   const dirty = useMemo(() => values && saved && JSON.stringify(values) !== JSON.stringify(saved), [values, saved]);
 
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  const unsavedGuard = useUnsavedGuard(!!dirty);
 
   if (coursesQ.status === 'loading' || questionQ.status === 'loading' || (!values && questionQ.data !== null)) {
     return <LoadingState />;
@@ -272,6 +268,7 @@ export default function QuestionEditorPage() {
           {busy ? common.saving : t.save}
         </Button>
       </div>
+      {unsavedGuard}
     </form>
   );
 }
