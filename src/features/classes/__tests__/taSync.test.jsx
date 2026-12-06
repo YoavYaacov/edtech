@@ -9,7 +9,7 @@ HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };
 HTMLDialogElement.prototype.close ||= function () { this.open = false; };
 
 import TaSyncPanel from '../TaSyncPanel';
-import TaLinkForm from '../TaLinkForm';
+import TaLinkClass from '../TaLinkClass';
 import TaChangesBanner from '../TaChangesBanner';
 
 const items = [
@@ -74,20 +74,16 @@ describe('TaSyncPanel', () => {
   });
 });
 
-describe('TaLinkForm', () => {
-  it('links a group to a new class or an existing one', async () => {
+describe('TaLinkClass', () => {
+  it('links THIS class to a TeacherApp group', async () => {
     api.taLinkGroup.mockResolvedValue({ data: { ok: true, class_id: 'k1' }, error: null });
     const onLinked = vi.fn();
-    render(<TaLinkForm courseId="co1" groups={[{ id: 'g1', name: 'י 5 יח״ל', students: 27 }]} freeClasses={[{ id: 'c9', title: 'קיימת' }]} onLinked={onLinked} />);
+    render(<TaLinkClass courseId="co1" classId="k1" groups={[{ id: 'g1', name: 'י 5 יח״ל', students: 27 }]} onLinked={onLinked} />);
     expect(screen.getByRole('button', { name: 'קישור וסנכרון' }).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('קבוצה ב־TeacherApp'), { target: { value: 'g1' } });
     fireEvent.click(screen.getByRole('button', { name: 'קישור וסנכרון' }));
-    await waitFor(() => expect(api.taLinkGroup).toHaveBeenCalledWith('co1', 'g1', null));
-    await waitFor(() => expect(onLinked).toHaveBeenCalledWith('k1'));
-  });
-  it('shows nothing when there is no group to link', () => {
-    const { container } = render(<TaLinkForm courseId="co1" groups={[]} freeClasses={[]} />);
-    expect(container.firstChild).toBeNull();
+    await waitFor(() => expect(api.taLinkGroup).toHaveBeenCalledWith('co1', 'g1', 'k1'));
+    await waitFor(() => expect(onLinked).toHaveBeenCalled());
   });
 });
 
@@ -98,7 +94,7 @@ describe('TaChangesBanner', () => {
     renderBanner();
     expect(await screen.findByText(/שינויים ב־TeacherApp בכיתה "י1": 3/)).toBeTruthy();
     expect(screen.getByText(/קבוצה אחת ב־TeacherApp שעדיין לא מקושרת/)).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: 'לבדיקה' })[0].getAttribute('href')).toBe('/teacher/courses/co1');
+    expect(screen.getAllByRole('link', { name: 'לבדיקה' })[0].getAttribute('href')).toBe('/teacher/classes/c1?panel=sync');
   });
   it('is invisible for anyone who is not the TeacherApp owner, and when there is nothing to report', async () => {
     api.taPending.mockResolvedValue({ data: { ok: false, reason: 'not_available' }, error: null });
