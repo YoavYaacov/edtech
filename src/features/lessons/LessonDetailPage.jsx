@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PublishDialog from './PublishDialog';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, ChevronRight, Play, RotateCcw, XCircle } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
@@ -13,7 +14,7 @@ import Badge from '../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import TopicPicker from '../questions/TopicPicker';
 import LessonFrame from './LessonFrame';
-import { archiveLesson, fetchBundle, fetchClassesOf, fetchLesson, publishVersion, restoreVersion, setEarlyAccess, setLessonTopics, unpublishLesson } from './lessonsApi';
+import { archiveLesson, fetchBundle, fetchClassesOf, fetchLesson, restoreVersion, setEarlyAccess, setLessonTopics, unpublishLesson } from './lessonsApi';
 import { fetchTopics } from '../content/contentApi';
 import { showToast } from '../../components/ui/Toast';
 import { useAsync } from '../../lib/useAsync';
@@ -51,6 +52,7 @@ export default function LessonDetailPage() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState(['versions', 'topics', 'availability'].includes(params.get('tab')) ? params.get('tab') : 'versions');
   const [restoring, setRestoring] = useState(null);
+  const [pubV, setPubV] = useState(null); // version being published through the shared dialog
   const fromSearch = location.state?.from ?? '';
   const listHref = `/teacher/lessons${fromSearch}`;
 
@@ -113,7 +115,7 @@ export default function LessonDetailPage() {
                       {v.origin === 'restore' && ` · ${t.fromRestore(versions.find((x) => x.id === v.restored_from)?.version_no ?? '?')}`}</div>
                   </div>
                   <IconButton icon={Play} label={u.viewVersion(v.version_no)} to={`?view=1&v=${v.id}`} state={location.state} />
-                  {!live && <Button variant="secondary" disabled={busy || lesson.is_archived || noTopics} onClick={() => act(() => publishVersion(v.id), t.published)}>{u.publish}</Button>}
+                  {!live && <Button variant="secondary" disabled={busy || lesson.is_archived || noTopics} onClick={() => setPubV(v.id)}>{u.publish}</Button>}
                   {menu.length > 0 && <ActionMenu label={u.more} items={menu} />}
                 </li>
               );
@@ -151,6 +153,8 @@ export default function LessonDetailPage() {
       <ConfirmDialog open={!!restoring} title={u.restoreTitle} body={`${t.restoreNote} ${t.newVersionResetsProgress}`} confirmLabel={u.restoreConfirm} busy={busy}
         onCancel={() => setRestoring(null)}
         onConfirm={async () => { const v = restoring; setRestoring(null); await act(() => restoreVersion(v.id), t.restored); }} />
+      <PublishDialog open={!!pubV} lesson={lesson} versionId={pubV}
+        onClose={(did) => { setPubV(null); if (did) { showToast(t.published); q.reload(); } }} />
     </>
   );
 }

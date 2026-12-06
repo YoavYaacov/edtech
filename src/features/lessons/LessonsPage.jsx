@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MonitorPlay, Play, Search, Send, Settings, Upload, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
@@ -7,7 +7,9 @@ import IconButton from '../../components/ui/IconButton';
 import Section from '../../components/ui/Section';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import UploadPanel from './UploadPanel';
-import { fetchLessons, fetchUploadContext, publishVersion } from './lessonsApi';
+import PublishDialog from './PublishDialog';
+import { availableClassIds, classStates } from './availability';
+import { fetchAvailabilityContext, fetchLessons, fetchUploadContext } from './lessonsApi';
 import { showToast } from '../../components/ui/Toast';
 import { useAsync } from '../../lib/useAsync';
 import { errors, lessons as t, lessonsUx as u } from '../../i18n/he';
@@ -21,34 +23,35 @@ const matches = (l, status) => (status === 'all' ? true : status === 'archived' 
 export default function LessonsPage() {
   const list = useAsync(fetchLessons, []);
   const ctx = useAsync(fetchUploadContext, []);
+  const avail = useAsync(fetchAvailabilityContext, []);
   const [params, setParams] = useSearchParams();
   const [uploadOpen, setUploadOpen] = useState(false);
-  // quick publish: one request per lesson at a time; published ids show immediately, before the reload finishes
-  const [busy, setBusy] = useState(() => new Set());
   const [justPublished, setJustPublished] = useState(() => new Set());
-  const [notes, setNotes] = useState({}); // lessonId -> { text, to? }
-  const inFlight = useRef(new Set());
   const q = params.get('q') ?? '';
   const course = params.get('course') ?? '';
   const status = STATUS.includes(params.get('status')) ? params.get('status') : 'active';
   const set = (k, v, def = '') => setParams((p) => { const n = new URLSearchParams(p); if (!v || v === def) n.delete(k); else n.set(k, v); return n; }, { replace: true });
 
-  async function quickPublish(l) {
-    if (inFlight.current.has(l.id)) return;
-    const latest = [...l.versions].sort((a, b) => b.version_no - a.version_no)[0];
-    inFlight.current.add(l.id); setBusy(new Set(inFlight.current)); setNotes((n) => ({ ...n, [l.id]: null }));
-    const { data, error } = await publishVersion(latest.id);
-    inFlight.current.delete(l.id); setBusy(new Set(inFlight.current));
-    if (error) return setNotes((n) => ({ ...n, [l.id]: { text: errors.generic } }));
-    if (data && data.ok === false) {
-      return setNotes((n) => ({ ...n, [l.id]: data.reason === 'no_topics'
-        ? { text: u.needTopics, to: `/teacher/lessons/${l.id}?tab=topics`, linkLabel: u.goToTopics }
-        : { text: t.publishReasons[data.reason] ?? t.reasons[data.reason] ?? errors.generic } }));
-    }
-    setJustPublished((s) => new Set(s).add(l.id));
-    showToast(t.published);
-    list.reload();
+  // quick publish opens the shared publish dialog ("to whom"); the dialog does the publishing
+  const [pub, setPub] = useState(null); // { lesson, versionId }
+  const openPublish = (l) => {
+    const latest = [...l.versions].sort((x, y) => y.version_no - x.version_no)[0];
+    setPub({ lesson: l, versionId: latest.id });
+  };
+  function closePublish(didPublish) {
+    setPub(null);
+    if (didPublish) { showToast(t.published); list.reload(); avail.reload(); }
   }
+  const statusText = (l) => {
+    if (!isLive(l)) return u.listStatus.draft;
+    if (!avail.data) return t.statusPublished;
+    const a = avail.data;
+    const classes = a.classes.filter((c) => c.course_id === l.course_id);
+    const states = classStates({ lessonTopicIds: l.topics.map((x) => x.topic_id), topics: a.topics.filter((x) => x.course_id === l.course_id),
+      statuses: a.statuses, classes, early: a.early.filter((e) => e.lesson_id === l.id).map((e) => e.class_id) });
+    const n = availableClassIds(states).size;
+    return n > 0 ? u.listStatus.open(n) : u.listStatus.waiting;
+  };
 
   const loading = list.status === 'loading' || ctx.status === 'loading';
   const failed = list.status === 'error' || ctx.status === 'error';
@@ -100,23 +103,21 @@ export default function LessonsPage() {
                         <span className={styles.meta}>{[l.course?.title, l.topics.length === 0 ? t.noTopics : null].filter(Boolean).join(' · ')}</span>
                       </Link>
                       {l.is_archived ? <Badge tone="neutral">{t.statusArchived}</Badge>
-                        : isLive(l) ? <Badge tone="mint">{t.statusPublished}</Badge> : <Badge tone="butter">{t.statusDraft}</Badge>}
+                        : <Badge tone={isLive(l) ? 'mint' : 'butter'}>{statusText(l)}</Badge>}
                       {!l.is_archived && !isLive(l) && l.versions.length > 0 && (
-                        <IconButton icon={Send} label={`${u.publishQuick}: ${l.title}`} loading={busy.has(l.id)} onClick={() => quickPublish(l)} />
+                        <IconButton icon={Send} label={`${u.publishQuick}: ${l.title}`} onClick={() => openPublish(l)} />
                       )}
                       <IconButton icon={Settings} label={`${u.settings}: ${l.title}`} to={`/teacher/lessons/${l.id}`} state={{ from: window.location.search }} />
                       <IconButton icon={Play} label={`${u.view}: ${l.title}`} to={`/teacher/lessons/${l.id}?view=1`} state={{ from: window.location.search }} />
                     </div>
-                    {notes[l.id] && (
-                      <p className={styles.rowNote} role="alert">{notes[l.id].text}{' '}
-                        {notes[l.id].to && <Link to={notes[l.id].to} state={{ from: window.location.search }}>{notes[l.id].linkLabel}</Link>}</p>
-                    )}
                   </li>
                 ))}
               </Section.List>
             )}
         </>
       )}
+      <PublishDialog open={!!pub} lesson={pub?.lesson} versionId={pub?.versionId} onClose={closePublish}
+        onPublished={(id) => setJustPublished((x) => new Set(x).add(id))} />
     </>
   );
 }

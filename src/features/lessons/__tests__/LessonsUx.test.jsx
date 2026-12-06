@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const ok = (data) => Promise.resolve({ data, error: null });
 const api = vi.hoisted(() => ({ fetchLessons: vi.fn(), fetchUploadContext: vi.fn(), importVersion: vi.fn(), fetchLesson: vi.fn(), fetchBundle: vi.fn(), fetchClassesOf: vi.fn(),
-  publishVersion: vi.fn(), restoreVersion: vi.fn(), unpublishLesson: vi.fn(), archiveLesson: vi.fn(), setLessonTopics: vi.fn(), setEarlyAccess: vi.fn() }));
+  publishVersion: vi.fn(), restoreVersion: vi.fn(), unpublishLesson: vi.fn(), archiveLesson: vi.fn(), setLessonTopics: vi.fn(), setEarlyAccess: vi.fn(), fetchAvailabilityContext: vi.fn() }));
 vi.mock('../lessonsApi', () => api);
 vi.mock('../../content/contentApi', () => ({ fetchTopics: () => Promise.resolve({ data: [], error: null }) }));
 vi.mock('../LessonFrame', () => ({ default: ({ html }) => <div data-testid="frame">{html}</div> }));
@@ -16,9 +16,16 @@ import LessonsPage from '../LessonsPage';
 import LessonDetailPage from '../LessonDetailPage';
 
 const L = (id, title, o = {}) => ({ id, title, course_id: 'c1', course: { title: 'מתמטיקה' }, topics: [{ topic_id: 't' }], versions: [{ id: `v-${id}1`, version_no: 1 }, { id: `v-${id}2`, version_no: 2 }], is_archived: false, published_version_id: null, ...o });
+// course c1: topic t (main topic, level 2); class k1 has it open, k2 does not (a student is in both k1 and k2)
+const AV = {
+  classes: [{ id: 'k1', title: 'יא׳ 1', course_id: 'c1', members: [{ student_id: 's1' }, { student_id: 's2' }] }, { id: 'k2', title: 'יא׳ 2', course_id: 'c1', members: [{ student_id: 's2' }, { student_id: 's3' }] }],
+  topics: [{ id: 'u', course_id: 'c1', parent_id: null, is_archived: false }, { id: 't', course_id: 'c1', parent_id: 'u', is_archived: false }],
+  statuses: [{ class_id: 'k1', topic_id: 't', status: 'learning' }], early: [],
+};
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
   api.fetchUploadContext.mockReturnValue(ok([]));
+  api.fetchAvailabilityContext.mockReturnValue(ok(AV));
   api.fetchLessons.mockReturnValue(ok([L('a', 'פונקציות', { published_version_id: 'v1' }), L('b', 'סדרות'), L('c', 'ישן', { is_archived: true })]));
 });
 
@@ -64,24 +71,71 @@ describe('Lessons list: independent actions per lesson', () => {
     expect(screen.queryByRole('button', { name: 'פרסום: פונקציות' })).toBeNull(); // already published
     expect(screen.getByRole('button', { name: 'פרסום: סדרות' })).toBeTruthy();
   });
-  it('quick publish uses the existing RPC on the latest version, updates the status in place, and ignores a double click', async () => {
+  it('quick publish opens the "to whom" dialog; nothing is published until it is confirmed; a double click publishes once', async () => {
     let release; api.publishVersion.mockReturnValue(new Promise((r) => { release = r; }));
     render(<MemoryRouter><LessonsPage /></MemoryRouter>);
-    const btn = await screen.findByRole('button', { name: 'פרסום: סדרות' });
-    fireEvent.click(btn); fireEvent.click(btn);
+    fireEvent.click(await screen.findByRole('button', { name: 'פרסום: סדרות' }));
+    const dlg = await screen.findByRole('dialog', { hidden: true });
+    expect(within(dlg).getByText('פרסום שיעורון')).toBeTruthy();
+    expect(api.publishVersion).not.toHaveBeenCalled();
+    expect(await within(dlg).findByText('זמינה אוטומטית')).toBeTruthy(); // k1: topic open
+    expect(within(dlg).getByLabelText('מתן גישה מוקדמת: יא׳ 2')).toBeTruthy(); // k2: can be given early access
+    const go = within(dlg).getByRole('button', { name: 'פרסום' });
+    fireEvent.click(go); fireEvent.click(go);
     expect(api.publishVersion).toHaveBeenCalledTimes(1);
     expect(api.publishVersion).toHaveBeenCalledWith('v-b2');
+    expect(api.setEarlyAccess).not.toHaveBeenCalled(); // publishing without picking classes adds no access
     release({ data: { ok: true }, error: null });
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'פרסום: סדרות' })).toBeNull());
-    expect(api.fetchLessons.mock.calls.length).toBeGreaterThan(1); // list refreshed in the background
+    await waitFor(() => expect(api.fetchLessons.mock.calls.length).toBeGreaterThan(1));
   });
-  it('when publishing is refused for missing topics it explains and links to where to fix it', async () => {
-    api.publishVersion.mockResolvedValue({ data: { ok: false, reason: 'no_topics' }, error: null });
+  it('summary counts distinct students (a student in two classes counts once) and updates with the picked classes', async () => {
     render(<MemoryRouter><LessonsPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'פרסום: סדרות' }));
-    expect(await screen.findByText(/צריך לשייך לפחות נושא/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'לשיוך נושאים' }).getAttribute('href')).toBe('/teacher/lessons/b?tab=topics');
-    expect(screen.getByRole('button', { name: 'פרסום: סדרות' })).toBeTruthy(); // can retry after fixing
+    const dlg = await screen.findByRole('dialog', { hidden: true });
+    expect(await within(dlg).findByText(/זמין ל־2 תלמידים בכיתה אחת/)).toBeTruthy();
+    fireEvent.click(within(dlg).getByLabelText('מתן גישה מוקדמת: יא׳ 2'));
+    expect(within(dlg).getByText(/זמין ל־3 תלמידים ב־2 כיתות/)).toBeTruthy(); // s2 is in both classes
+  });
+  it('picked classes get early access after the version is published', async () => {
+    api.publishVersion.mockResolvedValue({ data: { ok: true }, error: null });
+    api.setEarlyAccess.mockResolvedValue({ data: { ok: true }, error: null });
+    render(<MemoryRouter><LessonsPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'פרסום: סדרות' }));
+    const dlg = await screen.findByRole('dialog', { hidden: true });
+    fireEvent.click(await within(dlg).findByLabelText('מתן גישה מוקדמת: יא׳ 2'));
+    fireEvent.click(within(dlg).getByRole('button', { name: 'פרסום' }));
+    await waitFor(() => expect(api.setEarlyAccess).toHaveBeenCalledWith('b', 'k2', true));
+    expect(api.setEarlyAccess).toHaveBeenCalledTimes(1);
+  });
+  it('partial failure is not shown as success, and the retry only repeats the failed access (no second publish)', async () => {
+    api.publishVersion.mockResolvedValue({ data: { ok: true }, error: null });
+    api.setEarlyAccess.mockResolvedValueOnce({ data: null, error: { message: 'x' } }).mockResolvedValue({ data: { ok: true }, error: null });
+    render(<MemoryRouter><LessonsPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'פרסום: סדרות' }));
+    const dlg = await screen.findByRole('dialog', { hidden: true });
+    fireEvent.click(await within(dlg).findByLabelText('מתן גישה מוקדמת: יא׳ 2'));
+    fireEvent.click(within(dlg).getByRole('button', { name: 'פרסום' }));
+    expect(await within(dlg).findByText(/הגרסה פורסמה, אך לא ניתנה גישה מוקדמת ל: יא׳ 2/)).toBeTruthy();
+    expect(screen.queryByText('פורסם')).toBeNull(); // no full-success toast
+    fireEvent.click(within(dlg).getByRole('button', { name: 'ניסיון חוזר' }));
+    await waitFor(() => expect(api.setEarlyAccess).toHaveBeenCalledTimes(2));
+    expect(api.publishVersion).toHaveBeenCalledTimes(1);
+  });
+  it('a lesson without topics is explained inside the dialog with a link to fix it, and cannot be confirmed', async () => {
+    api.fetchLessons.mockReturnValue(ok([L('n', 'בלי נושא', { topics: [] })]));
+    render(<MemoryRouter><LessonsPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'פרסום: בלי נושא' }));
+    const dlg = await screen.findByRole('dialog', { hidden: true });
+    expect(within(dlg).getByText(/צריך לשייך לפחות נושא/)).toBeTruthy();
+    expect(within(dlg).getByRole('link', { name: 'לשיוך נושאים' }).getAttribute('href')).toBe('/teacher/lessons/n?tab=topics');
+    expect(within(dlg).queryByRole('button', { name: 'פרסום' })).toBeNull();
+  });
+  it('the list says what is actually available: draft / available to N classes / waiting for a topic to open', async () => {
+    api.fetchLessons.mockReturnValue(ok([L('a', 'פתוח', { published_version_id: 'v1' }), L('w', 'ממתין', { published_version_id: 'v1', topics: [{ topic_id: 'zz' }] }), L('b', 'חדש')]));
+    render(<MemoryRouter><LessonsPage /></MemoryRouter>);
+    expect(await screen.findByText('פורסם · זמין לכיתה אחת')).toBeTruthy();
+    expect(screen.getByText('פורסם · ממתין לפתיחת נושא')).toBeTruthy();
+    expect(screen.getByText('טיוטה', { selector: 'span' })).toBeTruthy();
   });
 });
 
@@ -98,6 +152,8 @@ describe('Lesson page', () => {
     expect(await screen.findByText('גרסה 2')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'צפייה בגרסה 1' }).getAttribute('href')).toBe('/teacher/lessons/a?view=1&v=v1');
     fireEvent.click(screen.getByRole('button', { name: 'פרסום' }));
+    const dlg = (await screen.findByText('פרסום שיעורון')).closest('dialog');
+    fireEvent.click(await within(dlg).findByRole('button', { name: 'פרסום' }));
     await waitFor(() => expect(api.publishVersion).toHaveBeenCalledWith('v1'));
     // v1 is older than the latest and not live → restore is in its row menu, behind a confirmation
     const menus = screen.getAllByRole('button', { name: 'פעולות נוספות' });

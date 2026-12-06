@@ -55,3 +55,12 @@
 .rowWrap { display: block; }
 .rowWrap > .row { padding-inline: var(--space-3) var(--space-1); }
 .rowNote { margin: 0; padding: 0 var(--space-3) var(--space-3); font-size: var(--fs-sm); color: var(--danger); }
+
+/* publish dialog */
+.pubIntro { margin: 0 0 var(--space-3); color: var(--text-muted); font-size: var(--fs-sm); }
+.pubList { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pubRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 44px; }
+.pubName { min-width: 0; overflow-wrap: anywhere; }
+.pubCount { color: var(--text-muted); font-size: var(--fs-xs); }
+.pubSummary { margin: var(--space-3) 0 0; font-size: var(--fs-sm); }
+.pubError { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--danger); }

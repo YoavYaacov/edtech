@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/pdf-BcluNB1N.js","assets/preload-helper-BZ1Pz5am.js"])))=>i.map(i=>d[i]);
+import{t as e}from"./preload-helper-BZ1Pz5am.js";var t=null;function n(){return t||=(async()=>{let t=await e(()=>import(`./pdf-BcluNB1N.js`),__vite__mapDeps([0,1])),{default:n}=await e(async()=>{let{default:e}=await import(`./pdf.worker.min-DlXNmFVU.js`);return{default:e}},[]);return t.GlobalWorkerOptions.workerSrc=n,t})().catch(e=>{throw t=null,e}),t}export{n as loadPdfjs};
