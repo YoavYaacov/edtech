@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { UserMinus, UserPlus, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Collapsible from '../../components/ui/Collapsible';
+import IconButton from '../../components/ui/IconButton';
 import Select from '../../components/ui/Select';
 import SegmentedControl from '../../components/ui/SegmentedControl';
 import { ErrorState, LoadingState } from '../../components/ui/States';
@@ -80,7 +81,7 @@ export default function EnrollmentPanel({ courseId, languages = [], primaryLangu
     <Collapsible title={t.title} headingLevel={2} className={styles.panelCollapsible}
       storageKey={`course:${courseId}:enrollments`} defaultOpen={false} forceOpen={adding}
       actions={!adding && !loading && !failed && (
-          <Button variant="secondary" icon={UserPlus} onClick={openAdd}>{t.addStudent}</Button>
+          <IconButton icon={UserPlus} label={t.addStudent} onClick={openAdd} />
         )}>
       <p className={styles.muted}>{t.explain}</p>
       {loading && <LoadingState />}

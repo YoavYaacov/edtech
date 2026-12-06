@@ -4,8 +4,10 @@ import { showToast } from '../../components/ui/Toast';
 import { buildTopicsExport, copyText } from './topicsExport';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, ChevronRight, Pencil, Trash2 } from 'lucide-react';
+import IconButton from '../../components/ui/IconButton';
+import ActionMenu from '../../components/ui/ActionMenu';
 import PageHeader from '../../components/ui/PageHeader';
-import Button from '../../components/ui/Button';
+import Notice from '../../components/ui/Notice';
 import Badge from '../../components/ui/Badge';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ErrorState, LoadingState } from '../../components/ui/States';
@@ -69,12 +71,17 @@ export default function CoursePage() {
         actions={!editing && (
           <>
             {topicsQ.status === 'ready' && (
-              <Button variant="secondary" icon={Copy} title={t.copyForClaudeHint} onClick={async () => {
+              <IconButton icon={Copy} label={t.copyForClaude} onClick={async () => {
                 const ok = await copyText(JSON.stringify(buildTopicsExport(c, topicsQ.data)));
                 showToast(ok ? t.copyForClaudeDone : t.copyForClaudeFail, { kind: ok ? 'success' : 'error' });
-              }}>{t.copyForClaude}</Button>
+              }} />
             )}
-            <Button variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>{t.editDetails}</Button>
+            <IconButton icon={Pencil} label={t.editDetails} onClick={() => setEditing(true)} />
+            <ActionMenu label={t.moreActions} items={c.is_archived
+              ? [{ label: t.restoreCourse, icon: ArchiveRestore, onSelect: () => setArchived(false) },
+                 { label: sd.deleteForever, icon: Trash2, danger: true, onSelect: () => del.start(c) }]
+              : [{ label: t.archiveCourse, icon: Archive, onSelect: () => setConfirmArchive(true) },
+                 { label: sd.deleteForever, icon: Trash2, danger: true, onSelect: () => del.start(c) }]} />
           </>
         )} />
       <div className={styles.metaRow}>
@@ -111,17 +118,7 @@ export default function CoursePage() {
         {topicsQ.data && <MistakeTagsPanel courseId={c.id} topics={topicsQ.data} />}
       </div>
 
-      <div className={styles.dangerZone}>
-        {(error || del.error) && <p className={styles.errorNote} role="alert">{error || del.error}</p>}
-        {c.is_archived ? (
-          <Button variant="secondary" icon={ArchiveRestore} loading={busy} onClick={() => setArchived(false)}>{t.restoreCourse}</Button>
-        ) : (
-          <Button variant="ghost" icon={Archive} onClick={() => setConfirmArchive(true)}>{t.archiveCourse}</Button>
-        )}
-        <Button variant="dangerGhost" icon={Trash2} loading={del.busy && !del.state} onClick={() => del.start(c)}>
-          {sd.deleteForever}
-        </Button>
-      </div>
+      {(error || del.error) && <Notice tone="error">{error || del.error}</Notice>}
       <ConfirmDialog open={confirmArchive} title={t.archiveCourse} body={t.archiveCourseBody}
         confirmLabel={common.archive} busy={busy} onConfirm={() => setArchived(true)} onCancel={() => setConfirmArchive(false)} />
       {del.state && (del.state.mode === 'confirm' ? (

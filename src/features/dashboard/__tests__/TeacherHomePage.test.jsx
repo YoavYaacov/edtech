@@ -77,8 +77,8 @@ describe('TeacherHomePage polish', () => {
     renderHome();
     await screen.findByText('יא׳ 1');
     const link = screen.getByRole('link', { name: 'מטלה חדשה — יא׳ 1' });
-    expect(link.getAttribute('title')).toBe('מטלה חדשה — יא׳ 1');
-    expect(link.textContent).toBe('');
+    expect(link.getAttribute('aria-label')).toBe('מטלה חדשה — יא׳ 1');
+    expect(link.querySelector('svg')).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/אין מטלות פתוחות/);
     const row = screen.getByText('גלי').closest('li');
     expect(await within(row).findByText(/מטלה פתוחה אחת/)).toBeTruthy();

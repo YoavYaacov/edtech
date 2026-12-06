@@ -488,6 +488,7 @@ export const courses = {
   notFound: 'הקורס לא נמצא, או שאין לך גישה אליו.',
   details: 'פרטי הקורס',
   editDetails: 'עריכת פרטים',
+  moreActions: 'פעולות נוספות',
   archiveCourse: 'העברת הקורס לארכיון',
   archiveCourseBody: 'הקורס יוסתר מהתלמידים. אפשר לשחזר אותו בכל עת.',
   restoreCourse: 'שחזור הקורס',
