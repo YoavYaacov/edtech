@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import BackLink from '../../components/ui/BackLink';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
@@ -94,7 +95,7 @@ export default function NewImportPage({ analyze = analyzePdf, hash = sha256Hex }
     if (fin.data?.ok === false && fin.data.reason !== 'already_uploaded') {
       setSubmitError(t.finalizeReasons[fin.data.reason] ?? t.submitErrors.finalizeFailed); setStage('idle'); return;
     }
-    navigate(`/teacher/questions/import/${importId}`);
+    navigate(`/teacher/questions/import/${importId}`, { replace: true });
   }
 
   const busy = stage !== 'idle';
@@ -103,7 +104,7 @@ export default function NewImportPage({ analyze = analyzePdf, hash = sha256Hex }
 
   return (
     <>
-      <Link to="/teacher/questions/import" className={qStyles.backLink}><ArrowRight size={16} aria-hidden="true" />{t.backToList}</Link>
+      <BackLink to="/teacher/questions/import" className={qStyles.backLink} icon={ArrowRight}>{t.backToList}</BackLink>
       <PageHeader title={t.form.title} subtitle={t.form.subtitle} />
       {coursesQ.status === 'loading' && <LoadingState />}
       {coursesQ.status === 'error' && <ErrorState message={t.loadFailed} onRetry={coursesQ.reload} />}

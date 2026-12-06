@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import BackLink from '../../components/ui/BackLink';
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Eye, Lightbulb, Lock, Pencil, Send } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -146,7 +147,7 @@ function WorkspaceView({ data }) {
 
   return (
     <div className={styles.page}>
-      <Link to="/student" className={styles.backLink}><ChevronRight size={16} aria-hidden="true" />{t.back}</Link>
+      <BackLink to="/student" className={styles.backLink}>{t.back}</BackLink>
 
       <header className={styles.header}>
         <div className={styles.headerText}>

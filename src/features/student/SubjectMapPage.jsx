@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Map as MapIcon } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import BackLink from '../../components/ui/BackLink';
+import { ChevronDown, Map as MapIcon } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
@@ -54,7 +55,7 @@ export default function SubjectMapPage() {
   const units = q.status === 'ready' && q.data ? buildLearningMap(q.data.topics, q.data.statuses) : [];
   return (
     <>
-      <Link to="/student/subjects" className={styles.back}><ChevronRight size={18} aria-hidden="true" />{m.back}</Link>
+      <BackLink to="/student/subjects" className={styles.back}>{m.back}</BackLink>
       {q.status === 'loading' && <LoadingState />}
       {q.status === 'error' && <ErrorState message={m.loadError} onRetry={q.reload} />}
       {q.status === 'ready' && !q.data && <EmptyState icon={MapIcon} tone="peach" title={m.notFoundTitle} body={m.notFoundBody} />}

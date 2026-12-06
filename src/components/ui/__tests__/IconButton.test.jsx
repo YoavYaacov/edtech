@@ -11,7 +11,7 @@ describe('IconButton', () => {
     const onClick = vi.fn();
     render(<IconButton icon={Pencil} label="עריכה" onClick={onClick} />);
     const b = screen.getByRole('button', { name: 'עריכה' });
-    expect(b.textContent).toBe('עריכה'); // tooltip text (CSS-hidden until hover/focus)
+    expect(b.textContent).toBe(''); // the tooltip is rendered only on hover/focus (see Tooltip.test)
     fireEvent.click(b);
     expect(onClick).toHaveBeenCalled();
     expect(() => render(<IconButton icon={Pencil} />)).toThrow();

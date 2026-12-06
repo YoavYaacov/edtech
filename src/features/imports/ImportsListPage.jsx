@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import BackLink from '../../components/ui/BackLink';
 import { ArrowRight, FileUp, Plus } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Badge from '../../components/ui/Badge';
@@ -30,7 +31,7 @@ export default function ImportsListPage() {
   const list = q.data ?? [];
   return (
     <>
-      <Link to="/teacher/questions" className={qStyles.backLink}><ArrowRight size={16} aria-hidden="true" />{t.backToBank}</Link>
+      <BackLink to="/teacher/questions" className={qStyles.backLink} icon={ArrowRight}>{t.backToBank}</BackLink>
       <PageHeader title={t.title} subtitle={t.subtitle}
         actions={<Link to="/teacher/questions/import/new" className={qStyles.linkButton}><Plus size={18} aria-hidden="true" />{t.newImport}</Link>} />
       {message && <p className={styles.errorLine} role="alert">{message}</p>}

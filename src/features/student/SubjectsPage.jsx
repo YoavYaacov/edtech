@@ -13,7 +13,7 @@ export default function SubjectsPage() {
   const q = useAsync(() => fetchMySubjects(user.id), [user.id]);
   return (
     <>
-      <PageHeader title={m.subjectsTitle} subtitle={m.subjectsSubtitle} />
+      <PageHeader title={m.subjectsTitle} subtitle={m.subjectsSubtitle} back={{ to: '/student', label: m.back }} />
       {q.status === 'loading' && <LoadingState />}
       {q.status === 'error' && <ErrorState message={m.loadError} onRetry={q.reload} />}
       {q.status === 'ready' && q.data.length === 0 && (
