@@ -49,7 +49,7 @@ export default function LessonDetailPage() {
   const [picked, setPicked] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState('versions');
+  const [tab, setTab] = useState(['versions', 'topics', 'availability'].includes(params.get('tab')) ? params.get('tab') : 'versions');
   const [restoring, setRestoring] = useState(null);
   const fromSearch = location.state?.from ?? '';
   const listHref = `/teacher/lessons${fromSearch}`;
@@ -96,6 +96,7 @@ export default function LessonDetailPage() {
       <SegmentedControl className={styles.tabs} label={u.tabs} value={tab} onChange={setTab}
         options={[{ value: 'versions', label: `${u.tabVersions} (${versions.length})` }, { value: 'topics', label: u.tabTopics }, { value: 'availability', label: u.tabAvailability }]} />
 
+      <div key={tab} className="motion-fade-in">
       {tab === 'versions' && (
         <>
           <Section.List>
@@ -144,6 +145,8 @@ export default function LessonDetailPage() {
           )))}
         </div>
       )}
+
+      </div>
 
       <ConfirmDialog open={!!restoring} title={u.restoreTitle} body={`${t.restoreNote} ${t.newVersionResetsProgress}`} confirmLabel={u.restoreConfirm} busy={busy}
         onCancel={() => setRestoring(null)}

@@ -15,7 +15,7 @@ HTMLDialogElement.prototype.close ||= function () { this.open = false; };
 import LessonsPage from '../LessonsPage';
 import LessonDetailPage from '../LessonDetailPage';
 
-const L = (id, title, o = {}) => ({ id, title, course_id: 'c1', course: { title: 'מתמטיקה' }, topics: [{ topic_id: 't' }], versions: [{ version_no: 1 }], is_archived: false, published_version_id: null, ...o });
+const L = (id, title, o = {}) => ({ id, title, course_id: 'c1', course: { title: 'מתמטיקה' }, topics: [{ topic_id: 't' }], versions: [{ id: `v-${id}1`, version_no: 1 }, { id: `v-${id}2`, version_no: 2 }], is_archived: false, published_version_id: null, ...o });
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
   api.fetchUploadContext.mockReturnValue(ok([]));
@@ -54,6 +54,36 @@ const renderDetail = (url = '/teacher/lessons/a') => render(
     <Route path="/teacher/lessons/:lessonId" element={<LessonDetailPage />} />
     <Route path="/teacher/lessons" element={<div>LIST</div>} />
   </Routes></MemoryRouter>);
+
+describe('Lessons list: independent actions per lesson', () => {
+  it('each lesson has its own view and settings icons; only drafts get a quick-publish icon', async () => {
+    render(<MemoryRouter><LessonsPage /></MemoryRouter>);
+    await screen.findByText('פונקציות');
+    expect(screen.getByRole('link', { name: 'עריכה והגדרות: פונקציות' }).getAttribute('href')).toBe('/teacher/lessons/a');
+    expect(screen.getByRole('link', { name: 'צפייה בשיעורון: סדרות' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'פרסום: פונקציות' })).toBeNull(); // already published
+    expect(screen.getByRole('button', { name: 'פרסום: סדרות' })).toBeTruthy();
+  });
+  it('quick publish uses the existing RPC on the latest version, updates the status in place, and ignores a double click', async () => {
+    let release; api.publishVersion.mockReturnValue(new Promise((r) => { release = r; }));
+    render(<MemoryRouter><LessonsPage /></MemoryRouter>);
+    const btn = await screen.findByRole('button', { name: 'פרסום: סדרות' });
+    fireEvent.click(btn); fireEvent.click(btn);
+    expect(api.publishVersion).toHaveBeenCalledTimes(1);
+    expect(api.publishVersion).toHaveBeenCalledWith('v-b2');
+    release({ data: { ok: true }, error: null });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'פרסום: סדרות' })).toBeNull());
+    expect(api.fetchLessons.mock.calls.length).toBeGreaterThan(1); // list refreshed in the background
+  });
+  it('when publishing is refused for missing topics it explains and links to where to fix it', async () => {
+    api.publishVersion.mockResolvedValue({ data: { ok: false, reason: 'no_topics' }, error: null });
+    render(<MemoryRouter><LessonsPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'פרסום: סדרות' }));
+    expect(await screen.findByText(/צריך לשייך לפחות נושא/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'לשיוך נושאים' }).getAttribute('href')).toBe('/teacher/lessons/b?tab=topics');
+    expect(screen.getByRole('button', { name: 'פרסום: סדרות' })).toBeTruthy(); // can retry after fixing
+  });
+});
 
 describe('Lesson page', () => {
   beforeEach(() => {

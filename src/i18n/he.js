@@ -1525,6 +1525,11 @@ export const lessonsUx = {
   earlyShort: 'כיתה שמסומנת כאן תקבל גישה לשיעורון גם לפני שהנושא סומן כנלמד.',
   viewing: (n) => `גרסה ${n}`,
   backToLesson: 'חזרה לשיעורון',
+  settings: 'עריכה והגדרות',
+  publishQuick: 'פרסום',
+  needTopics: 'כדי לפרסם צריך לשייך לפחות נושא אחד.',
+  goToTopics: 'לשיוך נושאים',
+};
 
 export const demo = {
   label: 'מצב הדגמה',
