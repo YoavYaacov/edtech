@@ -1,4 +1,4 @@
-import { isDemoActive, exitDemo } from './demoMode';
+import { demoPersona, exitDemo, isDemoActive, switchDemoPersona } from './demoMode';
 import { demo as t } from '../i18n/he';
 import styles from './demo.module.css';
 
@@ -9,6 +9,7 @@ export default function DemoBanner() {
     <div className={styles.banner} role="status">
       <strong>{t.label}</strong>
       <span className={styles.note}>{t.note}</span>
+      <button type="button" className={styles.exit} onClick={switchDemoPersona}>{demoPersona() === 'student' ? t.asTeacher : t.asStudent}</button>
       <button type="button" className={styles.exit} onClick={exitDemo}>{t.exit}</button>
     </div>
   );
