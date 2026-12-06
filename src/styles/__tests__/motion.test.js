@@ -17,4 +17,15 @@ describe('motion language', () => {
     expect(g).toMatch(/prefers-reduced-motion: reduce/);
     expect(g).toMatch(/data-motion='reduce'/);
   });
+  it('the richer language exists: spring easing, press scale, exit, item, change and fill utilities', () => {
+    const m = css('motion.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(m).toMatch(/--ease-spring:\s*cubic-bezier\(/);
+    expect(m).toMatch(/:active\s*\{\s*transform:\s*scale\(/);
+    ['motion-pop-out', 'motion-change', 'motion-item-in', 'motion-item-out', 'motion-fill'].forEach((c) => expect(m).toContain(`.${c}`));
+  });
+  it('every animation duration is a token inside 150–250ms (no ad-hoc timings in the language)', () => {
+    const m = css('motion.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const raw = [...m.matchAll(/(?:animation|transition)[^;{}]*?\b(\d+)ms/g)].map((x) => x[1]);
+    expect(raw).toEqual([]);
+  });
 });

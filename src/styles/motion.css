@@ -5,6 +5,9 @@
   --dur: 200ms;
   --dur-slow: 250ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* moderate spring: a short overshoot, no animation library */
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 /* The grey/blue flash a mobile browser paints on tap is replaced by our own press feedback below.
@@ -15,17 +18,33 @@ html { -webkit-tap-highlight-color: transparent; }
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
     box-shadow var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
 }
-/* press feedback (mouse and touch): a quick dim, no layout change */
-:where(button:not(:disabled), a[href], summary, [role='button'], [role='radio'], [role='menuitem']):active { opacity: 0.72; }
+/* press feedback (mouse and touch): a small scale + dim; links only dim (a scaled row would shift its neighbours) */
+:where(button, [role='button'], summary) { transition-property: background-color, color, border-color, box-shadow, opacity, transform; }
+:where(button:not(:disabled), [role='button'], summary):not([role='radio']):active { transform: scale(0.96); opacity: 0.85; transition-timing-function: var(--ease); }
+:where(a[href], [role='radio'], [role='menuitem']):active { opacity: 0.72; }
 
 /* utilities */
 .motion-fade-in { animation: motion-fade var(--dur) var(--ease) both; }
-.motion-page-in { animation: motion-page var(--dur) var(--ease) both; }
-.motion-pop-in { transform-origin: top; animation: motion-pop var(--dur-fast) var(--ease) both; }
+.motion-page-in { animation: motion-page var(--dur-slow) var(--ease-out) both; }
+.motion-pop-in { transform-origin: top; animation: motion-pop var(--dur) var(--ease-spring) both; }
+.motion-pop-out { transform-origin: top; animation: motion-pop-out var(--dur-fast) var(--ease) both; pointer-events: none; }
+/* a value that just changed (status badge, counters): one quick pulse */
+.motion-change { animation: motion-change var(--dur-slow) var(--ease-spring) both; }
+/* an item that was added to a live list / one being removed */
+.motion-item-in { animation: motion-item var(--dur-slow) var(--ease-out) both; }
+.motion-item-out { animation: motion-item-out var(--dur-fast) var(--ease) both; pointer-events: none; }
+/* progress fills grow from the start edge, and follow later changes smoothly */
+.motion-fill { transform-origin: left center; animation: motion-grow var(--dur-slow) var(--ease-out) both; transition: width var(--dur-slow) var(--ease-out); }
+html[dir='rtl'] .motion-fill { transform-origin: right center; }
 @keyframes motion-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes motion-page { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@keyframes motion-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes motion-page { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes motion-pop { from { opacity: 0; transform: translateY(-6px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes motion-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+@keyframes motion-change { 0% { transform: scale(0.88); opacity: 0.4; } 100% { transform: none; opacity: 1; } }
+@keyframes motion-item { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes motion-item-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(8px) scale(0.98); } }
+@keyframes motion-grow { from { transform: scaleX(0); } to { transform: none; } }
 
 /* dialogs open with a soft fade/rise; the backdrop fades */
-dialog[open] { animation: motion-pop var(--dur) var(--ease) both; }
+dialog[open] { animation: motion-pop var(--dur) var(--ease-spring) both; }
 dialog[open]::backdrop { animation: motion-fade var(--dur) var(--ease) both; }

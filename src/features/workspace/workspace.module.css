@@ -14,7 +14,7 @@
 .progressBox { display: flex; flex-direction: column; gap: 6px; min-width: 200px; }
 .progressText { font-size: var(--fs-sm); font-weight: 500; }
 .progressTrack { height: 10px; border-radius: 999px; background: var(--surface); overflow: hidden; }
-.progressFill { display: block; height: 100%; border-radius: 999px; background: var(--mint-700); transition: width 300ms ease; }
+.progressFill { display: block; height: 100%; border-radius: 999px; background: var(--mint-700); }
 
 .closedBanner {
   display: flex; align-items: center; gap: var(--space-2);

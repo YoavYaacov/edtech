@@ -122,7 +122,7 @@ export default function ImportRunPage() {
             <span>{t.run.progress(prog.pagesDone, prog.pageCount)}</span>
           </div>
           <div className={styles.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.percent}>
-            <div className={styles.barFill} style={{ width: `${prog.percent}%` }} />
+            <div className={`${styles.barFill} motion-fill`} style={{ width: `${prog.percent}%` }} />
           </div>
           {driver.phase === 'waiting' && <p className={styles.hint}>{t.run.waitingRetry(Math.max(1, Math.round(driver.waitMs / 1000)))}</p>}
           <p className={styles.hint}>{t.run.keepOpen}</p>

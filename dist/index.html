@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F6F7FB" />
+    <title>הבנתי</title>
+    <script>
+      /* apply saved display preferences before first paint (no flash). Keep in sync with src/lib/displayPrefs.js */
+      (function () {
+        try {
+          var p = JSON.parse(localStorage.getItem('hevanti.display.v1') || 'null') || {};
+          var r = document.documentElement;
+          var dark = p.theme === 'dark' || ((p.theme === undefined || p.theme === 'device') && matchMedia('(prefers-color-scheme: dark)').matches);
+          r.dataset.theme = dark ? 'dark' : 'light';
+          if ([1, 2, 3, 4].indexOf(Number(p.font)) > -1) r.dataset.font = String(p.font);
+          if (p.contrast === true) r.setAttribute('data-contrast', 'high');
+          if (p.soft === true) r.setAttribute('data-soft', 'on');
+          if (p.reading === true) r.setAttribute('data-reading', 'relaxed');
+          if (p.motion === true) r.setAttribute('data-motion', 'reduce');
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="/assets/index-B1nB6tvj.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/he-Dmfi_NEk.js">
+    <link rel="modulepreload" crossorigin href="/assets/preload-helper-BZ1Pz5am.js">
+    <link rel="modulepreload" crossorigin href="/assets/demoMode-ClIvImyI.js">
+    <link rel="modulepreload" crossorigin href="/assets/Button-rvnLg9es.js">
+    <link rel="modulepreload" crossorigin href="/assets/useCollapsed-lH0Ag7PA.js">
+    <link rel="stylesheet" crossorigin href="/assets/Button-NT-O0gWa.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-B1JnBA0R.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
