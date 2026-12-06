@@ -12,7 +12,7 @@ function App() {
     <BrowserRouter>
       <Nav /><Where />
       <Link to="/teacher/lessons">list</Link><Link to="/teacher/lessons?q=abc">filtered</Link>
-      <Link to="/teacher/lessons/1">detail</Link><Link to="/teacher/lessons/1/settings">settings</Link>
+      <Link to="/teacher/lessons/1">detail</Link><Link to="/teacher/lessons/1/settings">settings</Link><Link to="/teacher/lessons/1?view=1">view</Link>
       <Routes><Route path="*" element={<BackLink to="/teacher/lessons">חזרה</BackLink>} /></Routes>
     </BrowserRouter>
   );
@@ -34,6 +34,14 @@ describe('BackLink', () => {
     await userEvent.click(screen.getByText('detail'));
     await userEvent.click(screen.getByText('settings'));
     await userEvent.click(screen.getByText('detail')); // back at the preview, via the settings screen
+    await userEvent.click(screen.getByText('חזרה'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(where()).toBe('/teacher/lessons?q=abc');
+  });
+  it('lesson preview opened from settings: back goes to the list, not to the settings', async () => {
+    render(<App />);
+    await userEvent.click(screen.getByText('detail'));
+    await userEvent.click(screen.getByText('view'));
     await userEvent.click(screen.getByText('חזרה'));
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(where()).toBe('/teacher/lessons?q=abc');

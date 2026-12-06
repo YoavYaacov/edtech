@@ -20,7 +20,8 @@ export function stepsToPrevScreen(currentKey, parentPath) {
   for (let j = idx - 1; j >= 0; j -= 1) {
     const e = log[j];
     if (!e) return 0;
-    if (e.key === currentKey) continue;
+    // Same screen, or another VIEW of the same page (lesson preview ↔ lesson settings): not "where I came from".
+    if (e.key.split('?')[0] === currentKey.split('?')[0]) continue;
     // A screen drilled into FROM here (settings, review, ...) is not where the user came from: skip it.
     if (e.key.startsWith(`${currentKey.split('?')[0]}/`)) continue;
     if (NEVER.has(e.key.split('?')[0])) return 0;
