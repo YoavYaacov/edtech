@@ -8,7 +8,7 @@ export default function DemoBanner() {
   return (
     <div className={styles.banner} role="status">
       <strong>{t.label}</strong>
-      <span>{t.note}</span>
+      <span className={styles.note}>{t.note}</span>
       <button type="button" className={styles.exit} onClick={exitDemo}>{t.exit}</button>
     </div>
   );
