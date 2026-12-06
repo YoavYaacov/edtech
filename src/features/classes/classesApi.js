@@ -52,7 +52,7 @@ export const joinUrl = (token, origin = typeof window !== 'undefined' ? window.l
 
 // ---- class board ----
 export const fetchClassInfo = (classId) => supabase.from('classes')
-  .select('id, title, course_id, join_requires_approval').eq('id', classId).maybeSingle();
+  .select('id, title, course_id, join_requires_approval, course:courses(title)').eq('id', classId).maybeSingle();
 export const fetchTeacherClasses = () => supabase.from('classes')
   .select('id, title, course_id, course:courses(title), members:class_students(student_id)')
   .order('created_at', { ascending: true });

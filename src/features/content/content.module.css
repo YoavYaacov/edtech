@@ -175,3 +175,7 @@
 .commentList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .commentItem { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-sm); border-top: 1px solid var(--border); padding-top: var(--space-2); }
 .commentBody { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.classLink { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding-inline: var(--space-2); color: var(--text); border-radius: var(--radius-md); }
+.classLink:hover { text-decoration: none; background: var(--surface-hover); }
+.classLink .className { flex: 1; min-width: 0; }

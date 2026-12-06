@@ -13,8 +13,8 @@ export function useTaChanges() {
   }, []);
   const d = q.data;
   if (!d) return [];
-  const items = (d.classes ?? []).map((c) => ({ key: c.class_id, text: t.bannerClass(c.title, c.pending), to: `/teacher/courses/${c.course_id}`, count: c.pending }));
-  if (d.unlinked_groups > 0) items.push({ key: 'groups', text: t.bannerGroups(d.unlinked_groups), to: '/teacher/courses' });
+  const items = (d.classes ?? []).map((c) => ({ key: c.class_id, text: t.bannerClass(c.title, c.pending), to: `/teacher/classes/${c.class_id}?panel=sync`, count: c.pending }));
+  if (d.unlinked_groups > 0) items.push({ key: 'groups', text: t.bannerGroups(d.unlinked_groups), to: '/teacher/classes' });
   return items;
 }
 
