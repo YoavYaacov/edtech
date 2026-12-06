@@ -53,3 +53,7 @@ create table public.assignment_question_images (
 
 ## שחזור
 M7ב: החזרת הגדרת `publish_assignment` הקודמת. M7א: `drop table assignment_question_images, question_images;` ומחיקת ה־policies וה־bucket (אחרי ריקון). אין נתונים קיימים שייפגעו.
+
+## עדכון 6.12 (סעיפים)
+- בהחלטה על סעיפים (M8), תמונה עשויה להשתייך לסעיף. **המלצה:** להוסיף כבר ב־M7 עמודה `part_id uuid null` (ללא FK עד M8) ב־`question_images` וב־`assignment_question_images`, כדי לא לעשות מיגרציה נוספת. פתוח להחלטה.
+- פתרון/תשובה סופית אינם תמונות ואינם מושפעים. M7 לא תלוי ב־M6.

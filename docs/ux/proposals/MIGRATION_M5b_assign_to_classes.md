@@ -47,3 +47,6 @@ grant execute on function public.assign_to_classes(uuid, uuid[]) to authenticate
 
 ## שחזור
 `drop function public.assign_to_classes(uuid, uuid[]);`. השורות שנוספו נשארות ואפשר להסירן בכללים הקיימים.
+
+## עדכון 6.12
+בהצעה החדשה `assign_to_classes` ידחה כיתות אישיות (`kind='personal'`) כשיתווספו (M12). אין שינוי נוסף. הוספת תלמיד חדש לכיתה אינה מוסיפה מטלות אוטומטית (D17b).
