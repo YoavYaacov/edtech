@@ -1507,6 +1507,8 @@ export const demo = {
   label: 'מצב הדגמה',
   note: 'נתוני דמה בלבד. שום דבר לא נשמר ואין חיבור למערכת האמיתית.',
   exit: 'יציאה',
+  asStudent: 'כניסה כתלמיד',
+  asTeacher: 'כניסה כמורה',
 };
 
 export const lessonErrors = {
