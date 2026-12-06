@@ -2,6 +2,8 @@
 | מנה | נושא | מצב |
 |---|---|---|
 | M5 | [`assignment_classes`](MIGRATION_M5_assignment_classes.md) | מוכנה לאישור |
-| M6 | `assignment_students.submitted_at` + RPC הגשה (D1, D12) | בהכנה — תוצג לפני תחילת M6 |
-| M7 | Storage פרטי + טבלת תמונות לשאלות (D14) | בהכנה — תוצג לפני תחילת M7 |
+| M5ב | [`assign_to_classes`](MIGRATION_M5b_assign_to_classes.md) | מוכנה לאישור (אחרי M5) |
+| M6 | [`submitted_at` + `submit_assignment`](MIGRATION_M6_submitted_at.md) (D1, D12/D27) | מוכנה לאישור |
+| M7 | [Storage פרטי + תמונות לשאלות](MIGRATION_M7_question_images.md) (D14) | מוכנה לאישור (מפוצלת M7א/M7ב) |
+| — | [D23 תלמידים פרטיים](D23_private_students.md) | חלופות והמלצה, לא migration |
 כל migration דורש אישור נפרד, רישום ב־`private.applied_migrations` וקובץ ב־`supabase/migrations/`.
