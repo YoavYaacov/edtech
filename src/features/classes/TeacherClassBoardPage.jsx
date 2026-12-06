@@ -98,6 +98,7 @@ export default function TeacherClassBoardPage() {
       <SegmentedControl className={styles.views} label={t.views} value={view} onChange={setView}
         options={[{ value: 'students', label: `${t.students} (${memberIds.length})` }, { value: 'board', label: t.board }, { value: 'topics', label: t.topics }]} />
 
+      <div key={view} className="motion-fade-in">
       {view === 'students' && (
         classes.status === 'loading' && !classes.data ? <LoadingState /> : (
           <ClassStudents classId={classId} memberIds={memberIds} students={students} adding={panel === 'add'}
@@ -111,6 +112,7 @@ export default function TeacherClassBoardPage() {
       {view === 'topics' && (topics.data
         ? <ClassTopics classId={classId} topics={topics.data} statuses={statusMap} onChanged={statuses.reload} />
         : <LoadingState />)}
+      </div>
 
       <ConfirmDialog open={confirmDelete} danger busy={busy} title={ct.deleteTitle(c.title)} body={ct.deleteBody(memberIds.length)}
         confirmLabel={ct.deleteConfirm} onCancel={() => setConfirmDelete(false)} onConfirm={remove} />

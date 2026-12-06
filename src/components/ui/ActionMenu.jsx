@@ -34,7 +34,7 @@ export default function ActionMenu({ items, label }) {
       <IconButton icon={MoreHorizontal} label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => setOpen((o) => !o)} />
       {open && (
-        <ul id={id} role="menu" className={styles.menu} aria-label={label}>
+        <ul id={id} role="menu" className={`${styles.menu} motion-pop-in`} aria-label={label}>
           {items.map(({ label: l, icon: Icon, onSelect, danger, disabled }) => (
             <li key={l} role="none">
               <button type="button" role="menuitem" disabled={disabled} className={`${styles.item} ${danger ? styles.danger : ''}`}

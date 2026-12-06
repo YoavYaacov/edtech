@@ -1503,6 +1503,12 @@ export const lessons = {
   size: (b) => `${(b / 1024).toFixed(b > 1048576 ? 0 : 1)} KB`,
 };
 
+export const demo = {
+  label: 'מצב הדגמה',
+  note: 'נתוני דמה בלבד. שום דבר לא נשמר ואין חיבור למערכת האמיתית.',
+  exit: 'יציאה',
+};
+
 export const lessonErrors = {
   unsupported_type: 'סוג קובץ לא נתמך. יש להעלות HTML או ZIP.',
   file_too_large: 'הקובץ גדול מדי.',
