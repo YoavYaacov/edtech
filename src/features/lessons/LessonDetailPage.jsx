@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, ChevronRight, Eye, RotateCcw } from 'lucide-react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Archive, ArchiveRestore, ChevronRight, Play, RotateCcw, XCircle } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
+import IconButton from '../../components/ui/IconButton';
+import ActionMenu from '../../components/ui/ActionMenu';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import SegmentedControl from '../../components/ui/SegmentedControl';
+import Notice from '../../components/ui/Notice';
+import Section from '../../components/ui/Section';
 import Badge from '../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import TopicPicker from '../questions/TopicPicker';
@@ -11,11 +17,31 @@ import { archiveLesson, fetchBundle, fetchClassesOf, fetchLesson, publishVersion
 import { fetchTopics } from '../content/contentApi';
 import { showToast } from '../../components/ui/Toast';
 import { useAsync } from '../../lib/useAsync';
-import { errors, formatDate, lessons as t } from '../../i18n/he';
+import { errors, formatDate, lessons as t, lessonsUx as u } from '../../i18n/he';
 import styles from './lessons.module.css';
+
+// Full-width viewer of one version: the lesson gets the screen, with a one-line bar and a way back.
+function Viewer({ lesson, versions, versionId, backTo }) {
+  const v = versions.find((x) => x.id === versionId) ?? versions.find((x) => x.id === lesson.published_version_id) ?? versions[0];
+  const html = useAsync(() => (v ? fetchBundle(v.id) : Promise.resolve({ data: null, error: null })), [v?.id]);
+  return (
+    <div className={styles.viewer}>
+      <div className={styles.viewerBar}>
+        <IconButton icon={ChevronRight} label={u.backToLesson} to={backTo.pathname + backTo.search} state={backTo.state} />
+        <h1>{lesson.title}</h1>
+        {v && <Badge tone="neutral">{u.viewing(v.version_no)}</Badge>}
+      </div>
+      {html.status === 'loading' && <LoadingState />}
+      {(html.status === 'error' || (html.status === 'ready' && !html.data)) && <ErrorState message={errors.generic} onRetry={html.reload} />}
+      {html.data && <div className={styles.viewerFrame}><LessonFrame html={html.data} title={lesson.title} /></div>}
+    </div>
+  );
+}
 
 export default function LessonDetailPage() {
   const { lessonId } = useParams();
+  const [params] = useSearchParams();
+  const location = useLocation();
   const q = useAsync(() => fetchLesson(lessonId), [lessonId]);
   const courseId = q.data?.lesson.course_id;
   const topicsQ = useAsync(() => (courseId ? fetchTopics(courseId) : Promise.resolve({ data: [], error: null })), [courseId]);
@@ -23,7 +49,10 @@ export default function LessonDetailPage() {
   const [picked, setPicked] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [preview, setPreview] = useState(null); // { versionId, html }
+  const [tab, setTab] = useState('versions');
+  const [restoring, setRestoring] = useState(null);
+  const fromSearch = location.state?.from ?? '';
+  const listHref = `/teacher/lessons${fromSearch}`;
 
   useEffect(() => { if (q.data) setPicked(q.data.lesson.topics.map((x) => x.topic_id)); }, [q.data]);
 
@@ -31,6 +60,10 @@ export default function LessonDetailPage() {
   if (q.status === 'error') return <ErrorState message={t.loadError} onRetry={q.reload} />;
   if (!q.data) return <EmptyState title={t.notFound} action={<Link to="/teacher/lessons">{t.back}</Link>} />;
   const { lesson, versions, early } = q.data;
+
+  if (params.get('view')) {
+    return <Viewer lesson={lesson} versions={versions} versionId={params.get('v')} backTo={{ pathname: location.pathname, search: '', state: location.state }} />;
+  }
 
   async function act(fn, okMsg) {
     setBusy(true); setError('');
@@ -42,76 +75,79 @@ export default function LessonDetailPage() {
     q.reload();
     return true;
   }
-  async function togglePreview(v) {
-    if (preview?.versionId === v.id) return setPreview(null);
-    const { data, error: err } = await fetchBundle(v.id);
-    if (err || !data) return setError(errors.generic);
-    setPreview({ versionId: v.id, html: data });
-  }
   const same = picked && picked.length === lesson.topics.length && picked.every((x) => lesson.topics.some((y) => y.topic_id === x));
   const noTopics = lesson.topics.length === 0;
+  const latest = versions[0];
 
   return (
     <>
-      <Link to="/teacher/lessons" className={styles.crumbs}><ChevronRight size={16} aria-hidden="true" />{t.back}</Link>
-      <PageHeader title={lesson.title} subtitle={lesson.course?.title}
-        actions={lesson.is_archived
-          ? <Button variant="secondary" icon={ArchiveRestore} disabled={busy} onClick={() => act(() => archiveLesson(lesson.id, false))}>{t.unarchive}</Button>
-          : <Button variant="secondary" icon={Archive} disabled={busy} onClick={() => act(() => archiveLesson(lesson.id, true))}>{t.archive}</Button>} />
-      {error && <p className={styles.msg} role="alert">{error}</p>}
+      <PageHeader title={lesson.title} subtitle={lesson.course?.title} back={{ to: listHref, label: t.back }}
+        actions={(
+          <>
+            <IconButton icon={Play} label={u.view} to="?view=1" state={location.state} />
+            <ActionMenu label={u.more} items={lesson.is_archived
+              ? [{ label: t.unarchive, icon: ArchiveRestore, onSelect: () => act(() => archiveLesson(lesson.id, false)) }]
+              : [{ label: t.archive, icon: Archive, onSelect: () => act(() => archiveLesson(lesson.id, true)) }]} />
+          </>
+        )} />
+      {error && <Notice tone="error">{error}</Notice>}
+      {noTopics && !lesson.is_archived && <Notice tone="info">{t.publishReasons.no_topics}</Notice>}
 
-      <section className={styles.card}>
-        <h2 className={styles.sectionTitle}>{t.topicsLabel}</h2>
-        <p className={styles.note}>{t.topicsNote}</p>
-        {topicsQ.status === 'ready' && picked && (
-          <TopicPicker topics={topicsQ.data} selected={picked} onChange={setPicked} storageScope={`lesson:${lesson.id}`} />
-        )}
-        <div className={styles.actions}>
-          <Button disabled={same || busy} onClick={() => act(() => setLessonTopics(lesson.id, picked), t.topicsSaved)}>{t.saveTopics}</Button>
+      <SegmentedControl className={styles.tabs} label={u.tabs} value={tab} onChange={setTab}
+        options={[{ value: 'versions', label: `${u.tabVersions} (${versions.length})` }, { value: 'topics', label: u.tabTopics }, { value: 'availability', label: u.tabAvailability }]} />
+
+      {tab === 'versions' && (
+        <>
+          <Section.List>
+            {versions.map((v) => {
+              const live = v.id === lesson.published_version_id;
+              const menu = [];
+              if (live) menu.push({ label: t.unpublish, icon: XCircle, onSelect: () => act(() => unpublishLesson(lesson.id), t.unpublished) });
+              if (!live && v.version_no < latest.version_no) menu.push({ label: t.restore, icon: RotateCcw, disabled: lesson.is_archived || noTopics, onSelect: () => setRestoring(v) });
+              return (
+                <li key={v.id} className={styles.verRow}>
+                  <div className={styles.grow}>
+                    <div className={styles.name}>{t.versionLabel(v.version_no)} {live && <Badge tone="mint">{t.currentlyPublished}</Badge>}</div>
+                    <div className={styles.meta}>{formatDate(v.created_at)} · {t.size(v.size_bytes)}
+                      {v.origin === 'restore' && ` · ${t.fromRestore(versions.find((x) => x.id === v.restored_from)?.version_no ?? '?')}`}</div>
+                  </div>
+                  <IconButton icon={Play} label={u.viewVersion(v.version_no)} to={`?view=1&v=${v.id}`} state={location.state} />
+                  {!live && <Button variant="secondary" disabled={busy || lesson.is_archived || noTopics} onClick={() => act(() => publishVersion(v.id), t.published)}>{u.publish}</Button>}
+                  {menu.length > 0 && <ActionMenu label={u.more} items={menu} />}
+                </li>
+              );
+            })}
+          </Section.List>
+          {versions.length > 1 && <p className={styles.note}>{t.newVersionResetsProgress}</p>}
+        </>
+      )}
+
+      {tab === 'topics' && (
+        <div className={styles.stackGap}>
+          {topicsQ.status === 'ready' && picked && (
+            <TopicPicker topics={topicsQ.data} selected={picked} onChange={setPicked} storageScope={`lesson:${lesson.id}`} />
+          )}
+          <div className={styles.actions}>
+            <Button disabled={same || busy} onClick={() => act(() => setLessonTopics(lesson.id, picked), t.topicsSaved)}>{t.saveTopics}</Button>
+          </div>
         </div>
-      </section>
+      )}
 
-      <section className={`${styles.card} ${styles.section}`}>
-        <div className={styles.cardRow}>
-          <h2 className={`${styles.sectionTitle} ${styles.grow}`}>{t.versionsTitle}</h2>
-          {lesson.published_version_id && <Button variant="secondary" disabled={busy} onClick={() => act(() => unpublishLesson(lesson.id), t.unpublished)}>{t.unpublish}</Button>}
+      {tab === 'availability' && (
+        <div className={styles.stackGap}>
+          <p className={styles.note}>{u.earlyShort}</p>
+          {classesQ.status === 'ready' && (classesQ.data.length === 0 ? <p className={styles.muted}>{t.noClasses}</p> : classesQ.data.map((c) => (
+            <label key={c.id} className={styles.check}>
+              <input type="checkbox" checked={early.includes(c.id)} disabled={busy}
+                onChange={(e) => act(() => setEarlyAccess(lesson.id, c.id, e.target.checked))} /> {c.title}
+            </label>
+          )))}
         </div>
-        <p className={styles.note}>{t.restoreNote} {t.newVersionResetsProgress}</p>
-        <ul className={styles.versions}>
-          {versions.map((v) => {
-            const live = v.id === lesson.published_version_id;
-            return (
-              <li key={v.id} className={styles.version}>
-                <div className={styles.grow}>
-                  <div className={styles.name}>{t.versionLabel(v.version_no)} {live && <Badge tone="mint">{t.currentlyPublished}</Badge>}</div>
-                  <div className={styles.meta}>{formatDate(v.created_at)} · {t.size(v.size_bytes)}
-                    {v.origin === 'restore' && ` · ${t.fromRestore(versions.find((x) => x.id === v.restored_from)?.version_no ?? '?')}`}</div>
-                </div>
-                <Button variant="ghost" icon={Eye} onClick={() => togglePreview(v)}>{preview?.versionId === v.id ? t.closePreview : t.preview}</Button>
-                {!live && <Button variant="secondary" disabled={busy || lesson.is_archived || noTopics} onClick={() => act(() => publishVersion(v.id), t.published)}>{t.publish}</Button>}
-                {!live && v.version_no < versions[0].version_no && (
-                  <Button variant="ghost" icon={RotateCcw} disabled={busy || lesson.is_archived || noTopics} onClick={() => act(() => restoreVersion(v.id), t.restored)}>{t.restore}</Button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {noTopics && <p className={styles.note}>{t.publishReasons.no_topics}</p>}
-        {preview && <div className={styles.previewBox}><LessonFrame html={preview.html} title={lesson.title} /></div>}
-      </section>
+      )}
 
-      <section className={`${styles.card} ${styles.section}`}>
-        <h2 className={styles.sectionTitle}>{t.availability}</h2>
-        <p className={styles.note}>{t.availNote}</p>
-        <h3 className={styles.sectionTitle} style={{ marginTop: 'var(--space-3)' }}>{t.earlyTitle}</h3>
-        <p className={styles.note}>{t.earlyBody}</p>
-        {classesQ.status === 'ready' && (classesQ.data.length === 0 ? <p className={styles.muted}>{t.noClasses}</p> : classesQ.data.map((c) => (
-          <label key={c.id} className={styles.check}>
-            <input type="checkbox" checked={early.includes(c.id)} disabled={busy}
-              onChange={(e) => act(() => setEarlyAccess(lesson.id, c.id, e.target.checked))} /> {c.title}
-          </label>
-        )))}
-      </section>
+      <ConfirmDialog open={!!restoring} title={u.restoreTitle} body={`${t.restoreNote} ${t.newVersionResetsProgress}`} confirmLabel={u.restoreConfirm} busy={busy}
+        onCancel={() => setRestoring(null)}
+        onConfirm={async () => { const v = restoring; setRestoring(null); await act(() => restoreVersion(v.id), t.restored); }} />
     </>
   );
 }

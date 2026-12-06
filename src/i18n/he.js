@@ -1502,6 +1502,31 @@ export const lessons = {
   size: (b) => `${(b / 1024).toFixed(b > 1048576 ? 0 : 1)} KB`,
 };
 
+// M3ש — lessons environment (icon-first)
+export const lessonsUx = {
+  search: 'חיפוש שיעורון',
+  filterCourse: 'סינון לפי מקצוע',
+  allCourses: 'כל המקצועות',
+  filterStatus: 'סינון לפי סטטוס',
+  statuses: { active: 'פעילים', published: 'מפורסמים', draft: 'טיוטות', archived: 'ארכיון', all: 'הכול' },
+  upload: 'העלאת שיעורונים',
+  closeUpload: 'סגירת ההעלאה',
+  view: 'צפייה בשיעורון',
+  viewVersion: (n) => `צפייה בגרסה ${n}`,
+  more: 'פעולות נוספות',
+  noMatch: 'אין שיעורונים שמתאימים לסינון.',
+  tabs: 'אזורי השיעורון',
+  tabVersions: 'גרסאות',
+  tabTopics: 'נושאים',
+  tabAvailability: 'זמינות',
+  publish: 'פרסום',
+  restoreTitle: 'שחזור גרסה',
+  restoreConfirm: 'שחזור',
+  earlyShort: 'כיתה שמסומנת כאן תקבל גישה לשיעורון גם לפני שהנושא סומן כנלמד.',
+  viewing: (n) => `גרסה ${n}`,
+  backToLesson: 'חזרה לשיעורון',
+};
+
 export const lessonErrors = {
   unsupported_type: 'סוג קובץ לא נתמך. יש להעלות HTML או ZIP.',
   file_too_large: 'הקובץ גדול מדי.',
@@ -1786,3 +1811,4 @@ export const identityBackup = {
     not_available: 'אין הרשאה.',
   },
 };
+
