@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ChevronRight, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
+import BackLink from '../../components/ui/BackLink';
+import { ArrowDown, ArrowUp, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -131,7 +132,7 @@ export default function AssignmentPage() {
 
   return (
     <>
-      <Link to="/teacher/assignments" className={styles.backLink}><ChevronRight size={16} aria-hidden="true" />{nav.assignments}</Link>
+      <BackLink to="/teacher/assignments" className={styles.backLink}>{nav.assignments}</BackLink>
       <PageHeader title={a.title} subtitle={a.course?.title} />
       {/* Round 6, section H: "פרסום מטלה" moves to the bottom of the form (after
           details/questions/students, right before this same status area's own

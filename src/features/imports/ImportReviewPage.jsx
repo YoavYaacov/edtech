@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import BackLink from '../../components/ui/BackLink';
 import { AlertTriangle, ArrowRight, Check, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, RotateCcw, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Badge from '../../components/ui/Badge';
@@ -167,7 +168,7 @@ export default function ImportReviewPage() {
 
   return (
     <>
-      <Link to={`/teacher/questions/import/${importId}`} className={qStyles.backLink}><ArrowRight size={16} aria-hidden="true" />{t.backToImport}</Link>
+      <BackLink to={`/teacher/questions/import/${importId}`} className={qStyles.backLink} icon={ArrowRight}>{t.backToImport}</BackLink>
       <PageHeader title={imp.source_name || file?.original_name || t.title} subtitle={t.intro}
         actions={<Badge tone="lavender">{`${counts.pending} ${t.filters.pending}`}</Badge>} />
 
