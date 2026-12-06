@@ -176,7 +176,7 @@ describe('Lesson page', () => {
     expect((await screen.findByTestId('frame')).textContent).toBe('<p>HTML</p>');
     expect(api.fetchBundle).toHaveBeenCalledWith('v2');
     // the back arrow leads to the list; a separate settings icon leads to the lesson settings
-    expect(screen.getByRole('link', { name: 'חזרה' }).getAttribute('href')).toBe('/teacher/lessons');
+    expect(screen.getByRole('link', { name: 'כל השיעורונים' }).getAttribute('href')).toBe('/teacher/lessons');
     expect(screen.getByRole('link', { name: 'עריכה והגדרות' }).getAttribute('href')).toBe('/teacher/lessons/a');
   });
 });
