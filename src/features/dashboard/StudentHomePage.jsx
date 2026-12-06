@@ -108,7 +108,7 @@ export default function StudentHomePage() {
                         {a.course?.title}{a.due_at ? ` · ${formatDateTime(a.due_at)}` : ''}
                       </span>
                       <span className={styles.assignmentProgress}>
-                        <span className={styles.track}><span className={styles.fill} style={{ width: `${a.total ? (a.submitted / a.total) * 100 : 0}%` }} /></span>
+                        <span className={styles.track}><span className={`${styles.fill} motion-fill`} style={{ width: `${a.total ? (a.submitted / a.total) * 100 : 0}%` }} /></span>
                         <span>{w.progress(a.submitted, a.total)}</span>
                         <ChevronLeft size={18} aria-hidden="true" />
                       </span>

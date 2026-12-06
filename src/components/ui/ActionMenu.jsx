@@ -7,6 +7,16 @@ import styles from './ActionMenu.module.css';
 // items: [{ label, icon, onSelect, danger?, disabled? }]. Sensitive items keep their own confirmation dialogs.
 export default function ActionMenu({ items, label }) {
   const [open, setOpen] = useState(false);
+  // closing keeps the list mounted for one short fade; while it fades it is hidden from assistive tech and cannot take focus
+  const [leaving, setLeaving] = useState(false);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) { wasOpen.current = true; setLeaving(false); return undefined; }
+    if (!wasOpen.current) return undefined;
+    wasOpen.current = false; setLeaving(true);
+    const timer = setTimeout(() => setLeaving(false), 150);
+    return () => clearTimeout(timer);
+  }, [open]);
   const root = useRef(null);
   const id = useId();
 
@@ -33,8 +43,9 @@ export default function ActionMenu({ items, label }) {
     <div className={styles.root} ref={root}>
       <IconButton icon={MoreHorizontal} label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => setOpen((o) => !o)} />
-      {open && (
-        <ul id={id} role="menu" className={`${styles.menu} motion-pop-in`} aria-label={label}>
+      {(open || leaving) && (
+        <ul id={open ? id : undefined} role="menu" className={`${styles.menu} ${open ? 'motion-pop-in' : 'motion-pop-out'}`} aria-label={label}
+          aria-hidden={open ? undefined : 'true'} inert={open ? undefined : ''}>
           {items.map(({ label: l, icon: Icon, onSelect, danger, disabled }) => (
             <li key={l} role="none">
               <button type="button" role="menuitem" disabled={disabled} className={`${styles.item} ${danger ? styles.danger : ''}`}

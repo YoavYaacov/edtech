@@ -34,7 +34,7 @@
 .cardTitle { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-lg); margin: 0; }
 .progressHead { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .bar { height: 10px; border-radius: 999px; background: var(--lavender-100, #ece8fb); overflow: hidden; }
-.barFill { height: 100%; background: var(--primary); transition: width 0.4s ease; }
+.barFill { height: 100%; background: var(--primary); }
 .candList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .cand { padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); }
 .candTitle { font-weight: 500; overflow-wrap: anywhere; }

@@ -4,6 +4,7 @@ import IconButton from '../../components/ui/IconButton';
 import Select from '../../components/ui/Select';
 import Notice from '../../components/ui/Notice';
 import Section from '../../components/ui/Section';
+import { useListMotion } from '../../lib/useListMotion';
 import { setClassMember } from '../content/contentApi';
 import { classEnv as t, errors } from '../../i18n/he';
 import styles from './classEnv.module.css';
@@ -14,6 +15,7 @@ export default function ClassStudents({ classId, memberIds, students, adding, on
   const [pick, setPick] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const motion = useListMotion(memberIds);
   const nameOf = (id) => students.find((s) => s.id === id)?.full_name ?? '—';
   const candidates = students.filter((s) => !memberIds.includes(s.id));
 
@@ -46,10 +48,10 @@ export default function ClassStudents({ classId, memberIds, students, adding, on
       {memberIds.length === 0 ? <p className={styles.quiet}>{t.noStudents}</p> : (
         <Section.List>
           {memberIds.map((id) => (
-            <li key={id} className={styles.memberRow}>
+            <li key={id} className={`${styles.memberRow} ${motion.cls(id)}`}>
               <span className={styles.memberName}>{nameOf(id)}</span>
               <IconButton icon={UserMinus} label={t.removeStudent(nameOf(id))} disabled={busy}
-                onClick={() => run(() => setClassMember(classId, id, false))} />
+                onClick={() => motion.leave(id, () => run(() => setClassMember(classId, id, false)))} />
             </li>
           ))}
         </Section.List>

@@ -158,7 +158,7 @@ function WorkspaceView({ data }) {
         </div>
         <div className={styles.progressBox} aria-label={t.progress(submittedCount, n)}>
           <span className={styles.progressText}>{t.progress(submittedCount, n)}</span>
-          <span className={styles.progressTrack}><span className={styles.progressFill} style={{ width: `${n ? (submittedCount / n) * 100 : 0}%` }} /></span>
+          <span className={styles.progressTrack}><span className={`${styles.progressFill} motion-fill`} style={{ width: `${n ? (submittedCount / n) * 100 : 0}%` }} /></span>
         </div>
       </header>
 
