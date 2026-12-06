@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import PublishDialog from './PublishDialog';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, ChevronRight, Play, RotateCcw, XCircle } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronRight, Play, RotateCcw, Settings, XCircle } from 'lucide-react';
+import { useBackClick } from '../../components/ui/BackLink';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
@@ -22,15 +23,17 @@ import { errors, formatDate, lessons as t, lessonsUx as u } from '../../i18n/he'
 import styles from './lessons.module.css';
 
 // Full-width viewer of one version: the lesson gets the screen, with a one-line bar and a way back.
-function Viewer({ lesson, versions, versionId, backTo }) {
+function Viewer({ lesson, versions, versionId, listHref, settingsTo }) {
+  const onBack = useBackClick(listHref);
   const v = versions.find((x) => x.id === versionId) ?? versions.find((x) => x.id === lesson.published_version_id) ?? versions[0];
   const html = useAsync(() => (v ? fetchBundle(v.id) : Promise.resolve({ data: null, error: null })), [v?.id]);
   return (
     <div className={styles.viewer}>
       <div className={styles.viewerBar}>
-        <IconButton icon={ChevronRight} label={u.backToLesson} to={backTo.pathname + backTo.search} state={backTo.state} />
+        <IconButton icon={ChevronRight} label={t.back} to={listHref} onClick={onBack} />
         <h1>{lesson.title}</h1>
         {v && <Badge tone="neutral">{u.viewing(v.version_no)}</Badge>}
+        <IconButton icon={Settings} label={u.settings} to={settingsTo} state={{ from: listHref.slice('/teacher/lessons'.length) }} />
       </div>
       {html.status === 'loading' && <LoadingState />}
       {(html.status === 'error' || (html.status === 'ready' && !html.data)) && <ErrorState message={errors.generic} onRetry={html.reload} />}
@@ -64,7 +67,7 @@ export default function LessonDetailPage() {
   const { lesson, versions, early } = q.data;
 
   if (params.get('view')) {
-    return <Viewer lesson={lesson} versions={versions} versionId={params.get('v')} backTo={{ pathname: location.pathname, search: '', state: location.state }} />;
+    return <Viewer lesson={lesson} versions={versions} versionId={params.get('v')} listHref={`/teacher/lessons${location.state?.from ?? ''}`} settingsTo={location.pathname} />;
   }
 
   async function act(fn, okMsg) {
