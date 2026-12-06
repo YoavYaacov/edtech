@@ -438,6 +438,7 @@ export const classes = {
   add: 'יצירת כיתה',
   members: (n) => `${n} תלמידים`,
   noMembers: 'אין עדיין תלמידים בכיתה',
+  noClasses: 'אין עדיין כיתות בקורס.',
   addMember: 'הוספת תלמיד לכיתה',
   pickStudent: 'בחירת תלמיד',
   moveNote: 'תלמיד ששייך לכיתה אחרת יועבר לכיתה זו.',
@@ -1502,6 +1503,12 @@ export const lessons = {
   size: (b) => `${(b / 1024).toFixed(b > 1048576 ? 0 : 1)} KB`,
 };
 
+export const demo = {
+  label: 'מצב הדגמה',
+  note: 'נתוני דמה בלבד. שום דבר לא נשמר ואין חיבור למערכת האמיתית.',
+  exit: 'יציאה',
+};
+
 export const lessonErrors = {
   unsupported_type: 'סוג קובץ לא נתמך. יש להעלות HTML או ZIP.',
   file_too_large: 'הקובץ גדול מדי.',
@@ -1785,4 +1792,33 @@ export const identityBackup = {
     too_big: 'הקובץ גדול מדי.',
     not_available: 'אין הרשאה.',
   },
+};
+
+// M8א — class environment (icon-first: most actions have no visible text, the text is the tooltip / accessible name)
+export const classEnv = {
+  views: 'תצוגת הכיתה',
+  students: 'תלמידים',
+  board: 'לוח',
+  topics: 'נושאים',
+  addStudent: 'הוספת תלמיד לכיתה',
+  joinLink: 'קישור הצטרפות ורשימה',
+  moreActions: 'פעולות נוספות',
+  taSync: 'סנכרון מ־TeacherApp',
+  taLink: 'קישור לקבוצה ב־TeacherApp',
+  close: 'סגירה',
+  removeStudent: (name) => `הסרת ${name} מהכיתה`,
+  noStudents: 'אין עדיין תלמידים בכיתה.',
+  noEnrolled: 'כדי להוסיף תלמידים, קודם רשמו אותם לקורס.',
+  noneToAdd: 'כל תלמידי הקורס כבר בכיתה.',
+  pickStudent: 'בחירת תלמיד',
+  moveNote: 'תלמיד ששייך לכיתה אחרת יועבר לכיתה זו.',
+  add: 'הוספה',
+  noTopics: 'אין עדיין נושאים בקורס.',
+  topicStatus: (t) => `סטטוס לימוד: ${t}`,
+  newClass: 'כיתה חדשה',
+  newClassName: 'שם הכיתה',
+  pickCourse: 'קורס',
+  create: 'יצירה',
+  openCourse: 'הכיתות בקורס',
+  notFound: 'הכיתה לא נמצאה.',
 };

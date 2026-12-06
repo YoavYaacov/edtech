@@ -12,7 +12,7 @@ import styles from '../content/content.module.css';
 
 // Join link controls of ONE class (teacher). The token is shown only here, to the class owner (RLS), and every
 // action is re-checked in the database.
-export default function JoinLinkPanel({ classId }) {
+export default function JoinLinkPanel({ classId, hideBoardLink = false }) {
   const link = useAsync(() => fetchActiveJoinLink(classId), [classId]);
   const [days, setDays] = useState(14);
   const [max, setMax] = useState('');
@@ -42,7 +42,7 @@ export default function JoinLinkPanel({ classId }) {
     <div className={styles.classCard} data-testid={`joinlink-${classId}`}>
       <div className={styles.classHead}>
         <strong>{t.title}</strong>
-        <Link to={`/teacher/classes/${classId}`} className={styles.muted}><MessageSquare size={14} aria-hidden="true" /> {t.board}</Link>
+        {!hideBoardLink && <Link to={`/teacher/classes/${classId}`} className={styles.muted}><MessageSquare size={14} aria-hidden="true" /> {t.board}</Link>}
       </div>
       {error && <p className={styles.errorNote} role="alert">{error}</p>}
       {active ? (

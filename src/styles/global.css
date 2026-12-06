@@ -1,3 +1,4 @@
+@import './motion.css';
 @import "./tokens.css";
 
 *, *::before, *::after { box-sizing: border-box; }
