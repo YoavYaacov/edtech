@@ -1,10 +1,10 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import PageHeader from '../../components/ui/PageHeader';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
 import ClassBoard from './ClassBoard';
 import { fetchClassInfo, fetchLinkables } from './classesApi';
-import { board as t, errors } from '../../i18n/he';
+import { board as t, errors, nav } from '../../i18n/he';
 
 export default function TeacherClassBoardPage() {
   const { classId } = useParams();
@@ -16,7 +16,7 @@ export default function TeacherClassBoardPage() {
   if (cls.status === 'error' || !cls.data) return <ErrorState message={errors.generic} onRetry={cls.reload} />;
   return (
     <>
-      <PageHeader title={t.teacherTitle(cls.data.title)} actions={<Link to={`/teacher/courses/${cls.data.course_id}`}>{t.back}</Link>} />
+      <PageHeader title={t.teacherTitle(cls.data.title)} back={{ to: '/teacher/classes', label: nav.classes }} />
       <ClassBoard classId={classId} isTeacher linkables={links.data}
         lessonHref={(id) => `/teacher/lessons/${id}`} assignmentHref={(id) => `/teacher/assignments/${id}`} />
     </>

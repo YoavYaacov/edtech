@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { LogIn, UserPlus, Check } from 'lucide-react';
+import { LogIn, UserPlus } from 'lucide-react';
 import AuthLayout from '../auth/AuthLayout';
 import { useAuth } from '../auth/AuthProvider';
 import Button from '../../components/ui/Button';
@@ -10,13 +10,13 @@ import { authErrorMessage } from '../../lib/authErrors';
 import { bindTicketEmail, claimRoster, completePendingJoin, joinStatus, rosterForJoin, verifyRosterEntry } from './classesApi';
 import { isValidIsraeliId, normalizeIdNumber } from './identity';
 import { errors, joinPage as t } from '../../i18n/he';
+import SharedNotice from '../../components/ui/Notice';
 import styles from '../auth/authForms.module.css';
 
 const TOKEN_FORMAT = /^[A-Za-z0-9_-]{32,128}$/;
 
 function Notice({ kind = 'error', children }) {
-  return <p className={`${styles.notice} ${kind === 'success' ? styles.noticeSuccess : styles.noticeError}`}
-    role={kind === 'success' ? 'status' : 'alert'}>{children}</p>;
+  return <SharedNotice tone={kind === 'success' ? 'success' : 'error'}>{children}</SharedNotice>;
 }
 
 function AuthStep({ onNeedMail, redirectTo, ticket, onTicketLost, initialTab = 'register', loginOnly = false }) {
@@ -211,7 +211,7 @@ export default function JoinPage() {
   if (result) {
     if (result.ok) {
       body = (<>
-        <Notice kind="success"><Check size={16} aria-hidden="true" /> {result.status === 'already_member' ? t.alreadyMember : t.joined(info.class_title)}</Notice>
+        <Notice kind="success">{result.status === 'already_member' ? t.alreadyMember : t.joined(info.class_title)}</Notice>
         <Link to="/student/subjects" className={styles.linkButton}>{t.toSubjects}</Link>
       </>);
     } else {

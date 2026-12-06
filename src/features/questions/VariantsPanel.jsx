@@ -9,6 +9,7 @@ import MarkdownField from '../../components/markdown/MarkdownField';
 import { deleteQuestionVariant, fetchQuestionVariants, recordAiVariantAction, requestQuestionVariantProposal, saveQuestionVariant } from './questionsApi';
 import { languages as names, variants as t } from '../../i18n/he';
 import styles from './questions.module.css';
+import Notice from '../../components/ui/Notice';
 
 const hintOf = (hints, level) => (Array.isArray(hints) ? hints.find((h) => h.level === level)?.content_md ?? '' : '');
 
@@ -215,7 +216,7 @@ export default function VariantsPanel({ questionId, languages, baseLanguage, bas
           })}
         </ul>
       )}
-      {message && <p className={styles.successNote} role="status">{message}</p>}
+      {message && <Notice tone="success" autoHideMs={6000}>{message}</Notice>}
       {error && <p className={styles.saveError} role="alert">{error}</p>}
     </Collapsible>
   );

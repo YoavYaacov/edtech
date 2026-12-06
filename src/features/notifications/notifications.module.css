@@ -19,7 +19,7 @@
   display: grid; place-items: center;
   border-radius: 999px;
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1;

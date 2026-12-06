@@ -15,6 +15,7 @@ import { errors, formatDateTime, languages, nav, questionLabels as L, release as
 
 const STATE_ICON = { none: CircleDashed, in_progress: Pencil, pending: Clock, pending_draft: FilePen, reviewed: CheckCircle2, returned: RotateCcw };
 import styles from './review.module.css';
+import Notice from '../../components/ui/Notice';
 
 const STATE_TONE = { none: 'neutral', in_progress: 'butter', pending: 'peach', pending_draft: 'lavender', reviewed: 'mint', returned: 'sky' };
 
@@ -179,7 +180,7 @@ function ReviewView({ data, reload, flash, setFlash }) {
           <Button variant="secondary" icon={SkipForward} onClick={goNextPending}>{t.nextPending}</Button>
         </div>
       </header>
-      {flash && <p className={styles.success} role="status">{flash}</p>}
+      {flash && <Notice tone="success" autoHideMs={6000}>{flash}</Notice>}
       {nextMsg && <p className={styles.info} role="status">{nextMsg}</p>}
       {conflict && <p className={styles.warning} role="alert">{conflict}</p>}
 

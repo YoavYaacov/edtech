@@ -1,5 +1,7 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
+import DisplaySettings from '../components/ui/DisplaySettings';
 import { ToastHost } from '../components/ui/Toast';
 import Logo from '../components/brand/Logo';
 import NotificationBell from '../features/notifications/NotificationBell';
@@ -11,6 +13,11 @@ import styles from './AppShell.module.css';
 // items: [{ to, label, icon, end? }]
 export default function AppShell({ items }) {
   const { profile, signOut } = useAuth();
+  const { pathname } = useLocation();
+  // the mobile tab bar scrolls sideways when it has more tabs than fit: keep the current one in view
+  useEffect(() => {
+    document.querySelector(`.${styles.tabActive}`)?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [pathname]);
   // Fetched once here (not inside NotificationBell): both the desktop
   // sidebar and the mobile topbar below always mount — only one is
   // CSS-hidden per viewport — so fetching per-bell would double every request.
@@ -22,8 +29,8 @@ export default function AppShell({ items }) {
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <div className={styles.brandRow}>
-          <div className={styles.brand}><Logo /></div>
-          <NotificationBell {...bellProps} />
+          <div className={styles.brand}><Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}><Logo /></Link></div>
+          <div className={styles.brandActions}><DisplaySettings /><NotificationBell {...bellProps} /></div>
         </div>
         <nav aria-label={nav.mainNav} className={styles.nav}>
           {items.map(({ to, label, icon: Icon, end }) => (
@@ -47,8 +54,9 @@ export default function AppShell({ items }) {
       </aside>
 
       <header className={styles.topbar}>
-        <Logo size="sm" />
+        <Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}><Logo size="sm" /></Link>
         <div className={styles.topbarActions}>
+          <DisplaySettings className={styles.touchTrigger} />
           <NotificationBell {...bellProps} />
           <button type="button" className={styles.iconButton} onClick={signOut}
             aria-label={nav.signOut} title={nav.signOut}>

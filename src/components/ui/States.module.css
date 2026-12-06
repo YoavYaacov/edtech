@@ -17,18 +17,18 @@
 .error p { color: var(--text); max-width: 46ch; }
 
 .empty {
-  border: 1.5px dashed var(--border);
+  border: 1px dashed var(--border-strong);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: transparent;
 }
 .emptyIcon {
   display: grid; place-items: center;
-  width: 56px; height: 56px;
-  border-radius: 50%;
+  width: 44px; height: 44px;
+  border-radius: var(--radius-md);
 }
 .empty[data-tone='lavender'] .emptyIcon { background: var(--lavender-50); color: var(--lavender-700); }
 .empty[data-tone='sky'] .emptyIcon      { background: var(--sky-50);      color: var(--sky-700); }
 .empty[data-tone='mint'] .emptyIcon     { background: var(--mint-50);     color: var(--mint-700); }
 .empty[data-tone='peach'] .emptyIcon    { background: var(--peach-50);    color: var(--peach-700); }
 .empty[data-tone='butter'] .emptyIcon   { background: var(--butter-50);   color: var(--butter-700); }
-.emptyTitle { font-size: var(--fs-lg); }
+.emptyTitle { font-size: var(--fs-md); font-weight: 600; }

@@ -1,51 +1,149 @@
-/* Design tokens — single source for colors, type, spacing.
-   Rule: pastel tints for surfaces/badges, deep tones for text & actions
-   (pastel text on white fails contrast). */
+/* Design tokens — single source for colors, type, spacing, shape.
+   Themes are attribute-driven on <html> (see lib/displayPrefs.js):
+   data-theme=light|dark · data-contrast=high · data-soft=on · data-motion=reduce · data-font=1..4 · data-reading=relaxed.
+   Rule: tinted surfaces for badges/states, deep tones for text & actions; components use ONLY these tokens. */
 :root {
   /* Base */
-  --bg: #F6F7FB;
+  --bg: #F7F8FA;
   --surface: #FFFFFF;
-  --surface-sunken: #EFF1F7;
-  --border: #E2E5EE;
-  --text: #2A2D3E;
-  --text-muted: #646A80;
+  --surface-sunken: #F0F2F6;
+  --surface-hover: #F4F5F9;
+  --border: #E4E7EE;
+  --border-strong: #CDD2DE;
+  --text: #1A1D2B;
+  --text-muted: #5B6176;
   --focus: #5B53C9;
+  --overlay: rgba(20, 22, 34, 0.42);
 
-  /* Pastel families: -50 surface tint, -200 accent/border, -700 text/action */
-  --lavender-50: #F1EFFF;  --lavender-200: #D9D4FF;  --lavender-700: #5B53C9;
-  --sky-50:      #EAF4FC;  --sky-200:      #C3E0F6;  --sky-700:      #2A6E9E;
-  --mint-50:     #E9F7EF;  --mint-200:     #C4EAD5;  --mint-700:     #2B7A53;
-  --peach-50:    #FFF2E8;  --peach-200:    #FFD8BD;  --peach-700:    #A8531D;
-  --butter-50:   #FFF9E0;  --butter-200:   #FBEAA5;  --butter-700:   #7D6207;
-  --rose-50:     #FDEFF2;  --rose-200:     #F6C9D3;  --rose-700:     #A93A55;
+  /* Tint families: -50 surface, -200 accent/border, -700 text/action */
+  --lavender-50: #F2F0FF;  --lavender-100: #E8E5FD;  --lavender-200: #D5D0FA;  --lavender-700: #4F47BD;
+  --sky-50:      #EBF5FC;  --sky-200:      #C3E0F6;  --sky-700:      #25678F;
+  --mint-50:     #E9F7EF;  --mint-200:     #BFE8D2;  --mint-700:     #1F7048;
+  --peach-50:    #FFF3EA;  --peach-200:    #FFD8BD;  --peach-700:    #9A4A17;
+  --butter-50:   #FFF9E1;  --butter-200:   #F7E59B;  --butter-700:   #735A06;
+  --rose-50:     #FDEFF2;  --rose-200:     #F6C9D3;  --rose-700:     #A3304D;
 
   /* Semantic */
   --primary: var(--lavender-700);
-  --primary-hover: #4A43B0;
+  --primary-hover: #433CA6;
   --primary-tint: var(--lavender-50);
+  --on-primary: #FFFFFF;
   --danger: var(--rose-700);
+  --danger-hover: #8A2840;
   --danger-tint: var(--rose-50);
+  --on-danger: #FFFFFF;
   --success: var(--mint-700);
   --success-tint: var(--mint-50);
+  --warning: var(--butter-700);
+  --warning-tint: var(--butter-50);
 
-  /* Type */
+  /* Type — rem, so the font-size setting scales everything */
   --font-ui: "Rubik", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
   --font-code: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, "Courier New", monospace;
   --fs-xs: 0.8125rem;
-  --fs-sm: 0.9375rem;
+  --fs-sm: 0.9rem;
   --fs-md: 1rem;
-  --fs-lg: 1.25rem;
-  --fs-xl: 1.625rem;
-  --fs-2xl: 2.125rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.625rem;
+  --lh-body: 1.6;
+  --ls-body: 0;
 
   /* Space & shape */
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px;
   --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
-  --shadow-soft: 0 1px 2px rgba(42, 45, 62, 0.05), 0 6px 20px rgba(42, 45, 62, 0.05);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-soft: 0 1px 2px rgba(20, 22, 34, 0.04), 0 4px 14px rgba(20, 22, 34, 0.05);
+  --shadow-pop: 0 8px 28px rgba(20, 22, 34, 0.16);
+  --control-h: 38px;      /* inputs / buttons; 44px on touch (below) */
 
-  --content-max: 1080px;
-  --nav-width: 232px;
+  --content-max: 1120px;
+  --nav-width: 220px;
+  color-scheme: light;
 }
+
+@media (max-width: 800px), (pointer: coarse) { :root { --control-h: 44px; } }
+
+/* ---------- dark ---------- */
+:root[data-theme='dark'] {
+  --bg: #0F1117;
+  --surface: #171A23;
+  --surface-sunken: #1E222D;
+  --surface-hover: #1B1F2A;
+  --border: #2A2F3D;
+  --border-strong: #3B4152;
+  --text: #E9EBF3;
+  --text-muted: #A4AAC0;
+  --focus: #A9A4FF;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --lavender-50: #232048;  --lavender-100: #2B2759;  --lavender-200: #3C3880;  --lavender-700: #B4AFFF;
+  --sky-50:      #15283A;  --sky-200:      #24506F;  --sky-700:      #7FBFEE;
+  --mint-50:     #12301F;  --mint-200:     #1E5236;  --mint-700:     #73D3A3;
+  --peach-50:    #38251A;  --peach-200:    #6A4121;  --peach-700:    #F2AB78;
+  --butter-50:   #332C10;  --butter-200:   #5D4F14;  --butter-700:   #E8C95E;
+  --rose-50:     #381A24;  --rose-200:     #6A2B3C;  --rose-700:     #F28CA6;
+
+  --primary: #8F89F7;
+  --primary-hover: #A19CFA;
+  --on-primary: #14122E;
+  --danger: #E8607F;
+  --danger-hover: #F07C97;
+  --on-danger: #1F0A12;
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25);
+  --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+/* ---------- soft display: calmer surfaces, no pure white / pure black ---------- */
+:root[data-soft='on'] {
+  --bg: #F3F1EC;
+  --surface: #FBFAF7;
+  --surface-sunken: #ECE9E2;
+  --surface-hover: #F0EEE8;
+  --border: #DDD9CF;
+  --border-strong: #C7C2B6;
+  --text: #2B2D36;
+  --text-muted: #5E6070;
+}
+:root[data-soft='on'][data-theme='dark'] {
+  --bg: #15161B;
+  --surface: #1C1E25;
+  --surface-sunken: #23252E;
+  --surface-hover: #20222A;
+  --border: #2E313C;
+  --border-strong: #3F4351;
+  --text: #D9DBE3;
+  --text-muted: #9EA3B6;
+}
+
+/* ---------- high contrast ---------- */
+:root[data-contrast='high'] {
+  --bg: #FFFFFF; --surface: #FFFFFF; --surface-sunken: #EEF0F4; --surface-hover: #E8EAF0;
+  --border: #5A5F73; --border-strong: #20232F;
+  --text: #000000; --text-muted: #2C3042;
+  --focus: #1B14A6;
+  --primary: #2F2799; --primary-hover: #201A78;
+  --lavender-700: #2F2799; --sky-700: #0F4A70; --mint-700: #0E5232; --peach-700: #7A3408; --butter-700: #5A4400; --rose-700: #8A1D38;
+  --danger: #8A1D38; --danger-hover: #6A1228;
+  --lavender-200: #8F89D9; --sky-200: #7FB0D4; --mint-200: #7FC4A0; --peach-200: #E0A276; --butter-200: #C8AE4A; --rose-200: #D98A9E;
+}
+:root[data-contrast='high'][data-theme='dark'] {
+  --bg: #000000; --surface: #0A0B0F; --surface-sunken: #16181F; --surface-hover: #1E2029;
+  --border: #A9AEC4; --border-strong: #E3E5EE;
+  --text: #FFFFFF; --text-muted: #D6D9E6;
+  --focus: #FFE56B;
+  --primary: #B9B5FF; --primary-hover: #D0CDFF; --on-primary: #000000;
+  --lavender-700: #C7C3FF; --sky-700: #A5D6F7; --mint-700: #8DE5B8; --peach-700: #FFC49A; --butter-700: #FFE07A; --rose-700: #FFA6BB;
+  --danger: #FF8FAA; --danger-hover: #FFB0C3; --on-danger: #000000;
+  --lavender-200: #6F6AD0; --sky-200: #4C8DBD; --mint-200: #3F9E70; --peach-200: #B67A45; --butter-200: #A18A22; --rose-200: #B6506B;
+}
+
+/* ---------- font size (root) & reading spacing ---------- */
+html { font-size: 100%; }
+html[data-font='2'] { font-size: 112.5%; }
+html[data-font='3'] { font-size: 125%; }
+html[data-font='4'] { font-size: 150%; }
+:root[data-reading='relaxed'] { --lh-body: 1.85; --ls-body: 0.015em; }

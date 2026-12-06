@@ -1,48 +1,8 @@
-.tile {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--sky-200);
-  background: var(--sky-50);
-  max-width: 640px;
-}
-.tileIcon {
-  display: grid; place-items: center;
-  width: 48px; height: 48px; border-radius: var(--radius-md);
-  background: var(--surface); color: var(--sky-700);
-}
-.tileBody { min-width: 0; }
-.tileTitle { font-size: var(--fs-sm); font-weight: 500; color: var(--sky-700); }
-.tileValue { font-size: var(--fs-xl); font-weight: 700; }
-.names { color: var(--text-muted); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tileLink, .linkButton {
-  display: inline-flex; align-items: center; min-height: 44px;
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-md);
-  font-weight: 500;
-}
-.tileLink { background: var(--surface); color: var(--sky-700); }
-.linkButton { background: var(--primary); color: #fff; }
-.tileLink:hover, .linkButton:hover { text-decoration: none; filter: brightness(0.97); }
 
-@media (max-width: 560px) {
-  .tile { grid-template-columns: auto 1fr; }
-  .tileLink { grid-column: 1 / -1; justify-content: center; }
-}
+.linkButton { display: inline-flex; align-items: center; min-height: var(--control-h); padding-inline: var(--space-4); border-radius: var(--radius-md); font-weight: 500; background: var(--primary); color: var(--on-primary); }
+.linkButton:hover { text-decoration: none; background: var(--primary-hover); }
 
-/* Phase 2 additions */
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); margin-top: var(--space-4); max-width: 640px; }
-.miniTile {
-  display: flex; flex-direction: column; gap: var(--space-1);
-  padding: var(--space-4); border-radius: var(--radius-lg); border: 1px solid var(--border); color: var(--text);
-}
-.miniTile:hover { text-decoration: none; filter: brightness(0.98); }
-.miniTile[data-tone='lavender'] { background: var(--lavender-50); border-color: var(--lavender-200); color: var(--lavender-700); }
-.miniTile[data-tone='mint'] { background: var(--mint-50); border-color: var(--mint-200); color: var(--mint-700); }
-.miniValue { font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
+
 .courses { margin-bottom: var(--space-5); }
 .sectionLabel { font-size: var(--fs-sm); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -64,3 +24,20 @@
 .assignmentProgress { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); }
 .track { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-sunken); overflow: hidden; }
 .fill { display: block; height: 100%; background: var(--mint-700); border-radius: 999px; }
+
+/* ---- teacher home ---- */
+.stack { display: flex; flex-direction: column; gap: var(--space-6); max-width: 760px; }
+.itemRow { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-2); }
+.itemRow:hover { background: var(--surface-hover); }
+.row { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-width: 0; min-height: 52px; padding: var(--space-2) var(--space-3); color: var(--text); }
+.row:hover { text-decoration: none; }
+.rowMain { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-sm); }
+.rowTitle { font-weight: 500; overflow-wrap: anywhere; }
+.rowSub { font-size: var(--fs-xs); color: var(--text-muted); overflow-wrap: anywhere; }
+.chevron { flex: none; color: var(--text-muted); }
+.sectionLink { font-size: var(--fs-xs); }
+.quiet { color: var(--text-muted); font-size: var(--fs-sm); padding-block: var(--space-2); }
+@media (max-width: 640px) { .itemRow { flex-wrap: wrap; padding-bottom: var(--space-2); }  }
+
+.iconAction { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--control-h); height: var(--control-h); border-radius: var(--radius-md); color: var(--text-muted); }
+.iconAction:hover { text-decoration: none; background: var(--surface-hover); color: var(--primary); }

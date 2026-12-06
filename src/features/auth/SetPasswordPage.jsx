@@ -9,6 +9,7 @@ import { LoadingState } from '../../components/ui/States';
 import { initialUrlHash } from '../../lib/supabaseClient';
 import { linkErrorMessage, passwordErrorMessage } from '../../lib/authErrors';
 import { auth } from '../../i18n/he';
+import Notice from '../../components/ui/Notice';
 import styles from './authForms.module.css';
 
 const MIN_LENGTH = 8;
@@ -30,7 +31,7 @@ export default function SetPasswordPage() {
   if (!session || linkHadError) {
     return (
       <AuthLayout title={auth.setPasswordTitle}>
-        <p className={`${styles.notice} ${styles.noticeError}`} role="alert">{linkErrorText ?? auth.linkInvalid}</p>
+        <Notice tone="error">{linkErrorText ?? auth.linkInvalid}</Notice>
         <Link to="/login">{auth.backToLogin}</Link>
       </AuthLayout>
     );
@@ -56,7 +57,7 @@ export default function SetPasswordPage() {
           minLength={MIN_LENGTH} required value={password} onChange={(e) => setPassword(e.target.value)} />
         <TextField label={auth.confirmPassword} type="password" dir="ltr" autoComplete="new-password"
           required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        {error && <p className={`${styles.notice} ${styles.noticeError}`} role="alert">{error}</p>}
+        {error && <Notice tone="error">{error}</Notice>}
         <Button type="submit" icon={KeyRound} loading={busy} disabled={!password || !confirm}>
           {busy ? auth.saving : auth.savePassword}
         </Button>

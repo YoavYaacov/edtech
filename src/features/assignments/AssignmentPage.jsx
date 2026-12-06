@@ -26,6 +26,7 @@ import { fetchQuestions } from '../questions/questionsApi';
 import { useAsync } from '../../lib/useAsync';
 import { assignmentLabels as AL, assignments as t, common, errors, languages as langNames, nav, questionLabels as QL, questions as qt } from '../../i18n/he';
 import styles from './assignments.module.css';
+import Notice from '../../components/ui/Notice';
 
 const pad = (n) => String(n).padStart(2, '0');
 const toLocalInput = (iso) => {
@@ -160,7 +161,7 @@ export default function AssignmentPage() {
         {a.status === 'published' && <li>{t.lifecycleHelp.unpublish}</li>}
         {a.status === 'closed' && <li>{t.lifecycleHelp.reopen}</li>}
       </ul>
-      {message.text && <p className={message.kind === 'error' ? styles.errorNote : styles.successNote} role="status">{message.text}</p>}
+      {message.text && <Notice tone={message.kind === 'error' ? 'error' : 'success'} autoHideMs={6000}>{message.text}</Notice>}
 
       <DetailsPanel assignment={a} onSaved={aQ.reload} />
 
@@ -251,7 +252,7 @@ function DetailsPanel({ assignment, onSaved }) {
         <TextField label={t.dueLabel} type="datetime-local" value={v.due} dir="ltr" onChange={(e) => setV({ ...v, due: e.target.value })} />
       </div>
       <MarkdownField label={t.instructions} rows={3} value={v.instructions} onChange={(e) => setV({ ...v, instructions: e.target.value })} />
-      {note.text && <p className={note.kind === 'error' ? styles.errorNote : styles.successNote} role="status">{note.text}</p>}
+      {note.text && <Notice tone={note.kind === 'error' ? 'error' : 'success'} autoHideMs={6000}>{note.text}</Notice>}
       <div className={styles.actionsRow}>
         <Button type="submit" variant="secondary" loading={busy} disabled={!dirty}>{t.saveDetails}</Button>
       </div>

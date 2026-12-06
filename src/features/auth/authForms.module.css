@@ -6,10 +6,3 @@
   align-self: flex-start;
 }
 .linkButton:hover { text-decoration: underline; }
-.notice {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  font-size: var(--fs-sm);
-}
-.noticeError { background: var(--danger-tint); color: var(--danger); border: 1px solid var(--rose-200); }
-.noticeSuccess { background: var(--success-tint); color: var(--success); border: 1px solid var(--mint-200); }

@@ -27,10 +27,10 @@ describe('Toast', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('is fixed to the viewport (visible however low the page is) and uses the mint success palette', () => {
+  it('is fixed to the viewport (visible however low the page is) and marks success with the success color', () => {
     const css = readFileSync('src/components/ui/Toast.module.css', 'utf8');
     expect(css).toMatch(/\.host \{[^}]*position:\s*fixed/);
-    expect(css).toMatch(/\.success \{[^}]*mint/);
+    expect(css).toMatch(/\.success \.icon \{[^}]*var\(--success\)/);
   });
 
   it('a toast shown before a navigation survives it (host lives in the app shell, state is module-level)', () => {

@@ -9,6 +9,7 @@ import TextField from '../../components/ui/TextField';
 import { LoadingState } from '../../components/ui/States';
 import { authErrorMessage } from '../../lib/authErrors';
 import { auth, errors } from '../../i18n/he';
+import Notice from '../../components/ui/Notice';
 import styles from './authForms.module.css';
 
 export default function LoginPage() {
@@ -63,12 +64,12 @@ export default function LoginPage() {
       <AuthLayout title={auth.resetTitle}>
         <p className={styles.muted}>{auth.resetExplain}</p>
         {resetSent ? (
-          <p className={`${styles.notice} ${styles.noticeSuccess}`} role="status">{auth.resetSent}</p>
+          <Notice tone="success">{auth.resetSent}</Notice>
         ) : (
           <form className={styles.form} onSubmit={handleReset} noValidate>
             <TextField label={auth.email} type="email" dir="ltr" autoComplete="email" required
               value={email} onChange={(e) => setEmail(e.target.value)} />
-            {error && <p className={`${styles.notice} ${styles.noticeError}`} role="alert">{error}</p>}
+            {error && <Notice tone="error">{error}</Notice>}
             <Button type="submit" icon={Mail} loading={busy} disabled={!email}>
               {busy ? auth.sending : auth.sendResetLink}
             </Button>
@@ -88,7 +89,7 @@ export default function LoginPage() {
           value={email} onChange={(e) => setEmail(e.target.value)} />
         <TextField label={auth.password} type="password" dir="ltr" autoComplete="current-password" required
           value={password} onChange={(e) => setPassword(e.target.value)} />
-        {error && <p className={`${styles.notice} ${styles.noticeError}`} role="alert">{error}</p>}
+        {error && <Notice tone="error">{error}</Notice>}
         <Button type="submit" icon={LogIn} loading={busy} disabled={!email || !password}>
           {busy ? auth.signingIn : auth.signIn}
         </Button>

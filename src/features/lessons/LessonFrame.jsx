@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { buildSrcdoc, newToken, readFrameMessage, SANDBOX } from './lessonSandbox';
+import { buildSrcdoc, displayMessage, newToken, readFrameMessage, SANDBOX } from './lessonSandbox';
+import { useDisplayPrefs } from '../../lib/useDisplayPrefs';
+import { resolveTheme } from '../../lib/displayPrefs';
 import { readProgress, writeProgress } from './lessonProgress';
 import styles from './lessons.module.css';
 
@@ -21,9 +23,15 @@ export default function LessonFrame({ html, storageKey = null, title }) {
   const ref = useRef(null);
   const token = useMemo(() => newToken(), [html, storageKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [height, setHeight] = useState(null);
+  // The user's display settings reach lessons that opted in: initial values go into the document itself (no flash),
+  // later changes through the validated bridge. They are NOT a dependency of srcDoc (a change must not reload the lesson).
+  const { prefs } = useDisplayPrefs();
+  const display = { theme: resolveTheme(prefs), font: prefs.font, contrast: prefs.contrast, soft: prefs.soft, reading: prefs.reading, motion: prefs.motion };
+  const displayRef = useRef(display);
+  displayRef.current = display;
   // progress is read ONCE per bundle/version: the frame owns it afterwards
   const srcDoc = useMemo(
-    () => buildSrcdoc(html, { token, progress: storageKey ? readProgress(storageKey) : null, vh: window.innerHeight }),
+    () => buildSrcdoc(html, { token, progress: storageKey ? readProgress(storageKey) : null, vh: window.innerHeight, display: displayRef.current }),
     [html, token, storageKey],
   );
 
@@ -50,6 +58,10 @@ export default function LessonFrame({ html, storageKey = null, title }) {
   }, [token, storageKey]);
 
   useEffect(() => { setHeight(null); }, [srcDoc]);
+  const displayKey = JSON.stringify(display);
+  useEffect(() => {
+    ref.current?.contentWindow?.postMessage(displayMessage(token, displayRef.current), '*');
+  }, [displayKey, token]);
 
   return (
     <iframe ref={ref} className={styles.frame} title={title} sandbox={SANDBOX} srcDoc={srcDoc} scrolling="no"

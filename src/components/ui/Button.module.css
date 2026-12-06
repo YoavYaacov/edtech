@@ -3,37 +3,42 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: var(--control-h);
   padding-block: var(--space-2);
-  padding-inline: var(--space-5);
+  padding-inline: var(--space-4);
   border-radius: var(--radius-md);
-  border: 1.5px solid transparent;
+  border: 1px solid transparent;
   font-weight: 500;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease;
 }
+.button:active:not(:disabled) { transform: translateY(0.5px); 
+}
+.button:hover { text-decoration: none; }
 .button:disabled { opacity: 0.6; cursor: not-allowed; }
 
-.primary { background: var(--primary); color: #fff; }
+.primary { background: var(--primary); color: var(--on-primary); }
 .primary:hover:not(:disabled) { background: var(--primary-hover); }
 
 .secondary {
-  background: var(--primary-tint);
-  color: var(--primary);
-  border-color: var(--lavender-200);
+  background: var(--surface-sunken);
+  color: var(--text);
+  border-color: var(--border);
 }
-.secondary:hover:not(:disabled) { border-color: var(--primary); }
+.secondary:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-hover); }
 
 .ghost { background: transparent; color: var(--text-muted); }
 .ghost:hover:not(:disabled) { background: var(--surface-sunken); color: var(--text); }
 
-.danger { background: var(--danger); color: #fff; }
-.danger:hover:not(:disabled) { background: #8f2e46; }
+.danger { background: var(--danger); color: var(--on-danger); }
+.danger:hover:not(:disabled) { background: var(--danger-hover); }
 .dangerGhost { background: transparent; color: var(--danger); }
 .dangerGhost:hover:not(:disabled) { background: var(--danger-tint); }
 
-.outline { background: transparent; color: var(--text); border-color: var(--border); }
-.outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.outline { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+.outline:hover:not(:disabled) { background: var(--surface-hover); }
 
 /* Visible "working" indicator for loading buttons (color follows the button text; no layout shift: replaces the icon slot). */
 .spinner {

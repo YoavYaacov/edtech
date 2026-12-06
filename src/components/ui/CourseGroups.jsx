@@ -18,11 +18,11 @@ export default function CourseGroups({ items, getId, getTitle, scope, enabled = 
   const groups = groupByCourse(items, getId, getTitle);
   if (!enabled || groups.length < 2) return children(items);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
       {groups.map((g, i) => (
         <Collapsible key={g.id} title={g.title} meta={count ? count(g.items.length) : g.items.length}
           storageKey={`${scope}:${g.id}`} defaultOpen={i === 0} headingLevel={2}
-          className="course-group" variant="card">
+          className="course-group" variant="plain">
           {children(g.items)}
         </Collapsible>
       ))}

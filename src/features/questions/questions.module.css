@@ -44,8 +44,8 @@
 }
 .panelHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .panelTitle { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-lg); }
-.secret { border-color: var(--butter-200); background: linear-gradient(180deg, var(--butter-50), var(--surface) 90px); }
-.private { border-color: var(--rose-200); background: linear-gradient(180deg, var(--rose-50), var(--surface) 90px); }
+.secret { border-color: var(--butter-200); background: var(--butter-50); }
+.private { border-color: var(--rose-200); background: var(--rose-50); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
 .fieldLabel { display: block; font-size: var(--fs-sm); font-weight: 500; margin-bottom: var(--space-1); }

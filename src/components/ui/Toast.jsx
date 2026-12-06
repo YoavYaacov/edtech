@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { CheckCircle2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { common } from '../../i18n/he';
 import styles from './Toast.module.css';
 
@@ -12,11 +12,11 @@ let timer = null;
 const listeners = new Set();
 const emit = () => listeners.forEach((l) => l());
 
-export function showToast(text, { kind = 'success', durationMs = 6000 } = {}) {
+export function showToast(text, { kind = 'success', durationMs = kind === 'error' ? 8000 : 4000 } = {}) {
   clearTimeout(timer);
   current = { id: ++seq, text, kind };
   emit();
-  timer = setTimeout(dismissToast, durationMs);
+  timer = setTimeout(dismissToast, durationMs ?? (kind === 'error' ? 8000 : 4000));
   return current.id;
 }
 export function dismissToast() {
@@ -31,8 +31,8 @@ export function ToastHost() {
   return (
     <div className={styles.host} aria-live="polite" aria-atomic="true">
       {t && (
-        <div key={t.id} className={`${styles.toast} ${t.kind === 'error' ? styles.error : styles.success}`} role="status">
-          <CheckCircle2 size={20} aria-hidden="true" className={styles.icon} />
+        <div key={t.id} className={`${styles.toast} ${t.kind === 'error' ? styles.error : styles.success}`} role={t.kind === 'error' ? 'alert' : 'status'}>
+          {t.kind === 'error' ? <AlertCircle size={18} aria-hidden="true" className={styles.icon} /> : <CheckCircle2 size={18} aria-hidden="true" className={styles.icon} />}
           <span className={styles.text}>{t.text}</span>
           <button type="button" className={styles.close} onClick={dismissToast} aria-label={common.close ?? 'סגירה'}><X size={16} aria-hidden="true" /></button>
         </div>

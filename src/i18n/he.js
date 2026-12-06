@@ -37,6 +37,22 @@ export const roles = {
   student: 'תלמיד',
 };
 
+export const display = {
+  open: 'תצוגה והנגשה',
+  title: 'תצוגה והנגשה',
+  note: 'ההגדרות נשמרות במכשיר הזה בלבד.',
+  theme: 'מצב תצוגה',
+  themes: { device: 'לפי המכשיר', light: 'בהיר', dark: 'כהה' },
+  font: 'גודל גופן',
+  fonts: { 1: 'רגיל', 2: 'גדול', 3: 'גדול מאוד', 4: 'ענק' },
+  contrast: 'ניגודיות גבוהה',
+  soft: 'תצוגה מרוככת',
+  reading: 'מרווחי קריאה',
+  motion: 'הפחתת אנימציות',
+  reset: 'איפוס',
+  done: 'סגירה',
+};
+
 export const nav = {
   teacherHome: 'לוח בקרה',
   students: 'תלמידים',
@@ -346,17 +362,24 @@ export const students = {
 };
 
 export const teacherHome = {
-  studentsCard: 'תלמידים',
-  studentsCount: (n) => (n === 1 ? 'תלמיד אחד' : `${n} תלמידים`),
-  coursesCard: 'קורסים',
-  coursesCount: (n) => (n === 1 ? 'קורס אחד' : `${n} קורסים`),
-  questionsCard: 'מאגר שאלות',
-  questionsCount: (n) => (n === 1 ? 'שאלה אחת' : `${n} שאלות`),
-  open: 'פתיחה',
-  manageStudents: 'ניהול תלמידים',
+  myClasses: 'הכיתות שלי',
+  allClasses: 'ניהול כיתות',
+  noClasses: 'עוד לא הוגדרו כיתות.',
+  members: (n) => (n === 1 ? 'תלמיד אחד' : `${n} תלמידים`),
+  newAssignmentFor: 'מטלה חדשה',
+  privateStudents: 'התלמידים הפרטיים שלי',
+  allStudents: 'כל התלמידים',
+  noPrivate: 'אין תלמידים פרטיים. תלמידים שלא שייכים לכיתה יופיעו כאן.',
+  openAssignments: (n) => (n === 1 ? 'מטלה פתוחה אחת' : `${n} מטלות פתוחות`),
+  noOpenAssignments: 'אין מטלות פתוחות',
+  noCourse: 'לא רשום לקורס',
+  newAssignment: 'מטלה חדשה',
+  inviteStudent: 'הזמנת תלמיד',
   noStudentsTitle: 'בואו נתחיל',
   noStudentsBody: 'הזמינו את התלמיד הראשון כדי להתחיל לעבוד.',
   inviteFirst: 'הזמנת תלמיד',
+  loadFailed: 'לא הצלחנו לטעון.',
+  retry: 'ניסיון חוזר',
 };
 
 export const studentHome = {
@@ -1680,12 +1703,19 @@ export const roster = {
 
 export const teacherClasses = {
   title: 'כיתות',
-  subtitle: 'הכיתות שלי, מכל המקצועות. בכל כיתה אפשר לפרסם הודעות ולענות לתלמידים.',
-  board: 'לוח הכיתה',
+  active: 'כיתות פעילות בהבנתי',
+  notOpened: 'כיתות שטרם נפתחו בהבנתי',
+  open: 'פתיחה בהבנתי',
+  opening: 'פותחים…',
+  course: 'קורס',
+  pendingChanges: (n) => (n === 1 ? 'שינוי אחד ממתין' : `${n} שינויים ממתינים`),
+  review: 'לבדיקה',
   manage: 'ניהול הכיתה',
   empty: 'אין עדיין כיתות.',
-  emptyBody: 'כיתה נוצרת בעמוד של המקצוע.',
-  toCourses: 'למקצועות',
+  emptyBody: 'כיתה נוצרת בעמוד של הקורס.',
+  toCourses: 'לקורסים',
+  groupsFailed: 'לא הצלחנו לבדוק כיתות זמינות.',
+  retry: 'ניסיון חוזר',
 };
 
 export const taSync = {
