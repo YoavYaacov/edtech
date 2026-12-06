@@ -18,6 +18,7 @@ import CoursesPage from './features/content/CoursesPage';
 import CoursePage from './features/content/CoursePage';
 import JoinPage from './features/classes/JoinPage';
 import { LoadingState } from './components/ui/States';
+import DemoBanner from './demo/DemoBanner';
 
 // Heavy teacher-only pages (code editor, markdown) load on demand.
 const QuestionBankPage = lazy(() => import('./features/questions/QuestionBankPage'));
@@ -43,6 +44,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <DemoBanner />
         <FreshOpenRedirect />
         <Suspense fallback={<LoadingState fullPage />}>
         <Routes>

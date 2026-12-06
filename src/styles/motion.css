@@ -1,0 +1,31 @@
+/* Motion language (docs/ux/UX_DECISIONS §1.14): short (150–250ms), subtle, never blocks an action, never reloads
+   or shifts content. Reduced motion is honoured globally in global.css (prefers-reduced-motion + data-motion). */
+:root {
+  --dur-fast: 150ms;
+  --dur: 200ms;
+  --dur-slow: 250ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The grey/blue flash a mobile browser paints on tap is replaced by our own press feedback below.
+   Keyboard focus is NOT touched: :focus-visible rings in global.css stay. */
+html { -webkit-tap-highlight-color: transparent; }
+
+:where(button, a, summary, select, input, textarea, [role='button'], [role='radio'], [role='menuitem']) {
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+/* press feedback (mouse and touch): a quick dim, no layout change */
+:where(button:not(:disabled), a[href], summary, [role='button'], [role='radio'], [role='menuitem']):active { opacity: 0.72; }
+
+/* utilities */
+.motion-fade-in { animation: motion-fade var(--dur) var(--ease) both; }
+.motion-page-in { animation: motion-page var(--dur) var(--ease) both; }
+.motion-pop-in { transform-origin: top; animation: motion-pop var(--dur-fast) var(--ease) both; }
+@keyframes motion-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes motion-page { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes motion-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+/* dialogs open with a soft fade/rise; the backdrop fades */
+dialog[open] { animation: motion-pop var(--dur) var(--ease) both; }
+dialog[open]::backdrop { animation: motion-fade var(--dur) var(--ease) both; }

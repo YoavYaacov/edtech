@@ -66,7 +66,7 @@ export default function AppShell({ items }) {
       </header>
 
       <main className={styles.main}>
-        <div className={styles.content}><Outlet /></div>
+        <div key={pathname} className={`${styles.content} motion-page-in`}><Outlet /></div>
       </main>
       <ToastHost />
 
