@@ -1,0 +1,18 @@
+.btn { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--text-muted); cursor: pointer; font: inherit; }
+.btn:hover { text-decoration: none; background: var(--surface-hover); color: var(--text); }
+.btn:active { background: var(--surface-hover); transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.secondary { border-color: var(--border); background: var(--surface); color: var(--text); }
+.primary { background: var(--primary); color: var(--on-primary); }
+.primary:hover { background: var(--primary-hover); color: var(--on-primary); }
+.danger { color: var(--danger); }
+.danger:hover { background: var(--danger-50, var(--surface-hover)); color: var(--danger-hover, var(--danger)); }
+.spinner { width: 18px; height: 18px; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* tooltip: on hover and on focus (keyboard, and the focus a tap gives); no hover-only meaning */
+.tip { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: 50%; transform: translateX(50%); z-index: 30; white-space: nowrap; padding: 4px 8px; border-radius: var(--radius-sm, 6px); background: var(--text); color: var(--bg); font-size: var(--fs-xs); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s; }
+.btn:hover .tip, .btn:focus-visible .tip { opacity: 1; visibility: visible; }
+.btn:disabled .tip { display: none; }
+@media (hover: none) { .btn:hover .tip { opacity: 0; visibility: hidden; } .btn:focus-visible .tip { opacity: 1; visibility: visible; } }
+:global(:root[data-motion='reduce']) .tip, :global(:root[data-motion='reduce']) .spinner { transition: none; }

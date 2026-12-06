@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Archive, ArchiveRestore, Pencil, Plus, Tags, Trash2 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Collapsible from '../../components/ui/Collapsible';
+import IconButton from '../../components/ui/IconButton';
 import TextField from '../../components/ui/TextField';
 import TextArea from '../../components/ui/TextArea';
 import Select from '../../components/ui/Select';
@@ -106,7 +107,7 @@ export default function MistakeTagsPanel({ courseId, topics }) {
     <Collapsible title={t.title} headingLevel={2} className={styles.panelCollapsible}
       storageKey={`course:${courseId}:tags`} defaultOpen={false} forceOpen={adding || editingId != null}
       actions={!adding && q.status === 'ready' && (
-          <Button variant="secondary" icon={Plus} onClick={() => { setAdding(true); setEditingId(null); }}>{t.add}</Button>
+          <IconButton icon={Plus} label={t.add} onClick={() => { setAdding(true); setEditingId(null); }} />
         )}>
       <p className={styles.muted}>{t.explain}</p>
 

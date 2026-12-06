@@ -32,7 +32,7 @@
 .courseCard[data-kind='other']:hover { border-color: var(--peach-200); }
 .courseTitle { font-size: var(--fs-lg); font-weight: 600; }
 .courseMeta, .metaRow { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.metaRow { margin: calc(-1 * var(--space-3)) 0 var(--space-5); }
+.metaRow { margin: calc(-1 * var(--space-3)) 0 var(--space-3); }
 
 .backLink { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-sm); margin-bottom: var(--space-3); }
 
@@ -119,7 +119,7 @@
 @media (max-width: 640px) { .tagFormGrid { grid-template-columns: 1fr; } }
 
 /* collapsible panels (CoursePage) */
-.panelCollapsible { margin-bottom: var(--space-5); }
+.panelCollapsible { margin-bottom: var(--space-3); }
 .panelCollapsible > div:last-child > div { padding-top: var(--space-1); }
 .treeToggle {
   display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin-inline-start: -8px;
