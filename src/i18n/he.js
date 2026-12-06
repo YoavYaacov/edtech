@@ -1525,6 +1525,11 @@ export const lessonsUx = {
   earlyShort: 'כיתה שמסומנת כאן תקבל גישה לשיעורון גם לפני שהנושא סומן כנלמד.',
   viewing: (n) => `גרסה ${n}`,
   backToLesson: 'חזרה לשיעורון',
+
+export const demo = {
+  label: 'מצב הדגמה',
+  note: 'נתוני דמה בלבד. שום דבר לא נשמר ואין חיבור למערכת האמיתית.',
+  exit: 'יציאה',
 };
 
 export const lessonErrors = {
