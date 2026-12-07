@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import DisplaySettings from '../components/ui/DisplaySettings';
 import { ToastHost } from '../components/ui/Toast';
@@ -8,15 +8,26 @@ import NotificationBell from '../features/notifications/NotificationBell';
 import { useNotificationCenter } from '../features/notifications/useNotificationCenter';
 import { useAuth } from '../features/auth/AuthProvider';
 import { nav, roles } from '../i18n/he';
+import MenuNav, { useActiveTo } from './MenuNav';
+import { preloadMenuScreens } from '../routes/lazyPages';
 import styles from './AppShell.module.css';
 
 // items: [{ to, label, icon, end? }]
 export default function AppShell({ items, top = null, outlet = null }) {
   const { profile, signOut } = useAuth();
   const { pathname } = useLocation();
-  // the mobile tab bar scrolls sideways when it has more tabs than fit: keep the current one in view
-  useEffect(() => {
-    document.querySelector(`.${styles.tabActive}`)?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  const { activeTo, press } = useActiveTo(items);
+  useEffect(() => { preloadMenuScreens(); }, []);
+  // A short, subtle entry for the new screen (opacity/transform only, 150ms). It never hides the content: it starts almost
+  // opaque, runs on the live element (no remount, no fade-out first) and is skipped under reduced motion.
+  const contentRef = useRef(null); const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const el = contentRef.current;
+    const reduce = document.documentElement.dataset.motion === 'reduce' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !el?.animate) return;
+    el.getAnimations?.().forEach((a) => a.cancel());
+    el.animate([{ opacity: 0.86, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 150, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
   }, [pathname]);
   // Fetched once here (not inside NotificationBell): both the desktop
   // sidebar and the mobile topbar below always mount — only one is
@@ -32,15 +43,7 @@ export default function AppShell({ items, top = null, outlet = null }) {
           <div className={styles.brand}><Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}><Logo /></Link></div>
           <div className={styles.brandActions}><DisplaySettings /><NotificationBell {...bellProps} /></div>
         </div>
-        <nav aria-label={nav.mainNav} className={styles.nav}>
-          {items.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end}
-              className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
-              <Icon size={20} aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
+        <MenuNav items={items} activeTo={activeTo} press={press} variant="side" label={nav.mainNav} itemClass={styles.navItem} activeClass={styles.active} />
         <div className={styles.user}>
           <div className={styles.userText}>
             <span className={styles.userName}>{profile.full_name || '—'}</span>
@@ -67,21 +70,13 @@ export default function AppShell({ items, top = null, outlet = null }) {
 
       <main className={styles.main}>
         {top}
-        <div key={pathname} className={`${styles.content} motion-page-in`}>{outlet ?? <Outlet />}</div>
+        <div ref={contentRef} className={styles.content}>
+          <Suspense fallback={<div className={styles.pending} aria-busy="true" />}>{outlet ?? <Outlet />}</Suspense>
+        </div>
       </main>
       <ToastHost />
 
-      {items.length > 1 && (
-        <nav aria-label={nav.mainNav} className={styles.tabbar}>
-          {items.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end}
-              className={({ isActive }) => `${styles.tab} ${isActive ? styles.tabActive : ''}`}>
-              <Icon size={22} aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-      )}
+      {items.length > 1 && <MenuNav items={items} activeTo={activeTo} press={press} variant="tab" label={nav.mainNav} itemClass={styles.tab} activeClass={styles.tabActive} />}
     </div>
   );
 }

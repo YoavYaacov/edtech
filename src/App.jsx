@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { pages } from './routes/lazyPages';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './features/auth/AuthProvider';
 import RequireRole from './features/auth/RequireRole';
@@ -24,23 +25,23 @@ import { useNavHistory } from './lib/navHistory';
 function NavHistory() { useNavHistory(); return null; }
 
 // Heavy teacher-only pages (code editor, markdown) load on demand.
-const QuestionBankPage = lazy(() => import('./features/questions/QuestionBankPage'));
-const QuestionEditorPage = lazy(() => import('./features/questions/QuestionEditorPage'));
-const ImportsListPage = lazy(() => import('./features/imports/ImportsListPage'));
-const NewImportPage = lazy(() => import('./features/imports/NewImportPage'));
-const ImportReviewPage = lazy(() => import('./features/imports/ImportReviewPage'));
-const ImportRunPage = lazy(() => import('./features/imports/ImportRunPage'));
-const AssignmentsPage = lazy(() => import('./features/assignments/AssignmentsPage'));
-const AssignmentPage = lazy(() => import('./features/assignments/AssignmentPage'));
-const LessonsPage = lazy(() => import('./features/lessons/LessonsPage'));
-const LessonDetailPage = lazy(() => import('./features/lessons/LessonDetailPage'));
-const StudentLessonPage = lazy(() => import('./features/lessons/StudentLessonPage'));
-const TeacherClassBoardPage = lazy(() => import('./features/classes/TeacherClassBoardPage'));
-const TeacherClassesPage = lazy(() => import('./features/classes/TeacherClassesPage'));
-const StudentBoardPage = lazy(() => import('./features/classes/StudentBoardPage'));
-const WorkspacePage = lazy(() => import('./features/workspace/WorkspacePage'));
-const ReviewPage = lazy(() => import('./features/review/ReviewPage'));
-const ReviewQueuePage = lazy(() => import('./features/review/ReviewQueuePage'));
+const QuestionBankPage = lazy(pages.QuestionBankPage);
+const QuestionEditorPage = lazy(pages.QuestionEditorPage);
+const ImportsListPage = lazy(pages.ImportsListPage);
+const NewImportPage = lazy(pages.NewImportPage);
+const ImportReviewPage = lazy(pages.ImportReviewPage);
+const ImportRunPage = lazy(pages.ImportRunPage);
+const AssignmentsPage = lazy(pages.AssignmentsPage);
+const AssignmentPage = lazy(pages.AssignmentPage);
+const LessonsPage = lazy(pages.LessonsPage);
+const LessonDetailPage = lazy(pages.LessonDetailPage);
+const StudentLessonPage = lazy(pages.StudentLessonPage);
+const TeacherClassBoardPage = lazy(pages.TeacherClassBoardPage);
+const TeacherClassesPage = lazy(pages.TeacherClassesPage);
+const StudentBoardPage = lazy(pages.StudentBoardPage);
+const WorkspacePage = lazy(pages.WorkspacePage);
+const ReviewPage = lazy(pages.ReviewPage);
+const ReviewQueuePage = lazy(pages.ReviewQueuePage);
 import NotFoundPage from './pages/NotFoundPage';
 
 export default function App() {
