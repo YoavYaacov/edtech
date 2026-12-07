@@ -29,22 +29,17 @@ describe('BackLink', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(where()).toBe('/teacher/lessons?q=abc');
   });
-  it('skips a settings screen and returns to the list, not to the screen just before', async () => {
+  it('returns to the real origin: preview opened from the list → list; opened from settings → settings', async () => {
     render(<App />);
-    await userEvent.click(screen.getByText('detail'));
-    await userEvent.click(screen.getByText('settings'));
-    await userEvent.click(screen.getByText('detail')); // back at the preview, via the settings screen
+    await userEvent.click(screen.getByText('view'));          // list → preview
     await userEvent.click(screen.getByText('חזרה'));
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(where()).toBe('/teacher/lessons?q=abc');
-  });
-  it('lesson preview opened from settings: back goes to the list, not to the settings', async () => {
-    render(<App />);
-    await userEvent.click(screen.getByText('detail'));
+    await userEvent.click(screen.getByText('detail'));        // list → settings → preview
     await userEvent.click(screen.getByText('view'));
     await userEvent.click(screen.getByText('חזרה'));
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
-    expect(where()).toBe('/teacher/lessons?q=abc');
+    expect(where()).toBe('/teacher/lessons/1');
   });
   it('falls back to the logical parent on direct entry', async () => {
     window.history.replaceState(null, '', '/teacher/lessons/1');
