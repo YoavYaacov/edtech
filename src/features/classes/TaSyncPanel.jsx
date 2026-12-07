@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Button from '../../components/ui/Button';
+import Select from '../../components/ui/Select';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { LoadingState } from '../../components/ui/States';
 import { taApply, taPreview, taUnlink } from './classesApi';
@@ -72,10 +73,9 @@ export default function TaSyncPanel({ classId, groupName, onChanged, onUnlinked 
                 <span className={styles.muted}> · {t.kinds[i.kind]}</span>
               </span>
               {!MANUAL.has(i.kind) && (
-                <select className={styles.statusSelect} aria-label={`${i.name}: ${t.kinds[i.kind]}`} value={pick(i)}
-                  onChange={(e) => setChoice((c) => ({ ...c, [`${i.kind}:${i.key}`]: e.target.value }))}>
-                  {OPTIONS[i.kind].map((a) => <option key={a} value={a}>{t.actions[i.kind][a]}</option>)}
-                </select>
+                <Select compact label={`${i.name}: ${t.kinds[i.kind]}`} value={pick(i)}
+                  onChange={(e) => setChoice((c) => ({ ...c, [`${i.kind}:${i.key}`]: e.target.value }))}
+                  options={OPTIONS[i.kind].map((a) => ({ value: a, label: t.actions[i.kind][a] }))} />
               )}
             </li>
           ))}
