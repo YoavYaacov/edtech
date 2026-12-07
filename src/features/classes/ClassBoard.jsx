@@ -4,7 +4,7 @@ import { MessageCircle, Pin, PinOff, Pencil, Trash2, BookOpen, ClipboardList } f
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import MarkdownField from '../../components/markdown/MarkdownField';
-import Markdown from '../../components/markdown/Markdown';
+import RichText from '../../components/markdown/RichText';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
 import {
@@ -83,7 +83,7 @@ function Comments({ post, isTeacher, onCount }) {
         {list.data.map((c) => (
           <li key={c.id} className={styles.commentItem}>
             <strong>{c.author_name}</strong>
-            <div className={styles.commentBody}><Markdown breaks>{c.body}</Markdown></div>
+            <RichText className={styles.commentBody} stamp={c.created_at}>{c.body}</RichText>
             {c.can_delete && (
               <button type="button" className={styles.iconBtn} title={t.deleteComment} aria-label={`${t.deleteComment}: ${c.author_name}`}
                 onClick={() => remove(c.id)}><Trash2 size={14} /></button>
@@ -148,7 +148,7 @@ function PostCard({ post, isTeacher, linkables, lessonHref, assignmentHref, onCh
         <span>{post.author_name}</span><span>{formatDate(post.created_at)}</span>
         {post.edited_at && <span>({t.edited})</span>}
       </div>
-      <div className={styles.postBody}><Markdown breaks>{post.body}</Markdown></div>
+      <RichText className={styles.postBody} stamp={post.edited_at ?? post.created_at}>{post.body}</RichText>
       {(post.lesson || post.assignment) && (
         <div className={styles.postActions}>
           {post.lesson && <Link to={lessonHref(post.lesson.id)}><BookOpen size={14} aria-hidden="true" /> {t.lessonLabel}: {post.lesson.title}</Link>}

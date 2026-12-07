@@ -120,6 +120,13 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
     applyEdit({ start: el.selectionStart, end: el.selectionEnd, insert: md, caret: el.selectionStart + md.length });
   }
 
+  // On phones the keyboard opens after focus and can cover the field: bring it back into view once the viewport settled.
+  function keepVisible(e) {
+    if (!window.matchMedia?.('(pointer: coarse)').matches) return;
+    const el = e.currentTarget;
+    setTimeout(() => el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 350);
+  }
+
   function onKeyDown(e) {
     if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.nativeEvent?.isComposing) {
       const el = ref.current;
@@ -190,7 +197,7 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
           </Suspense>
         )}
 
-        <textarea id={id} ref={ref} rows={rows} value={value} onChange={onChange} onKeyDown={onKeyDown} onPaste={onPaste} hidden={!writing}
+        <textarea id={id} ref={ref} rows={rows} value={value} onChange={onChange} onKeyDown={onKeyDown} onPaste={onPaste} onFocus={keepVisible} hidden={!writing}
           className={`${fieldStyles.input} ${fieldStyles.textarea} ${styles.textarea}`} {...props} />
 
         {!writing && (

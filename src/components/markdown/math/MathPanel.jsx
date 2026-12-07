@@ -77,6 +77,11 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     const mf = mfRef.current;
     if (!mf) return undefined;
     mf.mathVirtualKeyboardPolicy = 'manual';
+    // MathLive's hidden input sink ships with inputmode="none", which keeps the device's own keyboard from ever opening
+    // on phones/tablets. We never use its virtual keyboard (policy "manual"), so ordinary typing must use the native one.
+    const nativeKeyboard = () => { mf.shadowRoot?.querySelector('.ML__keyboard-sink')?.setAttribute('inputmode', 'text'); };
+    nativeKeyboard();
+    mf.addEventListener('focusin', nativeKeyboard);
     mf.setValue(initialLatex);
     baseline.current = mf.getValue('latex');
     const sync = () => setLatex(mf.getValue('latex'));
@@ -92,7 +97,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     mf.addEventListener('keydown', onKey, true);
     sync();
     mf.focus();
-    return () => { mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
+    return () => { mf.removeEventListener('focusin', nativeKeyboard); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 

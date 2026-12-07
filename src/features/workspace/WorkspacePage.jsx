@@ -326,7 +326,8 @@ function AnswerEditor({ aq, answer, closed, review, onChange, onSaved, registerF
           language={aq.programming_language || 'java'} label={t.yourAnswer} />
       ) : (
         readOnly ? (
-          <div className={styles.textAnswer}><Markdown breaks>{value}</Markdown></div>
+          <textarea className={styles.textAnswer} value={value} rows={10} readOnly
+            placeholder={t.answerPlaceholder} aria-label={t.yourAnswer} />
         ) : (
           <MarkdownField variant="compact" value={value} rows={10} placeholder={t.answerPlaceholder}
             aria-label={t.yourAnswer} onChange={(e) => change(e.target.value)} />

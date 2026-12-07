@@ -327,7 +327,7 @@ function SubmissionPanel({ aq, answer, subs, reveals, studentId, forms, setForms
                 <p className={styles.muted}>{t.submittedAt}: {formatDateTime(sub.submitted_at)}</p>
                 {aq.question_type === 'code'
                   ? <CodeEditor value={sub.content} readOnly minHeight="140px" language={aq.programming_language || 'java'} label={t.answer} />
-                  : <div className={styles.textAnswer}><Markdown breaks>{sub.content}</Markdown></div>}
+                  : <div className={styles.textAnswer}><Markdown>{sub.content}</Markdown></div>}
               </>
             )}
             {answer?.status === 'draft' && <p className={styles.info}>{t.workingOnNext(subs.length + 1)}</p>}
