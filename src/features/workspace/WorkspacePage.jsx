@@ -9,6 +9,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import Markdown from '../../components/markdown/Markdown';
+import MarkdownField from '../../components/markdown/MarkdownField';
 import { useAsync } from '../../lib/useAsync';
 import { submitQuestions } from './submitFlow';
 import { useAutosave } from './useAutosave';
@@ -324,8 +325,12 @@ function AnswerEditor({ aq, answer, closed, review, onChange, onSaved, registerF
         <CodeEditor value={value} onChange={change} readOnly={readOnly} minHeight="260px"
           language={aq.programming_language || 'java'} label={t.yourAnswer} />
       ) : (
-        <textarea className={styles.textAnswer} value={value} rows={10} readOnly={readOnly}
-          placeholder={t.answerPlaceholder} aria-label={t.yourAnswer} onChange={(e) => change(e.target.value)} />
+        readOnly ? (
+          <div className={styles.textAnswer}><Markdown breaks>{value}</Markdown></div>
+        ) : (
+          <MarkdownField variant="compact" value={value} rows={10} placeholder={t.answerPlaceholder}
+            aria-label={t.yourAnswer} onChange={(e) => change(e.target.value)} />
+        )
       )}
     </section>
   );

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { MessageCircle, Pin, PinOff, Pencil, Trash2, BookOpen, ClipboardList } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
-import TextArea from '../../components/ui/TextArea';
+import MarkdownField from '../../components/markdown/MarkdownField';
+import Markdown from '../../components/markdown/Markdown';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
 import {
@@ -20,7 +21,7 @@ function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubm
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   return (
     <form className={styles.postCard} onSubmit={(e) => { e.preventDefault(); onSubmit(f); }}>
-      <TextArea label={t.body} rows={4} maxLength={4000} value={f.body} onChange={set('body')} />
+      <MarkdownField variant="compact" label={t.body} rows={4} maxLength={4000} value={f.body} onChange={set('body')} />
       <div className={styles.postActions}>
         <label className={styles.muted}>{t.linkLesson}{' '}
           <select className={styles.statusSelect} value={f.lessonId} onChange={set('lessonId')}>
@@ -82,7 +83,7 @@ function Comments({ post, isTeacher, onCount }) {
         {list.data.map((c) => (
           <li key={c.id} className={styles.commentItem}>
             <strong>{c.author_name}</strong>
-            <span className={styles.commentBody}>{c.body}</span>
+            <div className={styles.commentBody}><Markdown breaks>{c.body}</Markdown></div>
             {c.can_delete && (
               <button type="button" className={styles.iconBtn} title={t.deleteComment} aria-label={`${t.deleteComment}: ${c.author_name}`}
                 onClick={() => remove(c.id)}><Trash2 size={14} /></button>
@@ -93,8 +94,10 @@ function Comments({ post, isTeacher, onCount }) {
       {!canWrite && <p className={styles.muted}>{post.comments_mode === 'locked' ? t.commentsLocked : t.commentsOff}</p>}
       {canWrite && (
         <form className={styles.inlineForm} onSubmit={send}>
-          <input className={styles.inlineInput} value={text} maxLength={1000} aria-label={t.addComment} placeholder={t.addComment}
-            onChange={(e) => setText(e.target.value)} />
+          <div className={styles.commentField}>
+            <MarkdownField variant="compact" rows={2} maxLength={1000} value={text} aria-label={t.addComment} placeholder={t.addComment}
+              onChange={(e) => setText(e.target.value)} />
+          </div>
           <Button type="submit" variant="outline" loading={busy} disabled={!text.trim()}>{t.sendComment}</Button>
         </form>
       )}
@@ -145,7 +148,7 @@ function PostCard({ post, isTeacher, linkables, lessonHref, assignmentHref, onCh
         <span>{post.author_name}</span><span>{formatDate(post.created_at)}</span>
         {post.edited_at && <span>({t.edited})</span>}
       </div>
-      <p className={styles.postBody}>{post.body}</p>
+      <div className={styles.postBody}><Markdown breaks>{post.body}</Markdown></div>
       {(post.lesson || post.assignment) && (
         <div className={styles.postActions}>
           {post.lesson && <Link to={lessonHref(post.lesson.id)}><BookOpen size={14} aria-hidden="true" /> {t.lessonLabel}: {post.lesson.title}</Link>}

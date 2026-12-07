@@ -9,15 +9,14 @@
 const ALNUM = /[\p{L}\p{N}]/u;
 const SPACE = /\s/;
 
-function markersIn(value) {
-  const out = [];
-  for (let i = 0; i < value.length - 1; i += 1) {
-    if (value[i] === '+' && value[i + 1] === '+' && value[i - 1] !== '+' && value[i + 2] !== '+') { out.push(i); i += 1; }
-  }
-  return out;
-}
-
-function transformChildren(children) {
+function transformChildren(children, ch, hName, type) {
+  const markersIn = (value) => {
+    const out = [];
+    for (let i = 0; i < value.length - 1; i += 1) {
+      if (value[i] === ch && value[i + 1] === ch && value[i - 1] !== ch && value[i + 2] !== ch) { out.push(i); i += 1; }
+    }
+    return out;
+  };
   // 1. collect candidate markers with their role
   const marks = []; // { node, offset, canOpen, canClose }
   children.forEach((node, ni) => {
@@ -71,7 +70,7 @@ function transformChildren(children) {
       if (ev.kind === 'open') stack = [];
       else {
         const kids = stack; stack = null;
-        result.push({ type: 'underline', data: { hName: 'u' }, children: kids });
+        result.push({ type, data: { hName }, children: kids });
       }
       ei += 1;
     }
@@ -81,14 +80,18 @@ function transformChildren(children) {
   return result;
 }
 
-function visit(node) {
+function visit(node, ch, hName, type) {
   if (!node.children) return;
   // never look inside code or math (they have no children anyway), and recurse first so nested containers are handled
-  node.children.forEach(visit);
+  node.children.forEach((c) => visit(c, ch, hName, type));
   if (node.type === 'code' || node.type === 'inlineCode' || node.type === 'math' || node.type === 'inlineMath') return;
-  if (node.children.some((c) => c.type === 'text' && c.value.includes('++'))) node.children = transformChildren(node.children);
+  if (node.children.some((c) => c.type === 'text' && c.value.includes(ch + ch))) node.children = transformChildren(node.children, ch, hName, type);
 }
 
 export default function remarkUnderline() {
-  return (tree) => visit(tree);
+  return (tree) => visit(tree, '+', 'u', 'underline');
+}
+// E1: strikethrough ~~text~~ → <del>, same flanking rules (a lone ~ or a ~~~ fence is never touched).
+export function remarkStrike() {
+  return (tree) => visit(tree, '~', 'del', 'strike');
 }

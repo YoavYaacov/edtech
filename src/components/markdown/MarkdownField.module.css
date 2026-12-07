@@ -38,3 +38,6 @@
 .previewMath :global(.katex), .previewMath :global(.katex-error) { cursor: pointer; border-radius: 4px; }
 .previewMath :global(.katex):hover { background: var(--lavender-50); }
 .panelLoading { margin: var(--space-2); color: var(--text-muted); }
+
+/* compact variant: one slim row; the full toolbar opens on demand */
+.toolbarCompact { padding: 2px var(--space-2); }

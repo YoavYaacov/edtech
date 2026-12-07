@@ -1,7 +1,8 @@
 import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Bold, Code, Italic, List, ListOrdered, Sigma, SquareCode, Underline } from 'lucide-react';
-import { codeBlock, continueList, findMath, mathAt, prefixLines, replaceMath, toggleWrap, wrap } from './markdownEdits';
+import { Bold, Code, Italic, Link2, List, ListOrdered, Sigma, SquareCode, Strikethrough, Type, Underline } from 'lucide-react';
+import { codeBlock, continueList, findMath, isInsideFence, mathAt, prefixLines, replaceMath, toggleWrap, wrap } from './markdownEdits';
 import Markdown from './Markdown';
+import { htmlToMarkdown, shouldConvert } from './htmlToMarkdown';
 import { markdownToolbar as t } from '../../i18n/he';
 import fieldStyles from '../ui/TextField.module.css';
 import styles from './MarkdownField.module.css';
@@ -17,10 +18,12 @@ const MathPanel = lazy(() => import('./math/MathPanel'));
 //   * an Edit / Preview switch rendered by the SAME <Markdown> the student sees. Switching never changes the text
 //     (the textarea stays mounted, only hidden, so even its undo history survives).
 // The value is always the raw Markdown string; onChange receives an event-like { target: { value } }.
-export default function MarkdownField({ label, hint, value, onChange, rows = 4, math = true, ...props }) {
+export default function MarkdownField({ label, hint, value, onChange, rows = 4, math = true, variant = 'full', ...props }) {
   const id = useId();
   const ref = useRef(null);
   const previewRef = useRef(null);
+  const compact = variant === 'compact';
+  const [barOpen, setBarOpen] = useState(!compact); // compact: the toolbar opens on demand
   const [mode, setMode] = useState('write'); // write | preview
   const [panel, setPanel] = useState(null);  // null | { range, latex, display }
   const pendingCaret = useRef(null);        // caret to restore right after React writes the new value (fallback path)
@@ -51,8 +54,15 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
     const end = el.selectionEnd;
     const selected = value.slice(start, end);
 
-    if (kind === 'underline') {
-      const e = toggleWrap(value, start, end, '++', t.placeholderText);
+    if (kind === 'link') {
+      const label = selected || t.placeholderText;
+      const insert = `[${label}](https://)`;
+      const urlStart = start + label.length + 3;
+      applyEdit({ start, end, insert, caret: { start: urlStart, end: urlStart + 8 } });
+      return;
+    }
+    if (kind === 'underline' || kind === 'strike') {
+      const e = toggleWrap(value, start, end, kind === 'strike' ? '~~' : '++', t.placeholderText);
       applyEdit({ start: e.start, end: e.end, insert: e.insert, caret: { start: e.selStart, end: e.selEnd } });
       return;
     }
@@ -98,6 +108,18 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
     if (hit) setPanel({ range: hit, latex: hit.latex, display: hit.display });
   }
 
+  // Paste: rich HTML (Word, Docs, web) becomes Markdown; plain text, code and anything inside a code fence stay untouched.
+  function onPaste(e) {
+    const html = e.clipboardData?.getData('text/html');
+    if (!shouldConvert(html)) return;
+    const el = ref.current;
+    if (!el || isInsideFence(value, el.selectionStart)) return;
+    const md = htmlToMarkdown(html);
+    if (!md) return;
+    e.preventDefault();
+    applyEdit({ start: el.selectionStart, end: el.selectionEnd, insert: md, caret: el.selectionStart + md.length });
+  }
+
   function onKeyDown(e) {
     if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.nativeEvent?.isComposing) {
       const el = ref.current;
@@ -107,7 +129,10 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
-    if (key === 'b' || key === 'i' || key === 'u') {
+    if (key === 'k') {
+      e.preventDefault();
+      apply('link');
+    } else if (key === 'b' || key === 'i' || key === 'u') {
       e.preventDefault();
       apply(key === 'b' ? 'bold' : key === 'i' ? 'italic' : 'underline');
     } else if (key === 'm' && math) {
@@ -120,6 +145,8 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
     { kind: 'bold', icon: Bold, label: t.bold },
     { kind: 'italic', icon: Italic, label: t.italic },
     { kind: 'underline', icon: Underline, label: t.underline },
+    { kind: 'strike', icon: Strikethrough, label: t.strike },
+    { kind: 'link', icon: Link2, label: t.link },
     { kind: 'code', icon: Code, label: t.code },
     { kind: 'block', icon: SquareCode, label: t.codeBlock },
     { kind: 'ul', icon: List, label: t.bulletList },
@@ -131,14 +158,20 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
     <div className={fieldStyles.field}>
       {label && <label htmlFor={id} className={fieldStyles.label}>{label}</label>}
       <div className={styles.box}>
-        <div className={styles.toolbar} role="toolbar" aria-label={t.toolbar} aria-controls={id}>
-          {writing && buttons.map(({ kind, icon: Icon, label: l }) => (
+        <div className={`${styles.toolbar} ${compact ? styles.toolbarCompact : ''}`} role="toolbar" aria-label={t.toolbar} aria-controls={id}>
+          {compact && writing && (
+            <button type="button" className={styles.tool} title={t.format} aria-label={t.format} aria-expanded={barOpen}
+              onMouseDown={(e) => e.preventDefault()} onClick={() => setBarOpen((o) => !o)}>
+              <Type size={16} aria-hidden="true" />
+            </button>
+          )}
+          {writing && barOpen && buttons.map(({ kind, icon: Icon, label: l }) => (
             <button key={kind} type="button" className={styles.tool} title={l} aria-label={l}
               onMouseDown={(e) => e.preventDefault()} onClick={() => apply(kind)}>
               <Icon size={16} aria-hidden="true" />
             </button>
           ))}
-          {writing && math && (
+          {writing && barOpen && math && (
             <button type="button" className={styles.tool} title={t.math} aria-label={t.math}
               onMouseDown={(e) => e.preventDefault()} onClick={openMath}>
               <Sigma size={16} aria-hidden="true" />
@@ -157,7 +190,7 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
           </Suspense>
         )}
 
-        <textarea id={id} ref={ref} rows={rows} value={value} onChange={onChange} onKeyDown={onKeyDown} hidden={!writing}
+        <textarea id={id} ref={ref} rows={rows} value={value} onChange={onChange} onKeyDown={onKeyDown} onPaste={onPaste} hidden={!writing}
           className={`${fieldStyles.input} ${fieldStyles.textarea} ${styles.textarea}`} {...props} />
 
         {!writing && (
