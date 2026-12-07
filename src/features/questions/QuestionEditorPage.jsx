@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronRight, EyeOff, Lock, Save } from 'lucide-react';
+import BackLink from '../../components/ui/BackLink';
+import { EyeOff, Lock, Save } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import TextField from '../../components/ui/TextField';
@@ -145,7 +146,7 @@ export default function QuestionEditorPage() {
     if (!id) return setError(t.saveError);
     // Saving ends the task (decision 22): back to the bank with a success message.
     setSaved(values);
-    navigate(bankPath, { state: { flash: isNew ? flash.questionCreated : flash.questionUpdated } });
+    navigate(bankPath, { replace: true, state: { flash: isNew ? flash.questionCreated : flash.questionUpdated } });
   }
 
   const courseOptions = coursesQ.data
@@ -165,7 +166,7 @@ export default function QuestionEditorPage() {
 
   return (
     <form onSubmit={handleSave} noValidate className={styles.editor}>
-      <Link to={bankPath} className={styles.backLink}><ChevronRight size={16} aria-hidden="true" />{nav.questionBank}</Link>
+      <BackLink to={bankPath} className={styles.backLink}>{nav.questionBank}</BackLink>
       <PageHeader title={isNew ? t.newTitle : values.title || t.editTitle} />
 
       {!isNew && <SourceCard questionId={questionId} />}
