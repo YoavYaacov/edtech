@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import BackLink from '../../components/ui/BackLink';
 import { AlertTriangle, ArrowRight, CheckCircle2, Pause, Play } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Badge from '../../components/ui/Badge';
@@ -94,7 +95,7 @@ export default function ImportRunPage() {
 
   return (
     <>
-      <Link to="/teacher/questions/import" className={qStyles.backLink}><ArrowRight size={16} aria-hidden="true" />{t.backToList}</Link>
+      <BackLink to="/teacher/questions/import" className={qStyles.backLink} icon={ArrowRight}>{t.backToList}</BackLink>
       <PageHeader title={imp.source_name || file?.original_name || t.title}
         subtitle={[imp.courses?.title && t.run.course(imp.courses.title), file && t.pagesOf(file.page_count)].filter(Boolean).join(' · ')}
         actions={<Badge tone={t.statusTones[status] ?? 'neutral'}>{t.statuses[status] ?? status}</Badge>} />
@@ -122,7 +123,7 @@ export default function ImportRunPage() {
             <span>{t.run.progress(prog.pagesDone, prog.pageCount)}</span>
           </div>
           <div className={styles.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.percent}>
-            <div className={styles.barFill} style={{ width: `${prog.percent}%` }} />
+            <div className={`${styles.barFill} motion-fill`} style={{ width: `${prog.percent}%` }} />
           </div>
           {driver.phase === 'waiting' && <p className={styles.hint}>{t.run.waitingRetry(Math.max(1, Math.round(driver.waitMs / 1000)))}</p>}
           <p className={styles.hint}>{t.run.keepOpen}</p>

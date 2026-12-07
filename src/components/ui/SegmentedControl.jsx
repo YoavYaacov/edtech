@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import styles from './SegmentedControl.module.css';
 
 // Compact single-choice pill control (radio group semantics, roving tabindex).
@@ -8,6 +8,21 @@ export default function SegmentedControl({ label, value, options, onChange, disa
   const refs = useRef([]);
   const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
   const index = Math.max(0, options.findIndex((o) => o.value === value));
+  // sliding indicator: measured from the active option; the first measurement is placed without animating
+  const [pos, setPos] = useState(null); // { x, w, animate }
+  useLayoutEffect(() => {
+    const measure = (animate) => {
+      const el = refs.current[index];
+      if (!el || !el.offsetWidth) return; // not laid out (tests, hidden): the active option paints its own background
+      setPos((p) => (p && p.x === el.offsetLeft && p.w === el.offsetWidth ? p : { x: el.offsetLeft, w: el.offsetWidth, animate }));
+    };
+    measure(pos !== null);
+    if (typeof ResizeObserver === 'undefined' || !refs.current[index]?.parentElement) return undefined;
+    const ro = new ResizeObserver(() => measure(false));
+    ro.observe(refs.current[index].parentElement);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, options.length]);
 
   function move(to) {
     const i = (to + options.length) % options.length;
@@ -25,7 +40,8 @@ export default function SegmentedControl({ label, value, options, onChange, disa
   }
 
   return (
-    <div role="radiogroup" aria-label={label} className={`${styles.group} ${className}`} onKeyDown={onKeyDown}>
+    <div role="radiogroup" aria-label={label} className={`${styles.group} ${className}`} data-slide={pos ? '' : undefined} onKeyDown={onKeyDown}>
+      {pos && <span aria-hidden="true" className={`${styles.thumb} ${pos.animate ? styles.slide : ''}`} style={{ width: pos.w, transform: `translateX(${pos.x}px)` }} />}
       {options.map((o, i) => {
         const checked = o.value === value;
         return (

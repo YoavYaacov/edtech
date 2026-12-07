@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
+import { useAdoptCourse } from '../student/ActiveCourse';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
@@ -14,6 +15,7 @@ export default function StudentLessonPage() {
   const { lessonId } = useParams();
   const { user } = useAuth();
   const q = useAsync(() => fetchStudentLesson(lessonId), [lessonId]);
+  useAdoptCourse(q.data?.lesson?.course?.id);
   if (q.status === 'loading') return <LoadingState />;
   if (q.status === 'error') return <ErrorState message={t.loadError} onRetry={q.reload} />;
   if (!q.data) return <EmptyState title={t.notFoundTitle} body={t.notFoundBody} action={<Link to="/student/library">{t.back}</Link>} />;

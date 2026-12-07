@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useAdoptCourse } from '../student/ActiveCourse';
+import BackLink from '../../components/ui/BackLink';
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Eye, Lightbulb, Lock, Pencil, Send } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -42,6 +44,7 @@ export function isQuestionAnswered(q, answer) {
 export default function WorkspacePage() {
   const { assignmentId } = useParams();
   const ws = useAsync(() => fetchWorkspace(assignmentId), [assignmentId]);
+  useAdoptCourse(ws.data?.assignment?.course_id);
 
   if (ws.status === 'loading') return <LoadingState />;
   if (ws.status === 'error') return <ErrorState message={errors.generic} onRetry={ws.reload} />;
@@ -146,7 +149,7 @@ function WorkspaceView({ data }) {
 
   return (
     <div className={styles.page}>
-      <Link to="/student" className={styles.backLink}><ChevronRight size={16} aria-hidden="true" />{t.back}</Link>
+      <BackLink to="/student" className={styles.backLink}>{t.back}</BackLink>
 
       <header className={styles.header}>
         <div className={styles.headerText}>
@@ -158,7 +161,7 @@ function WorkspaceView({ data }) {
         </div>
         <div className={styles.progressBox} aria-label={t.progress(submittedCount, n)}>
           <span className={styles.progressText}>{t.progress(submittedCount, n)}</span>
-          <span className={styles.progressTrack}><span className={styles.progressFill} style={{ width: `${n ? (submittedCount / n) * 100 : 0}%` }} /></span>
+          <span className={styles.progressTrack}><span className={`${styles.progressFill} motion-fill`} style={{ width: `${n ? (submittedCount / n) * 100 : 0}%` }} /></span>
         </div>
       </header>
 

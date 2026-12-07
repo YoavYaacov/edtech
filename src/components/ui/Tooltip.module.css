@@ -1,0 +1,8 @@
+.tip {
+  position: fixed; z-index: 1000; max-width: min(260px, calc(100vw - 16px)); white-space: normal; text-align: center;
+  padding: 4px 8px; border-radius: var(--radius-sm, 6px); background: var(--text); color: var(--bg); font-size: var(--fs-xs);
+  pointer-events: none; opacity: 0; transition: opacity var(--dur-fast) var(--ease);
+}
+.tip[data-ready] { opacity: 1; }
+:global(:root[data-motion='reduce']) .tip { transition: none; }
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }

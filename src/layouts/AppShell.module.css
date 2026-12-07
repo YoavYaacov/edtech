@@ -19,7 +19,12 @@
    the sidebar — no separate desktop top bar is added just for it. */
 .brandRow { display: flex; align-items: center; justify-content: space-between; }
 .brandActions { display: flex; align-items: center; }
-.nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
+.nav { position: relative; display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
+/* the sliding marker behind the active item; the items sit above it */
+.marker { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius-md); background: var(--surface-sunken); pointer-events: none; will-change: transform; }
+.markerReady { transition: transform var(--dur) var(--ease-out), width var(--dur) var(--ease-out), height var(--dur) var(--ease-out); }
+.nav > a, .tabbar > a { position: relative; z-index: 1; }
+.pending { min-height: 40vh; }
 .navItem {
   display: flex; align-items: center; gap: var(--space-3);
   min-height: 38px;
@@ -30,7 +35,8 @@
   font-weight: 500;
 }
 .navItem:hover { background: var(--surface-sunken); color: var(--text); text-decoration: none; }
-.active, .active:hover { background: var(--surface-sunken); color: var(--text); font-weight: 600; }
+/* the active item's background is the sliding marker, so it must not paint its own (no double highlight) */
+.active, .active:hover { background: transparent; color: var(--text); font-weight: 600; }
 .active svg { color: var(--primary); }
 
 .user {
@@ -86,7 +92,7 @@
   .topbarActions .iconButton { width: 44px; height: 44px; } /* touch target */
   .touchTrigger { width: 44px; height: 44px; }
   .tabbar {
-    position: sticky; bottom: 0; z-index: 10;
+    position: sticky; /* also the marker's positioning context */ bottom: 0; z-index: 10;
     display: flex; justify-content: flex-start;
     overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -103,6 +109,7 @@
   }
   .tab:hover { text-decoration: none; }
   .tabActive { color: var(--primary); font-weight: 600; }
+  .tabbar .marker { background: transparent; border-block-start: 3px solid var(--primary); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 }
 .homeLink { display: inline-flex; color: inherit; }
 .homeLink:hover { text-decoration: none; }

@@ -1,0 +1,20 @@
+.pickTitle { font-size: var(--fs-xl); margin: 0 0 var(--space-4); }
+.pickCard { width: 100%; font: inherit; text-align: start; cursor: pointer; }
+.tabsWrap { margin-bottom: var(--space-4); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.tabsWrap::-webkit-scrollbar { display: none; }
+.tabs { display: flex; gap: var(--space-1); min-width: max-content; }
+.tab {
+  position: relative; min-height: 44px; padding: 0 var(--space-4); border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-weight: 600; color: var(--text-muted); border-radius: var(--radius-sm, 6px) var(--radius-sm, 6px) 0 0;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.tab:hover { background: var(--surface-2, rgba(0,0,0,.04)); }
+.tab[aria-selected='true'] { color: var(--text); }
+.tab::after {
+  content: ''; position: absolute; inset-inline: var(--space-3); bottom: -1px; height: 3px; border-radius: 3px 3px 0 0;
+  background: var(--accent, currentColor); transform: scaleX(0); transition: transform var(--dur) var(--ease-out, var(--ease));
+}
+.tab[aria-selected='true']::after { transform: scaleX(1); }
+.tab:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: -2px; }
+:global(:root[data-motion='reduce']) .tab, :global(:root[data-motion='reduce']) .tab::after { transition: none; }
+@media (prefers-reduced-motion: reduce) { .tab, .tab::after { transition: none; } }

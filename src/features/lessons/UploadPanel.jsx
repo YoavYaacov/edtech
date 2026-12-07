@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, Upload, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
+import IconButton from '../../components/ui/IconButton';
 import TopicPicker from '../questions/TopicPicker';
 import LessonFrame from './LessonFrame';
 import { parseLessonFile } from './lessonPackage';
@@ -63,11 +64,10 @@ export default function UploadPanel({ courses, lessons, onSaved }) {
       <div className={styles.drop} data-over={over}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files); }}>
-        <Upload size={28} aria-hidden="true" />
-        <strong>{t.upload}</strong>
+        <Upload size={22} aria-hidden="true" />
         <p className={styles.muted}>{t.uploadHint}</p>
         <input ref={input} id="lesson-files" className={styles.hidden} type="file" multiple accept=".html,.htm,.zip" onChange={(e) => addFiles(e.target.files)} />
-        <Button variant="secondary" icon={Upload} onClick={() => input.current?.click()}>{t.pick}</Button>
+        <IconButton icon={Upload} label={t.pick} variant="secondary" onClick={() => input.current?.click()} />
       </div>
 
       {items.length > 0 && (
@@ -93,7 +93,7 @@ function Item({ it, courses, patch, save, remove }) {
           <div className={styles.name}>{r?.title || it.name}</div>
           <div className={styles.meta}>{it.name}{r?.size ? ` · ${t.size(r.size)}` : ''}</div>
         </div>
-        <button type="button" className={styles.chip} onClick={remove} aria-label={`${t.remove}: ${it.name}`}><X size={12} /></button>
+        <IconButton icon={X} label={`${t.remove}: ${it.name}`} onClick={remove} />
       </div>
 
       {it.state === 'parsing' && <p className={styles.msg}>{t.parsing}</p>}
@@ -142,7 +142,7 @@ function Item({ it, courses, patch, save, remove }) {
           ) : (
             <div className={styles.actions}>
               <Button disabled={!readyToSave(it)} loading={it.saving} onClick={() => save(it)}>{t.saveDraft}</Button>
-              <Button variant="secondary" icon={Eye} onClick={() => patch(it.id, (x) => ({ preview: !x.preview }))}>{it.preview ? t.closePreview : t.preview}</Button>
+              <IconButton icon={Eye} label={it.preview ? t.closePreview : t.preview} variant="secondary" onClick={() => patch(it.id, (x) => ({ preview: !x.preview }))} />
             </div>
           )}
           {it.preview && <div className={styles.previewBox}><LessonFrame html={r.html} title={r.title} /></div>}
