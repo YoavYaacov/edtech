@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import Select from '../../components/ui/Select';
 import { MonitorPlay, Play, Search, Send, Settings, Upload, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Badge from '../../components/ui/Badge';
@@ -82,14 +83,14 @@ export default function LessonsPage() {
                 <input type="search" value={q} placeholder={u.search} aria-label={u.search} onChange={(e) => set('q', e.target.value)} />
               </label>
               {courses.length > 1 && (
-                <select className={styles.filter} aria-label={u.filterCourse} value={course} onChange={(e) => set('course', e.target.value)}>
+                <Select className={styles.filter} label={u.filterCourse} value={course} onChange={(e) => set('course', e.target.value)}>
                   <option value="">{u.allCourses}</option>
                   {courses.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
-                </select>
+                </Select>
               )}
-              <select className={styles.filter} aria-label={u.filterStatus} value={status} onChange={(e) => set('status', e.target.value, 'active')}>
+              <Select className={styles.filter} label={u.filterStatus} value={status} onChange={(e) => set('status', e.target.value, 'active')}>
                 {STATUS.map((s) => <option key={s} value={s}>{u.statuses[s]}</option>)}
-              </select>
+              </Select>
             </div>
           )}
           {all.length === 0 ? <EmptyState icon={MonitorPlay} title={t.empty} body={t.emptyBody} />
