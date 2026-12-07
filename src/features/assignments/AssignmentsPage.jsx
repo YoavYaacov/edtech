@@ -86,7 +86,7 @@ export default function AssignmentsPage() {
         <CourseGroups items={list.data} getId={(a) => a.course?.id} getTitle={(a) => a.course?.title}
           scope="teacher-assignments" enabled={courses.length >= 2}>
           {(items) => (
-          <ul className={styles.list}>
+          <ul className={`${styles.list} motion-stagger`}>
             {items.map((a) => (
               <li key={a.id}>
                 <Link to={`/teacher/assignments/${a.id}`} className={styles.row}>

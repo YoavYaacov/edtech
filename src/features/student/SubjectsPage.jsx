@@ -20,7 +20,7 @@ export default function SubjectsPage() {
         <EmptyState icon={BookOpen} tone="mint" title={h.noSubjectsTitle} body={h.noSubjectsBody} />
       )}
       {q.status === 'ready' && q.data.length > 0 && (
-        <ul className={styles.grid}>
+        <ul className={`${styles.grid} motion-stagger`}>
           {q.data.map((c) => (
             <li key={c.id}>
               <Link to={`/student/subjects/${c.id}`} className={styles.subjectCard}>

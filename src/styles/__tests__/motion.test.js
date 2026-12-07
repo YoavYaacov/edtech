@@ -21,7 +21,7 @@ describe('motion language', () => {
     const m = css('motion.css').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(m).toMatch(/--ease-spring:\s*cubic-bezier\(/);
     expect(m).toMatch(/:active\s*\{\s*transform:\s*scale\(/);
-    ['motion-pop-out', 'motion-change', 'motion-item-in', 'motion-item-out', 'motion-fill'].forEach((c) => expect(m).toContain(`.${c}`));
+    ['motion-pop-out', 'motion-change', 'motion-item-in', 'motion-item-out', 'motion-fill', 'motion-stagger', 'motion-done', 'motion-drag-lift'].forEach((c) => expect(m).toContain(`.${c}`));
   });
   it('every animation duration is a token inside 150–250ms (no ad-hoc timings in the language)', () => {
     const m = css('motion.css').replace(/\/\*[\s\S]*?\*\//g, '');

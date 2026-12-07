@@ -93,7 +93,7 @@ export default function StudentHomePage() {
           <CourseGroups items={myAssignments} getId={(a) => a.course_id} getTitle={(a) => a.course?.title}
             scope="student-assignments">
             {(items) => (
-            <ul className={styles.assignmentList}>
+            <ul className={`${styles.assignmentList} motion-stagger`}>
               {items.map((a) => {
                 const state = a.status === 'closed' ? 'closed' : a.total > 0 && a.submitted === a.total ? 'done' : a.started ? 'progress' : 'new';
                 const label = { closed: w.statusClosed, done: w.statusDone, progress: w.statusInProgress, new: w.statusNew }[state];

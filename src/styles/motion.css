@@ -45,6 +45,32 @@ html[dir='rtl'] .motion-fill { transform-origin: right center; }
 @keyframes motion-item-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(8px) scale(0.98); } }
 @keyframes motion-grow { from { transform: scaleX(0); } to { transform: none; } }
 
-/* dialogs open with a soft fade/rise; the backdrop fades */
-dialog[open] { animation: motion-pop var(--dur) var(--ease-spring) both; }
-dialog[open]::backdrop { animation: motion-fade var(--dur) var(--ease) both; }
+/* Dialogs rise in and sink out (CSS-only: @starting-style + discrete transitions; browsers without them just show/hide instantly).
+   The backdrop fades both ways. Native <dialog> keeps its focus trap, Esc and focus return. */
+dialog { opacity: 0; transform: translateY(-6px) scale(0.97);
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), overlay var(--dur-fast) allow-discrete, display var(--dur-fast) allow-discrete; }
+dialog[open] { opacity: 1; transform: none;
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease-spring), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete; }
+@starting-style { dialog[open] { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+dialog::backdrop { opacity: 0; transition: opacity var(--dur-fast) var(--ease), overlay var(--dur-fast) allow-discrete, display var(--dur-fast) allow-discrete; }
+dialog[open]::backdrop { opacity: 1; transition: opacity var(--dur) var(--ease), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete; }
+@starting-style { dialog[open]::backdrop { opacity: 0; } }
+
+/* Staggered list entry: children of .motion-stagger rise in one after another (first 8; the rest appear together). */
+.motion-stagger { --stagger: 30ms; }
+.motion-stagger > * { animation: motion-item var(--dur-slow) var(--ease-out) both; }
+.motion-stagger > :nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
+.motion-stagger > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.motion-stagger > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.motion-stagger > :nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+.motion-stagger > :nth-child(6) { animation-delay: calc(var(--stagger) * 5); }
+.motion-stagger > :nth-child(7) { animation-delay: calc(var(--stagger) * 6); }
+.motion-stagger > :nth-child(n + 8) { animation-delay: calc(var(--stagger) * 7); }
+
+/* A state that just changed (a part completed, an assignment submitted): a short pop of the marker. */
+.motion-done { animation: motion-done var(--dur-slow) var(--ease-spring) both; }
+@keyframes motion-done { 0% { transform: scale(0.6); opacity: 0.3; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+
+/* Dragging a component: lifted card while held, and a gap marker where it will land. */
+.motion-drag-lift { transform: scale(1.02); box-shadow: var(--shadow-lift, 0 8px 24px rgba(0, 0, 0, 0.14)); transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast) var(--ease); }
+.motion-drag-over { outline: 2px dashed var(--lavender-700); outline-offset: 2px; transition: outline-color var(--dur-fast) var(--ease); }
