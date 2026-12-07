@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useAdoptCourse } from '../student/ActiveCourse';
 import BackLink from '../../components/ui/BackLink';
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Eye, Lightbulb, Lock, Pencil, Send } from 'lucide-react';
 import Button from '../../components/ui/Button';
@@ -43,6 +44,7 @@ export function isQuestionAnswered(q, answer) {
 export default function WorkspacePage() {
   const { assignmentId } = useParams();
   const ws = useAsync(() => fetchWorkspace(assignmentId), [assignmentId]);
+  useAdoptCourse(ws.data?.assignment?.course_id);
 
   if (ws.status === 'loading') return <LoadingState />;
   if (ws.status === 'error') return <ErrorState message={errors.generic} onRetry={ws.reload} />;

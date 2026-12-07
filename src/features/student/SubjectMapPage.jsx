@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { useAdoptCourse } from './ActiveCourse';
 import BackLink from '../../components/ui/BackLink';
 import { ChevronDown, Map as MapIcon } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
@@ -51,11 +52,12 @@ export function UnitCard({ unit, defaultOpen }) {
 
 export default function SubjectMapPage() {
   const { courseId } = useParams();
+  useAdoptCourse(courseId);
   const q = useAsync(() => fetchSubjectMap(courseId), [courseId]);
   const units = q.status === 'ready' && q.data ? buildLearningMap(q.data.topics, q.data.statuses) : [];
   return (
     <>
-      <BackLink to="/student/subjects" className={styles.back}>{m.back}</BackLink>
+      <BackLink to="/student" className={styles.back}>{m.back}</BackLink>
       {q.status === 'loading' && <LoadingState />}
       {q.status === 'error' && <ErrorState message={m.loadError} onRetry={q.reload} />}
       {q.status === 'ready' && !q.data && <EmptyState icon={MapIcon} tone="peach" title={m.notFoundTitle} body={m.notFoundBody} />}

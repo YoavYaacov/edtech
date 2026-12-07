@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { DEMO_USER_ID, isDemoActive } from '../demo/demoMode';
+import { demoUserId, isDemoActive } from '../demo/demoMode';
 
 // Demo mode (preview hosts + ?demo=1 only): the real client library, but every request is answered in memory.
 const demo = isDemoActive();
@@ -13,6 +13,7 @@ export const isSupabaseConfigured = Boolean(url && anonKey);
 export const initialUrlHash = typeof window !== 'undefined' ? window.location.hash : '';
 
 function demoOptions() {
+  const DEMO_USER_ID = demoUserId();
   const user = { id: DEMO_USER_ID, aud: 'authenticated', role: 'authenticated', email: 'demo@example.invalid' };
   const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '');
   const session = JSON.stringify({ access_token: `${b64({ alg: 'none' })}.${b64({ sub: DEMO_USER_ID, role: 'authenticated', exp: 4102444800 })}.x`,

@@ -37,13 +37,35 @@ export function makeDb() {
     topic_study_status.push({ class_id: 'k2', course_id: 'c1', topic_id: t.id, status: statusCycle[(j + 2) % 4] });
   });
 
-  const asg = (id, title, status, dueIn, course, n) => ({ id, title, status, due_at: dueIn == null ? null : day(dueIn), created_at: NOW, programming_language: 'java', course_id: course, n });
+  const asg = (id, title, status, dueIn, course, n) => ({ id, title, status, due_at: dueIn == null ? null : day(dueIn), created_at: NOW, published_at: status === 'draft' ? null : day(-4),
+    instructions_md: 'פתרו את השאלות. אפשר לשמור טיוטה ולהמשיך אחר כך.', programming_language: 'java', course_id: course, n });
   const assignments = [asg('a1', 'סדרות חשבוניות — תרגול', 'published', 3, 'c1', 30), asg('a2', 'לולאות ומערכים', 'published', 6, 'c2', 5),
-    asg('a3', 'הסתברות מותנית', 'draft', 8, 'c1', 0), asg('a4', 'חזרה לבגרות — אלגברה', 'closed', -6, 'c1', 12)];
+    asg('a3', 'הסתברות מותנית', 'draft', 8, 'c1', 0), asg('a4', 'חזרה לבגרות — אלגברה', 'closed', -6, 'c1', 12), asg('a5', 'משוואות ריבועיות — חזרה', 'published', 8, 'c1', 30)];
   const assignment_students = [
     ...students.slice(0, 30).map((s) => ({ assignment_id: 'a1', student_id: s.id })),
     ...students.slice(42, 47).map((s) => ({ assignment_id: 'a2', student_id: s.id })),
+    { assignment_id: 'a5', student_id: 's1' }, { assignment_id: 'a4', student_id: 's1' }, { assignment_id: 'a2', student_id: 's1' },
     { assignment_id: 'a1', student_id: 's48' }, { assignment_id: 'a1', student_id: 's50' }, { assignment_id: 'a2', student_id: 's50' },
+  ];
+
+  // ---- what the made-up student (s1) sees: questions, her answers and the teacher's released feedback
+  course_enrollments.push({ course_id: 'c2', student_id: 's1', created_at: NOW, programming_language: null }); // enrolled, but in no class
+  const TXT = ['מצאו את האיבר הכללי של הסדרה 3, 7, 11, …', 'חשבו את סכום 20 האיברים הראשונים', 'האם הסדרה 5, 9, 14, … חשבונית? נמקו', 'פתרו: x² − 5x + 6 = 0', 'כמה פתרונות יש למשוואה x² + 4 = 0? הסבירו', 'ציינו שימוש אחד לסדרה חשבונית בחיי היום־יום'];
+  const mkQ = (a, n) => Array.from({ length: n }, (_, i) => ({ id: `${a}q${i + 1}`, assignment_id: a, position: i + 1, title: TXT[i % TXT.length],
+    body_md: `${TXT[i % TXT.length]}\n\nהראו את דרך הפתרון.`, question_type: a === 'a2' && i % 2 ? 'code' : 'text', programming_language: 'java',
+    starter_code: a === 'a2' && i % 2 ? 'public static int sum(int[] a) {\n  // כתבו כאן\n}\n' : null, hint_count: 2, has_solution: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
+  const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5)];
+  const ans = (aq, status, content) => ({ id: `an-${aq}`, assignment_question_id: aq, student_id: 's1', content, status, draft_saved_at: day(-1), submitted_at: status === 'submitted' ? day(-1) : null, created_at: NOW });
+  const answers = [ans('a1q1', 'submitted', 'a_n = 4n − 1'), ans('a1q2', 'submitted', 'S = 20·(3+79)/2 = 820'), ans('a1q3', 'draft', 'הפרשים 4, 5 — לא קבוע'),
+    ...Array.from({ length: 6 }, (_, i) => ans(`a4q${i + 1}`, 'submitted', 'פתרון מלא'))];
+  const answer_submissions = answers.filter((x) => x.status === 'submitted').map((x, i) => ({ id: `sub-${x.id}`, answer_id: x.id, attempt_number: 1, content: x.content,
+    submitted_at: x.submitted_at, feedback: x.assignment_question_id === 'a1q2' ? null : { verdict: i % 3 === 0 ? 'correct' : i % 3 === 1 ? 'partial' : 'correct',
+      message_md: i % 3 === 1 ? 'כיוון נכון. שימו לב לחישוב האיבר האחרון.' : 'כל הכבוד.', released_at: day(-1), return_for_revision: false } }));
+  const hints = assignment_questions.flatMap((q) => [1, 2].map((level) => ({ assignment_question_id: q.id, level, content_md: level === 1 ? 'התחילו מחישוב ההפרש בין איברים עוקבים.' : 'השתמשו בנוסחת האיבר הכללי.' })));
+  const solutions = assignment_questions.map((q) => ({ assignment_question_id: q.id, solution_code: null, explanation_md: 'פתרון לדוגמה עם הסבר שלב אחר שלב.' }));
+  const posts = [
+    { id: 'po1', body: 'שלום כיתה! השבוע ממשיכים בסדרות חשבוניות. התרגול נפתח במטלה החדשה.', pinned: true, comments_mode: 'open', comment_count: 1, created_at: day(-2), edited_at: null, author_name: 'דנה כהן', lesson: null, assignment: { id: 'a1', title: 'סדרות חשבוניות — תרגול' } },
+    { id: 'po2', body: 'שיעורון חדש על פונקציות ריבועיות זמין. מומלץ לעבור עליו לפני המבחן.', pinned: false, comments_mode: 'locked', comment_count: 0, created_at: day(-5), edited_at: null, author_name: 'דנה כהן', lesson: { id: 'l1', title: 'פונקציות ריבועיות' }, assignment: null },
   ];
 
   const lesson = (id, title, course, o) => ({ id, title, lesson_key: id, course_id: course, published_version_id: null, is_archived: false, updated_at: NOW, topicIds: ['p1t1'], ...o });
@@ -65,7 +87,7 @@ export function makeDb() {
     classes: [{ id: 'k1', title: 'יא׳ 1', course_id: 'c1' }, { id: 'k2', title: 'יב׳ 2', course_id: 'c1' }, { id: 'k3', title: 'קבוצת תכנות', course_id: 'c2' }, { id: 'k4', title: 'כיתה חדשה (ריקה)', course_id: 'c1' }]
       .map((c, i) => ({ ...c, owner_id: 'me', created_at: day(-30 + i), join_requires_approval: false })),
     class_students, course_enrollments, topics, topic_study_status, assignments, assignment_students, lessons, lesson_versions,
-    lesson_early_access: [], lessonHtml,
+    assignment_questions, answers, answer_submissions, hints, solutions, posts, reveals: [], lesson_early_access: [], lessonHtml,
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
   };
 }

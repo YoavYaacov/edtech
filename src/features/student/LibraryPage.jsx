@@ -1,5 +1,6 @@
 import { Library } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useActiveCourse } from './ActiveCourse';
 import PageHeader from '../../components/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { useAuth } from '../auth/AuthProvider';
@@ -15,13 +16,14 @@ import styles from './student.module.css';
 // topics that WILL be eligible for lessons (status learning/learned), so it is never a dead page.
 export default function LibraryPage() {
   const { user } = useAuth();
+  const { active } = useActiveCourse();
   const q = useAsync(() => fetchLibrary(user.id), [user.id]);
   const lq = useAsync(fetchStudentLessons, []);
-  const lessonList = lq.data ?? [];
+  const lessonList = (lq.data ?? []).filter((l) => !active || l.course?.id === active.id);
   const lessonsOf = (topicId) => lessonList.filter((l) => l.topics.some((x) => x.topic_id === topicId));
   const titleOf = (id) => q.data?.topics.find((x) => x.id === id)?.title;
   const groups = q.status === 'ready'
-    ? q.data.subjects.map((s) => ({
+    ? q.data.subjects.filter((s) => !active || s.id === active.id).map((s) => ({
       subject: s,
       topics: mainTopics(q.data.topics.filter((t) => t.course_id === s.id))
         .filter((t) => isLibraryEligible(statusOf(q.data.statuses, t.id)))

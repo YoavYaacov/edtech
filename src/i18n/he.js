@@ -398,6 +398,12 @@ export const studentHome = {
   noSubjectsBody: 'כשהמורה ישייך אותך למקצוע, הוא יופיע כאן.',
 };
 
+export const studentCourse = {
+  pickTitle: 'בחירת קורס',
+  tabsLabel: 'הקורסים שלי',
+  loadError: 'לא הצלחנו לטעון את הקורסים.',
+};
+
 export const studentMap = {
   subjectsTitle: 'המקצועות שלי',
   subjectsSubtitle: 'בחרו מקצוע כדי לראות את מפת הלימוד שלו.',
@@ -1559,6 +1565,8 @@ export const demo = {
   label: 'מצב הדגמה',
   note: 'נתוני דמה בלבד. שום דבר לא נשמר ואין חיבור למערכת האמיתית.',
   exit: 'יציאה',
+  asStudent: 'כניסה כתלמיד',
+  asTeacher: 'כניסה כמורה',
 };
 
 export const lessonErrors = {
