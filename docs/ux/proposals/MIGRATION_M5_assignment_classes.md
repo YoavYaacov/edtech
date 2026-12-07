@@ -1,5 +1,8 @@
 # הצעת migration — M5: שיוך מטלה לכיתות (`assignment_classes`)
 
+> **עדכון 6.12 (20:11):** ההחלטות החדשות גוברות על הנוסח שלהלן; ראו `../planning/ROUND3_DECISIONS_AND_PLAN.md`. יעדים: כיתות שלמות ותלמידים פרטיים בלבד (בחירה מרובה, סיכום ללא כפילויות); סוגי מטלה (הגשה/מודרך/חופשי) וארבעת הצירים נוספים; אין נמען בית־ספרי בודד.
+
+
 > **סטטוס: הצעה בלבד. לא הורצה. נדרש אישור מפורש נפרד.** מבוסס על קריאת מבנה בלבד (בדיקה ב־6.12): `assignments` (course_id, owner_id…), `assignment_students` (assignment_id, student_id), `classes` (course_id, owner_id), `class_students`. RLS קיים משתמש ב־`private.owns_assignment`, `private.teaches`, `private.owns_course`.
 
 ## מטרה
