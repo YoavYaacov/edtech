@@ -1,5 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, matchPath, useLocation } from 'react-router-dom';
+import { Ellipsis } from 'lucide-react';
+import { useTooltip } from '../components/ui/Tooltip';
+import { useClickOutside } from '../lib/useClickOutside';
+import { nav as navText } from '../i18n/he';
 import { preloadPath } from '../routes/lazyPages';
 import styles from './AppShell.module.css';
 
@@ -19,41 +23,90 @@ export function useActiveTo(items) {
   return { activeTo: pending ?? current, press: (to) => setPending(to) };
 }
 
-// A single sliding marker behind the active item (a segmented-control feel): it moves on the very frame of the press,
+// Bottom bar: at most 5 slots. With more than 5 destinations the items marked `primary` (max 4) stay, and the rest sit
+// behind "more" (which shows as active when one of them is the current screen).
+export function splitForTabs(items) {
+  if (items.length <= 5) return { shown: items, more: [] };
+  const shown = items.filter((i) => i.primary).slice(0, 4);
+  return { shown, more: items.filter((i) => !shown.includes(i)) };
+}
+
+function SideItem({ item, isActive, collapsed, itemClass, activeClass, press }) {
+  const { to, label, icon: Icon, end } = item;
+  const tip = useTooltip(label, { disabled: !collapsed });
+  return (
+    <NavLink to={to} end={end} data-active={isActive} aria-label={collapsed ? label : undefined}
+      className={`${itemClass} ${isActive ? activeClass : ''}`}
+      {...tip.triggerProps}
+      onPointerDown={(e) => { if (e.button === 0) press(to); }} onClick={(e) => { tip.triggerProps.onClick(e); press(to); }}
+      onPointerEnter={() => preloadPath(to)}>
+      <Icon size={20} aria-hidden="true" />
+      <span className={collapsed ? styles.labelHidden : undefined}>{label}</span>
+      {tip.node}
+    </NavLink>
+  );
+}
+
+// One sliding marker behind the active item (a segmented-control feel): it moves on the very frame of the press,
 // follows rapid presses by retargeting (CSS transition, no queue), and never remounts with the page.
-export default function MenuNav({ items, activeTo, press, variant, label, itemClass, activeClass }) {
+// variant="side": desktop sidebar (can be `collapsed` to icons). variant="tab": mobile bottom bar (max 5 slots + "more").
+export default function MenuNav({ items, activeTo, press, variant, label, itemClass, activeClass, collapsed = false }) {
   const navRef = useRef(null); const [box, setBox] = useState(null); const [ready, setReady] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false); const moreRef = useRef(null);
+  const { shown, more } = variant === 'tab' ? splitForTabs(items) : { shown: items, more: [] };
+  const moreActive = more.some((i) => i.to === activeTo);
   const measure = () => {
     const nav = navRef.current; const el = nav?.querySelector('[data-active="true"]');
     if (!nav || !el) { setBox(null); return; }
     setBox({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
   };
-  useLayoutEffect(() => { measure(); }, [activeTo, items.length]);
+  useLayoutEffect(() => { measure(); }, [activeTo, items.length, collapsed]);
   useEffect(() => { const r = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(r); }, []);
   useEffect(() => {
     if (typeof ResizeObserver === 'undefined' || !navRef.current) return undefined;
     const ro = new ResizeObserver(measure); ro.observe(navRef.current);
     return () => ro.disconnect();
   }, []);
-  // the mobile bar scrolls sideways: keep the active tab in view
-  useEffect(() => { if (variant === 'tab') navRef.current?.querySelector('[data-active="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); }, [activeTo, variant]);
+  const { pathname } = useLocation();
+  useEffect(() => { setMoreOpen(false); }, [pathname]); // not activeTo: that changes on pointerdown, which would remove the link before its click
+  useClickOutside(moreRef, () => setMoreOpen(false), moreOpen);
 
   return (
-    <nav ref={navRef} aria-label={label} className={variant === 'tab' ? styles.tabbar : styles.nav}>
+    <nav ref={navRef} aria-label={label} className={variant === 'tab' ? styles.tabbar : `${styles.nav} ${collapsed ? styles.navCollapsed : ''}`}>
       {box && <span aria-hidden="true" className={`${styles.marker} ${ready ? styles.markerReady : ''}`}
         style={{ width: box.w, height: box.h, transform: `translate(${box.x}px, ${box.y}px)` }} />}
-      {items.map(({ to, label: text, icon: Icon, end }) => {
+      {variant === 'side' && shown.map((it) => (
+        <SideItem key={it.to} item={it} isActive={it.to === activeTo} collapsed={collapsed} itemClass={itemClass} activeClass={activeClass} press={press} />
+      ))}
+      {variant === 'tab' && shown.map(({ to, label: text, icon: Icon, end }) => {
         const isActive = to === activeTo;
         return (
-          <NavLink key={to} to={to} end={end} data-active={isActive}
-            className={`${itemClass} ${isActive ? activeClass : ''}`}
-            onPointerDown={(e) => { if (e.button === 0) press(to); }} onClick={() => press(to)}
-            onPointerEnter={() => preloadPath(to)} onFocus={() => preloadPath(to)}>
-            <Icon size={variant === 'tab' ? 22 : 20} aria-hidden="true" />
-            <span>{text}</span>
+          <NavLink key={to} to={to} end={end} data-active={isActive} className={`${itemClass} ${isActive ? activeClass : ''}`}
+            onPointerDown={(e) => { if (e.button === 0) press(to); }} onClick={() => press(to)} onPointerEnter={() => preloadPath(to)} onFocus={() => preloadPath(to)}>
+            <Icon size={22} aria-hidden="true" /><span>{text}</span>
           </NavLink>
         );
       })}
+      {more.length > 0 && (
+        <div ref={moreRef} className={styles.moreWrap}>
+          <button type="button" data-active={moreActive} aria-expanded={moreOpen} aria-haspopup="true"
+            className={`${itemClass} ${styles.moreBtn} ${moreActive ? activeClass : ''}`} onClick={() => setMoreOpen((o) => !o)}>
+            <Ellipsis size={22} aria-hidden="true" /><span>{navText.more}</span>
+          </button>
+          {moreOpen && (
+            <ul className={`${styles.moreSheet} motion-pop-in`}>
+              {more.map(({ to, label: text, icon: Icon, end }) => (
+                <li key={to}>
+                  <NavLink to={to} end={end} className={`${styles.moreItem} ${to === activeTo ? styles.moreItemActive : ''}`}
+                    onPointerDown={(e) => { if (e.button === 0) press(to); }} onClick={() => { press(to); setMoreOpen(false); }} onPointerEnter={() => preloadPath(to)}>
+                    <Icon size={20} aria-hidden="true" /><span>{text}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </nav>
   );
 }

@@ -68,6 +68,9 @@ export const nav = {
   reviews: 'בדיקות',
   signOut: 'יציאה',
   mainNav: 'ניווט ראשי',
+  more: 'עוד',
+  collapse: 'כיווץ התפריט',
+  expand: 'הרחבת התפריט',
 };
 
 export const auth = {

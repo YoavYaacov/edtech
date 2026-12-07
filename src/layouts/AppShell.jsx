@@ -1,9 +1,11 @@
-import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
+import { LogOut, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import DisplaySettings from '../components/ui/DisplaySettings';
 import { ToastHost } from '../components/ui/Toast';
 import Logo from '../components/brand/Logo';
+import symbolUrl from '../assets/brand/hevanti-symbol-tight.svg';
+import IconButton from '../components/ui/IconButton';
 import NotificationBell from '../features/notifications/NotificationBell';
 import { useNotificationCenter } from '../features/notifications/useNotificationCenter';
 import { useAuth } from '../features/auth/AuthProvider';
@@ -17,6 +19,9 @@ export default function AppShell({ items, top = null, outlet = null }) {
   const { profile, signOut } = useAuth();
   const { pathname } = useLocation();
   const { activeTo, press } = useActiveTo(items);
+  // Desktop sidebar: expanded (labels) or collapsed (icons + tooltips). A device preference, kept in localStorage.
+  const [collapsed, setCollapsedState] = useState(() => { try { return localStorage.getItem('hevanti.sidebar') === 'collapsed'; } catch { return false; } });
+  const setCollapsed = useCallback((v) => { setCollapsedState(v); try { localStorage.setItem('hevanti.sidebar', v ? 'collapsed' : 'open'); } catch { /* ignore */ } }, []);
   useEffect(() => { preloadMenuScreens(); }, []);
   // A short, subtle entry for the new screen (opacity/transform only, 150ms). It never hides the content: it starts almost
   // opaque, runs on the live element (no remount, no fade-out first) and is skipped under reduced motion.
@@ -37,22 +42,27 @@ export default function AppShell({ items, top = null, outlet = null }) {
     loading: notif.loading, error: notif.error, onRetry: notif.reload, onMarkRead: notif.markRead };
 
   return (
-    <div className={styles.shell}>
-      <aside className={styles.sidebar}>
+    <div className={`${styles.shell} ${collapsed ? styles.shellCollapsed : ''}`}>
+      <aside className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}>
         <div className={styles.brandRow}>
-          <div className={styles.brand}><Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}><Logo /></Link></div>
+          <div className={styles.brand}><Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}>
+            {collapsed ? <img src={symbolUrl} alt="" aria-hidden="true" className={styles.miniLogo} draggable="false" /> : <Logo />}
+          </Link></div>
           <div className={styles.brandActions}><DisplaySettings /><NotificationBell {...bellProps} /></div>
         </div>
-        <MenuNav items={items} activeTo={activeTo} press={press} variant="side" label={nav.mainNav} itemClass={styles.navItem} activeClass={styles.active} />
+        <MenuNav items={items} activeTo={activeTo} press={press} variant="side" collapsed={collapsed} label={nav.mainNav} itemClass={styles.navItem} activeClass={styles.active} />
         <div className={styles.user}>
-          <div className={styles.userText}>
-            <span className={styles.userName}>{profile.full_name || '—'}</span>
-            <span className={styles.userRole}>{roles[profile.role]}</span>
-          </div>
-          <button type="button" className={styles.iconButton} onClick={signOut}
-            aria-label={nav.signOut} title={nav.signOut}>
-            <LogOut size={20} aria-hidden="true" />
-          </button>
+          {!collapsed && (
+            <div className={styles.userText}>
+              <span className={styles.userName}>{profile.full_name || '—'}</span>
+              <span className={styles.userRole}>{roles[profile.role]}</span>
+            </div>
+          )}
+          <span className={styles.userActions}>
+            <IconButton icon={LogOut} label={nav.signOut} variant="ghost" onClick={signOut} />
+            <IconButton icon={collapsed ? PanelRightOpen : PanelRightClose} label={collapsed ? nav.expand : nav.collapse} variant="ghost"
+              aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)} />
+          </span>
         </div>
       </aside>
 
