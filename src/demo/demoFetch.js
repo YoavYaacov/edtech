@@ -149,6 +149,7 @@ function rpc(name, a) {
     case 'reveal_solution': db.reveals.push({ aq: a.p_assignment_question_id, kind: 'solution' }); return { ok: true };
     case 'list_join_requests': case 'roster_list': return [];
     case 'identity_backup_status': return { ok: false, reason: 'not_available' };
+    case 'my_students_auth_status': return [];
     default: return { ok: true };
   }
 }

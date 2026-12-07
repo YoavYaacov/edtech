@@ -1,4 +1,4 @@
-.group { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--border); flex: none; }
+.group { position: relative; display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--border); flex: none; }
 /* 32px pill; the ::before enlarges the hit area to 44px without growing the row */
 .option {
   position: relative; min-width: 52px; height: 30px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm);
@@ -9,3 +9,9 @@
 .option.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-soft); }
 .option:focus-visible { outline: 3px solid var(--focus, var(--primary)); outline-offset: 1px; z-index: 1; }
 .option:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* the sliding pill (only when measured; otherwise .on paints its own background) */
+.thumb { position: absolute; top: 2px; left: 0; height: 30px; border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-soft); pointer-events: none; }
+.slide { transition: transform var(--dur) var(--ease-spring), width var(--dur) var(--ease-spring); }
+.group[data-slide] .option.on { background: transparent; box-shadow: none; position: relative; z-index: 1; }
+.group[data-slide] .option { z-index: 1; }

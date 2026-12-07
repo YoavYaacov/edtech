@@ -96,7 +96,7 @@ export default function StudentHomePage() {
           <CourseGroups items={myAssignments} getId={(a) => a.course_id} getTitle={(a) => a.course?.title}
             scope="student-assignments">
             {(items) => (
-            <ul className={styles.assignmentList}>
+            <ul className={`${styles.assignmentList} motion-stagger`}>
               {items.map((a) => {
                 const state = a.status === 'closed' ? 'closed' : a.total > 0 && a.submitted === a.total ? 'done' : a.started ? 'progress' : 'new';
                 const label = { closed: w.statusClosed, done: w.statusDone, progress: w.statusInProgress, new: w.statusNew }[state];
@@ -111,7 +111,7 @@ export default function StudentHomePage() {
                         {a.course?.title}{a.due_at ? ` · ${formatDateTime(a.due_at)}` : ''}
                       </span>
                       <span className={styles.assignmentProgress}>
-                        <span className={styles.track}><span className={styles.fill} style={{ width: `${a.total ? (a.submitted / a.total) * 100 : 0}%` }} /></span>
+                        <span className={styles.track}><span className={`${styles.fill} motion-fill`} style={{ width: `${a.total ? (a.submitted / a.total) * 100 : 0}%` }} /></span>
                         <span>{w.progress(a.submitted, a.total)}</span>
                         <ChevronLeft size={18} aria-hidden="true" />
                       </span>

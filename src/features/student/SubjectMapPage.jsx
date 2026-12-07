@@ -32,7 +32,7 @@ export function UnitCard({ unit, defaultOpen }) {
         <div id={bodyId} className={styles.unitBody}>
           {unit.topics.length === 0 ? <p className={styles.muted}>{m.emptyMapBody}</p> : (
             <>
-              <div className={styles.progressTrack} aria-hidden="true"><span className={styles.progressFill} style={{ width: `${pct}%`, display: 'block' }} /></div>
+              <div className={styles.progressTrack} aria-hidden="true"><span className={`${styles.progressFill} motion-fill`} style={{ width: `${pct}%`, display: 'block' }} /></div>
               <ul className={styles.topicList}>
                 {unit.topics.map((t) => (
                   <li key={t.id} className={styles.topic} data-status={t.status}>
