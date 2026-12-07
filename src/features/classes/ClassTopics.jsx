@@ -35,10 +35,9 @@ export default function ClassTopics({ classId, topics, statuses, onChanged }) {
             {kids.map((k) => (
               <li key={k.id} className={styles.topicRow}>
                 <span className={styles.topicName}>{k.title}</span>
-                <select className={styles.status} aria-label={t.topicStatus(k.title)} value={statuses.get(k.id) ?? 'not_learned'}
-                  disabled={busy === k.id} onChange={(e) => change(k.id, e.target.value)}>
-                  {STATUSES.map((v) => <option key={v} value={v}>{studentMap.status[v]}</option>)}
-                </select>
+                <Select compact label={t.topicStatus(k.title)} value={statuses.get(k.id) ?? 'not_learned'}
+                  disabled={busy === k.id} onChange={(e) => change(k.id, e.target.value)}
+                  options={STATUSES.map((v) => ({ value: v, label: studentMap.status[v] }))} />
               </li>
             ))}
           </ul>

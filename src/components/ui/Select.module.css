@@ -1,0 +1,25 @@
+.field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.frame { position: relative; display: flex; }
+.select {
+  appearance: none; -webkit-appearance: none; width: 100%; min-height: var(--control-h); font: inherit; color: var(--text); cursor: pointer;
+  padding-inline: var(--space-3) var(--space-6); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface);
+  text-overflow: ellipsis; transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.select:hover { border-color: var(--text-muted); }
+.select:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--lavender-200); }
+.select:disabled { cursor: not-allowed; opacity: 0.6; }
+/* the title sits on the frame line, over a patch of the surface colour */
+.label {
+  position: absolute; inset-inline-start: var(--space-3); top: 0; transform: translateY(-50%); z-index: 1; padding-inline: 4px;
+  background: var(--surface); color: var(--text-muted); font-size: var(--fs-xs); line-height: 1; pointer-events: none; max-width: calc(100% - var(--space-6));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.frame:focus-within .label { color: var(--primary); }
+/* thin quiet chevron at the inline end */
+.chev { position: absolute; inset-inline-end: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; transition: color var(--dur-fast) var(--ease); }
+.frame:focus-within .chev, .frame:hover .chev { color: var(--text); }
+.hint { font-size: var(--fs-xs); color: var(--text-muted); margin: 0; }
+.compact .select { min-height: 32px; padding-inline: var(--space-2) var(--space-5); font-size: var(--fs-sm); border-radius: var(--radius-sm); border-color: var(--border); }
+.compact .chev { inset-inline-end: var(--space-2); width: 14px; height: 14px; }
+@media (max-width: 800px), (pointer: coarse) { .compact .select { min-height: 40px; } }
+:global(:root[data-motion='reduce']) .select, :global(:root[data-motion='reduce']) .chev { transition: none; }
