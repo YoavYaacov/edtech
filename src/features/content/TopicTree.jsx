@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ArrowDown, ArrowUp, Archive, ArchiveRestore, FolderTree, Pencil, Plus, Trash2 } from 'lucide-react';
+import Select from '../../components/ui/Select';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -117,11 +118,10 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
               )}
               {node.is_archived && <Badge>{common.archived}</Badge>}
               {level === 2 && !node.is_archived && statusAvailable && classId && editingId !== node.id && (
-                <select className={styles.statusSelect} aria-label={`${ts.label}: ${node.title}`} title={ts.hint}
+                <Select compact label={`${ts.label}: ${node.title}`} title={ts.hint}
                   value={statuses.get(node.id) ?? 'not_learned'} disabled={busy}
-                  onChange={(e) => { setBusy(true); run(() => setTopicStatus(classId, node.id, e.target.value)).then(() => setBusy(false)); }}>
-                  {['not_learned', 'learning', 'learned'].map((v) => <option key={v} value={v}>{studentMap.status[v]}</option>)}
-                </select>
+                  onChange={(e) => { setBusy(true); run(() => setTopicStatus(classId, node.id, e.target.value)).then(() => setBusy(false)); }}
+                  options={['not_learned', 'learning', 'learned'].map((v) => ({ value: v, label: studentMap.status[v] }))} />
               )}
               {editingId !== node.id && (
                 <span className={styles.rowActions}>
@@ -171,12 +171,10 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
       storageKey={`course:${courseId}:topics`} defaultOpen={false}>
       <p className={styles.muted}>{t.explain}</p>
       {statusAvailable && (classes.length === 0 ? <p className={styles.muted}>{ts.needClass}</p> : (
-        <label className={styles.classPicker}>
-          <span>{ts.forClass}</span>
-          <select className={styles.statusSelect} value={classId} onChange={(e) => onClassChange?.(e.target.value)}>
-            {classes.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-          </select>
-        </label>
+        <div className={styles.classPicker}>
+          <Select label={ts.forClass} value={classId} onChange={(e) => onClassChange?.(e.target.value)}
+            options={classes.map((c) => ({ value: c.id, label: c.title }))} />
+        </div>
       ))}
       {(error || del.error) && <p className={styles.errorNote} role="alert">{error || del.error}</p>}
       <div className={styles.treeArea}>

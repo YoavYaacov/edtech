@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import Select from '../../components/ui/Select';
 import { LogIn, UserPlus } from 'lucide-react';
 import AuthLayout from '../auth/AuthLayout';
 import { useAuth } from '../auth/AuthProvider';
@@ -84,13 +85,8 @@ function PickStep({ students, busy, error, onSubmit }) {
   if (students.length === 0) return <Notice>{t.emptyList}</Notice>;
   return (
     <form className={styles.form} noValidate onSubmit={(e) => { e.preventDefault(); onSubmit(rid, normalizeIdNumber(idNum)); }}>
-      <label className={styles.muted}>
-        {t.pickName}
-        <select value={rid} onChange={(e) => setRid(e.target.value)} style={{ display: 'block', width: '100%', minHeight: 44 }}>
-          <option value="">{t.pickPlaceholder}</option>
-          {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-      </label>
+      <Select label={t.pickName} placeholder={t.pickPlaceholder} value={rid} onChange={(e) => setRid(e.target.value)}
+        options={students.map((s) => ({ value: s.id, label: s.name }))} />
       <TextField label={t.idNumber} dir="ltr" inputMode="numeric" autoComplete="off" maxLength={11} required value={idNum}
         error={idBad ? t.idInvalid : undefined} onChange={(e) => setIdNum(e.target.value)} />
       {error && <Notice>{error}</Notice>}

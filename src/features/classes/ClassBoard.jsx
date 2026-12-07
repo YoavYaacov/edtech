@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Select from '../../components/ui/Select';
 import { MessageCircle, Pin, PinOff, Pencil, Trash2, BookOpen, ClipboardList } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -23,23 +24,12 @@ function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubm
     <form className={styles.postCard} onSubmit={(e) => { e.preventDefault(); onSubmit(f); }}>
       <MarkdownField variant="compact" label={t.body} rows={4} maxLength={4000} value={f.body} onChange={set('body')} />
       <div className={styles.postActions}>
-        <label className={styles.muted}>{t.linkLesson}{' '}
-          <select className={styles.statusSelect} value={f.lessonId} onChange={set('lessonId')}>
-            <option value="">{t.noLink}</option>
-            {(linkables?.lessons ?? []).map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
-          </select>
-        </label>
-        <label className={styles.muted}>{t.linkAssignment}{' '}
-          <select className={styles.statusSelect} value={f.assignmentId} onChange={set('assignmentId')}>
-            <option value="">{t.noLink}</option>
-            {(linkables?.assignments ?? []).map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
-          </select>
-        </label>
-        <label className={styles.muted}>{t.commentsMode}{' '}
-          <select className={styles.statusSelect} value={f.commentsMode} onChange={set('commentsMode')}>
-            {MODES.map((m) => <option key={m} value={m}>{t.modes[m]}</option>)}
-          </select>
-        </label>
+        <Select label={t.linkLesson} placeholder={t.noLink} value={f.lessonId} onChange={set('lessonId')}
+          options={(linkables?.lessons ?? []).map((l) => ({ value: l.id, label: l.title }))} />
+        <Select label={t.linkAssignment} placeholder={t.noLink} value={f.assignmentId} onChange={set('assignmentId')}
+          options={(linkables?.assignments ?? []).map((a) => ({ value: a.id, label: a.title }))} />
+        <Select label={t.commentsMode} value={f.commentsMode} onChange={set('commentsMode')}
+          options={MODES.map((m) => ({ value: m, label: t.modes[m] }))} />
         <label className={styles.muted}>
           <input type="checkbox" checked={f.pinned} onChange={(e) => setF((p) => ({ ...p, pinned: e.target.checked }))} /> {t.pinned}
         </label>
@@ -165,10 +155,8 @@ function PostCard({ post, isTeacher, linkables, lessonHref, assignmentHref, onCh
           <>
             <button type="button" className={styles.iconBtn} title={post.pinned ? t.unpin : t.pin} aria-label={`${post.pinned ? t.unpin : t.pin}`}
               onClick={() => flags(!post.pinned, post.comments_mode)}>{post.pinned ? <PinOff size={16} /> : <Pin size={16} />}</button>
-            <select className={styles.statusSelect} aria-label={t.commentsMode} value={post.comments_mode}
-              onChange={(e) => flags(post.pinned, e.target.value)}>
-              {MODES.map((m) => <option key={m} value={m}>{`${t.commentsMode}: ${t.modes[m]}`}</option>)}
-            </select>
+            <Select compact label={t.commentsMode} value={post.comments_mode} onChange={(e) => flags(post.pinned, e.target.value)}
+              options={MODES.map((m) => ({ value: m, label: `${t.commentsMode}: ${t.modes[m]}` }))} />
             <button type="button" className={styles.iconBtn} title={t.edit} aria-label={t.edit} onClick={() => setEditing(true)}><Pencil size={16} /></button>
             <button type="button" className={styles.iconBtn} title={t.remove} aria-label={t.remove} onClick={() => setConfirmDel(true)}><Trash2 size={16} /></button>
           </>
