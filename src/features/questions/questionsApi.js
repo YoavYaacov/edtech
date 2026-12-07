@@ -25,6 +25,27 @@ export function fetchQuestions(filters) {
   return q;
 }
 
+// Question picker (M4): one PAGE of questions with their body and topic ids, plus the exact total, so the whole bank is
+// never loaded. Same filters as fetchQuestions; `excludeIds` hides questions already in the assignment.
+export const PICKER_PAGE = 20;
+export function fetchPickerPage(filters, from = 0, size = PICKER_PAGE) {
+  const withTopics = filters.topicIds?.length > 0;
+  let q = supabase
+    .from('questions')
+    .select(`id, title, body_md, difficulty, source_type, source_year, status, question_type, updated_at, question_topics(topic_id)${
+      withTopics ? ', topic_filter:question_topics!inner(topic_id)' : ''}`, { count: 'exact' })
+    .order('updated_at', { ascending: false })
+    .order('id', { ascending: true })
+    .range(from, from + size - 1);
+  if (filters.courseId) q = q.eq('course_id', filters.courseId);
+  if (withTopics) q = q.in('topic_filter.topic_id', filters.topicIds);
+  if (filters.difficulty) q = q.eq('difficulty', filters.difficulty);
+  if (filters.status === 'active') q = q.neq('status', 'archived');
+  if (filters.excludeIds?.length) q = q.not('id', 'in', `(${filters.excludeIds.join(',')})`);
+  if (filters.search?.trim()) q = q.ilike('title', `%${escapeLike(filters.search.trim())}%`);
+  return q;
+}
+
 // R1B-3: does the course already hold code/tracing questions? Used (with the course's own language settings) to decide
 // whether the "programming language" field is relevant. Head-only count query, no rows are transferred.
 export async function courseHasCodeQuestions(courseId) {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ChevronRight, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
@@ -10,6 +10,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import MarkdownField from '../../components/markdown/MarkdownField';
 import ProgressPanel from './ProgressPanel';
+import QuestionPicker from './QuestionPicker';
 import CloneAssignmentDialog from './CloneAssignmentDialog';
 import { showToast } from '../../components/ui/Toast';
 import { assignmentLanguage as alt, cloneAssignment as cloneT } from '../../i18n/he';
@@ -19,12 +20,10 @@ import {
   fetchAssignmentLanguageStatus, publishAssignment, removeAssignmentQuestion, removeRecipient, reorderAssignmentQuestions, setAssignmentClosed,
   unpublishAssignment, updateAssignment, updateAssignmentQuestion,
 } from './assignmentsApi';
-import { courseLanguageList, fetchEnrollments, fetchTopics } from '../content/contentApi';
+import { courseLanguageList, fetchEnrollments } from '../content/contentApi';
 import { BlockersPanel, LanguagePanel } from './LanguagePanels';
-import { buildTree, descendantIds, flattenTree } from '../../lib/topicTree';
-import { fetchQuestions } from '../questions/questionsApi';
 import { useAsync } from '../../lib/useAsync';
-import { assignmentLabels as AL, assignments as t, common, errors, languages as langNames, nav, questionLabels as QL, questions as qt } from '../../i18n/he';
+import { assignmentLabels as AL, assignments as t, common, errors, languages as langNames, nav } from '../../i18n/he';
 import styles from './assignments.module.css';
 import Notice from '../../components/ui/Notice';
 
@@ -260,42 +259,12 @@ function DetailsPanel({ assignment, onSaved }) {
   );
 }
 
-const DEFAULT_PICKER_FILTERS = { topic: '', difficulty: '', source: '', status: 'active' };
-
 function QuestionsPanel({ assignment, items, onChanged }) {
   const isDraft = assignment.status === 'draft';
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // Same filtering as the question bank (the course is fixed by the assignment).
-  // Search text, filters and results deliberately survive adding/removing a
-  // question (fixed by not unmounting this panel on qQ.reload() any more —
-  // see AssignmentPage) and survive closing/reopening the picker too, so a
-  // teacher picking several questions from the same search never loses it by
-  // accident. The only resets are explicit: the "נקה סינון" button below.
-  const [searchText, setSearchText] = useState('');
-  const [search, setSearch] = useState('');
-  const [f, setF] = useState(DEFAULT_PICKER_FILTERS);
-  const resetFilters = () => { setSearchText(''); setSearch(''); setF(DEFAULT_PICKER_FILTERS); };
-  useEffect(() => {
-    const timer = setTimeout(() => setSearch(searchText), 350); // live search, debounced
-    return () => clearTimeout(timer);
-  }, [searchText]);
-  const topicsQ = useAsync(
-    () => (picking ? fetchTopics(assignment.course_id) : Promise.resolve({ data: [], error: null })), [picking, assignment.course_id]);
-  const topicList = topicsQ.data ?? [];
-  const topicIds = f.topic ? descendantIds(topicList, f.topic) : [];
-  const bank = useAsync(
-    () => (picking
-      ? fetchQuestions({ courseId: assignment.course_id, topicIds, difficulty: f.difficulty, sourceType: f.source, status: f.status, search })
-      : Promise.resolve({ data: [], error: null })),
-    [picking, search, assignment.course_id, topicIds.join(','), f.difficulty, f.source, f.status]);
-  const setFilter = (key) => (e) => setF((v) => ({ ...v, [key]: e.target.value }));
-  const statusOptions = [{ value: 'active', label: qt.activeStatuses },
-    ...toOptions(QL.status).filter((o) => o.value !== 'archived')];
-
-  const used = new Set(items.map((x) => x.question_id));
-  const available = (bank.data ?? []).filter((q) => !used.has(q.id));
+  const usedIds = items.map((x) => x.question_id);
 
   async function run(fn) {
     setBusy(true);
@@ -355,55 +324,11 @@ function QuestionsPanel({ assignment, items, onChanged }) {
       </ol>
 
       {isDraft && !picking && <Button variant="secondary" icon={Plus} onClick={() => setPicking(true)}>{t.addQuestions}</Button>}
-      {isDraft && picking && (() => {
-        const hasActiveFilters = Boolean(searchText || f.topic || f.difficulty || f.source || f.status !== 'active');
-        return (
-        <div className={styles.picker}>
-          <div className={styles.pickerHead}>
-            <h3 className={styles.pickerTitle}>{t.pickerFiltersTitle}</h3>
-            <span className={styles.pickerHeadActions}>
-              {hasActiveFilters && <Button variant="ghost" onClick={resetFilters}>{t.clearPickerFilters}</Button>}
-              <Button variant="ghost" onClick={() => setPicking(false)}>{t.closePicker}</Button>
-            </span>
-          </div>
-          <div className={styles.pickerFilters}>
-            <div className={styles.full}>
-              <TextField label={t.pickerSearch} type="search" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
-            </div>
-            <div className={styles.full}>
-              <Select label={qt.filterTopic} placeholder={common.all} value={f.topic} onChange={setFilter('topic')}
-                options={flattenTree(buildTree(topicList.filter((x) => !x.is_archived)))
-                  .map((x) => ({ value: x.id, label: `${'\u2003'.repeat(x.level - 1)}${x.title}` }))} />
-            </div>
-            <Select label={qt.filterDifficulty} placeholder={common.all} value={f.difficulty} onChange={setFilter('difficulty')}
-              options={toOptions(QL.difficulty)} />
-            <Select label={qt.filterSource} placeholder={common.all} value={f.source} onChange={setFilter('source')}
-              options={toOptions(QL.sourceType)} />
-            <Select label={qt.filterStatus} value={f.status} onChange={setFilter('status')} options={statusOptions} />
-          </div>
-          {bank.status === 'loading' && <LoadingState />}
-          {bank.status === 'error' && <ErrorState message={errors.generic} onRetry={bank.reload} />}
-          {bank.status === 'ready' && available.length === 0 && <p className={styles.muted}>{t.pickerEmpty}</p>}
-          {bank.status === 'ready' && available.length > 0 && <p className={styles.muted}>{t.pickerCount(available.length)}</p>}
-          <ul className={styles.pickList}>
-            {available.map((q) => (
-              <li key={q.id} className={styles.pickRow}>
-                <span className={styles.pickText}>
-                  <span className={styles.pickTitle}>{q.title}</span>
-                  <span className={styles.pickMeta}>
-                    <Badge tone="sky">{QL.difficulty[q.difficulty]}</Badge>
-                    <Badge>{QL.sourceType[q.source_type]}{q.source_year ? ` ${q.source_year}` : ''}</Badge>
-                    {q.status === 'draft' && <Badge tone="butter">{QL.status.draft}</Badge>}
-                  </span>
-                </span>
-                <Button variant="secondary" icon={Plus} disabled={busy}
-                  onClick={() => run(() => addAssignmentQuestion(assignment.id, q.id, nextPos))}>{t.add}</Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-        );
-      })()}
+      {isDraft && picking && (
+        <QuestionPicker courseId={assignment.course_id} usedIds={usedIds} nextPos={nextPos}
+          onAdd={(qid, pos) => addAssignmentQuestion(assignment.id, qid, pos)}
+          onClose={(added) => { setPicking(false); if (added) onChanged(); }} />
+      )}
     </section>
   );
 }
