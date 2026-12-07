@@ -547,6 +547,36 @@ export const questionLabels = {
   status: { draft: 'טיוטה', ready: 'מוכנה', archived: 'בארכיון' },
 };
 
+export const questionPicker = {
+  title: 'בחירת שאלות',
+  search: 'חיפוש לפי כותרת',
+  units: 'נושאים',
+  subTopics: 'תתי־נושאים',
+  difficulty: 'רמת קושי',
+  all: 'הכול',
+  clearFilters: 'נקה סינון',
+  showMore: 'הצג יותר',
+  showLess: 'הצג פחות',
+  loadMore: 'טעינת עוד שאלות',
+  shown: (n, total) => `מוצגות ${n} מתוך ${total}`,
+  none: 'לא נמצאו שאלות לסינון הזה',
+  noTopic: 'ללא נושא',
+  selected: (n) => (n === 1 ? 'נבחרה שאלה אחת' : `נבחרו ${n} שאלות`),
+  summary: 'סיכום הבחירה',
+  review: 'סקירה',
+  clearSelection: 'נקה בחירה',
+  remove: 'הסרה מהבחירה',
+  moveUp: 'הזזה למעלה',
+  moveDown: 'הזזה למטה',
+  confirm: (n) => (n === 1 ? 'הוספת השאלה לטיוטה' : `הוספת ${n} שאלות לטיוטה`),
+  adding: 'מוסיף…',
+  close: 'סגירה',
+  partial: (ok, failed) => `נוספו ${ok} שאלות. ${failed} לא נוספו ונשארו בבחירה.`,
+  failed: 'ההוספה לא הצליחה. הבחירה נשמרה.',
+  selectCard: (title) => `בחירת השאלה: ${title}`,
+  loadError: 'לא הצלחנו לטעון שאלות.',
+};
+
 export const questions = {
   title: 'מאגר שאלות',
   subtitle: 'כל השאלות שלך, לשימוש חוזר במטלות',
