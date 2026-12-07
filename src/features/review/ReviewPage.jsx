@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import BackLink from '../../components/ui/BackLink';
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Eye, FilePen, Lightbulb, Pencil, RotateCcw, Send, SkipForward } from 'lucide-react';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
@@ -170,7 +171,7 @@ function ReviewView({ data, reload, flash, setFlash }) {
 
   return (
     <div className={styles.page}>
-      <Link to={`/teacher/assignments/${assignment.id}`} className={styles.backLink}><ChevronRight size={16} aria-hidden="true" />{t.back}</Link>
+      <BackLink to={`/teacher/assignments/${assignment.id}`} className={styles.backLink}>{t.back}</BackLink>
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>{t.title}</h1>
