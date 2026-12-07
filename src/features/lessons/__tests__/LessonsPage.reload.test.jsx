@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
-const api = vi.hoisted(() => ({ fetchLessons: vi.fn(), fetchUploadContext: vi.fn(), importVersion: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchLessons: vi.fn(), fetchUploadContext: vi.fn(), importVersion: vi.fn(), fetchAvailabilityContext: vi.fn() }));
 vi.mock('../lessonsApi', () => api);
 // The real panel holds the upload queue in local state; this stand-in does the same and exposes onSaved.
 vi.mock('../UploadPanel', () => ({

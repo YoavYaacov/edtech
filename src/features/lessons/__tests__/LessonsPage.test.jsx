@@ -5,11 +5,11 @@ import { join } from 'node:path';
 import { MemoryRouter } from 'react-router-dom';
 import { nav } from '../../../i18n/he';
 
-const api = vi.hoisted(() => ({ fetchLessons: vi.fn(), fetchUploadContext: vi.fn(), importVersion: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchLessons: vi.fn(), fetchUploadContext: vi.fn(), importVersion: vi.fn(), fetchAvailabilityContext: vi.fn() }));
 vi.mock('../lessonsApi', () => api);
 import LessonsPage from '../LessonsPage';
 
-beforeEach(() => Object.values(api).forEach((f) => f.mockReset()));
+beforeEach(() => { Object.values(api).forEach((f) => f.mockReset()); api.fetchAvailabilityContext.mockResolvedValue({ data: { classes: [], topics: [], statuses: [], early: [] }, error: null }); });
 
 describe('LessonsPage', () => {
   it('no lessons yet: a valid empty screen WITH the upload control (not an error)', async () => {
