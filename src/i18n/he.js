@@ -398,6 +398,12 @@ export const studentHome = {
   noSubjectsBody: 'כשהמורה ישייך אותך למקצוע, הוא יופיע כאן.',
 };
 
+export const studentCourse = {
+  pickTitle: 'בחירת קורס',
+  tabsLabel: 'הקורסים שלי',
+  loadError: 'לא הצלחנו לטעון את הקורסים.',
+};
+
 export const studentMap = {
   subjectsTitle: 'המקצועות שלי',
   subjectsSubtitle: 'בחרו מקצוע כדי לראות את מפת הלימוד שלו.',
@@ -539,6 +545,36 @@ export const questionLabels = {
   sourceType: { original: 'שאלה מקורית', homework: 'תרגיל בית', bagrut: 'בגרות', exam: 'מבחן', practice: 'תרגול' },
   questionType: { code: 'כתיבת קוד', text: 'תשובה מילולית', tracing: 'מעקב אחר קוד' },
   status: { draft: 'טיוטה', ready: 'מוכנה', archived: 'בארכיון' },
+};
+
+export const questionPicker = {
+  title: 'בחירת שאלות',
+  search: 'חיפוש לפי כותרת',
+  units: 'נושאים',
+  subTopics: 'תתי־נושאים',
+  difficulty: 'רמת קושי',
+  all: 'הכול',
+  clearFilters: 'נקה סינון',
+  showMore: 'הצג יותר',
+  showLess: 'הצג פחות',
+  loadMore: 'טעינת עוד שאלות',
+  shown: (n, total) => `מוצגות ${n} מתוך ${total}`,
+  none: 'לא נמצאו שאלות לסינון הזה',
+  noTopic: 'ללא נושא',
+  selected: (n) => (n === 1 ? 'נבחרה שאלה אחת' : `נבחרו ${n} שאלות`),
+  summary: 'סיכום הבחירה',
+  review: 'סקירה',
+  clearSelection: 'נקה בחירה',
+  remove: 'הסרה מהבחירה',
+  moveUp: 'הזזה למעלה',
+  moveDown: 'הזזה למטה',
+  confirm: (n) => (n === 1 ? 'הוספת השאלה לטיוטה' : `הוספת ${n} שאלות לטיוטה`),
+  adding: 'מוסיף…',
+  close: 'סגירה',
+  partial: (ok, failed) => `נוספו ${ok} שאלות. ${failed} לא נוספו ונשארו בבחירה.`,
+  failed: 'ההוספה לא הצליחה. הבחירה נשמרה.',
+  selectCard: (title) => `בחירת השאלה: ${title}`,
+  loadError: 'לא הצלחנו לטעון שאלות.',
 };
 
 export const questions = {
@@ -1503,10 +1539,64 @@ export const lessons = {
   size: (b) => `${(b / 1024).toFixed(b > 1048576 ? 0 : 1)} KB`,
 };
 
+// M3ש — lessons environment (icon-first)
+export const lessonsUx = {
+  search: 'חיפוש שיעורון',
+  filterCourse: 'סינון לפי מקצוע',
+  allCourses: 'כל המקצועות',
+  filterStatus: 'סינון לפי סטטוס',
+  statuses: { active: 'פעילים', published: 'מפורסמים', draft: 'טיוטות', archived: 'ארכיון', all: 'הכול' },
+  upload: 'העלאת שיעורונים',
+  closeUpload: 'סגירת ההעלאה',
+  view: 'צפייה בשיעורון',
+  viewVersion: (n) => `צפייה בגרסה ${n}`,
+  more: 'פעולות נוספות',
+  noMatch: 'אין שיעורונים שמתאימים לסינון.',
+  tabs: 'אזורי השיעורון',
+  tabVersions: 'גרסאות',
+  tabTopics: 'נושאים',
+  tabAvailability: 'זמינות',
+  publish: 'פרסום',
+  restoreTitle: 'שחזור גרסה',
+  restoreConfirm: 'שחזור',
+  earlyShort: 'כיתה שמסומנת כאן תקבל גישה לשיעורון גם לפני שהנושא סומן כנלמד.',
+  viewing: (n) => `גרסה ${n}`,
+  backToLesson: 'חזרה לשיעורון',
+  settings: 'עריכה והגדרות',
+  publishQuick: 'פרסום',
+  needTopics: 'כדי לפרסם צריך לשייך לפחות נושא אחד.',
+  goToTopics: 'לשיוך נושאים',
+  pub: {
+    title: 'פרסום שיעורון',
+    intro: 'השיעורון נפתח אוטומטית לכל כיתה בהתאם להתקדמותה בנושאים. אפשר גם לתת גישה מוקדמת לכיתות מסוימות.',
+    classes: 'כיתות הקורס',
+    students: (n) => (n === 1 ? 'תלמיד אחד' : `${n} תלמידים`),
+    stateOpen: 'זמינה אוטומטית',
+    stateEarly: 'גישה מוקדמת',
+    giveEarly: 'מתן גישה מוקדמת',
+    noClasses: 'אין עדיין כיתות בקורס. השיעורון ייפתח כשתהיה כיתה והנושא ייפתח בה.',
+    summary: (n, c) => `לאחר הפרסום השיעורון זמין ל־${n === 1 ? 'תלמיד אחד' : `${n} תלמידים`} ב${c === 1 ? 'כיתה אחת' : `־${c} כיתות`}.`,
+    nobody: 'אין כיתה זמינה כרגע. השיעורון ייפתח בהתאם להתקדמות הכיתות בנושא.',
+    confirm: 'פרסום',
+    retry: 'ניסיון חוזר',
+    close: 'סגירה',
+    loadFailed: 'לא ניתן לטעון את הכיתות.',
+    partial: (names) => `הגרסה פורסמה, אך לא ניתנה גישה מוקדמת ל: ${names}.`,
+    publishedOnly: 'הגרסה פורסמה.',
+  },
+  listStatus: {
+    draft: 'טיוטה',
+    waiting: 'פורסם · ממתין לפתיחת נושא',
+    open: (n) => (n === 1 ? 'פורסם · זמין לכיתה אחת' : `פורסם · זמין ל־${n} כיתות`),
+  },
+};
+
 export const demo = {
   label: 'מצב הדגמה',
   note: 'נתוני דמה בלבד. שום דבר לא נשמר ואין חיבור למערכת האמיתית.',
   exit: 'יציאה',
+  asStudent: 'כניסה כתלמיד',
+  asTeacher: 'כניסה כמורה',
 };
 
 export const lessonErrors = {

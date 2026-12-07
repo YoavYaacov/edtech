@@ -63,3 +63,16 @@ export async function fetchStudentLesson(lessonId) {
   if (!b.data) return { data: null, error: null };
   return { data: { lesson: l.data, html: b.data }, error: null };
 }
+
+// Teacher: everything needed to show a lesson's real availability (list status, publish dialog). Reads only, RLS-scoped.
+export async function fetchAvailabilityContext() {
+  const [cl, tp, st, ea] = await Promise.all([
+    supabase.from('classes').select('id, title, course_id, members:class_students(student_id)'),
+    supabase.from('topics').select('id, course_id, parent_id, is_archived'),
+    supabase.from('topic_study_status').select('class_id, topic_id, status'),
+    supabase.from('lesson_early_access').select('lesson_id, class_id'),
+  ]);
+  const error = cl.error || tp.error || st.error || ea.error;
+  if (error) return { data: null, error };
+  return { data: { classes: cl.data, topics: tp.data, statuses: st.data, early: ea.data }, error: null };
+}

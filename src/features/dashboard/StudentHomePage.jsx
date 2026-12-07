@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { BookOpen, CalendarClock, ChevronLeft, Library } from 'lucide-react';
+import { useActiveCourse } from '../student/ActiveCourse';
 import PageHeader from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/States';
 import { useAuth } from '../auth/AuthProvider';
@@ -23,11 +24,13 @@ export default function StudentHomePage() {
   const coursesQ = useAsync(() => fetchMyCourses(user.id), [user.id]);
   const assignmentsQ = useAsync(() => fetchMyAssignments(), [user.id]);
   const libQ = useAsync(() => fetchLibrary(user.id), [user.id]);
-  const myAssignments = assignmentsQ.status === 'ready' ? assignmentsQ.data : [];
+  const { active } = useActiveCourse();
+  const inCourse = (cid) => !active || cid === active.id; // everything on the page follows the active course
+  const myAssignments = assignmentsQ.status === 'ready' ? assignmentsQ.data.filter((a) => inCourse(a.course_id)) : [];
   const myCourses = coursesQ.status === 'ready' ? coursesQ.data.map((r) => r.course).filter(Boolean) : [];
   const upcoming = upcomingDeadlines(myAssignments);
   const nowLearning = libQ.status === 'ready'
-    ? libQ.data.subjects.flatMap((sub) => mainTopics(libQ.data.topics.filter((x) => x.course_id === sub.id))
+    ? libQ.data.subjects.filter((sub) => inCourse(sub.id)).flatMap((sub) => mainTopics(libQ.data.topics.filter((x) => x.course_id === sub.id))
       .filter((x) => statusOf(libQ.data.statuses, x.id) === 'learning').map((x) => ({ ...x, subject: sub })))
     : [];
   const teacherNames = status === 'ready' ? data.map((r) => r.teacher?.full_name).filter(Boolean) : [];
@@ -39,7 +42,7 @@ export default function StudentHomePage() {
         subtitle={teacherNames.length > 0 ? `${t.yourTeacher}: ${teacherNames.join(', ')}` : undefined}
       />
       <div className={studentStyles.shortcuts}>
-        <Link to="/student/subjects" className={studentStyles.shortcut}><BookOpen size={18} aria-hidden="true" />{t.toSubjects}</Link>
+        <Link to={active ? `/student/subjects/${active.id}` : '/student/subjects'} className={studentStyles.shortcut}><BookOpen size={18} aria-hidden="true" />{t.toSubjects}</Link>
         <Link to="/student/library" className={studentStyles.shortcut}><Library size={18} aria-hidden="true" />{t.toLibrary}</Link>
       </div>
       <div className={studentStyles.twoCol}>
@@ -76,7 +79,7 @@ export default function StudentHomePage() {
           )}
         </section>
       </div>
-      {myCourses.length > 0 && (
+      {!active && myCourses.length > 0 && (
         <section className={styles.courses} style={{ marginTop: 'var(--space-5)' }} aria-label={t.myCourses}>
           <h2 className={styles.sectionLabel}>{t.myCourses}</h2>
           <div className={styles.chips}>

@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import { useActiveCourse } from './ActiveCourse';
 import { BookOpen, ChevronLeft } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
@@ -10,10 +11,12 @@ import styles from './student.module.css';
 
 export default function SubjectsPage() {
   const { user } = useAuth();
+  const { active } = useActiveCourse();
   const q = useAsync(() => fetchMySubjects(user.id), [user.id]);
+  if (active) return <Navigate to={`/student/subjects/${active.id}`} replace />; // the course IS the environment
   return (
     <>
-      <PageHeader title={m.subjectsTitle} subtitle={m.subjectsSubtitle} />
+      <PageHeader title={m.subjectsTitle} subtitle={m.subjectsSubtitle} back={{ to: '/student', label: m.back }} />
       {q.status === 'loading' && <LoadingState />}
       {q.status === 'error' && <ErrorState message={m.loadError} onRetry={q.reload} />}
       {q.status === 'ready' && q.data.length === 0 && (

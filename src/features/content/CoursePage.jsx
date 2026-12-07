@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Copy } from 'lucide-react';
+import BackLink from '../../components/ui/BackLink';
 import { showToast } from '../../components/ui/Toast';
 import { buildTopicsExport, copyText } from './topicsExport';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, ChevronRight, Pencil, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Pencil, Trash2 } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
 import PageHeader from '../../components/ui/PageHeader';
@@ -65,7 +66,7 @@ export default function CoursePage() {
 
   return (
     <>
-      <Link to="/teacher/courses" className={styles.backLink}><ChevronRight size={16} aria-hidden="true" />{nav.courses}</Link>
+      <BackLink to="/teacher/courses" className={styles.backLink}>{nav.courses}</BackLink>
       <PageHeader title={c.title}
         subtitle={c.description || undefined}
         actions={!editing && (

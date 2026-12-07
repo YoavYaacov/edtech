@@ -1,4 +1,4 @@
-import { DEMO_USER_ID } from './demoMode';
+import { DEMO_STUDENT_ID, DEMO_USER_ID, demoPersona, demoUserId } from './demoMode';
 import { makeDb } from './demoData';
 
 // An in-memory PostgREST/GoTrue look-alike. Changes live only until the page is reloaded.
@@ -56,6 +56,50 @@ const tables = {
 };
 const NOW = () => new Date().toISOString();
 
+// ---- the made-up student's view (what row-level security would return for her): only HER class, courses, answers
+const isStudent = () => demoPersona() === 'student';
+const ME = DEMO_STUDENT_ID;
+const TEACHER = { id: DEMO_USER_ID, full_name: 'דנה כהן (הדגמה)' };
+const myClassIds = () => db.class_students.filter((m) => m.student_id === ME).map((m) => m.class_id);
+const myCourseIds = () => db.course_enrollments.filter((e) => e.student_id === ME).map((e) => e.course_id);
+const myAssignmentIds = () => db.assignment_students.filter((r) => r.student_id === ME).map((r) => r.assignment_id);
+const myAssignments = () => db.assignments.filter((a) => myAssignmentIds().includes(a.id) && a.status !== 'draft');
+const myAqIds = () => db.assignment_questions.filter((q) => myAssignments().some((a) => a.id === q.assignment_id)).map((q) => q.id);
+const revealed = (aq, kind) => db.reveals.filter((r) => r.aq === aq && r.kind === kind).length;
+// demo-only mirror of the real rule (a lesson opens for a class when a linked topic — or its main topic — is learning/learned, or via early access)
+function topicOpenFor(classId, topicId, topics) {
+  const t = topics.find((x) => x.id === topicId); if (!t) return false;
+  const anchors = !t.parent_id ? topics.filter((x) => x.parent_id === t.id).map((x) => x.id) : [t.id];
+  return db.topic_study_status.some((r) => r.class_id === classId && anchors.includes(r.topic_id) && ['learning', 'learned'].includes(r.status));
+}
+function visibleLessons() {
+  return db.lessons.filter((l) => l.published_version_id && !l.is_archived).filter((l) => {
+    const classes = db.classes.filter((c) => myClassIds().includes(c.id) && c.course_id === l.course_id);
+    if (!classes.length) return false;
+    const topics = db.topics.filter((t) => t.course_id === l.course_id);
+    return classes.some((c) => db.lesson_early_access.some((e) => e.lesson_id === l.id && e.class_id === c.id) || l.topicIds.some((tid) => topicOpenFor(c.id, tid, topics)));
+  });
+}
+const studentTables = {
+  profiles: () => [{ ...db.students.find((x) => x.id === ME), role: 'student' }, { ...TEACHER, role: 'teacher' }],
+  teacher_students: () => [{ status: 'active', teacher: TEACHER }],
+  course_enrollments: () => db.course_enrollments.filter((e) => e.student_id === ME).map((e) => ({ ...e, course: { id: e.course_id, title: courseTitle(e.course_id), code: null } })),
+  courses: () => db.courses.filter((c) => myCourseIds().includes(c.id)),
+  topics: () => db.topics.filter((t) => myCourseIds().includes(t.course_id) && !t.is_archived),
+  topic_study_status: () => db.topic_study_status.filter((r) => myClassIds().includes(r.class_id)),
+  class_students: () => db.class_students.filter((m) => m.student_id === ME),
+  classes: () => db.classes.filter((c) => myClassIds().includes(c.id)).map((c) => ({ ...c, course: { id: c.course_id, title: courseTitle(c.course_id) } })),
+  assignments: () => myAssignments().map((a) => ({ ...a, course: { id: a.course_id, title: courseTitle(a.course_id) },
+    assignment_questions: db.assignment_questions.filter((q) => q.assignment_id === a.id).map((q) => ({ id: q.id })) })),
+  assignment_questions: () => db.assignment_questions.filter((q) => myAqIds().includes(q.id)),
+  answers: () => db.answers.filter((a) => a.student_id === ME),
+  answer_submissions: () => db.answer_submissions,
+  assignment_question_hints: () => db.hints.filter((h) => h.level <= revealed(h.assignment_question_id, 'hint')),
+  assignment_question_solutions: () => db.solutions.filter((x) => revealed(x.assignment_question_id, 'solution') > 0),
+  lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
+    topics: l.topicIds.map((topic_id) => ({ topic_id })) })),
+};
+
 function rpc(name, a) {
   switch (name) {
     case 'create_class': { const id = uid('k'); db.classes.push({ id, title: a.p_title, course_id: a.p_course_id, owner_id: 'me', created_at: NOW(), join_requires_approval: false }); return id; }
@@ -79,7 +123,31 @@ function rpc(name, a) {
     case 'ta_groups': return { ok: true, groups: db.taGroups };
     case 'ta_pending': return { ok: true, classes: [], unlinked_groups: 1 };
     case 'ta_preview': return { ok: true, group: 'י', items: [], linked: 12, without_id: 0 };
-    case 'list_join_requests': case 'list_class_posts': case 'roster_list': return [];
+    case 'my_classes': return db.classes.filter((c) => myClassIds().includes(c.id)).map((c) => ({ class_id: c.id, class_title: c.title, course_id: c.course_id, course_title: courseTitle(c.course_id) }));
+    case 'list_class_posts': return a.p_class_id === 'k1' ? db.posts : [];
+    case 'list_post_comments': return a.p_post_id === 'po1' ? [{ id: 'cm1', body: 'תודה! מתחילה היום.', author_name: db.students[0].full_name, created_at: NOW(), mine: true }] : [];
+    case 'set_lesson_early_access': {
+      db.lesson_early_access = db.lesson_early_access.filter((e) => e.lesson_id !== a.p_lesson_id || e.class_id !== a.p_class_id);
+      if (a.p_enabled) db.lesson_early_access.push({ lesson_id: a.p_lesson_id, class_id: a.p_class_id });
+      return { ok: true };
+    }
+    case 'save_answer': {
+      let r = db.answers.find((x) => x.assignment_question_id === a.p_assignment_question_id && x.student_id === ME);
+      if (r && r.status !== 'draft') return { ok: false, reason: 'already_submitted' };
+      if (!r) { r = { id: `an-${a.p_assignment_question_id}`, assignment_question_id: a.p_assignment_question_id, student_id: ME, status: 'draft', created_at: NOW(), submitted_at: null }; db.answers.push(r); }
+      r.content = a.p_content; r.draft_saved_at = NOW(); return { ok: true, saved_at: r.draft_saved_at };
+    }
+    case 'submit_answer': {
+      const r = db.answers.find((x) => x.assignment_question_id === a.p_assignment_question_id && x.student_id === ME);
+      if (!r || !String(r.content ?? '').trim()) return { ok: false, reason: 'empty' };
+      if (r.status !== 'draft') return { ok: false, reason: 'already_submitted' };
+      const n = db.answer_submissions.filter((x) => x.answer_id === r.id).length + 1;
+      db.answer_submissions.push({ id: uid('sub'), answer_id: r.id, attempt_number: n, content: r.content, submitted_at: NOW(), feedback: null });
+      r.status = 'submitted'; r.submitted_at = NOW(); return { ok: true, attempt: n };
+    }
+    case 'reveal_hint': { const k = revealed(a.p_assignment_question_id, 'hint'); if (k >= 2) return { ok: false, reason: 'no_more' }; db.reveals.push({ aq: a.p_assignment_question_id, kind: 'hint' }); return { ok: true, level: k + 1 }; }
+    case 'reveal_solution': db.reveals.push({ aq: a.p_assignment_question_id, kind: 'solution' }); return { ok: true };
+    case 'list_join_requests': case 'roster_list': return [];
     case 'identity_backup_status': return { ok: false, reason: 'not_available' };
     default: return { ok: true };
   }
@@ -94,12 +162,13 @@ export async function demoFetch(input, init = {}) {
   const raw = init.body ?? null;
   let body = null; try { body = raw ? JSON.parse(raw) : null; } catch { body = null; }
 
-  if (url.pathname.startsWith('/auth/v1/user')) return J({ id: DEMO_USER_ID, aud: 'authenticated', role: 'authenticated', email: 'demo@example.invalid' });
+  if (url.pathname.startsWith('/auth/v1/user')) return J({ id: demoUserId(), aud: 'authenticated', role: 'authenticated', email: 'demo@example.invalid' });
   if (url.pathname.startsWith('/auth/')) return J({});
   if (url.pathname.startsWith('/rest/v1/rpc/')) return J(rpc(url.pathname.split('/').pop(), body ?? {}));
   const table = url.pathname.replace('/rest/v1/', '');
   if (method !== 'GET' && method !== 'HEAD') return J([], method === 'POST' ? 201 : 200); // plain table writes: acknowledged, not stored
-  let rows = applyQuery((tables[table] ?? (() => []))(), url.searchParams);
+  const source = (isStudent() && studentTables[table]) || tables[table] || (() => []);
+  let rows = applyQuery(source(), url.searchParams);
   if (table === 'lesson_bundles') rows = [{ html: db.lessonHtml }];
   const extra = (headers.get('prefer') ?? '').includes('count=exact') ? { 'content-range': `0-${Math.max(0, rows.length - 1)}/${rows.length}` } : {};
   if (wantObject) return rows.length ? J(rows[0], 200, extra) : J({ code: 'PGRST116', message: 'no rows', details: '', hint: '' }, 406);

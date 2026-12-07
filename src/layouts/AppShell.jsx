@@ -11,7 +11,7 @@ import { nav, roles } from '../i18n/he';
 import styles from './AppShell.module.css';
 
 // items: [{ to, label, icon, end? }]
-export default function AppShell({ items }) {
+export default function AppShell({ items, top = null, outlet = null }) {
   const { profile, signOut } = useAuth();
   const { pathname } = useLocation();
   // the mobile tab bar scrolls sideways when it has more tabs than fit: keep the current one in view
@@ -66,7 +66,8 @@ export default function AppShell({ items }) {
       </header>
 
       <main className={styles.main}>
-        <div key={pathname} className={`${styles.content} motion-page-in`}><Outlet /></div>
+        {top}
+        <div key={pathname} className={`${styles.content} motion-page-in`}>{outlet ?? <Outlet />}</div>
       </main>
       <ToastHost />
 
