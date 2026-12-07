@@ -398,6 +398,12 @@ export const studentHome = {
   noSubjectsBody: 'כשהמורה ישייך אותך למקצוע, הוא יופיע כאן.',
 };
 
+export const studentCourse = {
+  pickTitle: 'בחירת קורס',
+  tabsLabel: 'הקורסים שלי',
+  loadError: 'לא הצלחנו לטעון את הקורסים.',
+};
+
 export const studentMap = {
   subjectsTitle: 'המקצועות שלי',
   subjectsSubtitle: 'בחרו מקצוע כדי לראות את מפת הלימוד שלו.',

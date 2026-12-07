@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
+import { clearActiveCourse } from '../../lib/activeCourse';
 
 const AuthContext = createContext(null);
 
@@ -69,7 +70,7 @@ export function AuthProvider({ children }) {
       // nothing sent from the browser can create a teacher or admin.
       signUp: (email, password, redirectTo) =>
         supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } }),
-      signOut: () => supabase.auth.signOut(),
+      signOut: () => { clearActiveCourse(); return supabase.auth.signOut(); },
       sendPasswordReset: (email) =>
         supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/set-password`,
