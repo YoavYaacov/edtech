@@ -49,12 +49,12 @@ describe('active course', () => {
   });
   it('a direct link into a course skips the picker and makes that course active', async () => {
     courses = [A, B]; renderAt('/student/subjects/c2');
-    await waitFor(() => expect(screen.getByTestId('map').textContent).toBe('מפה:מדעי המחשב'));
+    await screen.findByTestId('map'); await waitFor(() => expect(screen.getByTestId('map').textContent).toBe('מפה:מדעי המחשב'));
     expect(readActiveCourse('u1')).toBe('c2');
   });
   it('a link to a course the student is not enrolled in does not change the active course', async () => {
     courses = [A, B]; sessionStorage.setItem('hevanti.activeCourse:u1', 'c1'); renderAt('/student/subjects/zzz');
-    await waitFor(() => expect(screen.getByTestId('map').textContent).toBe('מפה:מתמטיקה'));
+    await screen.findByTestId('map'); await waitFor(() => expect(screen.getByTestId('map').textContent).toBe('מפה:מתמטיקה'));
   });
   it('sign-out clears the choice so the next login starts at the picker', () => {
     sessionStorage.setItem('hevanti.activeCourse:u1', 'c1'); clearActiveCourse();

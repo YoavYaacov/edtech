@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Select from '../../components/ui/Select';
 import { Eye, Upload, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
@@ -119,13 +120,8 @@ function Item({ it, courses, patch, save, remove }) {
           ) : (
             <>
               <p className={styles.msg}>{it.assign?.status === 'assigned' ? t.assignedBy[it.assign.method] : `${t.manualNeeded} ${t.manualReason[it.assign?.reason] ?? ''}`}</p>
-              <label className={styles.field}>
-                <span>{t.subject}</span>
-                <select className={styles.select} value={it.courseId} onChange={(e) => patch(it.id, { courseId: e.target.value, topicIds: [] })}>
-                  <option value="">{t.pickSubject}</option>
-                  {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                </select>
-              </label>
+              <Select label={t.subject} placeholder={t.pickSubject} value={it.courseId} onChange={(e) => patch(it.id, { courseId: e.target.value, topicIds: [] })}
+                options={courses.map((c) => ({ value: c.id, label: c.title }))} />
               {course && (
                 <div className={styles.field}>
                   <span>{t.topicsLabel}</span>
