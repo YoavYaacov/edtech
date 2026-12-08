@@ -76,9 +76,8 @@ export function CourseTabs() {
   const pick = (id) => {
     if (id === active.id) return;
     setActive(id);
-    // a page that belongs to the previous course must not stay open under the new one
-    if (/^\/student\/subjects\/[^/]+$/.test(pathname)) navigate(`/student/subjects/${id}`);
-    else if (/^\/student\/(assignments|lessons)\//.test(pathname)) navigate('/student');
+    // switching subject always lands on the home of the new subject, never on the same sub-screen of the other one
+    if (pathname !== '/student') navigate('/student');
   };
   const onKey = (e, i) => {
     const d = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0; // RTL: left = next

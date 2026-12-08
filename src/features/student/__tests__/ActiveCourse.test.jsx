@@ -17,7 +17,7 @@ const renderAt = (path) => render(
   <MemoryRouter initialEntries={[path]}>
     <ActiveCourseProvider>
       <Routes><Route element={<Shell />}>
-        <Route path="/student" element={<Home />} /><Route path="/student/subjects/:courseId" element={<MapPage />} />
+        <Route path="/student" element={<Home />} /><Route path="/student/subjects/:courseId" element={<MapPage />} /><Route path="/student/board" element={<p data-testid="board">לוח</p>} /><Route path="/student/library" element={<p data-testid="lib">ספרייה</p>} />
       </Route></Routes>
     </ActiveCourseProvider>
   </MemoryRouter>,
@@ -46,6 +46,11 @@ describe('active course', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'מדעי המחשב' }));
     expect(screen.getByTestId('home').textContent).toBe('בית:מדעי המחשב');
     expect(screen.getByRole('tab', { name: 'מדעי המחשב' }).getAttribute('aria-selected')).toBe('true');
+  });
+  it.each(['/student/board', '/student/library', '/student/subjects/c1'])('switching subject from %s goes to the home page', async (path) => {
+    courses = [A, B]; sessionStorage.setItem('hevanti.activeCourse:u1', 'c1'); renderAt(path);
+    await userEvent.click(await screen.findByRole('tab', { name: 'מדעי המחשב' }));
+    expect((await screen.findByTestId('home')).textContent).toBe('בית:מדעי המחשב');
   });
   it('a direct link into a course skips the picker and makes that course active', async () => {
     courses = [A, B]; renderAt('/student/subjects/c2');
