@@ -4,10 +4,10 @@
 
 ## מה משתנה
 1. `save_answer` / `submit_answer`: נדחים (`reason:'submitted'`) כשהמטלה היא `kind='submission'` וההגשה בוצעה (`assignment_students.submitted_at is not null`). **מטלות מודרך/חופשי אינן ננעלות.**
-2. `reveal_solution` והמדיניות של `assignment_question_solutions`: התנאי נקבע לפי `assignments.solution_disclosure`:
-   - `after_submission` (ברירת מחדל למטלות חדשות מסוג הגשה): רק אחרי `submitted_at` — **כל** הפתרונות נפתחים.
-   - `after_question_submit`: כפי שהיום (פתרון אחרי הגשת אותה שאלה). **זה הערך של כל המטלות הקיימות** (מ־M5א), ולכן הן לא משתנות.
-   - `after_part_done` / `after_hint_3` / `open`: לתרגול; ערכי ברירת המחדל המדויקים לתבניות — **שאלה פתוחה #1** (ראו מסמך השאלות).
+2. `reveal_solution`, חשיפת תשובה סופית, חשיפת רמזים והמדיניות של `assignment_question_solutions` נקבעים לפי **ההגדרות של המורה למטלה** (M5א, החלטת 08.12; סוג המטלה אינו כופה מדיניות):
+   - `hints_enabled=false`: חשיפת רמז נדחית בשרת. `hints_staged`: חשיפה בהדרגה (רמז ראשון, אחר כך הבא) מול כולם יחד.
+   - `answer_visibility` ו־`solution_visibility` (נפרדים): `never` / `after_question_submit` (כפי שהיום, **ערך כל המטלות הקיימות**) / `after_part_done` / `after_submission` (אחרי `submitted_at`, כל הפתרונות נפתחים) / `open`.
+   - ברירות המחדל לפי סוג מטלה נמצאות בקוד הטופס בלבד (שאלה פתוחה #1 נסגרה: אין כפייה).
 3. `return_for_revision`: **לא נמחקת.** מוצע: `revoke execute` + הסרת הקריאה מהקוד; מחיקה בפועל רק בהצעה נפרדת אחרי בדיקה שאין נתונים/תלות (פעולה הרסנית — דורשת אישור ותוכנית שחזור משלה).
 4. הכלל נאכף ב־RLS ובפונקציות, לא רק בכפתורים.
 
