@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import Select from '../../components/ui/Select';
 import Notice from '../../components/ui/Notice';
+import Collapsible from '../../components/ui/Collapsible';
 import { setTopicStatus } from '../content/contentApi';
 import { classEnv as t, errors, studentMap } from '../../i18n/he';
 import styles from './classEnv.module.css';
@@ -29,8 +30,8 @@ export default function ClassTopics({ classId, topics, statuses, onChanged }) {
     <div className={styles.stack}>
       {error && <Notice tone="error">{error}</Notice>}
       {groups.map(({ parent, kids }) => (
-        <section key={parent.id} aria-label={parent.title}>
-          <h3 className={styles.groupTitle}>{parent.title}</h3>
+        <Collapsible key={parent.id} variant="plain" title={parent.title} meta={kids.length} defaultOpen={false}
+          storageKey={`class-topics:${classId}:${parent.id}`}>
           <ul className={styles.topicList}>
             {kids.map((k) => (
               <li key={k.id} className={styles.topicRow}>
@@ -41,7 +42,7 @@ export default function ClassTopics({ classId, topics, statuses, onChanged }) {
               </li>
             ))}
           </ul>
-        </section>
+        </Collapsible>
       ))}
     </div>
   );
