@@ -76,7 +76,7 @@ export const deleteComment = (commentId) => supabase.rpc('delete_post_comment', 
 // lessons / assignments of a subject, for linking from a post (teacher; RLS limits to their own)
 export const fetchLinkables = async (courseId) => {
   const [lessons, assignments] = await Promise.all([
-    supabase.from('lessons').select('id, title').eq('course_id', courseId).eq('is_archived', false).order('title'),
+    supabase.from('lessons').select('id, title, topics:lesson_topics(topic_id)').eq('course_id', courseId).eq('is_archived', false).order('title'),
     supabase.from('assignments').select('id, title').eq('course_id', courseId).eq('status', 'published').order('title'),
   ]);
   return { data: { lessons: lessons.data ?? [], assignments: assignments.data ?? [] }, error: lessons.error || assignments.error };

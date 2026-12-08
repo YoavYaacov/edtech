@@ -95,7 +95,8 @@ describe('ClassBoard - teacher view', () => {
     mount({ isTeacher: true, linkables });
     fireEvent.click(await screen.findByRole('button', { name: 'הודעה חדשה' }));
     fireEvent.change(screen.getByLabelText('תוכן ההודעה'), { target: { value: 'חדש' } });
-    fireEvent.change(screen.getByLabelText(/קישור לשיעורון/), { target: { value: 'L1' } });
+    fireEvent.click(screen.getByRole('button', { name: /קישור לשיעורון/ }));
+    fireEvent.click(screen.getByLabelText('רקורסיה'));
     fireEvent.click(screen.getByRole('button', { name: 'פרסום' }));
     await waitFor(() => expect(api.createPost).toHaveBeenCalledWith('k1',
       { body: 'חדש', pinned: false, commentsMode: 'off', lessonId: 'L1', assignmentId: '' }));

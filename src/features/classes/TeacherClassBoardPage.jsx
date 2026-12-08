@@ -106,7 +106,7 @@ export default function TeacherClassBoardPage() {
         )
       )}
       {view === 'board' && (
-        <ClassBoard classId={classId} isTeacher linkables={links.data}
+        <ClassBoard classId={classId} isTeacher linkables={links.data ? { ...links.data, topics: topics.data ?? [], statusMap } : null}
           lessonHref={(id) => `/teacher/lessons/${id}`} assignmentHref={(id) => `/teacher/assignments/${id}`} />
       )}
       {view === 'topics' && (topics.data
