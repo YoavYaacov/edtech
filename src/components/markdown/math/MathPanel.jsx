@@ -1,4 +1,4 @@
-import { attachNativeInput } from './nativeInput';
+import { attachNativeInput, sinkInputMode } from './nativeInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
 import { mathEditor as t } from '../../../i18n/he';
@@ -80,7 +80,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     mf.mathVirtualKeyboardPolicy = 'manual';
     // MathLive's hidden input sink ships with inputmode="none", which keeps the device's own keyboard from ever opening
     // on phones/tablets. We never use its virtual keyboard (policy "manual"), so ordinary typing must use the native one.
-    const nativeKeyboard = () => { mf.shadowRoot?.querySelector('.ML__keyboard-sink')?.setAttribute('inputmode', 'text'); };
+    const nativeKeyboard = () => { mf.shadowRoot?.querySelector('.ML__keyboard-sink')?.setAttribute('inputmode', sinkInputMode()); };
     nativeKeyboard();
     mf.addEventListener('focusin', nativeKeyboard);
     const detachNative = attachNativeInput(mf, mf.shadowRoot?.querySelector('.ML__keyboard-sink'));

@@ -163,7 +163,7 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
 
   return (
     <div className={fieldStyles.field}>
-      <div className={fieldStyles.frame}>
+      <div className={fieldStyles.frame} style={{ '--label-fill': 'var(--surface-sunken)' }}>
       {label && <label htmlFor={id} className={fieldStyles.label}>{label}</label>}
       <div className={styles.box}>
         <div className={`${styles.toolbar} ${compact ? styles.toolbarCompact : ''}`} role="toolbar" aria-label={t.toolbar} aria-controls={id}>
