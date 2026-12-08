@@ -1,4 +1,5 @@
-import { attachNativeInput, sinkInputMode, touchKeyboardMode, readKeyboardChoice, writeKeyboardChoice } from './nativeInput';
+import { attachNativeInput, sinkInputMode, isTouchDevice } from './nativeInput';
+import { attachPhoneInput } from './phoneInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
 import { mathEditor as t } from '../../../i18n/he';
@@ -37,6 +38,9 @@ const PALETTE = [
   { label: '∠', title: 'זווית', tpl: '\\angle' }, { label: '△', title: 'משולש', tpl: '\\triangle' }, { label: '°', title: 'מעלות', tpl: '^\\circ' },
 ];
 
+// a phone has no arrow keys: these leave an index / fraction / root and move the caret
+const ARROWS = [{ label: '◀', title: 'שמאלה', cmd: 'moveToPreviousChar' }, { label: '▶', title: 'ימינה', cmd: 'moveToNextChar' }, null];
+
 const renderKatex = (latex, displayMode = false) => katex.renderToString(latex, { throwOnError: true, strict: 'ignore', displayMode });
 
 export default function MathPanel({ initialLatex = '', initialDisplay = false, isEdit = false, onApply, onCancel }) {
@@ -50,7 +54,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
   const cancel = useRef(onCancel); cancel.current = onCancel;
   const displayRef = useRef(display); displayRef.current = display;
   const phoneRef = useRef(null);
-  const [kbMode, setKbMode] = useState(() => touchKeyboardMode(undefined, undefined, readKeyboardChoice())); // null | 'phone' | 'math'
+  const [phone] = useState(() => isTouchDevice()); // a phone types through a hidden field (phoneInput.js); a computer through MathLive itself
   const baseline = useRef(null); // what MathLive made of the loaded formula, to detect "opened but not changed"
 
   useEffect(() => {
@@ -80,19 +84,13 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     const mf = mfRef.current;
     if (!mf) return undefined;
     // desktop: the hidden sink takes the hardware keyboard. On a touch device the keyboard is chosen by the effect below.
-    const nativeKeyboard = () => { if (!kbMode) mf.shadowRoot?.querySelector('.ML__keyboard-sink')?.setAttribute('inputmode', sinkInputMode()); };
+    const nativeKeyboard = () => { if (!phone) mf.shadowRoot?.querySelector('.ML__keyboard-sink')?.setAttribute('inputmode', sinkInputMode()); };
     nativeKeyboard();
     mf.addEventListener('focusin', nativeKeyboard);
     const detachNative = attachNativeInput(mf, mf.shadowRoot?.querySelector('.ML__keyboard-sink'));
     mf.setValue(initialLatex);
     baseline.current = mf.getValue('latex');
-    if (kbMode === 'phone' && initialLatex) {
-      // the phone keyboard rebuilds the formula from text (ASCII-math); a saved formula that would not survive that round trip is edited with the math keyboard instead
-      mf.setValue(mf.getValue('ascii-math'), { format: 'ascii-math', silenceNotifications: true });
-      const roundTrip = mf.getValue('latex');
-      mf.setValue(initialLatex, { silenceNotifications: true });
-      if (roundTrip !== baseline.current) setKbMode('math');
-    }
+    mf.smartFence = false; // each bracket is typed on its own; nothing is closed for you
     const sync = () => setLatex(mf.getValue('latex'));
     mf.addEventListener('input', sync);
     const layer = attachBackslashLayer(mf, popRef.current, { onChange: sync });
@@ -105,41 +103,13 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     // capture phase, so MathLive's own Escape ("switch to LaTeX mode") and Enter handling never run first
     mf.addEventListener('keydown', onKey, true);
     sync();
-    if (!kbMode) mf.focus();
-    return () => { mf.removeEventListener('focusin', nativeKeyboard); detachNative(); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
+    let detachPhone = () => {};
+    if (phone && phoneRef.current) { mf.dataset.phone = '1'; mf.mathVirtualKeyboardPolicy = 'manual'; detachPhone = attachPhoneInput(mf, phoneRef.current, { onChange: sync }); phoneRef.current.focus(); }
+    else mf.focus();
+    return () => { detachPhone(); mf.removeEventListener('focusin', nativeKeyboard); detachNative(); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
-
-  // Touch devices. 'phone': a plain hidden <input> takes the phone's keyboard and the formula is rebuilt from its whole text
-  // (ASCII-math) after every input; 'math': MathLive's in-app keyboard. Switching hands the formula over in both directions.
-  useEffect(() => {
-    const mf = mfRef.current;
-    if (status !== 'ready' || !mf || !kbMode) return undefined;
-    mf.mathVirtualKeyboardPolicy = kbMode === 'math' ? 'onfocus' : 'manual';
-    if (kbMode === 'math') { window.mathVirtualKeyboard?.show({ animate: false }); mf.focus(); }
-    else {
-      window.mathVirtualKeyboard?.hide({ animate: false });
-      const el = phoneRef.current;
-      if (el) { el.value = mf.getValue('ascii-math'); el.focus(); }
-    }
-    return () => { window.mathVirtualKeyboard?.hide({ animate: false }); };
-  }, [status, kbMode]);
-
-  function onPhoneInput(e) {
-    const mf = mfRef.current;
-    if (!mf) return;
-    mf.setValue(e.target.value, { format: 'ascii-math', silenceNotifications: true });
-    setLatex(mf.getValue('latex'));
-  }
-  function onPhoneKey(e) {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); confirm(); }
-    else if (e.key === 'Escape') { e.preventDefault(); cancel.current(); }
-  }
-  function switchKeyboard() {
-    const next = kbMode === 'math' ? 'phone' : 'math';
-    writeKeyboardChoice(next); setKbMode(next);
-  }
 
   const out = useMemo(() => sanitizeLatex(latex), [latex]);
   const view = useMemo(() => {
@@ -152,7 +122,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
   function press(item) {
     const mf = mfRef.current;
     if (!mf) return;
-    mf.focus();
+    if (!phone) mf.focus();
     if (item.frac) mf.executeCommand(['insert', '\\frac{#@}{#?}', { selectionMode: 'placeholder' }]);
     else if (item.cmd) mf.executeCommand(item.cmd);
     else mf.executeCommand(['insert', item.tpl, { selectionMode: 'placeholder' }]);
@@ -164,8 +134,8 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
       <div className={styles.head}>
         <strong>{isEdit ? t.titleEdit : t.title}</strong>
         <div className={styles.kind} role="radiogroup" aria-label={t.title}>
-          <label><input type="radio" name="mathkind" checked={!display} onChange={() => { setDisplay(false); setTimeout(() => mfRef.current?.focus(), 0); }} />{t.inline}</label>
-          <label><input type="radio" name="mathkind" checked={display} onChange={() => { setDisplay(true); setTimeout(() => mfRef.current?.focus(), 0); }} />{t.display}</label>
+          <label><input type="radio" name="mathkind" checked={!display} onChange={() => { setDisplay(false); setTimeout(() => (phone ? phoneRef.current : mfRef.current)?.focus(), 0); }} />{t.inline}</label>
+          <label><input type="radio" name="mathkind" checked={display} onChange={() => { setDisplay(true); setTimeout(() => (phone ? phoneRef.current : mfRef.current)?.focus(), 0); }} />{t.display}</label>
         </div>
       </div>
 
@@ -173,10 +143,10 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
       {status === 'error' && <p className={styles.error} role="alert">{t.loadError}</p>}
 
       <div className={styles.fieldWrap} hidden={status !== 'ready'}>
-        {status === 'ready' && <math-field ref={mfRef} className={`${styles.mf} ${kbMode === 'phone' ? styles.mfPhone : ''}`} aria-label={kbMode === 'phone' ? undefined : t.fieldLabel} aria-hidden={kbMode === 'phone' ? 'true' : undefined} dir="ltr" />}
-        {status === 'ready' && kbMode === 'phone' && (
-          <input ref={phoneRef} className={styles.phoneInput} type="text" inputMode="text" dir="ltr" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
-            aria-label={t.fieldLabel} onInput={onPhoneInput} onKeyDown={onPhoneKey} />
+        {status === 'ready' && <math-field ref={mfRef} className={`${styles.mf} ${phone ? styles.mfPhone : ''}`} aria-label={phone ? undefined : t.fieldLabel} aria-hidden={phone ? 'true' : undefined} dir="ltr" />}
+        {status === 'ready' && phone && (
+          <textarea ref={phoneRef} className={styles.phoneInput} rows={1} inputMode="text" dir="ltr" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+            aria-label={t.fieldLabel} />
         )}
         <div ref={popRef} className={styles.pop} hidden />
       </div>
@@ -184,17 +154,12 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
       {status === 'ready' && (
         <>
           <div className={styles.palette} role="toolbar" aria-label={t.palette}>
-            {PALETTE.map((it, i) => (it
-              ? <button key={it.title + i} type="button" title={it.title} aria-label={it.title} onMouseDown={(e) => e.preventDefault()} onClick={() => press(it)}>{it.label}</button>
+            {(phone ? [...ARROWS, ...PALETTE] : PALETTE).map((it, i) => (it
+              ? <button key={it.title + i} type="button" title={it.title} aria-label={it.title} onMouseDown={(e) => e.preventDefault()} onPointerDown={(e) => e.preventDefault()} onClick={() => press(it)}>{it.label}</button>
               : <span key={`s${i}`} className={styles.sep} />))}
           </div>
           <p className={styles.help}>{t.help}</p>
-          <div className={styles.previewRow} aria-label={t.previewLabel}>
-            <span className={styles.previewTag}>{t.previewLabel}</span>
-            {view.empty && <span className={styles.muted}>{t.empty}</span>}
-            {view.error && <span className={styles.error} role="alert">{t.invalid}{view.error}</span>}
-            {!view.empty && !view.error && <span className={styles.katexBox} dangerouslySetInnerHTML={{ __html: view.html }} />}
-          </div>
+          {view.error && <p className={styles.error} role="alert">{t.invalid}{view.error}</p>}
           {emptySlot && <p className={styles.error} role="alert">{t.emptySlot}</p>}
           <details className={styles.ref}>
             <summary>{t.shortcutsTitle}</summary>
@@ -217,7 +182,6 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
       <div className={styles.actions}>
         <button type="button" className={styles.primary} disabled={!canApply} onClick={confirm}>{isEdit ? t.update : t.insert}</button>
         <button type="button" className={styles.secondary} onClick={() => cancel.current()}>{t.cancel}</button>
-        {kbMode && status === 'ready' && <button type="button" className={styles.secondary} onClick={switchKeyboard}>{kbMode === 'math' ? t.kbToPhone : t.kbToMath}</button>}
       </div>
     </div>
   );

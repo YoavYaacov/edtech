@@ -97,7 +97,6 @@ export default function LoginPage() {
       <button type="button" className={styles.linkButton} onClick={() => switchMode('reset')}>
         {auth.forgotPassword}
       </button>
-      <p className={styles.muted}>{auth.noSignupNote}</p>
     </AuthLayout>
   );
 }

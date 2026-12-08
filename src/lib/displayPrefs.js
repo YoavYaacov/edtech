@@ -7,7 +7,7 @@ export const DEFAULT_PREFS = Object.freeze({
   font: 1,                // 1..4
   contrast: false,        // high contrast
   soft: false,            // softened display
-  reading: false,         // relaxed reading spacing
+  reading: true,          // relaxed reading spacing (on by default)
   motion: false,          // reduce motion
 });
 

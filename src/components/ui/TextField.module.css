@@ -4,7 +4,7 @@
 .frame { position: relative; display: flex; flex-direction: column; }
 .label {
   position: absolute; inset-inline-start: var(--space-3); top: 0; transform: translateY(-50%); z-index: 2; padding-inline: 4px;
-  background: linear-gradient(to bottom, var(--surface) 35%, var(--label-fill, var(--surface)) 65%); border-radius: 4px;
+  background: linear-gradient(to bottom, var(--label-outer, var(--surface)) 35%, var(--label-fill, var(--surface)) 65%); border-radius: 4px;
   color: var(--text-muted); font-size: var(--fs-xs); font-weight: 500; line-height: 1.3; pointer-events: none;
   max-width: calc(100% - var(--space-6)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }

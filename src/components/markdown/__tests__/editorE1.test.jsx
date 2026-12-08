@@ -50,10 +50,9 @@ describe('E1 paste conversion', () => {
 });
 
 describe('E1 field', () => {
-  it('compact keeps the toolbar closed until asked', async () => {
+  it('compact shows every tool up front (no toggle)', async () => {
     render(<Host variant="compact" />);
-    expect(screen.queryByRole('button', { name: /מודגש/ })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'עיצוב' }));
+    expect(screen.queryByRole('button', { name: 'עיצוב' })).toBeNull();
     expect(screen.getByRole('button', { name: /מודגש/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'קו חוצה' })).toBeTruthy();
   });

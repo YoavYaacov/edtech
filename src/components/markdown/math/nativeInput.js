@@ -30,18 +30,10 @@ export function sinkInputMode(search = typeof location === 'undefined' ? '' : lo
   return kb === 'text' ? 'text' : 'email';
 }
 
-// Which keyboard a formula field uses on a touch device. null = not a touch device (mouse + hardware keyboard: unchanged).
-//  'phone': the phone's own keyboard types into a plain hidden <input>; the formula is rebuilt from the WHOLE text after
-//           every input event, so composition / predictions / deletion are the phone's own and nothing is diffed.
-//  'math' : MathLive's in-app math keyboard (symbols, fractions, roots). The user switches with a button; the choice is kept.
-// `?kb=math` / `?kb=phone` override the stored choice (for comparison).
-export function touchKeyboardMode(search = typeof location === 'undefined' ? '' : location.search,
-  coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, stored = null) {
-  if (!coarse) return null;
-  const kb = new URLSearchParams(search).get('kb');
-  if (kb === 'math' || kb === 'phone') return kb;
-  return stored === 'math' ? 'math' : 'phone';
+// A touch device (finger, no hardware keyboard) types through the phone's own keyboard into a hidden field (see phoneInput.js).
+// Mouse + hardware keyboard (computer) is unchanged. `?kb=desktop` forces the computer path on a phone, for comparison.
+export function isTouchDevice(search = typeof location === 'undefined' ? '' : location.search,
+  coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) {
+  if (new URLSearchParams(search).get('kb') === 'desktop') return false;
+  return Boolean(coarse);
 }
-const KEY = 'hevanti.mathKeyboard';
-export const readKeyboardChoice = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
-export const writeKeyboardChoice = (v) => { try { localStorage.setItem(KEY, v); } catch { /* ignore */ } };

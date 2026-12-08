@@ -1,5 +1,5 @@
 import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Bold, Code, Italic, Link2, List, ListOrdered, Sigma, SquareCode, Strikethrough, Type, Underline } from 'lucide-react';
+import { Bold, Code, Italic, Link2, List, ListOrdered, Sigma, SquareCode, Strikethrough, Underline } from 'lucide-react';
 import { codeBlock, continueList, findMath, isInsideFence, mathAt, prefixLines, replaceMath, toggleWrap, wrap } from './markdownEdits';
 import Markdown from './Markdown';
 import { htmlToMarkdown, shouldConvert } from './htmlToMarkdown';
@@ -23,7 +23,6 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
   const ref = useRef(null);
   const previewRef = useRef(null);
   const compact = variant === 'compact';
-  const [barOpen, setBarOpen] = useState(!compact); // compact: the toolbar opens on demand
   const [mode, setMode] = useState('write'); // write | preview
   const [panel, setPanel] = useState(null);  // null | { range, latex, display }
   const pendingCaret = useRef(null);        // caret to restore right after React writes the new value (fallback path)
@@ -167,19 +166,13 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
       {label && <label htmlFor={id} className={fieldStyles.label}>{label}</label>}
       <div className={styles.box}>
         <div className={`${styles.toolbar} ${compact ? styles.toolbarCompact : ''}`} role="toolbar" aria-label={t.toolbar} aria-controls={id}>
-          {compact && writing && (
-            <button type="button" className={styles.tool} title={t.format} aria-label={t.format} aria-expanded={barOpen}
-              onMouseDown={(e) => e.preventDefault()} onClick={() => setBarOpen((o) => !o)}>
-              <Type size={16} aria-hidden="true" />
-            </button>
-          )}
-          {writing && barOpen && buttons.map(({ kind, icon: Icon, label: l }) => (
+          {writing && buttons.map(({ kind, icon: Icon, label: l }) => (
             <button key={kind} type="button" className={styles.tool} title={l} aria-label={l}
               onMouseDown={(e) => e.preventDefault()} onClick={() => apply(kind)}>
               <Icon size={16} aria-hidden="true" />
             </button>
           ))}
-          {writing && barOpen && math && (
+          {writing && math && (
             <button type="button" className={styles.tool} title={t.math} aria-label={t.math}
               onMouseDown={(e) => e.preventDefault()} onClick={openMath}>
               <Sigma size={16} aria-hidden="true" />

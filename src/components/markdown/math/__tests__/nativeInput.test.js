@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { attachNativeInput, INPUT_COMMANDS, sinkInputMode, touchKeyboardMode } from '../nativeInput';
+import { attachNativeInput, INPUT_COMMANDS, sinkInputMode, isTouchDevice } from '../nativeInput';
 
 function fire(sink, inputType, extra = {}) {
   const ev = new InputEvent('beforeinput', { inputType, cancelable: true, bubbles: true, ...extra });
@@ -43,16 +43,7 @@ describe('sink keyboard variant', () => {
   });
 });
 
-describe('touchKeyboardMode', () => {
-  it('not a touch device: null (desktop unchanged)', () => { expect(touchKeyboardMode('', false, null)).toBeNull(); expect(touchKeyboardMode('?kb=math', false, 'math')).toBeNull(); });
-  it('touch: the phone keyboard by default, the math keyboard when chosen', () => {
-    expect(touchKeyboardMode('', true, null)).toBe('phone');
-    expect(touchKeyboardMode('', true, 'phone')).toBe('phone');
-    expect(touchKeyboardMode('', true, 'math')).toBe('math');
-  });
-  it('?kb= overrides the stored choice', () => {
-    expect(touchKeyboardMode('?kb=phone', true, 'math')).toBe('phone');
-    expect(touchKeyboardMode('?kb=math', true, 'phone')).toBe('math');
-    expect(touchKeyboardMode('?kb=junk', true, 'math')).toBe('math');
-  });
+describe('isTouchDevice', () => {
+  it('computer: false (unchanged); touch: true', () => { expect(isTouchDevice('', false)).toBe(false); expect(isTouchDevice('', true)).toBe(true); });
+  it('?kb=desktop forces the computer path on a phone', () => { expect(isTouchDevice('?kb=desktop', true)).toBe(false); });
 });
