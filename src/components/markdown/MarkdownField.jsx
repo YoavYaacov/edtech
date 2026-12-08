@@ -18,12 +18,23 @@ const MathPanel = lazy(() => import('./math/MathPanel'));
 //   * an Edit / Preview switch rendered by the SAME <Markdown> the student sees. Switching never changes the text
 //     (the textarea stays mounted, only hidden, so even its undo history survives).
 // The value is always the raw Markdown string; onChange receives an event-like { target: { value } }.
-export default function MarkdownField({ label, hint, value, onChange, rows = 4, math = true, variant = 'full', ...props }) {
+export default function MarkdownField({ label, hint, value, onChange, rows = 4, math = true, variant = 'full', autoGrow = false, maxRows = 16, ...props }) {
   const id = useId();
   const ref = useRef(null);
   const previewRef = useRef(null);
   const compact = variant === 'compact';
   const [mode, setMode] = useState('write'); // write | preview
+  // Auto-grow (communication editors): the textarea follows its content between `rows` and `maxRows`, then scrolls.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!autoGrow || !el || el.hidden) return;
+    el.style.height = 'auto';
+    const line = parseFloat(getComputedStyle(el).lineHeight) || 24;
+    const min = line * rows + 24;
+    const max = line * maxRows + 24;
+    el.style.height = `${Math.max(min, Math.min(el.scrollHeight, max))}px`;
+    el.style.overflowY = el.scrollHeight > max ? 'auto' : 'hidden';
+  }, [autoGrow, value, rows, maxRows, mode]);
   const [panel, setPanel] = useState(null);  // null | { range, latex, display }
   const pendingCaret = useRef(null);        // caret to restore right after React writes the new value (fallback path)
 

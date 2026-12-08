@@ -10,6 +10,7 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import Markdown from '../../components/markdown/Markdown';
 import MarkdownField from '../../components/markdown/MarkdownField';
+import AnswerView from './AnswerView';
 import { useAsync } from '../../lib/useAsync';
 import { submitQuestions } from './submitFlow';
 import { useAutosave } from './useAutosave';
@@ -326,10 +327,9 @@ function AnswerEditor({ aq, answer, closed, review, onChange, onSaved, registerF
           language={aq.programming_language || 'java'} label={t.yourAnswer} />
       ) : (
         readOnly ? (
-          <textarea className={styles.textAnswer} value={value} rows={10} readOnly
-            placeholder={t.answerPlaceholder} aria-label={t.yourAnswer} />
+          <AnswerView value={value} />
         ) : (
-          <MarkdownField variant="compact" value={value} rows={10} placeholder={t.answerPlaceholder}
+          <MarkdownField variant="compact" autoGrow value={value} rows={6} maxRows={24} placeholder={t.answerPlaceholder}
             aria-label={t.yourAnswer} onChange={(e) => change(e.target.value)} />
         )
       )}
