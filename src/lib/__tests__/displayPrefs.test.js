@@ -33,6 +33,9 @@ describe('displayPrefs', () => {
     expect(root.getAttribute('data-motion')).toBe('reduce');
     applyPrefs({ ...DEFAULT_PREFS, theme: 'light' });
     expect(root.dataset.theme).toBe('light');
-    for (const a of ['data-contrast', 'data-soft', 'data-reading', 'data-motion']) expect(root.hasAttribute(a)).toBe(false);
+    for (const a of ['data-contrast', 'data-soft', 'data-motion']) expect(root.hasAttribute(a)).toBe(false);
+    expect(root.getAttribute('data-reading')).toBe('relaxed'); // reading spacing is on by default
+    applyPrefs({ ...DEFAULT_PREFS, reading: false });
+    expect(root.hasAttribute('data-reading')).toBe(false);   // …and can still be switched off
   });
 });

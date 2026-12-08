@@ -17,8 +17,9 @@ const letterOf = (e) => {
 };
 
 export function insertShortcut(mf, s) {
-  mf.focus();
-  mf.executeCommand(['insert', s.latex, { selectionMode: 'placeholder', focus: true, feedback: false }]);
+  const phone = mf.dataset.phone === '1'; // a phone's keyboard lives in a separate hidden field; moving focus to the formula would close it
+  if (!phone) mf.focus();
+  mf.executeCommand(['insert', s.latex, { selectionMode: 'placeholder', focus: !phone, feedback: false }]);
 }
 
 export function attachBackslashLayer(mf, pop, { onChange = () => {} } = {}) {
@@ -39,7 +40,7 @@ export function attachBackslashLayer(mf, pop, { onChange = () => {} } = {}) {
     if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     if (!on && (e.key === ' ' || e.code === 'Space') && !e.shiftKey && mf.mode === 'math') {
       e.preventDefault(); e.stopImmediatePropagation();
-      mf.executeCommand(['insert', '\\ {}', { focus: true, feedback: false }]); onChange();
+      mf.executeCommand(['insert', '\\ {}', { focus: mf.dataset.phone !== '1', feedback: false }]); onChange();
       return;
     }
     if (!on && e.key === 'Tab') {

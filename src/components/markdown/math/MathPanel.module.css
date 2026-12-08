@@ -54,3 +54,8 @@
 
 /* the on-screen math keyboard is off by decision (the palette + "\" shortcuts replace it); hide its toggles */
 .mf::part(virtual-keyboard-toggle), .mf::part(menu-toggle) { display: none; }
+
+/* phone keyboard mode: a real <input> lies transparently over the formula, so a tap opens the phone's own keyboard;
+   the formula itself is only displayed (it is rebuilt from the typed text) */
+.mfPhone { pointer-events: none; }
+.phoneInput { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; padding: 0; margin: 0; resize: none; overflow: hidden; background: transparent; color: transparent; caret-color: transparent; }

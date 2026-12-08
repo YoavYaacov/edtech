@@ -56,7 +56,7 @@
 }
 .iconBtn:hover:not(:disabled) { background: var(--surface); color: var(--primary); }
 .iconBtn:disabled { opacity: 0.35; cursor: default; }
-.inlineForm { display: flex; flex: 1; flex-wrap: wrap; gap: var(--space-2); align-items: center; min-width: 220px; }
+.inlineForm { display: flex; flex: 1; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; min-width: 220px; }
 .inlineInput {
   flex: 1; min-width: 160px; min-height: 40px; padding-inline: var(--space-3);
   border: 1.5px solid var(--border); border-radius: var(--radius-md); background: var(--surface);
@@ -170,11 +170,12 @@
 .postCard { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); background: var(--surface); display: flex; flex-direction: column; gap: var(--space-2); }
 .postPinned { border-color: var(--primary); }
 .postMeta { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; color: var(--text-muted); font-size: var(--fs-sm); }
-.postBody { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.postBody { overflow-wrap: anywhere; margin: 0; }
 .postActions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 .commentList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .commentItem { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-sm); border-top: 1px solid var(--border); padding-top: var(--space-2); }
-.commentBody { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.commentBody { flex: 1; min-width: 0;  overflow-wrap: anywhere; }
+.commentField { flex: 1; min-width: 0; }
 
 .classLink { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding-inline: var(--space-2); color: var(--text); border-radius: var(--radius-md); }
 .classLink:hover { text-decoration: none; background: var(--surface-hover); }

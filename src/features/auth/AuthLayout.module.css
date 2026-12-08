@@ -28,7 +28,7 @@
   user-select: none;
 }
 .brandPanel > :not(.doodles) { position: relative; z-index: 1; }
-.formPanel { display: grid; place-items: center; padding: var(--space-5); }
+.formPanel { display: grid; place-items: center; padding: var(--space-5); --label-outer: var(--bg); /* fields sit on the page, not on a white card */ }
 .card {
   width: 100%;
   max-width: 400px;

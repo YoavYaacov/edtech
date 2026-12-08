@@ -16,7 +16,7 @@
           if ([1, 2, 3, 4].indexOf(Number(p.font)) > -1) r.dataset.font = String(p.font);
           if (p.contrast === true) r.setAttribute('data-contrast', 'high');
           if (p.soft === true) r.setAttribute('data-soft', 'on');
-          if (p.reading === true) r.setAttribute('data-reading', 'relaxed');
+          if (p.reading !== false) r.setAttribute('data-reading', 'relaxed');
           if (p.motion === true) r.setAttribute('data-motion', 'reduce');
         } catch (e) {}
       })();
