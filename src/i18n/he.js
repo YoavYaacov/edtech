@@ -685,6 +685,8 @@ export const mathEditor = {
   loading: 'טוען את עורך הנוסחאות…',
   loadError: 'עורך הנוסחאות לא נטען. בדקו את החיבור ונסו שוב.',
   fieldLabel: 'שדה הנוסחה',
+  kbToMath: 'מקלדת מתמטית',
+  kbToPhone: 'מקלדת הטלפון',
   inline: 'בתוך השורה',
   display: 'בשורה נפרדת',
   insert: 'הוספה לטקסט',

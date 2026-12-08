@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { attachNativeInput, INPUT_COMMANDS, sinkInputMode, wantsAppKeyboard } from '../nativeInput';
+import { attachNativeInput, INPUT_COMMANDS, sinkInputMode, touchKeyboardMode } from '../nativeInput';
 
 function fire(sink, inputType, extra = {}) {
   const ev = new InputEvent('beforeinput', { inputType, cancelable: true, bubbles: true, ...extra });
@@ -43,13 +43,16 @@ describe('sink keyboard variant', () => {
   });
 });
 
-describe('wantsAppKeyboard', () => {
-  it('uses the in-app math keyboard on touch devices only', () => {
-    expect(wantsAppKeyboard('', true)).toBe(true);
-    expect(wantsAppKeyboard('', false)).toBe(false);
+describe('touchKeyboardMode', () => {
+  it('not a touch device: null (desktop unchanged)', () => { expect(touchKeyboardMode('', false, null)).toBeNull(); expect(touchKeyboardMode('?kb=math', false, 'math')).toBeNull(); });
+  it('touch: the phone keyboard by default, the math keyboard when chosen', () => {
+    expect(touchKeyboardMode('', true, null)).toBe('phone');
+    expect(touchKeyboardMode('', true, 'phone')).toBe('phone');
+    expect(touchKeyboardMode('', true, 'math')).toBe('math');
   });
-  it('?kb= switches back to the phone keyboard for comparison', () => {
-    expect(wantsAppKeyboard('?kb=native', true)).toBe(false);
-    expect(wantsAppKeyboard('?kb=text', true)).toBe(false);
+  it('?kb= overrides the stored choice', () => {
+    expect(touchKeyboardMode('?kb=phone', true, 'math')).toBe('phone');
+    expect(touchKeyboardMode('?kb=math', true, 'phone')).toBe('math');
+    expect(touchKeyboardMode('?kb=junk', true, 'math')).toBe('math');
   });
 });

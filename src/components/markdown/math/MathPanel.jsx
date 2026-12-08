@@ -1,4 +1,4 @@
-import { attachNativeInput, sinkInputMode, wantsAppKeyboard } from './nativeInput';
+import { attachNativeInput, sinkInputMode, touchKeyboardMode, readKeyboardChoice, writeKeyboardChoice } from './nativeInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
 import { mathEditor as t } from '../../../i18n/he';
@@ -49,6 +49,8 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
   const apply = useRef(onApply); apply.current = onApply;
   const cancel = useRef(onCancel); cancel.current = onCancel;
   const displayRef = useRef(display); displayRef.current = display;
+  const phoneRef = useRef(null);
+  const [kbMode, setKbMode] = useState(() => touchKeyboardMode(undefined, undefined, readKeyboardChoice())); // null | 'phone' | 'math'
   const baseline = useRef(null); // what MathLive made of the loaded formula, to detect "opened but not changed"
 
   useEffect(() => {
@@ -77,18 +79,20 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     if (status !== 'ready') return undefined;
     const mf = mfRef.current;
     if (!mf) return undefined;
-    const appKb = wantsAppKeyboard();
-    // touch: MathLive's own math keyboard (the sink stays inputmode=none, so the phone's keyboard never opens);
-    // otherwise the hidden sink takes the native keyboard (hardware typing, or ?kb=native on a phone).
-    mf.mathVirtualKeyboardPolicy = appKb ? 'onfocus' : 'manual';
-    const nativeKeyboard = () => { if (!appKb) mf.shadowRoot?.querySelector('.ML__keyboard-sink')?.setAttribute('inputmode', sinkInputMode()); };
-    const showAppKb = () => { if (appKb) window.mathVirtualKeyboard?.show({ animate: false }); };
-    nativeKeyboard(); showAppKb();
+    // desktop: the hidden sink takes the hardware keyboard. On a touch device the keyboard is chosen by the effect below.
+    const nativeKeyboard = () => { if (!kbMode) mf.shadowRoot?.querySelector('.ML__keyboard-sink')?.setAttribute('inputmode', sinkInputMode()); };
+    nativeKeyboard();
     mf.addEventListener('focusin', nativeKeyboard);
-    mf.addEventListener('focusin', showAppKb);
     const detachNative = attachNativeInput(mf, mf.shadowRoot?.querySelector('.ML__keyboard-sink'));
     mf.setValue(initialLatex);
     baseline.current = mf.getValue('latex');
+    if (kbMode === 'phone' && initialLatex) {
+      // the phone keyboard rebuilds the formula from text (ASCII-math); a saved formula that would not survive that round trip is edited with the math keyboard instead
+      mf.setValue(mf.getValue('ascii-math'), { format: 'ascii-math', silenceNotifications: true });
+      const roundTrip = mf.getValue('latex');
+      mf.setValue(initialLatex, { silenceNotifications: true });
+      if (roundTrip !== baseline.current) setKbMode('math');
+    }
     const sync = () => setLatex(mf.getValue('latex'));
     mf.addEventListener('input', sync);
     const layer = attachBackslashLayer(mf, popRef.current, { onChange: sync });
@@ -101,10 +105,41 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     // capture phase, so MathLive's own Escape ("switch to LaTeX mode") and Enter handling never run first
     mf.addEventListener('keydown', onKey, true);
     sync();
-    mf.focus();
-    return () => { mf.removeEventListener('focusin', nativeKeyboard); mf.removeEventListener('focusin', showAppKb); if (appKb) window.mathVirtualKeyboard?.hide({ animate: false }); detachNative(); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
+    if (!kbMode) mf.focus();
+    return () => { mf.removeEventListener('focusin', nativeKeyboard); detachNative(); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
+
+
+  // Touch devices. 'phone': a plain hidden <input> takes the phone's keyboard and the formula is rebuilt from its whole text
+  // (ASCII-math) after every input; 'math': MathLive's in-app keyboard. Switching hands the formula over in both directions.
+  useEffect(() => {
+    const mf = mfRef.current;
+    if (status !== 'ready' || !mf || !kbMode) return undefined;
+    mf.mathVirtualKeyboardPolicy = kbMode === 'math' ? 'onfocus' : 'manual';
+    if (kbMode === 'math') { window.mathVirtualKeyboard?.show({ animate: false }); mf.focus(); }
+    else {
+      window.mathVirtualKeyboard?.hide({ animate: false });
+      const el = phoneRef.current;
+      if (el) { el.value = mf.getValue('ascii-math'); el.focus(); }
+    }
+    return () => { window.mathVirtualKeyboard?.hide({ animate: false }); };
+  }, [status, kbMode]);
+
+  function onPhoneInput(e) {
+    const mf = mfRef.current;
+    if (!mf) return;
+    mf.setValue(e.target.value, { format: 'ascii-math', silenceNotifications: true });
+    setLatex(mf.getValue('latex'));
+  }
+  function onPhoneKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); confirm(); }
+    else if (e.key === 'Escape') { e.preventDefault(); cancel.current(); }
+  }
+  function switchKeyboard() {
+    const next = kbMode === 'math' ? 'phone' : 'math';
+    writeKeyboardChoice(next); setKbMode(next);
+  }
 
   const out = useMemo(() => sanitizeLatex(latex), [latex]);
   const view = useMemo(() => {
@@ -138,7 +173,11 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
       {status === 'error' && <p className={styles.error} role="alert">{t.loadError}</p>}
 
       <div className={styles.fieldWrap} hidden={status !== 'ready'}>
-        {status === 'ready' && <math-field ref={mfRef} className={styles.mf} aria-label={t.fieldLabel} dir="ltr" />}
+        {status === 'ready' && <math-field ref={mfRef} className={`${styles.mf} ${kbMode === 'phone' ? styles.mfPhone : ''}`} aria-label={kbMode === 'phone' ? undefined : t.fieldLabel} aria-hidden={kbMode === 'phone' ? 'true' : undefined} dir="ltr" />}
+        {status === 'ready' && kbMode === 'phone' && (
+          <input ref={phoneRef} className={styles.phoneInput} type="text" inputMode="text" dir="ltr" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+            aria-label={t.fieldLabel} onInput={onPhoneInput} onKeyDown={onPhoneKey} />
+        )}
         <div ref={popRef} className={styles.pop} hidden />
       </div>
 
@@ -178,6 +217,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
       <div className={styles.actions}>
         <button type="button" className={styles.primary} disabled={!canApply} onClick={confirm}>{isEdit ? t.update : t.insert}</button>
         <button type="button" className={styles.secondary} onClick={() => cancel.current()}>{t.cancel}</button>
+        {kbMode && status === 'ready' && <button type="button" className={styles.secondary} onClick={switchKeyboard}>{kbMode === 'math' ? t.kbToPhone : t.kbToMath}</button>}
       </div>
     </div>
   );

@@ -20,6 +20,8 @@
 .input:hover { border-color: var(--text-muted); }
 .input:focus-visible { outline: none; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); /* inset, not an outer glow: the title cuts the frame cleanly in focus too */ }
 /* LTR inputs (email) keep RTL-side alignment so the form edge stays straight */
+/* browser autofill paints its own tinted background (and the title's patch no longer matches): keep the field's own surface */
+.input:-webkit-autofill, .input:-webkit-autofill:hover, .input:-webkit-autofill:focus { -webkit-text-fill-color: var(--text); caret-color: var(--text); transition: background-color 600000s 0s, color 600000s 0s; }
 .input[dir='ltr'] { text-align: end; }
 .invalid { border-color: var(--rose-700); }
 .hint { font-size: var(--fs-xs); color: var(--text-muted); }
