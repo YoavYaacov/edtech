@@ -13,7 +13,7 @@ const hasSelected = (node, sel) => sel.has(node.id) || node.children.some((c) =>
 // Topic picker = the course's topic tree with a checkbox per node (multi-select, as before).
 // Every node that has children gets an expand/collapse arrow, on every level (unit -> topic -> sub-topic).
 // Opening is never forced: the user can always collapse. Initial state: branches that contain a selection are open;
-// otherwise a single sibling is open and with several only the first (same rule as everywhere). Session-only memory.
+// otherwise everything is collapsed (same rule as everywhere). Session-only memory.
 // Archived topics appear only if already selected.
 export default function TopicPicker({ topics, selected, onChange, storageScope = 'picker' }) {
   const [, bump] = useState(0);
@@ -24,7 +24,7 @@ export default function TopicPicker({ topics, selected, onChange, storageScope =
   const toggle = (id) => onChange(selectedSet.has(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   const key = (id) => `${storageScope}:${id}`;
   const isOpen = (node, i, siblings) =>
-    readOpen(key(node.id), hasSelected(node, selectedSet) || siblings.length === 1 || i === 0);
+    readOpen(key(node.id), hasSelected(node, selectedSet));
   const setOpen = (id, v) => { writeOpen(key(id), v); bump((n) => n + 1); };
 
   function list(nodes, level) {

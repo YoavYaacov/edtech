@@ -89,7 +89,7 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
     setConfirm(null);
   }
 
-  // Session-only open state per node. Default: a single sibling is open; with several, only the first.
+  // Session-only open state per node. Default: everything collapsed.
   const nodeKey = (id) => `course:${courseId}:topic:${id}`;
   const isOpen = (id, fallback) => readOpen(nodeKey(id), fallback);
   const setOpen = (id, value) => { writeOpen(nodeKey(id), value); bump((n) => n + 1); };
@@ -99,7 +99,7 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
       <ul className={styles.tree} data-level={level}>
         {nodes.map((node, index) => {
           const hasKids = node.children.length > 0;
-          const open = !hasKids || isOpen(node.id, nodes.length === 1 || index === 0) || addingUnder === node.id;
+          const open = !hasKids || isOpen(node.id, false) || addingUnder === node.id;
           const branchId = `branch-${node.id}`;
           return (
           <li key={node.id}>

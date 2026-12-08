@@ -68,7 +68,7 @@ export default function SubjectMapPage() {
             <EmptyState icon={MapIcon} tone="sky" title={m.emptyMapTitle} body={m.emptyMapBody} />
           ) : (
             <ul className={styles.units}>
-              {units.map((u, i) => <UnitCard key={u.id} unit={u} defaultOpen={units.length === 1 || u.status === 'learning' || (i === 0 && !units.some((x) => x.status === 'learning'))} />)}
+              {units.map((u, i) => <UnitCard key={u.id} unit={u} defaultOpen={false} />)}
             </ul>
           )}
           <p className={styles.note}>{q.data.hasClass ? m.statusNote : m.noClassNote}</p>

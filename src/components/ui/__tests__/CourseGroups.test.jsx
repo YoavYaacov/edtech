@@ -67,7 +67,9 @@ describe('TopicPicker as a tree', () => {
     fireEvent.click(toggleOf('רשימה מקושרת'));
     expect(toggleOf('רשימה מקושרת')).toHaveAttribute('aria-expanded', 'false');
     expect(toggleOf('מבני נתונים')).toHaveAttribute('aria-expanded', 'true');
-    expect(toggleOf('מודלים חישוביים')).toHaveAttribute('aria-expanded', 'true');    // first sibling: open by default
+    expect(toggleOf('מודלים חישוביים')).toHaveAttribute('aria-expanded', 'false');   // no selection inside: collapsed by default
+    fireEvent.click(toggleOf('מודלים חישוביים'));
+    expect(toggleOf('מודלים חישוביים')).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(toggleOf('מודלים חישוביים'));
     expect(toggleOf('מודלים חישוביים')).toHaveAttribute('aria-expanded', 'false');
     expect(toggleOf('מבני נתונים')).toHaveAttribute('aria-expanded', 'true');       // unaffected

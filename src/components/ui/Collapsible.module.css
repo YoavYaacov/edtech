@@ -2,15 +2,15 @@
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .root[data-open].card { border-color: var(--border-strong); }
 .plain { border: 0; background: transparent; }
-.header { display: flex; align-items: center; gap: var(--space-2); }
+.header { display: flex; align-items: center; gap: var(--space-2); min-height: var(--collapsible-h, 56px); } /* one header height for every panel, with or without an action */
 .heading { margin: 0; font-size: inherit; font-weight: inherit; flex: 1; min-width: 0; }
 .toggle {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--control-h);
-  padding: var(--space-2) var(--space-4); background: transparent; border: 0; border-radius: inherit;
+  padding: var(--space-2) var(--space-4); background: transparent; border: 0; border-radius: var(--radius-lg);
   color: var(--text); font: inherit; font-weight: 600; text-align: start; cursor: pointer;
 }
 .toggle:disabled { cursor: default; }
-.toggle:hover:not(:disabled) { background: var(--surface-hover); }
+.card:has(.toggle:hover:not(:disabled)) { border-color: var(--text-muted); } /* hover emphasises the card's own frame, not a filled rectangle inside it */
 .toggle:focus-visible { outline: 3px solid var(--focus, var(--primary)); outline-offset: 2px; }
 .title { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .meta { color: var(--text-muted); font-size: var(--fs-sm); font-weight: 400; }
@@ -23,7 +23,7 @@
 /* A header with an action: two-column grid (toggle | action), both vertically centred on the same axis, never wrapping
    to a second row (a wrapped action made the header taller and the button look off-centre on phones). The toggle keeps
    the whole first column as its click target; the action is a SIBLING of the toggle, so clicking it cannot collapse. */
-.hasActions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); padding-block: var(--space-2); }
+.hasActions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); padding-block: 0; }
 .hasActions .toggle { min-height: 44px; }
 .hasActions .heading { flex: none; align-self: center; }
 .hasActions .actions { align-self: center; margin: 0; padding-inline-start: var(--space-1); }
@@ -42,7 +42,9 @@
 .root[data-open] > .body { grid-template-rows: 1fr; }
 .inner { overflow: hidden; min-height: 0; padding-inline: var(--space-4); }
 .root[data-open] > .body > .inner { padding-block: var(--space-2) var(--space-4); }
-.plain .toggle, .plain .inner { padding-inline: 0; }
+.plain .toggle { padding-inline: 0; }
+.plain .toggle:hover:not(:disabled) { background: var(--surface-hover); }
+.plain .inner { padding-inline: 0; }
 @media (prefers-reduced-motion: reduce) {
   .chevron, .body { transition: none; }
 }
