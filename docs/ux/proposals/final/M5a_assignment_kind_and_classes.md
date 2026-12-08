@@ -1,7 +1,7 @@
 # M5א — סוג מטלה, ארבעת הצירים ושיוך לכיתות
 
 **מטרה:** מטלה נושאת תבנית (`kind`) וארבעה צירים נפרדים; ושיוך מטלה לכיתות (לתצוגה בסביבת הכיתה ובסיכום נמענים).
-**החלטות שמיושמות:** שלוש תבניות במנגנון אחד; ארבעה צירים; יעדים רק כיתות שלמות ותלמידים פרטיים; חשיפת פתרון כציר נפרד; אין backfill בלתי מבוקר.
+**החלטות שמיושמות:** שלוש תבניות במנגנון אחד; ארבעה צירים; יעדים רק כיתות שלמות ותלמידים פרטיים; חשיפת רמזים/תשובה סופית/פתרון מלא כהגדרות נפרדות של המורה לכל מטלה (החלטה 08.12: סוג המטלה קובע ברירות מחדל בלבד ואינו כופה מדיניות); אין backfill בלתי מבוקר.
 
 ## SQL
 ```sql
@@ -9,10 +9,16 @@
 alter table public.assignments
   add column kind text not null default 'guided' check (kind in ('submission','guided','free')),
   add column submission_required boolean not null default false,
-  add column solution_disclosure text not null default 'after_question_submit'
-    check (solution_disclosure in ('after_submission','after_question_submit','after_part_done','after_hint_3','open')),
+  add column hints_enabled boolean not null default true,
+  add column hints_staged boolean not null default true,
+  add column answer_visibility text not null default 'after_question_submit'
+    check (answer_visibility in ('never','after_question_submit','after_part_done','after_submission','open')),
+  add column solution_visibility text not null default 'after_question_submit'
+    check (solution_visibility in ('never','after_question_submit','after_part_done','after_submission','open')),
   add column tracking_level text not null default 'full' check (tracking_level in ('full','progress','light'));
--- ציר "מועד" הוא due_at הקיים (חובה/אופציונלי/אין נקבע לפי kind בקוד); לא נוספת עמודה.
+-- הגדרות חשיפה (החלטת 08.12): המורה קובע לכל מטלה (1) האם רמזים מותרים, (2) האם הם נחשפים בהדרגה, (3) אם ומתי תשובה סופית,
+-- (4) אם ומתי פתרון מלא. kind רק ממלא ברירות מחדל בטופס; אין אכיפה של מדיניות לפי סוג. הערכים הקיימים = ההתנהגות הנוכחית.
+-- ציר "מועד"  הוא due_at הקיים (חובה/אופציונלי/אין נקבע לפי kind בקוד); לא נוספת עמודה.
 
 -- 2) ברירות המחדל שלמעלה הן ההתנהגות הקיימת בדיוק: מטלות קיימות נשארות 'guided',
 --    בלי הגשה ברמת מטלה, ופתרון נפתח אחרי הגשת שאלה (כמו היום). לא נוגעים בשורות קיימות.
@@ -50,7 +56,7 @@ insert into private.applied_migrations (version, name) values ('<גרסה לפי
 `ALTER TABLE ADD COLUMN` עם ברירת מחדל קבועה: מהיר, נעילה קצרה על 25 שורות. טבלה חדשה ריקה.
 
 ## שחזור
-`alter table assignments drop column kind, drop column submission_required, drop column solution_disclosure, drop column tracking_level; drop table assignment_classes;` + מחיקת שורת הרישום. אין נתונים קיימים שייפגעו (לפני שהקוד כותב אליהם).
+`alter table assignments drop column kind, drop column submission_required, drop column hints_enabled, drop column hints_staged, drop column answer_visibility, drop column solution_visibility, drop column tracking_level; drop table assignment_classes;` + מחיקת שורת הרישום. אין נתונים קיימים שייפגעו (לפני שהקוד כותב אליהם).
 
 ## בדיקות אחרי הרצה (קריאה בלבד)
 עמודות וברירות מחדל, `pg_policies`, `count(*)` ב־assignment_classes = 0, 25 המטלות נשארו `guided`, ללא שינוי בתשובות.
