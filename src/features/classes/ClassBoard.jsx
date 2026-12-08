@@ -22,7 +22,7 @@ function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubm
   return (
     <form className={styles.postCard} onSubmit={(e) => { e.preventDefault(); onSubmit(f); }}>
       <TextArea label={t.body} rows={4} maxLength={4000} value={f.body} onChange={set('body')} />
-      <div className={styles.postActions}>
+      <div className={styles.postFormRow}>
         <Select label={t.linkLesson} placeholder={t.noLink} value={f.lessonId} onChange={set('lessonId')}
           options={(linkables?.lessons ?? []).map((l) => ({ value: l.id, label: l.title }))} />
         <Select label={t.linkAssignment} placeholder={t.noLink} value={f.assignmentId} onChange={set('assignmentId')}
@@ -130,33 +130,39 @@ function PostCard({ post, isTeacher, linkables, lessonHref, assignmentHref, onCh
   }
   return (
     <li className={`${styles.postCard} ${post.pinned ? styles.postPinned : ''}`}>
-      <div className={styles.postMeta}>
-        {post.pinned && <span><Pin size={14} aria-hidden="true" /> {t.pinned}</span>}
-        <span>{post.author_name}</span><span>{formatDate(post.created_at)}</span>
-        {post.edited_at && <span>({t.edited})</span>}
+      <div className={styles.postHead}>
+        <div className={styles.postMeta}>
+          {post.pinned && <span className={styles.pinBadge}><Pin size={13} aria-hidden="true" /> {t.pinned}</span>}
+          <strong className={styles.postAuthor}>{post.author_name}</strong><span>{formatDate(post.created_at)}</span>
+          {post.edited_at && <span>({t.edited})</span>}
+        </div>
+        {isTeacher && (
+          <div className={styles.postTools}>
+            <button type="button" className={styles.iconBtn} title={post.pinned ? t.unpin : t.pin} aria-label={post.pinned ? t.unpin : t.pin}
+              onClick={() => flags(!post.pinned, post.comments_mode)}>{post.pinned ? <PinOff size={16} /> : <Pin size={16} />}</button>
+            <button type="button" className={styles.iconBtn} title={t.edit} aria-label={t.edit} onClick={() => setEditing(true)}><Pencil size={16} /></button>
+            <button type="button" className={styles.iconBtn} title={t.remove} aria-label={t.remove} onClick={() => setConfirmDel(true)}><Trash2 size={16} /></button>
+          </div>
+        )}
       </div>
       <p className={styles.postBody}>{post.body}</p>
       {(post.lesson || post.assignment) && (
-        <div className={styles.postActions}>
-          {post.lesson && <Link to={lessonHref(post.lesson.id)}><BookOpen size={14} aria-hidden="true" /> {t.lessonLabel}: {post.lesson.title}</Link>}
-          {post.assignment && <Link to={assignmentHref(post.assignment.id)}><ClipboardList size={14} aria-hidden="true" /> {t.assignmentLabel}: {post.assignment.title}</Link>}
+        <div className={styles.postLinks}>
+          {post.lesson && <Link className={styles.postLink} to={lessonHref(post.lesson.id)}><BookOpen size={14} aria-hidden="true" /> {t.lessonLabel}: {post.lesson.title}</Link>}
+          {post.assignment && <Link className={styles.postLink} to={assignmentHref(post.assignment.id)}><ClipboardList size={14} aria-hidden="true" /> {t.assignmentLabel}: {post.assignment.title}</Link>}
         </div>
       )}
-      <div className={styles.postActions}>
+      <div className={styles.postFoot}>
         {(post.comments_mode !== 'off' || post.comment_count > 0 || isTeacher) && (
           <button type="button" className={styles.linkBtn} aria-expanded={showComments} onClick={() => setShowComments((s) => !s)}>
             <MessageCircle size={14} aria-hidden="true" /> {showComments ? t.hideComments : t.showComments} · {t.comments(post.comment_count)}
           </button>
         )}
         {isTeacher && (
-          <>
-            <button type="button" className={styles.iconBtn} title={post.pinned ? t.unpin : t.pin} aria-label={`${post.pinned ? t.unpin : t.pin}`}
-              onClick={() => flags(!post.pinned, post.comments_mode)}>{post.pinned ? <PinOff size={16} /> : <Pin size={16} />}</button>
-            <Select compact label={t.commentsMode} value={post.comments_mode} onChange={(e) => flags(post.pinned, e.target.value)}
-              options={MODES.map((m) => ({ value: m, label: `${t.commentsMode}: ${t.modes[m]}` }))} />
-            <button type="button" className={styles.iconBtn} title={t.edit} aria-label={t.edit} onClick={() => setEditing(true)}><Pencil size={16} /></button>
-            <button type="button" className={styles.iconBtn} title={t.remove} aria-label={t.remove} onClick={() => setConfirmDel(true)}><Trash2 size={16} /></button>
-          </>
+          <div className={styles.postMode}>
+            <Select label={t.commentsMode} value={post.comments_mode} onChange={(e) => flags(post.pinned, e.target.value)}
+              options={MODES.map((m) => ({ value: m, label: t.modes[m] }))} />
+          </div>
         )}
       </div>
       {showComments && <Comments post={post} isTeacher={isTeacher} onCount={onChanged} />}
@@ -186,9 +192,13 @@ export default function ClassBoard({ classId, isTeacher = false, linkables = nul
   if (posts.status === 'error') return <ErrorState message={errors.generic} onRetry={posts.reload} />;
   return (
     <div>
-      {isTeacher && (creating
-        ? <PostForm linkables={linkables} submitLabel={t.publish} busy={busy} error={error} onSubmit={publish} onCancel={() => setCreating(false)} />
-        : <Button onClick={() => setCreating(true)}>{t.newPost}</Button>)}
+      {isTeacher && (
+        <div className={styles.boardHead}>
+          {creating
+            ? <PostForm linkables={linkables} submitLabel={t.publish} busy={busy} error={error} onSubmit={publish} onCancel={() => setCreating(false)} />
+            : <Button onClick={() => setCreating(true)}>{t.newPost}</Button>}
+        </div>
+      )}
       {posts.data.length === 0
         ? <EmptyState title={t.empty} />
         : (
