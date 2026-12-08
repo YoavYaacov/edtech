@@ -76,14 +76,17 @@
 .navCollapsed { width: 100%; }
 .labelHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sidebarCollapsed .user { flex-direction: column-reverse; padding-inline: 0; border-block-start: 1px solid var(--border); }
-/* sign out: the last row of the sidebar, red and labelled */
+/* sign out: the last row of the sidebar — a clear red (clearer than the muted --danger), labelled, not shouting */
 .signOut {
+  --so: #C62839; --so-tint: #FCEBEE;
   display: flex; align-items: center; justify-content: center; gap: var(--space-2);
-  width: 100%; min-height: 40px; border: 1px solid var(--danger); border-radius: var(--radius-md);
-  background: transparent; color: var(--danger); font: inherit; font-weight: 600; cursor: pointer;
+  width: 100%; min-height: 40px; border: 1.5px solid var(--so); border-radius: var(--radius-md);
+  background: var(--so-tint); color: var(--so); font: inherit; font-weight: 600; cursor: pointer;
 }
-.signOut:hover { background: var(--danger-tint); }
-.signOut:focus-visible { outline: 2px solid var(--danger); outline-offset: 2px; }
+:global(:root[data-theme='dark']) .signOut { --so: #FF7A92; --so-tint: rgba(255, 122, 146, 0.12); }
+.signOut:hover { background: var(--so); color: #fff; }
+.signOutIcon { width: 44px; padding: 0; }
+.signOut:focus-visible { outline: 2px solid var(--so); outline-offset: 2px; }
 .navItem span { white-space: nowrap; }
 
 /* ---------- mobile: top bar + bottom tabs ---------- */

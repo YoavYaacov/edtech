@@ -62,9 +62,10 @@ export default function AppShell({ items, top = null, outlet = null }) {
             aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)} />
         </div>
         {/* sign-out is its own, last row: red, with text, never next to a neutral control */}
-        {collapsed
-          ? <IconButton icon={LogOut} label={nav.signOut} variant="danger" onClick={signOut} />
-          : <button type="button" className={styles.signOut} onClick={signOut}><LogOut size={18} aria-hidden="true" />{nav.signOut}</button>}
+        <button type="button" className={`${styles.signOut} ${collapsed ? styles.signOutIcon : ''}`} onClick={signOut}
+          aria-label={nav.signOut} title={collapsed ? nav.signOut : undefined}>
+          <LogOut size={18} aria-hidden="true" />{!collapsed && nav.signOut}
+        </button>
       </aside>
 
       <header className={styles.topbar}>
