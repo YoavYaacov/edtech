@@ -1,5 +1,10 @@
 -- M5א — הרצה יבשה: M5א-1 + M5א-2 + הפעלה (M5א-3) + בדיקות, בטרנזקציה אחת (DO יחיד) שמסתיימת בשגיאה מכוונת => ביטול מלא.
 -- אין COMMIT. אין נתוני דמה שנשארים. נוצר אוטומטית מ-build_dryrun.py (אל תערכו את הקובץ המוגמר).
+begin;
+-- מגבלות זמן בחיבור/בטרנזקציה, *לפני* ה-DO (מתוך ה-DO הן אינן חלות על ה-DO עצמו). המגבלה על ה-DO כולו = המקסימום שהנעילות יוחזקו.
+set local lock_timeout = '1s';
+set local statement_timeout = '8s';
+set local idle_in_transaction_session_timeout = '15s';   -- רשת ביטחון בלבד, לא מגבלת זמן לפעולה פעילה
 do $dry$
 declare
   p   constant text := '00000000-0000-4000-8000-0000000000';
@@ -15,13 +20,16 @@ insert into private.applied_migrations (version, name) values ('20261209000300',
 
 -- חזרה: revoke insert (...), update (...) על אותן עמודות מ-authenticated; delete from private.applied_migrations where version='20261209000300';
 $e$;
-  k text; s text; t record; r text; r2 text; n bigint; cn text; mt text; ok boolean; pat text;
+  k text; s text; t record; r text; r2 text; n bigint; cn text; mt text; st text; ok boolean; pat text; ept text; edet text;
+  tl int; sl int;
   res text := ''; fails int := 0; total int := 0;
 begin
-  -- ===== מגבלות זמן (לפני כל שינוי סכמה). המתנה לנעילה / חריגה מהזמן => שגיאה והרצה מבוטלת. אין ניסיון חוזר אוטומטי. =====
-  perform set_config('lock_timeout', '3s', true);
-  perform set_config('statement_timeout', '30s', true);
-  perform set_config('idle_in_transaction_session_timeout', '60s', true);
+  -- ===== מגבלות זמן: נקבעות בחיבור/בטרנזקציה *לפני* פקודת ה-DO (SET LOCAL בקובץ ההרצה), לא כאן. =====
+  -- statement_timeout שנקבע מתוך DO אינו חל על ה-DO עצמו (נבדק), לכן כאן רק מוודאים שהן הוגדרו; אחרת ביטול מיידי.
+  select setting::int into tl from pg_settings where name = 'lock_timeout';
+  select setting::int into sl from pg_settings where name = 'statement_timeout';
+  if tl not between 1 and 5000 then raise exception 'ABORT: lock_timeout must be set on the connection before the DO (1..5000ms), is %', tl; end if;
+  if sl not between 1 and 60000 then raise exception 'ABORT: statement_timeout must be set on the connection before the DO (1..60000ms), is %', sl; end if;
 
   -- ===== בדיקות מקדימות: מבטלים אם יש פעילות קיימת =====
   if exists (select 1 from auth.users where id::text like p || '%') then raise exception 'fixture ids already exist'; end if;
@@ -35,6 +43,12 @@ begin
                and c.relname in ('assignments','assignment_questions','answers','answer_submissions','question_reveals','assignment_students')
                and l.pid <> pg_backend_pid() and l.mode in ('RowExclusiveLock','ShareLock','ShareRowExclusiveLock','ExclusiveLock','AccessExclusiveLock'))
   then raise exception 'ABORT: other sessions are writing to the affected tables right now'; end if;
+  -- טרנזקציה ארוכה של חיבור אחר (כל מצב נעילה, כולל קריאה) על הטבלאות: ה-ALTER היה ממתין לה, ובינתיים כל בקשה חדשה על הטבלה הייתה נעמדת בתור מאחורי ה-ALTER
+  if exists (select 1 from pg_locks l join pg_class c on c.oid = l.relation join pg_stat_activity a on a.pid = l.pid
+             where c.relnamespace = 'public'::regnamespace and l.granted
+               and c.relname in ('assignments','assignment_questions','answers','answer_submissions','question_reveals','assignment_students')
+               and l.pid <> pg_backend_pid() and a.xact_start < clock_timestamp() - interval '500 milliseconds')
+  then raise exception 'ABORT: another session has held a transaction touching the affected tables for over 0.5s'; end if;
   -- פעילות תלמידים בדקות האחרונות (מועד מועדף להרצה: ללא פעילות)
   if exists (select 1 from public.answers where updated_at > now() - interval '3 minutes')
      or exists (select 1 from public.question_reveals where revealed_at > now() - interval '3 minutes')
@@ -199,7 +213,7 @@ insert into private.applied_migrations (version, name) values ('20261209000200',
 
   -- ===== הבדיקות =====
   -- (מזהה, uid, role, סוג, SQL, צפוי). סוגים: sel=ספירת שורות | dml=שורות מושפעות | val=ערך יחיד | setup=כ-postgres ללא השוואה | enable=הפעלת הכתיבה.
-  -- צפוי: רשימת חלופות מופרדות ב-"|"; ההתאמה לפי תחילית. שגיאה נבדקת לפי SQLSTATE + שם האילוץ/נוסח ההודעה, לא רק קוד:
+  -- צפוי: רשימת חלופות מופרדות ב-"|"; rows=/val= בשוויון מלא; שגיאה: SQLSTATE מלא + שם אילוץ מלא או תחילת נוסח ההודעה. שגיאה נבדקת לפי SQLSTATE + שם האילוץ/נוסח ההודעה, לא רק קוד:
   --   כך בדיקה שלילית אינה עוברת בגלל תקלה אחרת. הרשאות ברמת פעולה: "permission denied" ; RLS: "new row violates row-level security".
   for t in select * from (values
     -- ---- שלב 0: אחרי M5א-1/2, לפני הפעלה ----
@@ -296,17 +310,30 @@ insert into private.applied_migrations (version, name) values ('20261209000200',
     perform set_config('request.jwt.claim.sub', case when t.uid is null then '' else p || replace(t.uid, ':', '') end, true);
     perform set_config('request.jwt.claims', case when t.uid is null then '' else json_build_object('sub', p || replace(t.uid, ':', ''), 'role', t.role)::text end, true);
     if t.role is not null then execute 'set local role ' || quote_ident(t.role); end if;
+    st := null; cn := null; mt := null;
     begin
       if t.kind = 'sel' then execute 'select count(*) from (' || s || ') q' into n; r := 'rows=' || n;
       elsif t.kind = 'val' then execute 'select (' || s || ')::text' into r2; r := 'val=' || coalesce(r2, 'null');
       else execute s; get diagnostics n = row_count; r := 'rows=' || n; end if;
     exception when others then
       get stacked diagnostics cn = constraint_name, mt = message_text;
-      r := 'err=' || sqlstate || ':' || coalesce(nullif(cn, ''), mt);
+      st := sqlstate;
+      -- שגיאות תשתית (נעילה, deadlock, חריגת זמן, ביטול, משאבים, חיבור, מצב טרנזקציה) אינן "כשל בדיקה": עוצרים את כל ההרצה מיד.
+      if st in ('55P03','25P02') or st like '40%' or st like '53%' or st like '57%' or st like '58%' or st like '08%' or st like 'XX%' then
+        raise exception 'M5A_ABORT_INFRA at test [%]: sqlstate % : %', t.id, st, mt;
+      end if;
+      r := 'err=' || st || ':' || coalesce(nullif(cn, ''), mt);
     end;
     execute 'reset role';
+    -- התאמה מדויקת: rows=/val= בשוויון מלא; שגיאה: SQLSTATE שווה במלואו, ושם האילוץ שווה במלואו או נוסח ההודעה פותח בטקסט הצפוי.
     ok := false;
-    foreach pat in array string_to_array(t.expect, '|') loop if left(r, length(pat)) = pat then ok := true; end if; end loop;
+    foreach pat in array string_to_array(t.expect, '|') loop
+      if pat like 'err=%' then
+        ept := substr(pat, 5, 5); edet := substr(pat, 11);
+        if st is not null and r like 'err=%' and st = ept and (edet = '' or cn = edet or left(mt, length(edet)) = edet) then ok := true; end if;
+      elsif r = pat then ok := true; end if;
+    end loop;
+    st := null; cn := null; mt := null;
     total := total + 1; if not ok then fails := fails + 1; end if;
     res := res || E'\n' || case when ok then 'PASS ' else 'FAIL ' end || t.id || ' | actual=' || r || ' | expected=' || t.expect;
   end loop;
@@ -314,3 +341,5 @@ insert into private.applied_migrations (version, name) values ('20261209000200',
   raise exception E'M5A_DRYRUN: % failed of %\n%', fails, total, res;
 end
 $dry$;
+-- לא מגיעים לכאן: ה-DO מסתיים תמיד בשגיאה מכוונת. אם בכל זאת כן: ביטול מפורש.
+rollback;
