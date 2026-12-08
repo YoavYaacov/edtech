@@ -129,6 +129,7 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
 
   return (
     <div className={fieldStyles.field}>
+      <div className={fieldStyles.frame}>
       {label && <label htmlFor={id} className={fieldStyles.label}>{label}</label>}
       <div className={styles.box}>
         <div className={styles.toolbar} role="toolbar" aria-label={t.toolbar} aria-controls={id}>
@@ -166,6 +167,7 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
             <Markdown empty={<p className={styles.previewEmpty}>{t.previewEmpty}</p>}>{value}</Markdown>
           </div>
         )}
+      </div>
       </div>
       {!writing && math && findMath(value).length > 0 && <p className={fieldStyles.hint}>{t.previewHint}</p>}
       {hint && <p className={fieldStyles.hint}>{hint}</p>}

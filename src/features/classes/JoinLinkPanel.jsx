@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy, MessageSquare } from 'lucide-react';
+import TextField from '../../components/ui/TextField';
 import Button from '../../components/ui/Button';
 import { showToast } from '../../components/ui/Toast';
 import { copyText } from '../content/topicsExport';
@@ -60,14 +61,10 @@ export default function JoinLinkPanel({ classId, hideBoardLink = false }) {
       ) : <p className={styles.muted}>{t.none}</p>}
 
       <div className={styles.classHead}>
-        <label className={styles.muted}>{t.expiry}{' '}
-          <input className={styles.inlineInput} style={{ width: 70 }} type="number" min={1} max={90} value={days}
-            onChange={(e) => setDays(e.target.value)} />
-        </label>
-        <label className={styles.muted}>{t.maxUses}{' '}
-          <input className={styles.inlineInput} style={{ width: 90 }} type="number" min={1} max={1000} value={max}
-            onChange={(e) => setMax(e.target.value)} />
-        </label>
+        <div style={{ width: 120 }}><TextField label={t.expiry} type="number" min={1} max={90} value={days}
+          onChange={(e) => setDays(e.target.value)} /></div>
+        <div style={{ width: 130 }}><TextField label={t.maxUses} type="number" min={1} max={1000} value={max}
+          onChange={(e) => setMax(e.target.value)} /></div>
         <Button variant="outline" loading={busy} disabled={!valid}
           onClick={() => run(() => createJoinLink(classId, daysNum, maxNum), link.reload)}>
           {active ? t.renew : t.create}
