@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { attachNativeInput, INPUT_COMMANDS, sinkInputMode } from '../nativeInput';
+import { attachNativeInput, INPUT_COMMANDS, sinkInputMode, wantsAppKeyboard } from '../nativeInput';
 
 function fire(sink, inputType, extra = {}) {
   const ev = new InputEvent('beforeinput', { inputType, cancelable: true, bubbles: true, ...extra });
@@ -40,5 +40,16 @@ describe('sink keyboard variant', () => {
     expect(sinkInputMode('')).toBe('email');
     expect(sinkInputMode('?x=1')).toBe('email');
     expect(sinkInputMode('?kb=text')).toBe('text');
+  });
+});
+
+describe('wantsAppKeyboard', () => {
+  it('uses the in-app math keyboard on touch devices only', () => {
+    expect(wantsAppKeyboard('', true)).toBe(true);
+    expect(wantsAppKeyboard('', false)).toBe(false);
+  });
+  it('?kb= switches back to the phone keyboard for comparison', () => {
+    expect(wantsAppKeyboard('?kb=native', true)).toBe(false);
+    expect(wantsAppKeyboard('?kb=text', true)).toBe(false);
   });
 });

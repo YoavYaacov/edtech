@@ -1,4 +1,4 @@
-import { attachNativeInput, sinkInputMode } from './nativeInput';
+import { attachNativeInput, sinkInputMode, wantsAppKeyboard } from './nativeInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
 import { mathEditor as t } from '../../../i18n/he';
@@ -77,12 +77,15 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     if (status !== 'ready') return undefined;
     const mf = mfRef.current;
     if (!mf) return undefined;
-    mf.mathVirtualKeyboardPolicy = 'manual';
-    // MathLive's hidden input sink ships with inputmode="none", which keeps the device's own keyboard from ever opening
-    // on phones/tablets. We never use its virtual keyboard (policy "manual"), so ordinary typing must use the native one.
-    const nativeKeyboard = () => { mf.shadowRoot?.querySelector('.ML__keyboard-sink')?.setAttribute('inputmode', sinkInputMode()); };
-    nativeKeyboard();
+    const appKb = wantsAppKeyboard();
+    // touch: MathLive's own math keyboard (the sink stays inputmode=none, so the phone's keyboard never opens);
+    // otherwise the hidden sink takes the native keyboard (hardware typing, or ?kb=native on a phone).
+    mf.mathVirtualKeyboardPolicy = appKb ? 'onfocus' : 'manual';
+    const nativeKeyboard = () => { if (!appKb) mf.shadowRoot?.querySelector('.ML__keyboard-sink')?.setAttribute('inputmode', sinkInputMode()); };
+    const showAppKb = () => { if (appKb) window.mathVirtualKeyboard?.show({ animate: false }); };
+    nativeKeyboard(); showAppKb();
     mf.addEventListener('focusin', nativeKeyboard);
+    mf.addEventListener('focusin', showAppKb);
     const detachNative = attachNativeInput(mf, mf.shadowRoot?.querySelector('.ML__keyboard-sink'));
     mf.setValue(initialLatex);
     baseline.current = mf.getValue('latex');
@@ -99,7 +102,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     mf.addEventListener('keydown', onKey, true);
     sync();
     mf.focus();
-    return () => { mf.removeEventListener('focusin', nativeKeyboard); detachNative(); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
+    return () => { mf.removeEventListener('focusin', nativeKeyboard); mf.removeEventListener('focusin', showAppKb); if (appKb) window.mathVirtualKeyboard?.hide({ animate: false }); detachNative(); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 

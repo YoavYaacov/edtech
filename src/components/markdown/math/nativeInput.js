@@ -29,3 +29,12 @@ export function sinkInputMode(search = typeof location === 'undefined' ? '' : lo
   const kb = new URLSearchParams(search).get('kb');
   return kb === 'text' ? 'text' : 'email';
 }
+
+// Touch devices get MathLive's own in-app math keyboard (like iDroo) instead of the phone's keyboard: no IME, no composition,
+// no unformatted text before conversion, caret and deletion handled entirely by MathLive. `?kb=native` opts back into the
+// phone keyboard (for comparison). Desktop (mouse + hardware keyboard) is unchanged.
+export function wantsAppKeyboard(search = typeof location === 'undefined' ? '' : location.search, coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) {
+  const kb = new URLSearchParams(search).get('kb');
+  if (kb === 'native' || kb === 'text' || kb === 'email') return false;
+  return Boolean(coarse);
+}
