@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Select from '../../components/ui/Select';
+import LessonPicker from './LessonPicker';
 import { MessageCircle, Pin, PinOff, Pencil, Trash2, BookOpen, ClipboardList } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -24,8 +25,8 @@ function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubm
     <form className={styles.postCard} onSubmit={(e) => { e.preventDefault(); onSubmit(f); }}>
       <MarkdownField variant="compact" label={t.body} rows={4} maxLength={4000} value={f.body} onChange={set('body')} />
       <div className={styles.postFormRow}>
-        <Select label={t.linkLesson} placeholder={t.noLink} value={f.lessonId} onChange={set('lessonId')}
-          options={(linkables?.lessons ?? []).map((l) => ({ value: l.id, label: l.title }))} />
+        <LessonPicker label={t.linkLesson} value={f.lessonId} lessons={linkables?.lessons ?? []} topics={linkables?.topics ?? []}
+          statusMap={linkables?.statusMap ?? null} onChange={(id) => setF((p) => ({ ...p, lessonId: id }))} />
         <Select label={t.linkAssignment} placeholder={t.noLink} value={f.assignmentId} onChange={set('assignmentId')}
           options={(linkables?.assignments ?? []).map((a) => ({ value: a.id, label: a.title }))} />
         <Select label={t.commentsMode} value={f.commentsMode} onChange={set('commentsMode')}
