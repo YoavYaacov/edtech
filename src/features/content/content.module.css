@@ -168,7 +168,7 @@
 .linkBtn:hover { text-decoration: underline; }
 .postList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .postCard { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); background: var(--surface); display: flex; flex-direction: column; gap: var(--space-2); }
-.postPinned { border-color: var(--lavender-200); background: var(--lavender-50); }
+.postPinned { border-color: var(--primary); }
 .postMeta { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; color: var(--text-muted); font-size: var(--fs-sm); }
 .postBody { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .postActions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
@@ -179,3 +179,16 @@
 .classLink { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding-inline: var(--space-2); color: var(--text); border-radius: var(--radius-md); }
 .classLink:hover { text-decoration: none; background: var(--surface-hover); }
 .classLink .className { flex: 1; min-width: 0; }
+
+/* class board: header (author/date + tools), body, linked items as chips, footer (comments + mode) */
+.boardHead { margin-bottom: var(--space-5); }
+.postHead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.postAuthor { color: var(--text); font-weight: 600; }
+.pinBadge { display: inline-flex; align-items: center; gap: 4px; color: var(--primary); font-size: var(--fs-xs); font-weight: 600; }
+.postTools { display: flex; gap: 2px; flex: none; margin-block: -6px; margin-inline-end: -8px; }
+.postLinks { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.postLink { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: var(--fs-sm); max-width: 100%; overflow-wrap: anywhere; }
+.postFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-3); margin-top: var(--space-1); border-top: 1px solid var(--border); }
+.postMode { width: 190px; max-width: 100%; margin-top: 6px; }
+.postCard { gap: var(--space-3); padding: var(--space-4); }
+.postFormRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-3); align-items: center; padding-top: var(--space-2); }

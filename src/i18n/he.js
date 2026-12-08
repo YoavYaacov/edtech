@@ -1753,7 +1753,7 @@ export const board = {
   lessonLabel: 'שיעורון',
   assignmentLabel: 'מטלה',
   commentsMode: 'תגובות תלמידים',
-  modes: { off: 'כבויות', open: 'פתוחות', locked: 'נעולות (לקריאה בלבד)' },
+  modes: { off: 'כבויות', open: 'פתוחות', locked: 'נעולות' },
   modeHint: 'ברירת המחדל: כבויות. אפשר לפתוח או לנעול בכל רגע.',
   comments: (n) => (n === 0 ? 'אין תגובות' : n === 1 ? 'תגובה אחת' : `${n} תגובות`),
   showComments: 'הצגת תגובות',

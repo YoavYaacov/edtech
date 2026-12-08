@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, GraduationCap, Plus, X } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
+import TextField from '../../components/ui/TextField';
 import Select from '../../components/ui/Select';
 import Notice from '../../components/ui/Notice';
 import { createClass, fetchCourses } from '../content/contentApi';
@@ -43,11 +44,8 @@ function NewClass({ onClose }) {
         <Select label={classEnv.pickCourse} value={course} placeholder="" onChange={(e) => setCourseId(e.target.value)}
           options={active.map((c) => ({ value: c.id, label: c.title }))} />
       )}
-      <label className={styles.nameField}>
-        <span className={styles.srOnly}>{classEnv.newClassName}</span>
-        <input className={styles.nameInput} value={name} maxLength={120} placeholder={classEnv.newClassName} autoFocus
-          onChange={(e) => setName(e.target.value)} />
-      </label>
+      <TextField className={styles.nameField} label={classEnv.newClassName} value={name} maxLength={120} autoFocus
+        onChange={(e) => setName(e.target.value)} />
       <IconButton type="submit" icon={Plus} label={classEnv.create} variant="primary" loading={busy} disabled={!course || !name.trim()} />
       <IconButton icon={X} label={classEnv.close} onClick={onClose} />
       {error && <Notice tone="error">{error}</Notice>}
