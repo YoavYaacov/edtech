@@ -875,6 +875,7 @@ export const workspace = {
   closedBanner: 'המטלה נסגרה. אפשר לצפות בה, אבל לא לערוך או להגיש.',
   yourAnswer: 'התשובה שלך',
   answerPlaceholder: 'כתבו כאן את התשובה…',
+  answerEmpty: 'לא נכתבה תשובה',
   save: { idle: '', dirty: 'שינויים שלא נשמרו', saving: 'שומר…', saved: (t) => `נשמר ${t}`, error: 'לא נשמר. מנסים שוב…' },
   submit: 'הגשת התשובה',
   submitting: 'מגישים…',

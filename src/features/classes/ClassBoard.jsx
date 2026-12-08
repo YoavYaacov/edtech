@@ -23,7 +23,7 @@ function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubm
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   return (
     <form className={styles.postCard} onSubmit={(e) => { e.preventDefault(); onSubmit(f); }}>
-      <MarkdownField variant="compact" label={t.body} rows={4} maxLength={4000} value={f.body} onChange={set('body')} />
+      <MarkdownField variant="compact" autoGrow label={t.body} rows={3} maxLength={4000} value={f.body} onChange={set('body')} />
       <div className={styles.postFormRow}>
         <LessonPicker label={t.linkLesson} value={f.lessonId} lessons={linkables?.lessons ?? []} topics={linkables?.topics ?? []}
           statusMap={linkables?.statusMap ?? null} onChange={(id) => setF((p) => ({ ...p, lessonId: id }))} />
@@ -86,7 +86,7 @@ function Comments({ post, isTeacher, onCount }) {
       {canWrite && (
         <form className={styles.inlineForm} onSubmit={send}>
           <div className={styles.commentField}>
-            <MarkdownField variant="compact" rows={2} maxLength={1000} value={text} aria-label={t.addComment} placeholder={t.addComment}
+            <MarkdownField variant="compact" autoGrow rows={2} maxLength={1000} value={text} aria-label={t.addComment} placeholder={t.addComment}
               onChange={(e) => setText(e.target.value)} />
           </div>
           <Button type="submit" variant="outline" loading={busy} disabled={!text.trim()}>{t.sendComment}</Button>

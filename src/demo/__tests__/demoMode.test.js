@@ -72,7 +72,8 @@ describe('demo student', () => {
     window.history.replaceState({}, '', '/?demo=student'); isDemoActive();
     const orig = globalThis.fetch; let net = 0; globalThis.fetch = (...a) => { net += 1; return orig(...a); };
     expect((await rpc('submit_answer', { p_assignment_question_id: 'a1q4' })).reason).toBe('empty');
-    await rpc('save_answer', { p_assignment_question_id: 'a1q4', p_content: 'x = 3' });
+    const savedAt = await rpc('save_answer', { p_assignment_question_id: 'a1q4', p_content: 'x = 3' });
+    expect(Number.isNaN(Date.parse(savedAt))).toBe(false); // a timestamp, as the real RPC returns (an object crashed the page)
     expect((await rpc('submit_answer', { p_assignment_question_id: 'a1q4' })).ok).toBe(true);
     expect((await rpc('submit_answer', { p_assignment_question_id: 'a1q4' })).reason).toBe('already_submitted');
     expect((await get('assignment_question_hints?assignment_question_id=eq.a1q4')).length).toBe(0);
