@@ -46,7 +46,7 @@ export default function AppShell({ items, top = null, outlet = null }) {
       <aside className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}>
         <div className={styles.brandRow}>
           <div className={styles.brand}><Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}>
-            {collapsed ? <img src={symbolUrl} alt="" aria-hidden="true" className={styles.miniLogo} draggable="false" /> : <Logo />}
+            {collapsed ? <img src={symbolUrl} alt="" aria-hidden="true" className={styles.miniLogo} draggable="false" /> : <Logo size="sm" />}
           </Link></div>
           <div className={styles.brandActions}><DisplaySettings /><NotificationBell {...bellProps} /></div>
         </div>
@@ -58,12 +58,13 @@ export default function AppShell({ items, top = null, outlet = null }) {
               <span className={styles.userRole}>{roles[profile.role]}</span>
             </div>
           )}
-          <span className={styles.userActions}>
-            <IconButton icon={LogOut} label={nav.signOut} variant="ghost" onClick={signOut} />
-            <IconButton icon={collapsed ? PanelRightOpen : PanelRightClose} label={collapsed ? nav.expand : nav.collapse} variant="ghost"
-              aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)} />
-          </span>
+          <IconButton icon={collapsed ? PanelRightOpen : PanelRightClose} label={collapsed ? nav.expand : nav.collapse} variant="ghost"
+            aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)} />
         </div>
+        {/* sign-out is its own, last row: red, with text, never next to a neutral control */}
+        {collapsed
+          ? <IconButton icon={LogOut} label={nav.signOut} variant="danger" onClick={signOut} />
+          : <button type="button" className={styles.signOut} onClick={signOut}><LogOut size={18} aria-hidden="true" />{nav.signOut}</button>}
       </aside>
 
       <header className={styles.topbar}>

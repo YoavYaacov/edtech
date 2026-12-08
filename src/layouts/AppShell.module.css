@@ -16,11 +16,12 @@
   background: var(--surface);
   border-inline-end: 1px solid var(--border);
 }
-.brand { padding-inline: var(--space-2); }
+.brand { padding-inline: var(--space-2); min-width: 0; flex: 1 1 auto; }
+.brand a { display: inline-flex; max-width: 100%; }
 /* Phase 5 step 2: the bell lives in the sidebar's own branding row, top of
    the sidebar — no separate desktop top bar is added just for it. */
 .brandRow { display: flex; align-items: center; justify-content: space-between; }
-.brandActions { display: flex; align-items: center; }
+.brandActions { display: flex; align-items: center; flex: 0 0 auto; }
 .nav { position: relative; display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
 /* the sliding marker behind the active item; the items sit above it */
 .marker { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius-md); background: var(--surface-sunken); pointer-events: none; will-change: transform; }
@@ -75,8 +76,14 @@
 .navCollapsed { width: 100%; }
 .labelHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sidebarCollapsed .user { flex-direction: column-reverse; padding-inline: 0; border-block-start: 1px solid var(--border); }
-.userActions { display: flex; align-items: center; gap: 2px; }
-.sidebarCollapsed .userActions { flex-direction: column; }
+/* sign out: the last row of the sidebar, red and labelled */
+.signOut {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  width: 100%; min-height: 40px; border: 1px solid var(--danger); border-radius: var(--radius-md);
+  background: transparent; color: var(--danger); font: inherit; font-weight: 600; cursor: pointer;
+}
+.signOut:hover { background: var(--danger-tint); }
+.signOut:focus-visible { outline: 2px solid var(--danger); outline-offset: 2px; }
 .navItem span { white-space: nowrap; }
 
 /* ---------- mobile: top bar + bottom tabs ---------- */
