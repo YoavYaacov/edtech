@@ -1,0 +1,16 @@
+-- טביעת אצבע קריאה־בלבד של הסכמה, ההרשאות, הפונקציות, הנתונים והיומן. מריצים לפני ואחרי ההרצה היבשה — כל השורות חייבות להיות זהות.
+select 'columns' k, md5(string_agg(table_schema||'.'||table_name||'.'||column_name||data_type||is_nullable||coalesce(column_default,''), '|' order by table_schema, table_name, column_name)) v
+  from information_schema.columns where table_schema in ('public','private')
+union all select 'constraints', md5(string_agg(conrelid::regclass::text||conname||pg_get_constraintdef(oid), '|' order by conrelid::regclass::text, conname)) from pg_constraint where connamespace in ('public'::regnamespace,'private'::regnamespace)
+union all select 'indexes', md5(string_agg(schemaname||indexname||indexdef, '|' order by schemaname, indexname)) from pg_indexes where schemaname in ('public','private')
+union all select 'policies', md5(string_agg(schemaname||tablename||policyname||cmd||coalesce(qual,'')||coalesce(with_check,''), '|' order by schemaname, tablename, policyname)) from pg_policies where schemaname in ('public','private')
+union all select 'rls_flags', md5(string_agg(c.oid::regclass::text||c.relrowsecurity||c.relforcerowsecurity, '|' order by c.oid::regclass::text)) from pg_class c where c.relnamespace in ('public'::regnamespace,'private'::regnamespace) and c.relkind in ('r','p')
+union all select 'triggers', md5(string_agg(tgrelid::regclass::text||tgname||pg_get_triggerdef(oid), '|' order by tgrelid::regclass::text, tgname)) from pg_trigger where not tgisinternal and tgrelid::regclass::text !~ '^(auth|storage)\.'
+union all select 'functions', md5(string_agg(n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')'||case when p.prokind in ('f','p') then pg_get_functiondef(p.oid) else '' end||coalesce(p.proacl::text,''), '|' order by n.nspname, p.proname, pg_get_function_identity_arguments(p.oid)))
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','private')
+union all select 'table_grants', md5(string_agg(c.oid::regclass::text||coalesce(c.relacl::text,'')||coalesce((select string_agg(a.attname||coalesce(a.attacl::text,''), ',' order by a.attname) from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attacl is not null),''), '|' order by c.oid::regclass::text))
+  from pg_class c where c.relnamespace in ('public'::regnamespace,'private'::regnamespace) and c.relkind in ('r','p','v')
+union all select 'ledger', md5(string_agg(version||name||applied_at::text, '|' order by version)) from private.applied_migrations
+union all select 'data:'||t, md5(coalesce((xpath('/row/h/text()', query_to_xml(format('select md5(coalesce(string_agg(x::text, ''|'' order by x::text), '''')) as h from %s x', t), false, true, '')))[1]::text, '')) from unnest(array['public.assignments','public.assignment_questions','public.assignment_students','public.answers','public.answer_submissions','public.question_reveals','public.classes','public.class_students','private.applied_migrations']) t
+union all select 'rowcounts', (select string_agg(relname||'='||n_live_tup, ',' order by relname) from pg_stat_user_tables where schemaname='public' and relname in ('assignments','answers','question_reveals'))
+order by 1;

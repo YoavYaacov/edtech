@@ -8,9 +8,33 @@ declare
   k text; s text; t record; r text; r2 text; n bigint; cn text; mt text; ok boolean; pat text;
   res text := ''; fails int := 0; total int := 0;
 begin
-  perform set_config('lock_timeout', '5s', true);
-  perform set_config('statement_timeout', '60s', true);
+  -- ===== מגבלות זמן (לפני כל שינוי סכמה). המתנה לנעילה / חריגה מהזמן => שגיאה והרצה מבוטלת. אין ניסיון חוזר אוטומטי. =====
+  perform set_config('lock_timeout', '3s', true);
+  perform set_config('statement_timeout', '30s', true);
+  perform set_config('idle_in_transaction_session_timeout', '60s', true);
+
+  -- ===== בדיקות מקדימות: מבטלים אם יש פעילות קיימת =====
   if exists (select 1 from auth.users where id::text like p || '%') then raise exception 'fixture ids already exist'; end if;
+  if exists (select 1 from private.applied_migrations where version in ('20261209000100','20261209000200','20261209000300')) then
+    raise exception 'M5a versions already in the ledger'; end if;
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'assignments'
+             and column_name in ('kind','first_activity_at')) then raise exception 'columns already exist'; end if;
+  -- נעילות פתוחות של חיבורים אחרים על הטבלאות שייגעו (כתיבה בתהליך)
+  if exists (select 1 from pg_locks l join pg_class c on c.oid = l.relation
+             where c.relnamespace = 'public'::regnamespace
+               and c.relname in ('assignments','assignment_questions','answers','answer_submissions','question_reveals','assignment_students')
+               and l.pid <> pg_backend_pid() and l.mode in ('RowExclusiveLock','ShareLock','ShareRowExclusiveLock','ExclusiveLock','AccessExclusiveLock'))
+  then raise exception 'ABORT: other sessions are writing to the affected tables right now'; end if;
+  -- פעילות תלמידים בדקות האחרונות (מועד מועדף להרצה: ללא פעילות)
+  if exists (select 1 from public.answers where updated_at > now() - interval '3 minutes')
+     or exists (select 1 from public.question_reveals where revealed_at > now() - interval '3 minutes')
+  then raise exception 'ABORT: student activity in the last 3 minutes'; end if;
+  -- TeacherApp: אין תלות באובייקטים שייגעו (פונקציות/תצוגות בסכמות teacherapp*)
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where case when n.nspname like 'teacherapp%' and p.prokind in ('f','p') then pg_get_functiondef(p.oid) end
+                   ~* '(assignments|answers|question_reveals|assignment_classes)')
+     or exists (select 1 from pg_views where schemaname like 'teacherapp%' and definition ~* '(assignments|answers|question_reveals)')
+  then raise exception 'ABORT: a teacherapp object references the affected tables'; end if;
 
   -- ===== המיגרציות (כפי שהן, בלי begin/commit) =====
 --@@M5A1@@
