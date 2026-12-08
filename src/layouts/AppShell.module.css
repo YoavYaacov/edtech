@@ -2,7 +2,9 @@
   min-height: 100dvh;
   display: grid;
   grid-template-columns: var(--nav-width) 1fr;
+  transition: grid-template-columns var(--dur) var(--ease-out);
 }
+.shellCollapsed { grid-template-columns: var(--nav-width-collapsed) 1fr; }
 
 /* ---------- desktop sidebar (sits on the right in RTL) ---------- */
 .sidebar {
@@ -14,11 +16,12 @@
   background: var(--surface);
   border-inline-end: 1px solid var(--border);
 }
-.brand { padding-inline: var(--space-2); }
+.brand { padding-inline: var(--space-2); min-width: 0; flex: 1 1 auto; }
+.brand a { display: inline-flex; max-width: 100%; }
 /* Phase 5 step 2: the bell lives in the sidebar's own branding row, top of
    the sidebar — no separate desktop top bar is added just for it. */
 .brandRow { display: flex; align-items: center; justify-content: space-between; }
-.brandActions { display: flex; align-items: center; }
+.brandActions { display: flex; align-items: center; flex: 0 0 auto; }
 .nav { position: relative; display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
 /* the sliding marker behind the active item; the items sit above it */
 .marker { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius-md); background: var(--surface-sunken); pointer-events: none; will-change: transform; }
@@ -64,6 +67,28 @@
 
 .topbar, .tabbar { display: none; }
 
+/* collapsed sidebar: icons only; labels stay in the DOM for screen readers (and as tooltips) */
+.sidebarCollapsed { padding-inline: var(--space-2); align-items: center; }
+.sidebarCollapsed .brandRow { flex-direction: column; gap: var(--space-2); }
+.sidebarCollapsed .brandActions { flex-direction: column; }
+.miniLogo { width: 32px; height: 32px; display: block; }
+.navCollapsed .navItem { justify-content: center; padding-inline: 0; }
+.navCollapsed { width: 100%; }
+.labelHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sidebarCollapsed .user { flex-direction: column-reverse; padding-inline: 0; border-block-start: 1px solid var(--border); }
+/* sign out: the last row of the sidebar — a clear red (clearer than the muted --danger), labelled, not shouting */
+.signOut {
+  --so: #C62839; --so-tint: #FCEBEE;
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  width: 100%; min-height: 40px; border: 1.5px solid var(--so); border-radius: var(--radius-md);
+  background: var(--so-tint); color: var(--so); font: inherit; font-weight: 600; cursor: pointer;
+}
+:global(:root[data-theme='dark']) .signOut { --so: #FF7A92; --so-tint: rgba(255, 122, 146, 0.12); }
+.signOut:hover { background: var(--so); color: #fff; }
+.signOutIcon { width: 44px; padding: 0; }
+.signOut:focus-visible { outline: 2px solid var(--so); outline-offset: 2px; }
+.navItem span { white-space: nowrap; }
+
 /* ---------- mobile: top bar + bottom tabs ---------- */
 @media (max-width: 800px) {
   .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
@@ -94,14 +119,22 @@
   .tabbar {
     position: sticky; /* also the marker's positioning context */ bottom: 0; z-index: 10;
     display: flex; justify-content: flex-start;
-    overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
     padding-bottom: env(safe-area-inset-bottom, 0px);
     background: var(--surface);
     border-top: 1px solid var(--border);
   }
-  .tabbar::-webkit-scrollbar { display: none; }
+  .moreWrap { display: contents; }
+  button.tab { border: 0; background: transparent; font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+  .moreSheet {
+    position: fixed; inset-inline-end: var(--space-3); bottom: calc(64px + env(safe-area-inset-bottom, 0px) + var(--space-2)); z-index: 30;
+    min-width: 200px; margin: 0; padding: var(--space-1); list-style: none; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); transform-origin: bottom;
+  }
+  .moreItem { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding-inline: var(--space-3); border-radius: var(--radius-md); color: var(--text); }
+  .moreItem:hover { background: var(--surface-sunken); text-decoration: none; }
+  .moreItemActive { color: var(--primary); font-weight: 600; }
   .tab {
-    flex: 1 0 auto; min-width: 68px; padding-inline: var(--space-2); white-space: nowrap;
+    flex: 1 1 0; min-width: 0; padding-inline: var(--space-2); white-space: nowrap;
     display: flex; flex-direction: column; align-items: center; gap: 2px;
     padding-block: var(--space-2);
     font-size: var(--fs-xs);

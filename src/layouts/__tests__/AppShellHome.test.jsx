@@ -19,4 +19,14 @@ describe('AppShell', () => {
     expect(links).toHaveLength(2);
     links.forEach((a) => expect(a.getAttribute('href')).toBe('/teacher'));
   });
+
+  it('sign-out is the last control of the sidebar and is the danger button', () => {
+    const { container } = render(<MemoryRouter initialEntries={['/teacher']}><Routes>
+      <Route path="/teacher" element={<AppShell items={[{ to: '/teacher', label: 'לוח בקרה', icon: Home, end: true }]} />}><Route index element={<div />} /></Route>
+    </Routes></MemoryRouter>);
+    const buttons = container.querySelectorAll('aside button');
+    const last = buttons[buttons.length - 1];
+    expect(last.textContent).toContain('יציאה');
+    expect(last.className).toMatch(/signOut/);
+  });
 });
