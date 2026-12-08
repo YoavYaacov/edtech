@@ -35,7 +35,7 @@ export function useAutosave({ value, serverValue, save, onSaved, delay = 1200, r
         if (error || data == null) throw error ?? new Error('save not confirmed');
         confirmed.current = v;
         onSavedRef.current?.(v, data);
-        if (mounted.current) setSavedAt(data ?? new Date().toISOString());
+        if (mounted.current) setSavedAt(typeof data === 'string' && !Number.isNaN(Date.parse(data)) ? data : new Date().toISOString());
         return true;
       } catch {
         set('error');

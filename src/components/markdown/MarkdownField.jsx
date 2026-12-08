@@ -25,15 +25,27 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
   const compact = variant === 'compact';
   const [mode, setMode] = useState('write'); // write | preview
   // Auto-grow (communication editors): the textarea follows its content between `rows` and `maxRows`, then scrolls.
+  // Measured on an off-screen clone, so the real field never collapses to height:auto — that collapse shrinks the page for a
+  // moment and makes it jump (visible on phones). The page scroll position is also pinned around the resize.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!autoGrow || !el || el.hidden) return;
-    el.style.height = 'auto';
+    const clone = el.cloneNode(false);
+    clone.removeAttribute('id'); clone.removeAttribute('name'); clone.setAttribute('aria-hidden', 'true'); clone.tabIndex = -1;
+    clone.value = el.value;
+    Object.assign(clone.style, { position: 'absolute', visibility: 'hidden', pointerEvents: 'none', height: '0px', minHeight: '0px',
+      width: `${el.offsetWidth}px`, overflow: 'hidden', insetBlockStart: '0', insetInlineStart: '0' });
+    el.parentNode.appendChild(clone);
+    const content = clone.scrollHeight;
     const line = parseFloat(getComputedStyle(el).lineHeight) || 24;
+    clone.remove();
     const min = line * rows + 24;
     const max = line * maxRows + 24;
-    el.style.height = `${Math.max(min, Math.min(el.scrollHeight, max))}px`;
-    el.style.overflowY = el.scrollHeight > max ? 'auto' : 'hidden';
+    const next = Math.max(min, Math.min(content, max));
+    const y = window.scrollY;
+    el.style.height = `${next}px`;
+    el.style.overflowY = content > max ? 'auto' : 'hidden';
+    if (window.scrollY !== y) window.scrollTo(window.scrollX, y);
   }, [autoGrow, value, rows, maxRows, mode]);
   const [panel, setPanel] = useState(null);  // null | { range, latex, display }
   const pendingCaret = useRef(null);        // caret to restore right after React writes the new value (fallback path)

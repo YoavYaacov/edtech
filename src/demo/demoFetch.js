@@ -135,7 +135,7 @@ function rpc(name, a) {
       let r = db.answers.find((x) => x.assignment_question_id === a.p_assignment_question_id && x.student_id === ME);
       if (r && r.status !== 'draft') return { ok: false, reason: 'already_submitted' };
       if (!r) { r = { id: `an-${a.p_assignment_question_id}`, assignment_question_id: a.p_assignment_question_id, student_id: ME, status: 'draft', created_at: NOW(), submitted_at: null }; db.answers.push(r); }
-      r.content = a.p_content; r.draft_saved_at = NOW(); return { ok: true, saved_at: r.draft_saved_at };
+      r.content = a.p_content; r.draft_saved_at = NOW(); return r.draft_saved_at; // like the real RPC: a timestamp, not an object
     }
     case 'submit_answer': {
       const r = db.answers.find((x) => x.assignment_question_id === a.p_assignment_question_id && x.student_id === ME);

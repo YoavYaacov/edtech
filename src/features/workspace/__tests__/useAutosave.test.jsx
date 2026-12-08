@@ -44,3 +44,13 @@ describe('useAutosave: no text is lost around flush / unmount', () => {
     expect(save).not.toHaveBeenCalled();
   });
 });
+
+describe('useAutosave: unexpected save payload', () => {
+  it('never exposes a non-timestamp as savedAt (formatting it crashed the page)', async () => {
+    const { renderHook, act } = await import('@testing-library/react');
+    const save = vi.fn().mockResolvedValue({ data: { ok: true }, error: null });
+    const { result } = renderHook(({ v }) => useAutosave({ value: v, serverValue: '', enabled: true, save, delay: 5 }), { initialProps: { v: 'a' } });
+    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    expect(Number.isNaN(Date.parse(result.current.savedAt))).toBe(false);
+  });
+});
