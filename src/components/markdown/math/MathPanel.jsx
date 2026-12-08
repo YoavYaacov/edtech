@@ -1,3 +1,4 @@
+import { attachNativeInput } from './nativeInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
 import { mathEditor as t } from '../../../i18n/he';
@@ -82,6 +83,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     const nativeKeyboard = () => { mf.shadowRoot?.querySelector('.ML__keyboard-sink')?.setAttribute('inputmode', 'text'); };
     nativeKeyboard();
     mf.addEventListener('focusin', nativeKeyboard);
+    const detachNative = attachNativeInput(mf, mf.shadowRoot?.querySelector('.ML__keyboard-sink'));
     mf.setValue(initialLatex);
     baseline.current = mf.getValue('latex');
     const sync = () => setLatex(mf.getValue('latex'));
@@ -97,7 +99,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     mf.addEventListener('keydown', onKey, true);
     sync();
     mf.focus();
-    return () => { mf.removeEventListener('focusin', nativeKeyboard); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
+    return () => { mf.removeEventListener('focusin', nativeKeyboard); detachNative(); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 

@@ -61,6 +61,7 @@
 
   --content-max: 1120px;
   --nav-width: 220px;
+  --nav-width-collapsed: 64px;
   color-scheme: light;
 }
 

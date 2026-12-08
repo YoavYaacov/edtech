@@ -64,4 +64,18 @@ describe('E1 field', () => {
     await userEvent.click(screen.getByRole('button', { name: /קישור/ }));
     expect(ta.value).toBe('[abc](https://)');
   });
+  it('basic editing stays native: backspace, selection replace, mid-text typing, newline', async () => {
+    render(<Host initial="שלום hello" />);
+    const ta = screen.getByRole('textbox');
+    await userEvent.click(ta);
+    ta.setSelectionRange(10, 10);
+    await userEvent.keyboard('{Backspace}{Backspace}');
+    expect(ta.value).toBe('שלום hel');
+    ta.setSelectionRange(0, 4);
+    await userEvent.keyboard('X');
+    expect(ta.value).toBe('X hel');
+    ta.setSelectionRange(1, 1);
+    await userEvent.keyboard('Q{Enter}');
+    expect(ta.value).toBe('XQ\n hel');
+  });
 });
