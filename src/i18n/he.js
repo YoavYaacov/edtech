@@ -1927,7 +1927,8 @@ export const classEnv = {
 
 // New assignment (demo while M5א-3 is closed)
 export const newAssignment = {
-  title: 'מטלה חדשה',
+  title: 'מטלה חדשה (מנגנון חדש)',
+  entry: 'מטלה חדשה — הדגמת המנגנון החדש',
   demoNote: 'הדגמה בלבד — דבר אינו נשמר.',
   name: 'שם המטלה',
   course: 'קורס',

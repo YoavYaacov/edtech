@@ -57,7 +57,7 @@ export default function AssignmentsPage() {
       <PageHeader title={t.title} subtitle={t.subtitle}
         actions={!creating && courses.length > 0 && (
           <>
-            {isDemoActive() && <Button variant="secondary" onClick={() => navigate('/teacher/assignments/new')}>{na.title}</Button>}
+            {isDemoActive() && <Button variant="secondary" onClick={() => navigate('/teacher/assignments/new')}>{na.entry}</Button>}
             <Button icon={Plus} onClick={() => setCreating(true)}>{t.newAssignment}</Button>
           </>
         )} />
