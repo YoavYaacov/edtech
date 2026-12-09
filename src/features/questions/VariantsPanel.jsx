@@ -79,7 +79,7 @@ function VariantForm({ questionId, language, existing, base, baseLanguage, propo
         </div>
       )}
       {!existing && !proposal && <p className={styles.copyNote} role="note">{t.copiedFromBase(names[baseLanguage] ?? baseLanguage, names[language] ?? language)}</p>}
-      <MarkdownField label={t.body} rows={4} value={v.body_md} onChange={set('body_md')} />
+      <MarkdownField label={t.body} rows={10} value={v.body_md} onChange={set('body_md')} />
       <div className={styles.codeField}>
         <span className={styles.fieldLabel}>{t.starter}</span>
         <CodeEditor value={v.starter_code} onChange={set('starter_code')} language={language} label={t.starter} minHeight="120px" />
@@ -88,10 +88,10 @@ function VariantForm({ questionId, language, existing, base, baseLanguage, propo
         <span className={styles.fieldLabel}>{t.solution}</span>
         <CodeEditor value={v.solution_code} onChange={set('solution_code')} language={language} label={t.solution} />
       </div>
-      <MarkdownField label={t.explanation} rows={3} value={v.explanation_md} onChange={set('explanation_md')} />
+      <MarkdownField label={t.explanation} rows={8} value={v.explanation_md} onChange={set('explanation_md')} />
       <div className={styles.grid2}>
-        <MarkdownField label={t.hint1} rows={3} value={v.hint1} onChange={set('hint1')} />
-        <MarkdownField label={t.hint2} rows={3} value={v.hint2} onChange={set('hint2')} />
+        <MarkdownField variant="compact" autoGrow maxRows={12} label={t.hint1} rows={2} value={v.hint1} onChange={set('hint1')} />
+        <MarkdownField variant="compact" autoGrow maxRows={12} label={t.hint2} rows={2} value={v.hint2} onChange={set('hint2')} />
       </div>
       {error && <p className={styles.saveError} role="alert">{error}</p>}
       <div className={styles.variantActions}>
