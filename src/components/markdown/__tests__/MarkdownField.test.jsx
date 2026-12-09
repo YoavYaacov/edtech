@@ -156,3 +156,33 @@ describe('MarkdownField — formulas', () => {
     expect(screen.queryByRole('button', { name: 'נוסחה (Ctrl+M)' })).toBeNull();
   });
 });
+
+describe('MarkdownField — compact toolbar', () => {
+  it('shows only bold, italic, underline, formula and "more tools" by default', () => {
+    render(<Harness initial="" />);
+    for (const n of ['מודגש (Ctrl+B)', 'נטוי (Ctrl+I)', 'קו תחתון (Ctrl+U)', 'נוסחה (Ctrl+M)', 'עוד כלים']) {
+      expect(screen.getByRole('button', { name: n })).toBeInTheDocument();
+    }
+    for (const n of ['קו חוצה', 'קישור (Ctrl+K)', 'קוד בתוך שורה', 'בלוק קוד', 'רשימה', 'רשימה ממוספרת']) {
+      expect(screen.queryByRole('button', { name: n })).not.toBeInTheDocument();
+    }
+  });
+  it('"more tools" opens the rest, they work, and it closes again', async () => {
+    const user = userEvent.setup(); render(<Harness initial="abc" />);
+    const more = screen.getByRole('button', { name: 'עוד כלים' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await user.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    field().focus(); field().setSelectionRange(0, 3);
+    await user.click(screen.getByRole('button', { name: 'קו חוצה' }));
+    expect(value()).toBe('~~abc~~');
+    await user.click(more);
+    expect(screen.queryByRole('button', { name: 'קו חוצה' })).not.toBeInTheDocument();
+  });
+  it('shortcuts still work while the extra row is closed (Ctrl+K link)', async () => {
+    const user = userEvent.setup(); render(<Harness initial="abc" />);
+    field().focus(); field().setSelectionRange(0, 3);
+    await user.keyboard('{Control>}k{/Control}');
+    expect(value()).toBe('[abc](https://)');
+  });
+});
