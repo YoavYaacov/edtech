@@ -39,5 +39,7 @@
 .previewMath :global(.katex):hover { background: var(--lavender-50); }
 .panelLoading { margin: var(--space-2); color: var(--text-muted); }
 
-/* compact variant: one slim row; the full toolbar opens on demand */
+/* one slim row always; the secondary tools open on demand in a second row */
 .toolbarCompact { padding: 2px var(--space-2); }
+.toolOn { background: var(--surface); color: var(--primary); }
+.toolbarMore { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px var(--space-2); background: var(--surface-sunken); border-bottom: 1px solid var(--border); }
