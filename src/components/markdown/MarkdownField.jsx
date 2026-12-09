@@ -1,5 +1,5 @@
 import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Bold, Code, Italic, Link2, List, ListOrdered, Sigma, SquareCode, Strikethrough, Underline } from 'lucide-react';
+import { Bold, Code, Ellipsis, Italic, Link2, List, ListOrdered, Sigma, SquareCode, Strikethrough, Underline } from 'lucide-react';
 import { codeBlock, continueList, findMath, isInsideFence, mathAt, prefixLines, replaceMath, toggleWrap, wrap } from './markdownEdits';
 import Markdown from './Markdown';
 import { htmlToMarkdown, shouldConvert } from './htmlToMarkdown';
@@ -24,6 +24,7 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
   const previewRef = useRef(null);
   const compact = variant === 'compact';
   const [mode, setMode] = useState('write'); // write | preview
+  const [more, setMore] = useState(false);   // secondary tools row (strike, link, code, lists) — closed by default
   // Auto-grow (communication editors): the textarea follows its content between `rows` and `maxRows`, then scrolls.
   // Measured on an off-screen clone, so the real field never collapses to height:auto — that collapse shrinks the page for a
   // moment and makes it jump (visible on phones). The page scroll position is also pinned around the resize.
@@ -170,10 +171,13 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
     }
   }
 
-  const buttons = [
+  // Always visible: the common format buttons and the formula button. Everything else opens on demand ("more tools").
+  const primary = [
     { kind: 'bold', icon: Bold, label: t.bold },
     { kind: 'italic', icon: Italic, label: t.italic },
     { kind: 'underline', icon: Underline, label: t.underline },
+  ];
+  const secondary = [
     { kind: 'strike', icon: Strikethrough, label: t.strike },
     { kind: 'link', icon: Link2, label: t.link },
     { kind: 'code', icon: Code, label: t.code },
@@ -181,6 +185,12 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
     { kind: 'ul', icon: List, label: t.bulletList },
     { kind: 'ol', icon: ListOrdered, label: t.numberedList },
   ];
+  const tool = ({ kind, icon: Icon, label: l }) => (
+    <button key={kind} type="button" className={styles.tool} title={l} aria-label={l}
+      onMouseDown={(e) => e.preventDefault()} onClick={() => apply(kind)}>
+      <Icon size={16} aria-hidden="true" />
+    </button>
+  );
   const writing = mode === 'write';
 
   return (
@@ -189,16 +199,17 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
       {label && <label htmlFor={id} className={fieldStyles.label}>{label}</label>}
       <div className={styles.box}>
         <div className={`${styles.toolbar} ${compact ? styles.toolbarCompact : ''}`} role="toolbar" aria-label={t.toolbar} aria-controls={id}>
-          {writing && buttons.map(({ kind, icon: Icon, label: l }) => (
-            <button key={kind} type="button" className={styles.tool} title={l} aria-label={l}
-              onMouseDown={(e) => e.preventDefault()} onClick={() => apply(kind)}>
-              <Icon size={16} aria-hidden="true" />
-            </button>
-          ))}
+          {writing && primary.map(tool)}
           {writing && math && (
             <button type="button" className={styles.tool} title={t.math} aria-label={t.math}
               onMouseDown={(e) => e.preventDefault()} onClick={openMath}>
               <Sigma size={16} aria-hidden="true" />
+            </button>
+          )}
+          {writing && (
+            <button type="button" className={`${styles.tool} ${more ? styles.toolOn : ''}`} title={t.moreTools} aria-label={t.moreTools}
+              aria-expanded={more} onMouseDown={(e) => e.preventDefault()} onClick={() => setMore((v) => !v)}>
+              <Ellipsis size={16} aria-hidden="true" />
             </button>
           )}
           <div className={styles.modes} role="group" aria-label={t.modeSwitch}>
@@ -206,6 +217,9 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
             <button type="button" aria-pressed={!writing} className={!writing ? styles.modeOn : ''} onClick={() => setMode('preview')}>{t.preview}</button>
           </div>
         </div>
+        {writing && more && (
+          <div className={styles.toolbarMore} role="toolbar" aria-label={t.moreTools}>{secondary.map(tool)}</div>
+        )}
 
         {panel && (
           <Suspense fallback={<p className={styles.panelLoading}>…</p>}>
