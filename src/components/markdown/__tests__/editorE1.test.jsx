@@ -50,15 +50,17 @@ describe('E1 paste conversion', () => {
 });
 
 describe('E1 field', () => {
-  it('compact shows every tool up front (no toggle)', async () => {
+  it('compact shows the common tools up front; the rest opens under "more tools"', async () => {
     render(<Host variant="compact" />);
-    expect(screen.queryByRole('button', { name: 'עיצוב' })).toBeNull();
     expect(screen.getByRole('button', { name: /מודגש/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'קו חוצה' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'עוד כלים' }));
     expect(screen.getByRole('button', { name: 'קו חוצה' })).toBeTruthy();
   });
   it('link button wraps the selection', async () => {
     render(<Host initial="abc" />);
     const ta = screen.getByRole('textbox');
+    await userEvent.click(screen.getByRole('button', { name: 'עוד כלים' }));
     ta.setSelectionRange(0, 3);
     await userEvent.click(screen.getByRole('button', { name: /קישור/ }));
     expect(ta.value).toBe('[abc](https://)');
