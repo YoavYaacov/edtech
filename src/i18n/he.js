@@ -669,6 +669,7 @@ export const markdownToolbar = {
   strike: 'קו חוצה',
   link: 'קישור (Ctrl+K)',
   format: 'עיצוב',
+  moreTools: 'עוד כלים',
   math: 'נוסחה (Ctrl+M)',
   modeSwitch: 'מצב השדה',
   edit: 'עריכה',
