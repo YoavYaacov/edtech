@@ -238,8 +238,8 @@ export default function QuestionEditorPage() {
         <h2 id="sec-hints" className={styles.panelTitle}><Lock size={18} aria-hidden="true" />{t.sectionHints}</h2>
         <p className={styles.muted}>{t.hintsExplain}</p>
         <div className={styles.grid2}>
-          <MarkdownField label={t.hint1} rows={3} value={values.hint1} onChange={set('hint1')} />
-          <MarkdownField label={t.hint2} rows={3} value={values.hint2} onChange={set('hint2')} />
+          <MarkdownField variant="compact" autoGrow maxRows={12} label={t.hint1} rows={2} value={values.hint1} onChange={set('hint1')} />
+          <MarkdownField variant="compact" autoGrow maxRows={12} label={t.hint2} rows={2} value={values.hint2} onChange={set('hint2')} />
         </div>
       </section>
 
@@ -252,13 +252,13 @@ export default function QuestionEditorPage() {
             <CodeEditor value={values.solution_code} onChange={set('solution_code')} language={lang} label={t.solutionCode} />
           </div>
         )}
-        <MarkdownField label={t.explanation} rows={4} value={values.explanation_md} onChange={set('explanation_md')} />
+        <MarkdownField label={t.explanation} rows={8} value={values.explanation_md} onChange={set('explanation_md')} />
       </section>
 
       <section className={`${styles.panel} ${styles.private}`} aria-labelledby="sec-notes">
         <h2 id="sec-notes" className={styles.panelTitle}><EyeOff size={18} aria-hidden="true" />{t.sectionNotes}</h2>
         <p className={styles.muted}>{t.notesExplain}</p>
-        <MarkdownField rows={3} value={values.teacher_notes} onChange={set('teacher_notes')} aria-label={t.sectionNotes} />
+        <MarkdownField variant="compact" autoGrow maxRows={12} rows={2} value={values.teacher_notes} onChange={set('teacher_notes')} aria-label={t.sectionNotes} />
       </section>
 
       <div className={styles.saveBar}>
