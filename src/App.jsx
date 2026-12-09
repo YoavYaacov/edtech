@@ -33,6 +33,7 @@ const ImportReviewPage = lazy(pages.ImportReviewPage);
 const ImportRunPage = lazy(pages.ImportRunPage);
 const AssignmentsPage = lazy(pages.AssignmentsPage);
 const AssignmentPage = lazy(pages.AssignmentPage);
+const NewAssignmentPage = lazy(pages.NewAssignmentPage);
 const LessonsPage = lazy(pages.LessonsPage);
 const LessonDetailPage = lazy(pages.LessonDetailPage);
 const StudentLessonPage = lazy(pages.StudentLessonPage);
@@ -75,6 +76,7 @@ export default function App() {
             <Route path="lessons" element={<LessonsPage />} />
             <Route path="lessons/:lessonId" element={<LessonDetailPage />} />
             <Route path="assignments" element={<AssignmentsPage />} />
+            <Route path="assignments/new" element={<NewAssignmentPage />} />
             <Route path="assignments/:assignmentId" element={<AssignmentPage />} />
             <Route path="assignments/:assignmentId/review" element={<ReviewPage />} />
             <Route path="review" element={<ReviewQueuePage />} />

@@ -9,6 +9,7 @@ export const pages = {
   ImportRunPage: () => import('../features/imports/ImportRunPage'),
   AssignmentsPage: () => import('../features/assignments/AssignmentsPage'),
   AssignmentPage: () => import('../features/assignments/AssignmentPage'),
+  NewAssignmentPage: () => import('../features/assignments/new/NewAssignmentPage'),
   LessonsPage: () => import('../features/lessons/LessonsPage'),
   LessonDetailPage: () => import('../features/lessons/LessonDetailPage'),
   StudentLessonPage: () => import('../features/lessons/StudentLessonPage'),
