@@ -251,7 +251,7 @@ function DetailsPanel({ assignment, onSaved }) {
         <TextField label={t.titleLabel} value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} />
         <TextField label={t.dueLabel} type="datetime-local" value={v.due} dir="ltr" onChange={(e) => setV({ ...v, due: e.target.value })} />
       </div>
-      <MarkdownField label={t.instructions} rows={3} value={v.instructions} onChange={(e) => setV({ ...v, instructions: e.target.value })} />
+      <MarkdownField variant="compact" autoGrow maxRows={16} label={t.instructions} rows={3} value={v.instructions} onChange={(e) => setV({ ...v, instructions: e.target.value })} />
       {note.text && <Notice tone={note.kind === 'error' ? 'error' : 'success'} autoHideMs={6000}>{note.text}</Notice>}
       <div className={styles.actionsRow}>
         <Button type="submit" variant="secondary" loading={busy} disabled={!dirty}>{t.saveDetails}</Button>
