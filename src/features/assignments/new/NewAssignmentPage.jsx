@@ -1,0 +1,140 @@
+import { useState } from 'react';
+import { Navigate } from 'react-router-dom';
+import { Check } from 'lucide-react';
+import PageHeader from '../../../components/ui/PageHeader';
+import Button from '../../../components/ui/Button';
+import Collapsible from '../../../components/ui/Collapsible';
+import Select from '../../../components/ui/Select';
+import TextField from '../../../components/ui/TextField';
+import Notice from '../../../components/ui/Notice';
+import MarkdownField from '../../../components/markdown/MarkdownField';
+import { LoadingState } from '../../../components/ui/States';
+import { fetchCourses } from '../../content/contentApi';
+import { fetchClassesOf } from '../../lessons/lessonsApi';
+import { isDemoActive } from '../../../demo/demoMode';
+import { useAsync } from '../../../lib/useAsync';
+import { newAssignment as t } from '../../../i18n/he';
+import { KINDS, RESPONSE_MODES, TRACKING, VISIBILITY, reconcile, settingsFor, toColumns, validateSettings } from './assignmentModel';
+import styles from './newAssignment.module.css';
+
+const opts = (values, labels) => values.map((v) => ({ value: v, label: labels[v] }));
+
+// The new assignment form: kind (defaults only), multiple recipient classes, instructions and every setting editable.
+// Reachable only in demo mode: the database does not accept these columns yet (M5א-3 stays closed), so nothing is written.
+export default function NewAssignmentPage() {
+  const demo = isDemoActive();
+  const courses = useAsync(() => (demo ? fetchCourses() : Promise.resolve({ data: [] })), [demo]);
+  const [title, setTitle] = useState('');
+  const [courseId, setCourseId] = useState('');
+  const [instructions, setInstructions] = useState('');
+  const [s, setS] = useState(settingsFor('submission'));
+  const [classIds, setClassIds] = useState([]);
+  const [problems, setProblems] = useState([]);
+  const [done, setDone] = useState(null);
+
+  const list = (courses.data ?? []).filter((c) => !c.is_archived);
+  const cid = list.some((c) => c.id === courseId) ? courseId : list[0]?.id ?? '';
+  const classes = useAsync(() => (cid ? fetchClassesOf(cid) : Promise.resolve({ data: [] })), [cid]);
+
+  if (!demo) return <Navigate to="/teacher/assignments" replace />;
+  if (courses.loading) return <LoadingState />;
+
+  const set = (patch) => { setProblems([]); setS((cur) => reconcile({ ...cur, ...patch })); };
+  const toggleClass = (id) => setClassIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const courseClasses = classes.data ?? [];
+  const chosen = classIds.filter((id) => courseClasses.some((c) => c.id === id));
+
+  function submit(e) {
+    e.preventDefault();
+    const errs = [...(title.trim() ? [] : ['title']), ...validateSettings(s)];
+    if (errs.length) return setProblems(errs);
+    setDone({ title: title.trim(), course_id: cid, class_ids: chosen, instructions_md: instructions, ...toColumns(s) });
+    return undefined;
+  }
+
+  if (done) {
+    return (
+      <>
+        <PageHeader title={t.doneTitle} />
+        <div className={styles.panel}>
+          <p className={styles.muted}>{t.doneBody}</p>
+          <ul className={styles.summary}>{Object.entries(done).filter(([k]) => k !== 'instructions_md').map(([k, v]) => <li key={k}>{k}: {JSON.stringify(v)}</li>)}</ul>
+          <div><Button variant="secondary" onClick={() => { setDone(null); setTitle(''); setInstructions(''); setClassIds([]); setS(settingsFor('submission')); }}>{t.again}</Button></div>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader title={t.title} />
+      <Notice>{t.demoNote}</Notice>
+      <form className={styles.form} onSubmit={submit} noValidate>
+        <div className={styles.row}>
+          <TextField label={t.name} value={title} onChange={(e) => { setProblems([]); setTitle(e.target.value); }} maxLength={200} />
+          {list.length > 1 && <Select label={t.course} value={cid} options={list.map((c) => ({ value: c.id, label: c.title }))} onChange={(e) => { setCourseId(e.target.value); setClassIds([]); }} />}
+        </div>
+
+        <div className={styles.panel} role="radiogroup" aria-label={t.kind}>
+          <p className={styles.legend}>{t.kind}</p>
+          <div className={styles.kinds}>
+            {KINDS.map((k) => (
+              <button key={k} type="button" role="radio" aria-checked={s.kind === k} className={styles.kind}
+                onClick={() => { setProblems([]); setS(settingsFor(k)); }}>
+                <strong>{t.kinds[k]}</strong><small>{t.kindHelp[k]}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.panel} role="group" aria-label={t.recipients}>
+          <p className={styles.legend}>{t.recipients}</p>
+          {courseClasses.length === 0 ? <p className={styles.muted}>{t.recipientsNone}</p> : (
+            <div className={styles.checks}>
+              {courseClasses.map((c) => (
+                <label key={c.id} className={styles.check}>
+                  <input type="checkbox" checked={chosen.includes(c.id)} onChange={() => toggleClass(c.id)} />{c.title}
+                </label>
+              ))}
+            </div>
+          )}
+          {chosen.length > 0 && <p className={styles.muted} role="status">{t.recipientsCount(chosen.length)}</p>}
+        </div>
+
+        <MarkdownField variant="compact" autoGrow label={t.instructions} rows={3} maxRows={16} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+
+        <Collapsible title={t.settings} defaultOpen={false} headingLevel={2}>
+          <div className={styles.settings}>
+            <div className={styles.group}>
+              <div className={styles.row}>
+                <Select label={t.responseMode} value={s.response_mode} options={opts(RESPONSE_MODES, t.responseModes)} onChange={(e) => set({ response_mode: e.target.value })} />
+                <Select label={t.tracking} value={s.tracking_level} options={opts(TRACKING, t.trackings)} onChange={(e) => set({ tracking_level: e.target.value })} />
+              </div>
+            </div>
+            <div className={styles.group}>
+              <div className={styles.checks}>
+                <label className={styles.check}><input type="checkbox" checked={s.submission_required} onChange={(e) => set({ submission_required: e.target.checked })} />{t.submissionRequired}</label>
+                <label className={styles.check}><input type="checkbox" checked={s.hints_enabled} onChange={(e) => set({ hints_enabled: e.target.checked })} />{t.hintsEnabled}</label>
+                {s.hints_enabled && <label className={styles.check}><input type="checkbox" checked={s.hints_staged} onChange={(e) => set({ hints_staged: e.target.checked })} />{t.hintsStaged}</label>}
+              </div>
+            </div>
+            {[['answer', t.answerVisibility], ['solution', t.solutionVisibility]].map(([k, label]) => (
+              <fieldset key={k} className={styles.reveal}>
+                <legend className={styles.legend}>{label}</legend>
+                <div className={styles.row}>
+                  <Select label={t.revealWhen} value={s[`${k}_visibility`]}
+                    options={opts(VISIBILITY, t.visibilities).map((o) => ({ ...o, disabled: o.value === 'after_submission' && !s.submission_required }))}
+                    onChange={(e) => set({ [`${k}_visibility`]: e.target.value })} />
+                  {s[`${k}_visibility`] !== 'never' && <TextField type="datetime-local" label={t.revealAt} value={s[`${k}_reveal_at`]} onChange={(e) => set({ [`${k}_reveal_at`]: e.target.value })} />}
+                </div>
+              </fieldset>
+            ))}
+          </div>
+        </Collapsible>
+
+        {problems.length > 0 && <p className={styles.error} role="alert">{problems.map((p) => t.errors[p] ?? p).join(' ')}</p>}
+        <div><Button type="submit" icon={Check}>{t.create}</Button></div>
+      </form>
+    </>
+  );
+}

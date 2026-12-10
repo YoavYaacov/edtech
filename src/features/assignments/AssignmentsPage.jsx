@@ -12,6 +12,8 @@ import { addRecipient, createAssignment, fetchAssignments } from './assignmentsA
 import { courseLanguageList, fetchCourses } from '../content/contentApi';
 import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
+import { isDemoActive } from '../../demo/demoMode';
+import { newAssignment as na } from '../../i18n/he';
 import { assignmentLabels as AL, assignmentLanguage as al, assignments as t, common, errors, formatDateTime, languages as langNames } from '../../i18n/he';
 import styles from './assignments.module.css';
 
@@ -53,7 +55,12 @@ export default function AssignmentsPage() {
   return (
     <>
       <PageHeader title={t.title} subtitle={t.subtitle}
-        actions={!creating && courses.length > 0 && <Button icon={Plus} onClick={() => setCreating(true)}>{t.newAssignment}</Button>} />
+        actions={!creating && courses.length > 0 && (
+          <>
+            {isDemoActive() && <Button variant="secondary" onClick={() => navigate('/teacher/assignments/new')}>{na.entry}</Button>}
+            <Button icon={Plus} onClick={() => setCreating(true)}>{t.newAssignment}</Button>
+          </>
+        )} />
 
       {creating && (
         <form className={styles.panel} onSubmit={create} noValidate>
