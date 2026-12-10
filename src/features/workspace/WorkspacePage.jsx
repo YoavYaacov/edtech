@@ -10,7 +10,7 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import Markdown from '../../components/markdown/Markdown';
 import MarkdownField from '../../components/markdown/MarkdownField';
-import { isMathQuestion } from './answerMode';
+import { answerEditorFor } from './answerMode';
 import AnswerView from './AnswerView';
 import { useAsync } from '../../lib/useAsync';
 import { submitQuestions } from './submitFlow';
@@ -284,7 +284,7 @@ function AnswerEditor({ aq, answer, closed, review, onChange, onSaved, registerF
   const submitted = answer?.status === 'submitted';
   const readOnly = submitted || closed;
   const isCode = aq.question_type === 'code';
-  const isMath = !isCode && isMathQuestion(aq);
+  const isMath = answerEditorFor(aq, assignment.course) === 'math';
   // A new code answer starts from the starter code; nothing is stored until the student types.
   const initial = answer?.content ?? (isCode ? aq.starter_code ?? '' : '');
   const serverValue = answer?.serverContent ?? initial;

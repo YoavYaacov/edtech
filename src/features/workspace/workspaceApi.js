@@ -26,7 +26,7 @@ export async function fetchMyAssignments() {
 
 export async function fetchWorkspace(assignmentId) {
   const a = await supabase.from('assignments')
-    .select('id, title, instructions_md, status, due_at, course_id, course:courses(title)')
+    .select('id, title, instructions_md, status, due_at, course_id, course:courses(title, code, programming_language)')
     .eq('id', assignmentId).maybeSingle();
   if (a.error || !a.data) return { data: null, error: a.error };
   const q = await supabase.from('assignment_questions')
