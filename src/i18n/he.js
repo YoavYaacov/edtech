@@ -1757,6 +1757,8 @@ export const board = {
   lessonSearch: 'חיפוש שיעורון',
   lessonUnits: 'סינון לפי נושא גג',
   lessonAll: 'הכל',
+  lessonMains: 'סינון לפי נושא',
+  lessonSubs: 'סינון לפי תת־נושא',
   lessonNone: 'לא נמצאו שיעורונים',
   lessonLearning: 'הנלמד כעת',
   lessonNext: 'הבא בתור',
