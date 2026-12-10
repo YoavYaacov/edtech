@@ -1955,7 +1955,8 @@ export const newAssignment = {
   answerVisibility: 'חשיפת תשובה סופית',
   solutionVisibility: 'חשיפת פתרון מלא',
   visibilities: { never: 'אף פעם', after_question_done: 'אחרי סיום השאלה', after_part_done: 'אחרי סיום הסעיף', after_submission: 'אחרי הגשה', open: 'פתוח מראש' },
-  revealAt: 'מועד חשיפה (אופציונלי)',
+  revealWhen: 'מתי נחשף',
+  revealAt: 'לא לפני (אופציונלי)',
   create: 'יצירת מטלה',
   errors: {
     title: 'יש להזין שם למטלה.',

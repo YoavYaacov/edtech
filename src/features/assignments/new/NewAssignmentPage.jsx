@@ -104,24 +104,31 @@ export default function NewAssignmentPage() {
         <MarkdownField variant="compact" autoGrow label={t.instructions} rows={3} maxRows={16} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
 
         <Collapsible title={t.settings} defaultOpen={false} headingLevel={2}>
-          <div className={styles.row}>
-            <Select label={t.responseMode} value={s.response_mode} options={opts(RESPONSE_MODES, t.responseModes)} onChange={(e) => set({ response_mode: e.target.value })} />
-            <Select label={t.tracking} value={s.tracking_level} options={opts(TRACKING, t.trackings)} onChange={(e) => set({ tracking_level: e.target.value })} />
-          </div>
-          <div className={styles.checks}>
-            <label className={styles.check}><input type="checkbox" checked={s.submission_required} onChange={(e) => set({ submission_required: e.target.checked })} />{t.submissionRequired}</label>
-            <label className={styles.check}><input type="checkbox" checked={s.hints_enabled} onChange={(e) => set({ hints_enabled: e.target.checked })} />{t.hintsEnabled}</label>
-            {s.hints_enabled && <label className={styles.check}><input type="checkbox" checked={s.hints_staged} onChange={(e) => set({ hints_staged: e.target.checked })} />{t.hintsStaged}</label>}
-          </div>
-          <div className={styles.row}>
-            <Select label={t.answerVisibility} value={s.answer_visibility}
-              options={opts(VISIBILITY, t.visibilities).map((o) => ({ ...o, disabled: o.value === 'after_submission' && !s.submission_required }))}
-              onChange={(e) => set({ answer_visibility: e.target.value })} />
-            {s.answer_visibility !== 'never' && <TextField type="datetime-local" label={t.revealAt} value={s.answer_reveal_at} onChange={(e) => set({ answer_reveal_at: e.target.value })} />}
-            <Select label={t.solutionVisibility} value={s.solution_visibility}
-              options={opts(VISIBILITY, t.visibilities).map((o) => ({ ...o, disabled: o.value === 'after_submission' && !s.submission_required }))}
-              onChange={(e) => set({ solution_visibility: e.target.value })} />
-            {s.solution_visibility !== 'never' && <TextField type="datetime-local" label={t.revealAt} value={s.solution_reveal_at} onChange={(e) => set({ solution_reveal_at: e.target.value })} />}
+          <div className={styles.settings}>
+            <div className={styles.group}>
+              <div className={styles.row}>
+                <Select label={t.responseMode} value={s.response_mode} options={opts(RESPONSE_MODES, t.responseModes)} onChange={(e) => set({ response_mode: e.target.value })} />
+                <Select label={t.tracking} value={s.tracking_level} options={opts(TRACKING, t.trackings)} onChange={(e) => set({ tracking_level: e.target.value })} />
+              </div>
+            </div>
+            <div className={styles.group}>
+              <div className={styles.checks}>
+                <label className={styles.check}><input type="checkbox" checked={s.submission_required} onChange={(e) => set({ submission_required: e.target.checked })} />{t.submissionRequired}</label>
+                <label className={styles.check}><input type="checkbox" checked={s.hints_enabled} onChange={(e) => set({ hints_enabled: e.target.checked })} />{t.hintsEnabled}</label>
+                {s.hints_enabled && <label className={styles.check}><input type="checkbox" checked={s.hints_staged} onChange={(e) => set({ hints_staged: e.target.checked })} />{t.hintsStaged}</label>}
+              </div>
+            </div>
+            {[['answer', t.answerVisibility], ['solution', t.solutionVisibility]].map(([k, label]) => (
+              <fieldset key={k} className={styles.reveal}>
+                <legend className={styles.legend}>{label}</legend>
+                <div className={styles.row}>
+                  <Select label={t.revealWhen} value={s[`${k}_visibility`]}
+                    options={opts(VISIBILITY, t.visibilities).map((o) => ({ ...o, disabled: o.value === 'after_submission' && !s.submission_required }))}
+                    onChange={(e) => set({ [`${k}_visibility`]: e.target.value })} />
+                  {s[`${k}_visibility`] !== 'never' && <TextField type="datetime-local" label={t.revealAt} value={s[`${k}_reveal_at`]} onChange={(e) => set({ [`${k}_reveal_at`]: e.target.value })} />}
+                </div>
+              </fieldset>
+            ))}
           </div>
         </Collapsible>
 
