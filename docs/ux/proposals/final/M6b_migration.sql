@@ -1,43 +1,37 @@
 -- M6ב — אכיפת הגדרות המטלה בשרת: נעילת כתיבה אחרי הגשה/איחור, רמזים, חשיפת פתרון לפי מדיניות. הרגיש ביותר.
--- דרגת סיכון R2 (משנה פונקציות ומדיניות על נתיבי תלמידים חיים). דורש M5א-1, M5א-2, M6א.
+-- דרגת סיכון R2 (משנה פונקציות ומדיניות על נתיבי תלמידים חיים). דורש M5א-1, M5א-2, M6א ו-M13 (תשובה סופית, התקדמות, assignment_open_for_work).
 -- עיקרון: מטלות ישנות (kind IS NULL) — ענף מפורש שמשחזר את ההתנהגות החיה במדויק. כל שינוי חל רק על kind IS NOT NULL.
 -- (הערה: נעילת הרצה — pg_advisory_xact_lock ב-reveal_hint — חלה גם על מטלות ישנות; היא אינה משנה תוצאה, רק מסדרת חשיפות מקבילות.)
--- עדיין חסר אובייקט נתונים ל"תשובה סופית" נפרדת מהפתרון, ולכן answer_visibility אינה נאכפת כאן (ראו M6b_lock_and_disclosure.md).
+-- שלושת העזרים (רמזים / תשובה סופית / פתרון מלא) נאכפים בנפרד; answer_visibility נאכפת דרך reveal_answer ומדיניות הקריאה (M13 מספק את הנתונים).
 -- שחזור: M6b_rollback.sql (מחזיר את הגדרות הפונקציות והמדיניות כפי שהיו).
 begin;
 
 -- ---------- פונקציות עזר (קריאה בלבד, SECURITY DEFINER כמו can_work_on_aq/has_reveal) ----------
--- האם התלמיד רשאי כעת לכתוב/להגיש תשובה בשאלה (לפי הגדרות המטלה). מטלה ישנה: ללא הגבלה נוספת.
-create function private.assignment_open_for_work(p_assignment_id uuid, p_student uuid) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select coalesce((
-    select case
-      when a.kind is null then true
-      when a.kind = 'submission' and s.submitted_at is not null then false
-      when a.kind = 'submission' and not a.allow_late_submission and a.due_at is not null and now() > a.due_at then false
-      else true end
-    from public.assignments a
-    join public.assignment_students s on s.assignment_id = a.id and s.student_id = p_student
-    where a.id = p_assignment_id), false);
-$$;
+-- (private.assignment_open_for_work נוצרה ב-M13)
 
--- מצב חשיפת פתרון *עכשיו*: 'ok' | 'never' | 'not_yet' | 'question_first' | 'submission_first' | 'legacy'
-create function private.solution_gate(p_aq_id uuid, p_student uuid) returns text
+-- מצב חשיפה של עזר (kind='answer' | 'solution') *עכשיו*:
+-- 'ok' | 'never' | 'not_yet' | 'question_first' | 'submission_first' | 'solved_first' | 'legacy'
+create function private.reveal_gate(p_aq_id uuid, p_student uuid, p_kind text) returns text
 language sql stable security definer set search_path = '' as $$
   select coalesce((
     select case
       when a.kind is null then 'legacy'
-      when a.solution_visibility = 'never' then 'never'
-      when a.solution_reveal_at is not null and now() < a.solution_reveal_at then 'not_yet'
-      when a.solution_visibility = 'open' then 'ok'
-      when a.solution_visibility = 'after_submission' then
+      when x.vis = 'never' then 'never'
+      when x.rat is not null and now() < x.rat then 'not_yet'
+      when x.vis = 'open' then 'ok'
+      when x.vis = 'after_submission' then
         case when exists (select 1 from public.assignment_students s where s.assignment_id = a.id and s.student_id = p_student and s.submitted_at is not null)
              then 'ok' else 'submission_first' end
+      when x.vis = 'after_solved' then   -- המצב *הנוכחי* של הדיווח: מעבר מ"פתרתי" ל"מתקשה" סוגר שוב (היסטוריית החשיפה נשמרת)
+        case when exists (select 1 from public.assignment_progress g where g.assignment_question_id = q.id and g.student_id = p_student and g.state = 'solved')
+             then 'ok' else 'solved_first' end
       else -- after_question_done / after_part_done (אין עדיין סעיפים: שאלה = חלק אחד)
         case when exists (select 1 from public.answers an where an.assignment_question_id = q.id and an.student_id = p_student and an.status = 'submitted')
              then 'ok' else 'question_first' end
     end
     from public.assignment_questions q join public.assignments a on a.id = q.assignment_id
+    cross join lateral (select case when p_kind = 'answer' then a.answer_visibility else a.solution_visibility end as vis,
+                               case when p_kind = 'answer' then a.answer_reveal_at else a.solution_reveal_at end as rat) x
     where q.id = p_aq_id), 'never');
 $$;
 
@@ -54,14 +48,14 @@ language sql stable security definer set search_path = '' as $$
                    and r.kind = p_kind and r.level = p_level and r.revealed_by <> r.student_id);
 $$;
 -- עטיפה לזהות הנוכחית בלבד (למדיניות): אין דרך לשאול על תלמיד אחר
-create function private.my_solution_gate(p_aq_id uuid) returns text
+create function private.my_reveal_gate(p_aq_id uuid, p_kind text) returns text
 language sql stable security definer set search_path = '' as $$
-  select private.solution_gate(p_aq_id, (select auth.uid()));
+  select private.reveal_gate(p_aq_id, (select auth.uid()), p_kind);
 $$;
 -- פונקציות שמדיניות קוראת להן ישירות דורשות EXECUTE ל-authenticated (כמו has_reveal). שתי פונקציות הליבה (עם פרמטר תלמיד) נשארות סגורות.
-revoke all on function private.assignment_open_for_work(uuid, uuid), private.solution_gate(uuid, uuid),
-  private.hints_allowed(uuid), private.teacher_revealed(uuid, text, smallint), private.my_solution_gate(uuid) from public, anon, authenticated;
-grant execute on function private.hints_allowed(uuid), private.teacher_revealed(uuid, text, smallint), private.my_solution_gate(uuid) to authenticated;
+revoke all on function private.reveal_gate(uuid, uuid, text),
+  private.hints_allowed(uuid), private.teacher_revealed(uuid, text, smallint), private.my_reveal_gate(uuid, text) from public, anon, authenticated;
+grant execute on function private.hints_allowed(uuid), private.teacher_revealed(uuid, text, smallint), private.my_reveal_gate(uuid, text) to authenticated;
 
 -- ---------- כתיבה: RLS של answers (insert/update משתמשים ב-can_work_on_aq) ----------
 create or replace function private.can_work_on_aq(p_aq_id uuid) returns boolean
@@ -149,7 +143,7 @@ begin
    where q.id = p_assignment_question_id and a.status in ('published', 'closed');
   if v_q.id is null then raise exception 'Not allowed' using errcode = '42501'; end if;
   if not v_q.has_solution then return jsonb_build_object('ok', false, 'reason', 'no_solution'); end if;
-  v_gate := private.solution_gate(v_q.id, v_uid);
+  v_gate := private.reveal_gate(v_q.id, v_uid, 'solution');
   if v_gate = 'legacy' then
     -- kind IS NULL: בדיוק כפי שהיה
     if v_q.solution_policy <> 'after_submit' then return jsonb_build_object('ok', false, 'reason', 'locked'); end if;
@@ -160,12 +154,70 @@ begin
   elsif v_gate = 'not_yet' then return jsonb_build_object('ok', false, 'reason', 'not_yet');
   elsif v_gate = 'question_first' then return jsonb_build_object('ok', false, 'reason', 'submit_first');
   elsif v_gate = 'submission_first' then return jsonb_build_object('ok', false, 'reason', 'submit_assignment_first');
+  elsif v_gate = 'solved_first' then return jsonb_build_object('ok', false, 'reason', 'report_solved_first');
   end if;
   insert into public.question_reveals (assignment_question_id, student_id, kind, level, revealed_by)
   values (v_q.id, v_uid, 'solution', 0, v_uid) on conflict do nothing;
   return jsonb_build_object('ok', true);
 end;
 $$;
+
+-- ---------- reveal_answer: התשובה הסופית — עזר עצמאי; אותו שער כמו הפתרון אבל לפי answer_visibility ----------
+create function public.reveal_answer(p_assignment_question_id uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_q public.assignment_questions;
+  v_gate text;
+begin
+  select q.* into v_q from public.assignment_questions q
+    join public.assignments a on a.id = q.assignment_id
+    join public.assignment_students s on s.assignment_id = a.id and s.student_id = v_uid
+   where q.id = p_assignment_question_id and a.status in ('published', 'closed');
+  if v_q.id is null then raise exception 'Not allowed' using errcode = '42501'; end if;
+  if not v_q.has_final_answer then return jsonb_build_object('ok', false, 'reason', 'no_answer'); end if;
+  v_gate := private.reveal_gate(v_q.id, v_uid, 'answer');
+  if v_gate = 'legacy' then return jsonb_build_object('ok', false, 'reason', 'locked');
+  elsif v_gate = 'never' then return jsonb_build_object('ok', false, 'reason', 'locked');
+  elsif v_gate = 'not_yet' then return jsonb_build_object('ok', false, 'reason', 'not_yet');
+  elsif v_gate = 'question_first' then return jsonb_build_object('ok', false, 'reason', 'submit_first');
+  elsif v_gate = 'submission_first' then return jsonb_build_object('ok', false, 'reason', 'submit_assignment_first');
+  elsif v_gate = 'solved_first' then return jsonb_build_object('ok', false, 'reason', 'report_solved_first');
+  end if;
+  insert into public.question_reveals (assignment_question_id, student_id, kind, level, revealed_by)
+  values (v_q.id, v_uid, 'answer', 0, v_uid) on conflict do nothing;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+revoke all on function public.reveal_answer(uuid) from public, anon;
+grant execute on function public.reveal_answer(uuid) to authenticated;
+
+-- חשיפה יזומה של המורה לתשובה סופית (כמו teacher_reveal_solution): החלטת המורה, בתוקף גם מעבר לשער
+create function public.teacher_reveal_answer(p_assignment_question_id uuid, p_student_id uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_q public.assignment_questions;
+  v_status text;
+  v_inserted int;
+begin
+  select q.* into v_q from public.assignment_questions q
+  where q.id = p_assignment_question_id and q.assignment_id in (select id from public.assignments where owner_id = v_uid);
+  if v_q.id is null then raise exception 'Assignment question not found' using errcode = 'P0002'; end if;
+  select status into v_status from public.assignments where id = v_q.assignment_id;
+  if v_status = 'draft' then return jsonb_build_object('ok', false, 'reason', 'not_published'); end if;
+  if not v_q.has_final_answer then return jsonb_build_object('ok', false, 'reason', 'no_answer'); end if;
+  if not exists (select 1 from public.assignment_students where assignment_id = v_q.assignment_id and student_id = p_student_id) then
+    return jsonb_build_object('ok', false, 'reason', 'not_recipient');
+  end if;
+  insert into public.question_reveals (assignment_question_id, student_id, kind, level, revealed_by)
+  values (v_q.id, p_student_id, 'answer', 0, v_uid) on conflict do nothing;
+  get diagnostics v_inserted = row_count;
+  return jsonb_build_object('ok', true, 'already', v_inserted = 0);
+end;
+$$;
+revoke all on function public.teacher_reveal_answer(uuid, uuid) from public, anon;
+grant execute on function public.teacher_reveal_answer(uuid, uuid) to authenticated;
 
 -- ---------- קריאה: היסטוריית חשיפה אינה הרשאה. ההגדרות הנוכחיות נבדקות גם בקריאה (מטלה ישנה: ללא שינוי) ----------
 drop policy "aq_hints: student reads revealed" on public.assignment_question_hints;
@@ -177,7 +229,11 @@ drop policy "aq_solutions: student reads revealed" on public.assignment_question
 create policy "aq_solutions: student reads revealed" on public.assignment_question_solutions for select to authenticated using (
   private.has_reveal(assignment_question_id, 'solution'::text, 0::smallint)
   and private.is_recipient(private.aq_assignment(assignment_question_id))
-  and (private.my_solution_gate(assignment_question_id) in ('ok', 'legacy') or private.teacher_revealed(assignment_question_id, 'solution'::text, 0::smallint)));
+  and (private.my_reveal_gate(assignment_question_id, 'solution') in ('ok', 'legacy') or private.teacher_revealed(assignment_question_id, 'solution'::text, 0::smallint)));
+create policy "aq_answers: student reads revealed" on public.assignment_question_answers for select to authenticated using (
+  private.has_reveal(assignment_question_id, 'answer'::text, 0::smallint)
+  and private.is_recipient(private.aq_assignment(assignment_question_id))
+  and (private.my_reveal_gate(assignment_question_id, 'answer') = 'ok' or private.teacher_revealed(assignment_question_id, 'answer'::text, 0::smallint)));
 
 insert into private.applied_migrations (version, name) values ('20261209000500', 'enforce_assignment_settings');
 commit;

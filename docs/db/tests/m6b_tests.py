@@ -19,7 +19,7 @@ S = lambda role_uid, sql: ('authenticated', role_uid, sql)
 PG = lambda sql: ('postgres', None, sql)
 
 def build(r, with_m6b=True):
-    files = ['M5b_migration.sql', 'M6a_migration.sql'] + (['M6b_migration.sql'] if with_m6b else [])
+    files = ['M5b_migration.sql', 'M6a_migration.sql', 'M13_migration.sql'] + (['M6b_migration.sql'] if with_m6b else [])
     r.apply(*(os.path.join(ROOT, f) for f in files))
     cols = "kind, response_mode, submission_required, hints_enabled, hints_staged, answer_visibility, solution_visibility, tracking_level"
     def asg(i, title, kind, sub, he, hs, av, sv): return f"({u(G[i])},{u('a1')},{u('c1')},'{title}','{kind}','final_answer',{sub},{he},{hs},'{av}','{sv}','progress')"
@@ -114,16 +114,18 @@ def runbook():
     add("R7 student cannot save into another student's question (not a recipient)", B2, 'authenticated', save(3), 'err=42501:')
     # ---------- privileges ----------
     add('P1 the two core helpers (student parameter) are not executable by users', None, 'postgres',
-        "select string_agg(has_function_privilege(r, f, 'execute')::text, ',') from (values ('anon'),('authenticated')) a(r), (values ('private.solution_gate(uuid,uuid)'),('private.assignment_open_for_work(uuid,uuid)')) b(f)", 'val=false,false,false,false')
+        "select string_agg(has_function_privilege(r, f, 'execute')::text, ',') from (values ('anon'),('authenticated')) a(r), (values ('private.reveal_gate(uuid,uuid,text)'),('private.assignment_open_for_work(uuid,uuid)')) b(f)", 'val=false,false,false,false')
     add('P2 policy helpers are executable by authenticated only', None, 'postgres',
-        "select has_function_privilege('authenticated','private.my_solution_gate(uuid)','execute')::text || has_function_privilege('anon','private.my_solution_gate(uuid)','execute')::text || has_function_privilege('authenticated','private.hints_allowed(uuid)','execute')::text || has_function_privilege('anon','private.teacher_revealed(uuid,text,smallint)','execute')::text", 'val=truefalsetruefalse')
+        "select has_function_privilege('authenticated','private.my_reveal_gate(uuid,text)','execute')::text || has_function_privilege('anon','private.my_reveal_gate(uuid,text)','execute')::text || has_function_privilege('authenticated','private.hints_allowed(uuid)','execute')::text || has_function_privilege('anon','private.teacher_revealed(uuid,text,smallint)','execute')::text", 'val=truefalsetruefalse')
     add('P3 public functions keep their execute rights (authenticated yes, anon no)', None, 'postgres',
         "select string_agg(has_function_privilege('authenticated', f, 'execute')::text || has_function_privilege('anon', f, 'execute')::text, ',') from (values ('public.reveal_hint(uuid)'),('public.reveal_solution(uuid)'),('public.submit_answer(uuid)')) b(f)", 'val=truefalse,truefalse,truefalse')
     import re as _re
     m5a3 = _re.sub(r'(?im)^\s*(begin|commit);\s*$', '', open(os.path.join(ROOT, 'M5a3_enable_writes.sql'), encoding='utf-8').read())
-    add('E1 M5a3 gate passes once M6a and M6b are in the ledger', None, 'postgres', m5a3, 'rows=1')
-    add('E2 M5a3 gate refuses without M6b', None, 'postgres', [PG("delete from private.applied_migrations where version = '20261209000500'"), PG(m5a3)], 'err=P0001:M5a3 requires M6a and M6b')
-    add('E3 M5a3 gate refuses without M6a', None, 'postgres', [PG("delete from private.applied_migrations where version = '20261209000400'"), PG(m5a3)], 'err=P0001:M5a3 requires M6a and M6b')
+    add('E1 M5a3 gate passes once M6a, M13 and M6b are applied', None, 'postgres', m5a3, 'rows=1')
+    add('E2 M5a3 gate refuses without M6b', None, 'postgres', [PG("delete from private.applied_migrations where version = '20261209000500'"), PG(m5a3)], 'err=P0001:M5a3 requires M6a, M13 and M6b')
+    add('E4 M5a3 gate refuses without M13 (ledger)', None, 'postgres', [PG("delete from private.applied_migrations where version = '20261209000450'"), PG(m5a3)], 'err=P0001:M5a3 requires M6a, M13 and M6b')
+    add('E5 M5a3 gate refuses when an object is missing even if the ledger says applied', None, 'postgres', [PG("drop function public.reveal_answer(uuid)"), PG(m5a3)], 'err=P0001:M5a3 blocked: missing infrastructure: reveal_answer')
+    add('E3 M5a3 gate refuses without M6a', None, 'postgres', [PG("delete from private.applied_migrations where version = '20261209000400'"), PG(m5a3)], 'err=P0001:M5a3 requires M6a, M13 and M6b')
     r.run(T); r.c.rollback(); return r
 
 # ---------- legacy parity: the same battery on a legacy assignment, before and after M6ב, must give identical results ----------
