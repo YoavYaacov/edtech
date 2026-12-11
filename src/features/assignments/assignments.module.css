@@ -115,3 +115,12 @@
 .dialogError ul { margin: var(--space-2) 0 0; padding-inline-start: var(--space-5); display: flex; flex-direction: column; gap: var(--space-1); }
 .dialogError a { color: var(--primary); font-weight: 600; }
 .linkBtnSecondary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-md); background: var(--surface); color: var(--primary); border: 1px solid var(--lavender-200); text-decoration: none; font-weight: 600; }
+
+/* teacher: self-reported progress */
+.difficulty { margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #f6f4fb); }
+.subTitle { margin: 0 0 6px; font-size: 1rem; }
+.diffList { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.diffNums { display: block; font-size: var(--fs-xs); opacity: 0.85; }
+[data-report='solved'] { color: #1f7a45; }
+[data-report='struggling'] { color: #9a6410; }
+[data-report='gave_up'] { color: #5d49b0; }

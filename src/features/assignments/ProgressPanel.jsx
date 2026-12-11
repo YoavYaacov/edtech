@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, CircleDashed, Eye, Lightbulb, Pencil } from 'lucide-react';
+import { CheckCircle2, CircleDashed, CircleHelp, Eye, Flag, Lightbulb, Pencil } from 'lucide-react';
+import { hardest, panelMode, questionStats } from './progressModel';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { fetchProgress } from './assignmentsApi';
 import { useAsync } from '../../lib/useAsync';
@@ -7,12 +8,14 @@ import { assignmentLabels as AL, assignments as t, errors, review as rv } from '
 import styles from './assignments.module.css';
 
 const icon = { none: CircleDashed, draft: Pencil, submitted: CheckCircle2 };
+const reportIcon = { none: CircleDashed, solved: CheckCircle2, struggling: CircleHelp, gave_up: Flag };
 
 // Compact overview + navigation only (UX fix 1, decision 72).
 // Reading answers, reviewing and feedback happen on the review screen, reached
 // only through "בדיקות" (queue) or a direct cell shortcut here — no generic,
 // param-less review-screen entry point (decision 75; step 0 of Phase 5).
-export default function ProgressPanel({ questions, students, assignmentId }) {
+export default function ProgressPanel({ questions, students, assignmentId, assignment }) {
+  const mode = panelMode(assignment);
   const navigate = useNavigate();
   const aqIds = questions.map((q) => q.id);
   const q = useAsync(() => fetchProgress(aqIds), [aqIds.join(',')]);
@@ -21,6 +24,10 @@ export default function ProgressPanel({ questions, students, assignmentId }) {
   if (q.status === 'error') return <section className={styles.panel}><ErrorState message={errors.generic} onRetry={q.reload} /></section>;
 
   const { answers, reveals, submittedAnswerIds } = q.data;
+  const reports = q.data.reports ?? [];
+  const stats = mode === 'legacy' || mode === 'minimal' ? [] : questionStats(questions, students, reports);
+  const worst = hardest(stats);
+  const reportOf = (sid, aqId) => reports.find((r) => r.student_id === sid && r.assignment_question_id === aqId)?.state ?? 'none';
   const submitted = new Set(submittedAnswerIds);
   const answerOf = (sid, aqId) => answers.find((a) => a.student_id === sid && a.assignment_question_id === aqId);
   const revealsOf = (sid, aqId) => reveals.filter((r) => r.student_id === sid && r.assignment_question_id === aqId);
@@ -33,7 +40,23 @@ export default function ProgressPanel({ questions, students, assignmentId }) {
           <button type="button" className={styles.linkBtn} onClick={q.reload}>{t.refresh}</button>
         </span>
       </div>
-      {answers.length === 0 && reveals.length === 0 && <p className={styles.muted}>{t.progressEmpty}</p>}
+      {mode === 'minimal' && <p className={styles.muted} role="note">{t.minimalTracking}</p>}
+      {mode === 'progress_only' && <p className={styles.muted}>{t.progressOnlyNote}</p>}
+      {(mode === 'progress_only' || mode === 'with_answers') && (
+        <div className={styles.difficulty} aria-labelledby="diff-title">
+          <h3 id="diff-title" className={styles.subTitle}>{t.difficultiesTitle}</h3>
+          {worst.length === 0 ? <p className={styles.muted}>{t.difficultiesNone}</p> : (
+            <ul className={styles.diffList}>
+              {worst.map((x) => (
+                <li key={x.id}><strong>{rv.questionN(x.index)}</strong> <span className={styles.muted}>{x.title}</span>
+                  <span className={styles.diffNums}>{t.difficultyRow(x.tried, x.solved, x.stuck, x.total)}</span></li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {mode !== 'minimal' && answers.length === 0 && reveals.length === 0 && reports.length === 0 && <p className={styles.muted}>{t.progressEmpty}</p>}
+      {mode !== 'minimal' && (
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -53,9 +76,16 @@ export default function ProgressPanel({ questions, students, assignmentId }) {
                   const hintsUsed = rvl.filter((r) => r.kind === 'hint').length;
                   const sawSolution = rvl.some((r) => r.kind === 'solution');
                   const Icon = icon[st];
+                  const rep = reportOf(s.id, x.id);
+                  const RIcon = reportIcon[rep];
+                  const sawFinal = rvl.some((r) => r.kind === 'answer');
                   const content = (
                     <>
-                      <span className={styles.cellStatus}><Icon size={14} aria-hidden="true" />{AL.answerStatus[st]}</span>
+                      {mode === 'progress_only'
+                        ? <span className={styles.cellStatus} data-report={rep}><RIcon size={14} aria-hidden="true" />{t.reported[rep]}</span>
+                        : <span className={styles.cellStatus}><Icon size={14} aria-hidden="true" />{AL.answerStatus[st]}</span>}
+                      {mode === 'with_answers' && rep !== 'none' && <span className={styles.cellMeta} data-report={rep}><RIcon size={12} aria-hidden="true" />{t.reported[rep]}</span>}
+                      {sawFinal && <span className={styles.cellMeta}><Eye size={12} aria-hidden="true" />{t.finalSeen}</span>}
                       {x.hint_count > 0 && (
                         <span className={styles.cellMeta}><Lightbulb size={12} aria-hidden="true" />{t.hintsUsed(hintsUsed, x.hint_count)}</span>
                       )}
@@ -82,6 +112,7 @@ export default function ProgressPanel({ questions, students, assignmentId }) {
           </tbody>
         </table>
       </div>
+      )}
     </section>
   );
 }

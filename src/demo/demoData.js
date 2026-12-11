@@ -48,7 +48,8 @@ export function makeDb() {
   const assignment_students = [
     ...students.slice(0, 30).map((s) => ({ assignment_id: 'a1', student_id: s.id })),
     ...students.slice(42, 47).map((s) => ({ assignment_id: 'a2', student_id: s.id })),
-    { assignment_id: 'a5', student_id: 's1' }, { assignment_id: 'a6', student_id: 's1' }, { assignment_id: 'a7', student_id: 's1' }, { assignment_id: 'a8', student_id: 's1' }, { assignment_id: 'a4', student_id: 's1' }, { assignment_id: 'a2', student_id: 's1' },
+    { assignment_id: 'a5', student_id: 's1' }, { assignment_id: 'a6', student_id: 's1' }, { assignment_id: 'a7', student_id: 's1' }, { assignment_id: 'a8', student_id: 's1' },
+    ...[2, 3, 4, 5, 6, 7, 8].map((i) => ({ assignment_id: 'a6', student_id: `s${i}` })), ...[2, 3, 4, 5].map((i) => ({ assignment_id: 'a7', student_id: `s${i}` })), ...[2, 3, 4].map((i) => ({ assignment_id: 'a8', student_id: `s${i}` })), { assignment_id: 'a4', student_id: 's1' }, { assignment_id: 'a2', student_id: 's1' },
     { assignment_id: 'a1', student_id: 's48' }, { assignment_id: 'a1', student_id: 's50' }, { assignment_id: 'a2', student_id: 's50' },
   ];
 
@@ -64,6 +65,17 @@ export function makeDb() {
     starter_code: o.type === 'code' ? 'public static int f(int[] a) {\n  // כתבו כאן\n}\n' : null, hint_count: 2, has_solution: true, has_final_answer: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
   const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5),
     ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'] }), ...mkNew('a8', 6)];
+  // class-wide self-reports for the teacher view: questions 4 and 7 are clearly harder; some students tried fewer
+  const demoProgress = () => {
+    const out = [{ aq: 'a6q1', student_id: 's1', state: 'solved' }, { aq: 'a6q2', student_id: 's1', state: 'struggling' }];
+    for (let st = 2; st <= 8; st++) for (let q = 1; q <= 10; q++) {
+      if ((st * 3 + q) % 5 === 0) continue;                                  // not tried
+      const hard = q === 4 || q === 7;
+      const r = (st * 7 + q * 3) % 10;
+      out.push({ aq: `a6q${q}`, student_id: `s${st}`, state: hard ? (r < 5 ? 'struggling' : r < 7 ? 'gave_up' : 'solved') : (r < 7 ? 'solved' : r < 9 ? 'struggling' : 'gave_up') });
+    }
+    return out;
+  };
   const finals = assignment_questions.filter((q) => q.has_final_answer).map((q, i) => ({ assignment_question_id: q.id, content_md: q.assignment_id === 'a7' ? 'פלט צפוי: 15' : `התשובה הסופית: $${i + 2}x$` }));
   const ans = (aq, status, content) => ({ id: `an-${aq}`, assignment_question_id: aq, student_id: 's1', content, status, draft_saved_at: day(-1), submitted_at: status === 'submitted' ? day(-1) : null, created_at: NOW });
   const answers = [ans('a1q1', 'submitted', 'a_n = 4n − 1'), ans('a1q2', 'submitted', 'S = 20·(3+79)/2 = 820'), ans('a1q3', 'draft', 'הפרשים 4, 5 — לא קבוע'),
@@ -97,7 +109,7 @@ export function makeDb() {
     classes: [{ id: 'k1', title: 'יא׳ 1', course_id: 'c1' }, { id: 'k2', title: 'יב׳ 2', course_id: 'c1' }, { id: 'k3', title: 'קבוצת תכנות', course_id: 'c2' }, { id: 'k4', title: 'כיתה חדשה (ריקה)', course_id: 'c1' }]
       .map((c, i) => ({ ...c, owner_id: 'me', created_at: day(-30 + i), join_requires_approval: false })),
     class_students, course_enrollments, topics, topic_study_status, assignments, assignment_students, lessons, lesson_versions,
-    assignment_questions, answers, answer_submissions, hints, solutions, finals, progress: [{ aq: 'a6q1', state: 'solved' }, { aq: 'a6q2', state: 'struggling' }], submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml,
+    assignment_questions, answers, answer_submissions, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml,
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
   };
 }

@@ -45,7 +45,10 @@ const tables = {
   class_students: () => db.class_students,
   course_enrollments: () => db.course_enrollments.map((e) => ({ ...e, student: db.students.find((s) => s.id === e.student_id), course: { ...db.courses.find((c) => c.id === e.course_id) } })),
   assignments: () => db.assignments.map(asgRow),
-  assignment_students: () => db.assignment_students.map((r) => ({ ...r, assignment: db.assignments.find((a) => a.id === r.assignment_id) })),
+  assignment_students: () => db.assignment_students.map((r) => ({ ...r, assignment: db.assignments.find((a) => a.id === r.assignment_id), student: db.students.find((s) => s.id === r.student_id) ?? null })),
+  // teacher: self-reports follow the assignment's tracking level (minimal → nothing, as row-level security will do)
+  assignment_progress: () => db.progress.filter((x) => asgOf(x.aq)?.tracking_level !== 'minimal').map((x) => ({ assignment_question_id: x.aq, student_id: x.student_id, state: x.state })),
+  assignment_questions: () => db.assignment_questions.map((q) => ({ ...q, question: { id: q.id, title: q.title, status: 'ready', updated_at: NOW(), question_type: q.question_type, question_hints: [{ count: 2 }] } })),
   topic_study_status: () => db.topic_study_status,
   lessons: () => db.lessons.map((l) => ({ ...l, course: { id: l.course_id, title: courseTitle(l.course_id) }, topics: l.topicIds.map((topic_id) => ({ topic_id })),
     versions: db.lesson_versions.filter((v) => v.lesson_id === l.id).map((v) => ({ id: v.id, version_no: v.version_no })) })),
@@ -69,7 +72,7 @@ const revealed = (aq, kind) => db.reveals.filter((r) => r.aq === aq && r.kind ==
 // ---- demo-only mirror of the server rules for the new model (the real ones live in M6ב/M13 and are tested there) ----
 const aqOf = (id) => db.assignment_questions.find((q) => q.id === id);
 const asgOf = (aqId) => db.assignments.find((a) => a.id === aqOf(aqId)?.assignment_id);
-const progOf = (aqId) => db.progress.find((x) => x.aq === aqId)?.state ?? null;
+const progOf = (aqId) => db.progress.find((x) => x.aq === aqId && x.student_id === ME)?.state ?? null;
 function gate(aqId, kind) {
   const a = asgOf(aqId); if (!a?.kind) return 'legacy';
   const v = kind === 'answer' ? a.answer_visibility : a.solution_visibility;
@@ -110,7 +113,7 @@ const studentTables = {
   assignment_question_hints: () => db.hints.filter((h) => h.level <= revealed(h.assignment_question_id, 'hint')),
   assignment_question_solutions: () => db.solutions.filter((x) => canRead(x.assignment_question_id, 'solution')),
   assignment_question_answers: () => db.finals.filter((x) => canRead(x.assignment_question_id, 'answer')),
-  assignment_progress: () => db.progress.map((x) => ({ assignment_question_id: x.aq, state: x.state })),
+  assignment_progress: () => db.progress.filter((x) => x.student_id === ME).map((x) => ({ assignment_question_id: x.aq, state: x.state })),
   assignment_students: () => db.assignment_students.filter((r) => r.student_id === ME).map((r) => ({ ...r, submitted_at: db.submittedAt[r.assignment_id] ?? null })),
   lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
     topics: l.topicIds.map((topic_id) => ({ topic_id })) })),
@@ -177,8 +180,8 @@ function rpc(name, a) {
       if (!revealed(a.p_assignment_question_id, 'answer')) db.reveals.push({ aq: a.p_assignment_question_id, kind: 'answer' }); return { ok: true };
     }
     case 'report_progress': {
-      const id = a.p_assignment_question_id; db.progress = db.progress.filter((x) => x.aq !== id);
-      if (a.p_state !== 'not_tried') db.progress.push({ aq: id, state: a.p_state }); return { ok: true, state: a.p_state };
+      const id = a.p_assignment_question_id; db.progress = db.progress.filter((x) => !(x.aq === id && x.student_id === ME));
+      if (a.p_state !== 'not_tried') db.progress.push({ aq: id, student_id: ME, state: a.p_state }); return { ok: true, state: a.p_state };
     }
     case 'submit_assignment': {
       const qs = db.assignment_questions.filter((q) => q.assignment_id === a.p_assignment_id);

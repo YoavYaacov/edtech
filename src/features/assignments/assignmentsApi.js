@@ -108,11 +108,14 @@ export async function fetchProgress(aqIds) {
       .in('assignment_question_id', aqIds),
   ]);
   if (a.error || r.error) return { data: null, error: a.error || r.error };
+  // self-reported progress (M13): the table does not exist before it → treated as "no reports", never an error
+  const g = await supabase.from('assignment_progress').select('assignment_question_id, student_id, state').in('assignment_question_id', aqIds);
+  const reports = g.error ? [] : (g.data ?? []);
   // which answers already have at least one submission (→ the cell links to the review screen)
   const ids = (a.data ?? []).map((x) => x.id);
   const s = ids.length ? await supabase.from('answer_submissions').select('answer_id').in('answer_id', ids) : { data: [] };
   if (s.error) return { data: null, error: s.error };
-  return { data: { answers: a.data ?? [], reveals: r.data ?? [], submittedAnswerIds: [...new Set(s.data.map((x) => x.answer_id))] }, error: null };
+  return { data: { answers: a.data ?? [], reveals: r.data ?? [], reports, submittedAnswerIds: [...new Set(s.data.map((x) => x.answer_id))] }, error: null };
 }
 
 // Draft builder: which questions block publishing in this assignment's language, which recipients study another one.

@@ -846,6 +846,14 @@ export const assignments = {
   // progress
   progress: 'התקדמות התלמידים',
   progressEmpty: 'התלמידים עוד לא התחילו לעבוד.',
+  // --- new model: self-reported progress (teacher view) ---
+  reported: { solved: 'פתרתי', struggling: 'מתקשה', gave_up: 'ויתר', none: 'לא ניסה' },
+  minimalTracking: 'מעקב מינימלי: לא נשמר פירוט לפי תלמיד. כל תלמיד רואה את ההתקדמות שלו בלבד.',
+  difficultiesTitle: 'איפה מתקשים',
+  difficultiesNone: 'עדיין אין דיווחי קושי.',
+  difficultyRow: (tried, solved, stuck, total) => `ניסו ${tried}/${total} · פתרו ${solved} · מתקשים או ויתרו ${stuck}`,
+  progressOnlyNote: 'במטלה הזו התלמידים מדווחים התקדמות (אין תשובות כתובות).',
+  finalSeen: 'ראה תשובה סופית',
   refresh: 'רענון',
   lifecycleHelp: {
     draft: 'פרסום: התלמידים שנבחרו יראו את המטלה. אחרי הפרסום רשימת השאלות והסדר קבועים.',
