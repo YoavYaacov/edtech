@@ -24,32 +24,44 @@ export async function fetchMyAssignments() {
   return { data, error: null };
 }
 
+// The new-model columns exist only after the migrations (M5א-1, M6א, M13). Until then the same query without them
+// keeps the live app working unchanged: an "undefined column" error (42703) falls back to the old column list.
+const A_OLD = 'id, title, instructions_md, status, due_at, course_id, course:courses(title, code, programming_language)';
+const A_NEW = `${A_OLD}, kind, response_mode, submission_required, hints_enabled, hints_staged, answer_visibility, answer_reveal_at, solution_visibility, solution_reveal_at, tracking_level, allow_late_submission`;
+const Q_OLD = 'id, position, title, body_md, question_type, programming_language, starter_code, hint_count, has_solution, hint_policy, solution_policy';
+const Q_NEW = `${Q_OLD}, has_final_answer`;
+const missingColumn = (e) => e && (e.code === '42703' || /column .* does not exist/i.test(e.message ?? ''));
+
 export async function fetchWorkspace(assignmentId) {
-  const a = await supabase.from('assignments')
-    .select('id, title, instructions_md, status, due_at, course_id, course:courses(title)')
-    .eq('id', assignmentId).maybeSingle();
+  let a = await supabase.from('assignments').select(A_NEW).eq('id', assignmentId).maybeSingle();
+  if (missingColumn(a.error)) a = await supabase.from('assignments').select(A_OLD).eq('id', assignmentId).maybeSingle();
   if (a.error || !a.data) return { data: null, error: a.error };
-  const q = await supabase.from('assignment_questions')
-    .select('id, position, title, body_md, question_type, programming_language, starter_code, hint_count, has_solution, hint_policy, solution_policy')
-    .eq('assignment_id', assignmentId).order('position', { ascending: true });
+  let q = await supabase.from('assignment_questions').select(Q_NEW).eq('assignment_id', assignmentId).order('position', { ascending: true });
+  if (missingColumn(q.error)) q = await supabase.from('assignment_questions').select(Q_OLD).eq('assignment_id', assignmentId).order('position', { ascending: true });
   if (q.error) return { data: null, error: q.error };
   const ids = q.data.map((x) => x.id);
-  const [ans, hints, sols] = await Promise.all([
+  // new tables: absent before M13 → treated as empty, never an error for the student
+  const optional = async (p) => { const r = await p; return r.error ? { data: [], error: null } : r; };
+  const [ans, hints, sols, finals, progress] = await Promise.all([
     supabase.from('answers').select('id, assignment_question_id, content, status, draft_saved_at, submitted_at').in('assignment_question_id', ids),
     supabase.from('assignment_question_hints').select('assignment_question_id, level, content_md').in('assignment_question_id', ids),
     supabase.from('assignment_question_solutions').select('assignment_question_id, solution_code, explanation_md').in('assignment_question_id', ids),
+    optional(supabase.from('assignment_question_answers').select('assignment_question_id, content_md').in('assignment_question_id', ids)),
+    optional(supabase.from('assignment_progress').select('assignment_question_id, state').in('assignment_question_id', ids)),
   ]);
   const error = ans.error || hints.error || sols.error;
   if (error) return { data: null, error };
   // own attempts + feedback; RLS returns only RELEASED feedback, never notes or tags
   const answerIds = ans.data.map((x) => x.id);
+  const mine = await supabase.from('assignment_students').select('submitted_at').eq('assignment_id', assignmentId).maybeSingle();
+  const mySubmittedAt = mine.error ? null : (mine.data?.submitted_at ?? null);
   const subs = answerIds.length
     ? await supabase.from('answer_submissions')
       .select('answer_id, attempt_number, feedback(verdict, message_md, released_at, return_for_revision)')
       .in('answer_id', answerIds)
     : { data: [] };
   if (subs.error) return { data: null, error: subs.error };
-  return { data: { assignment: a.data, questions: q.data, answers: ans.data, hints: hints.data, solutions: sols.data, submissions: subs.data }, error: null };
+  return { data: { assignment: a.data, questions: q.data, answers: ans.data, hints: hints.data, solutions: sols.data, mySubmittedAt, finals: finals.data ?? [], progress: progress.data ?? [], submissions: subs.data }, error: null };
 }
 
 export const saveAnswer = (aqId, content) =>
@@ -62,3 +74,10 @@ export const fetchHints = (aqId) =>
   supabase.from('assignment_question_hints').select('assignment_question_id, level, content_md').eq('assignment_question_id', aqId);
 export const fetchSolution = (aqId) =>
   supabase.from('assignment_question_solutions').select('assignment_question_id, solution_code, explanation_md').eq('assignment_question_id', aqId);
+
+export const revealAnswer = (aqId) => supabase.rpc('reveal_answer', { p_assignment_question_id: aqId });
+export const reportProgress = (aqId, state) => supabase.rpc('report_progress', { p_assignment_question_id: aqId, p_state: state });
+export const fetchFinalAnswer = (aqId) =>
+  supabase.from('assignment_question_answers').select('assignment_question_id, content_md').eq('assignment_question_id', aqId);
+export const submitAssignmentRpc = (assignmentId, confirmPartial) =>
+  supabase.rpc('submit_assignment', { p_assignment_id: assignmentId, p_confirm_partial: !!confirmPartial });

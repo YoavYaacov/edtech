@@ -115,3 +115,14 @@
 .readyOk { color: var(--success); }
 .readyNo { color: var(--peach-700); }
 .success { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--success-tint); color: var(--success); font-weight: 500; }
+
+/* progress reporter (new assignment model) */
+.progressRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.progressBtn { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 11px; white-space: nowrap; border-radius: 999px; border: 1px solid var(--border, #d8dce6); background: var(--surface, #fff); color: inherit; font: inherit; cursor: pointer; }
+.progressBtn:focus-visible { outline: 2px solid var(--focus, #5b4bdb); outline-offset: 2px; }
+.progressBtn[data-on='true'] { font-weight: 600; border-width: 2px; }
+.progressBtn[data-state='solved'][data-on='true'] { background: #e4f6ea; border-color: #2f8f55; }
+.progressBtn[data-state='struggling'][data-on='true'] { background: #fff2dc; border-color: #c98a1b; }
+.progressBtn[data-state='gave_up'][data-on='true'] { background: #f1eefb; border-color: #7a64c9; }
+.progressBtn:disabled { opacity: 0.55; cursor: default; }
+.progressStats { font-size: 0.9rem; opacity: 0.8; }

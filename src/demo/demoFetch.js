@@ -66,6 +66,19 @@ const myAssignmentIds = () => db.assignment_students.filter((r) => r.student_id 
 const myAssignments = () => db.assignments.filter((a) => myAssignmentIds().includes(a.id) && a.status !== 'draft');
 const myAqIds = () => db.assignment_questions.filter((q) => myAssignments().some((a) => a.id === q.assignment_id)).map((q) => q.id);
 const revealed = (aq, kind) => db.reveals.filter((r) => r.aq === aq && r.kind === kind).length;
+// ---- demo-only mirror of the server rules for the new model (the real ones live in M6ב/M13 and are tested there) ----
+const aqOf = (id) => db.assignment_questions.find((q) => q.id === id);
+const asgOf = (aqId) => db.assignments.find((a) => a.id === aqOf(aqId)?.assignment_id);
+const progOf = (aqId) => db.progress.find((x) => x.aq === aqId)?.state ?? null;
+function gate(aqId, kind) {
+  const a = asgOf(aqId); if (!a?.kind) return 'legacy';
+  const v = kind === 'answer' ? a.answer_visibility : a.solution_visibility;
+  if (v === 'never') return 'locked'; if (v === 'open') return 'ok';
+  if (v === 'after_solved') return progOf(aqId) === 'solved' ? 'ok' : 'report_solved_first';
+  if (v === 'after_submission') return db.submittedAt[a.id] ? 'ok' : 'submit_assignment_first';
+  const r = db.answers.find((x) => x.assignment_question_id === aqId); return r?.status === 'submitted' ? 'ok' : 'submit_first';
+}
+const canRead = (aqId, kind) => revealed(aqId, kind) > 0 && (gate(aqId, kind) === 'ok' || gate(aqId, kind) === 'legacy');
 // demo-only mirror of the real rule (a lesson opens for a class when a linked topic — or its main topic — is learning/learned, or via early access)
 function topicOpenFor(classId, topicId, topics) {
   const t = topics.find((x) => x.id === topicId); if (!t) return false;
@@ -95,7 +108,10 @@ const studentTables = {
   answers: () => db.answers.filter((a) => a.student_id === ME),
   answer_submissions: () => db.answer_submissions,
   assignment_question_hints: () => db.hints.filter((h) => h.level <= revealed(h.assignment_question_id, 'hint')),
-  assignment_question_solutions: () => db.solutions.filter((x) => revealed(x.assignment_question_id, 'solution') > 0),
+  assignment_question_solutions: () => db.solutions.filter((x) => canRead(x.assignment_question_id, 'solution')),
+  assignment_question_answers: () => db.finals.filter((x) => canRead(x.assignment_question_id, 'answer')),
+  assignment_progress: () => db.progress.map((x) => ({ assignment_question_id: x.aq, state: x.state })),
+  assignment_students: () => db.assignment_students.filter((r) => r.student_id === ME).map((r) => ({ ...r, submitted_at: db.submittedAt[r.assignment_id] ?? null })),
   lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
     topics: l.topicIds.map((topic_id) => ({ topic_id })) })),
 };
@@ -145,8 +161,31 @@ function rpc(name, a) {
       db.answer_submissions.push({ id: uid('sub'), answer_id: r.id, attempt_number: n, content: r.content, submitted_at: NOW(), feedback: null });
       r.status = 'submitted'; r.submitted_at = NOW(); return { ok: true, attempt: n };
     }
-    case 'reveal_hint': { const k = revealed(a.p_assignment_question_id, 'hint'); if (k >= 2) return { ok: false, reason: 'no_more' }; db.reveals.push({ aq: a.p_assignment_question_id, kind: 'hint' }); return { ok: true, level: k + 1 }; }
-    case 'reveal_solution': db.reveals.push({ aq: a.p_assignment_question_id, kind: 'solution' }); return { ok: true };
+    case 'reveal_hint': {
+      const id = a.p_assignment_question_id, as = asgOf(id); const k = revealed(id, 'hint');
+      if (as?.kind && !as.hints_enabled) return { ok: false, reason: 'hints_disabled' };
+      if (k >= 2) return { ok: false, reason: 'no_more_hints' };
+      if (as?.kind && as.hints_staged === false) { for (let l = k; l < 2; l++) db.reveals.push({ aq: id, kind: 'hint' }); return { ok: true, level: 2, all: true }; }
+      db.reveals.push({ aq: id, kind: 'hint' }); return { ok: true, level: k + 1 };
+    }
+    case 'reveal_solution': {
+      const g = gate(a.p_assignment_question_id, 'solution'); if (g !== 'ok' && g !== 'legacy') return { ok: false, reason: g };
+      if (!revealed(a.p_assignment_question_id, 'solution')) db.reveals.push({ aq: a.p_assignment_question_id, kind: 'solution' }); return { ok: true };
+    }
+    case 'reveal_answer': {
+      const g = gate(a.p_assignment_question_id, 'answer'); if (g !== 'ok') return { ok: false, reason: g === 'legacy' ? 'locked' : g };
+      if (!revealed(a.p_assignment_question_id, 'answer')) db.reveals.push({ aq: a.p_assignment_question_id, kind: 'answer' }); return { ok: true };
+    }
+    case 'report_progress': {
+      const id = a.p_assignment_question_id; db.progress = db.progress.filter((x) => x.aq !== id);
+      if (a.p_state !== 'not_tried') db.progress.push({ aq: id, state: a.p_state }); return { ok: true, state: a.p_state };
+    }
+    case 'submit_assignment': {
+      const qs = db.assignment_questions.filter((q) => q.assignment_id === a.p_assignment_id);
+      const done = qs.filter((q) => String(db.answers.find((x) => x.assignment_question_id === q.id)?.content ?? '').trim()).length;
+      if (done < qs.length && !a.p_confirm_partial) return { ok: false, reason: 'partial_needs_confirm', answered: done, total: qs.length };
+      db.submittedAt[a.p_assignment_id] = NOW(); return { ok: true, submitted_at: db.submittedAt[a.p_assignment_id], answered: done, total: qs.length };
+    }
     case 'list_join_requests': case 'roster_list': return [];
     case 'identity_backup_status': return { ok: false, reason: 'not_available' };
     case 'my_students_auth_status': return [];

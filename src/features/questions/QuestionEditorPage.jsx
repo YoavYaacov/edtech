@@ -10,7 +10,7 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import MarkdownField from '../../components/markdown/MarkdownField';
 import TopicPicker from './TopicPicker';
-import { courseHasCodeQuestions, fetchQuestion, saveQuestion } from './questionsApi';
+import { courseHasCodeQuestions, fetchQuestion, probeFinalAnswerField, saveQuestion } from './questionsApi';
 import VariantsPanel from './VariantsPanel';
 import SourceCard from './SourceCard';
 import { courseLanguageList, fetchCourses, fetchTopics } from '../content/contentApi';
@@ -27,7 +27,7 @@ const EMPTY = {
   title: '', course_id: '', question_type: 'code', programming_language: '', is_language_neutral: false, difficulty: 'intermediate',
   status: 'draft', source_type: 'original', source_year: '', source_exam: '', tags: '',
   body_md: '', starter_code: '', topic_ids: [], hint1: '', hint2: '',
-  solution_code: '', explanation_md: '', teacher_notes: '',
+  solution_code: '', explanation_md: '', final_answer_md: '', teacher_notes: '',
 };
 
 function fromRow(q) {
@@ -41,12 +41,12 @@ function fromRow(q) {
     topic_ids: (q.question_topics ?? []).map((x) => x.topic_id),
     hint1: hints.find((h) => h.level === 1)?.content_md ?? '',
     hint2: hints.find((h) => h.level === 2)?.content_md ?? '',
-    solution_code: sol?.solution_code ?? '', explanation_md: sol?.explanation_md ?? '',
+    solution_code: sol?.solution_code ?? '', explanation_md: sol?.explanation_md ?? '', final_answer_md: sol?.final_answer_md ?? '',
     teacher_notes: one(q.question_teacher_notes)?.notes_md ?? '',
   };
 }
 
-function toPayload(id, v) {
+function toPayload(id, v, withFinalAnswer = false) {
   return {
     id: id ?? null, course_id: v.course_id, title: v.title.trim(), body_md: v.body_md,
     question_type: v.question_type, programming_language: v.is_language_neutral ? null : (v.programming_language || null),
@@ -57,7 +57,8 @@ function toPayload(id, v) {
     tags: v.tags.split(',').map((x) => x.trim()).filter(Boolean),
     topic_ids: v.topic_ids,
     hints: [{ level: 1, content_md: v.hint1 }, { level: 2, content_md: v.hint2 }],
-    solution: { solution_code: v.solution_code, explanation_md: v.explanation_md },
+    // the key is sent only when the field exists in this database (and was shown), so an old backend is never given something it ignores silently
+    solution: { solution_code: v.solution_code, explanation_md: v.explanation_md, ...(withFinalAnswer ? { final_answer_md: v.final_answer_md } : {}) },
     teacher_notes: v.teacher_notes,
   };
 }
@@ -72,6 +73,7 @@ export default function QuestionEditorPage() {
   const bankPath = `/teacher/questions${location.state?.bankSearch ?? ''}`;
 
   const coursesQ = useAsync(() => fetchCourses(), []);
+  const finalAnswerQ = useAsync(() => probeFinalAnswerField(), []);
   const questionQ = useAsync(
     () => (isNew ? Promise.resolve({ data: null, error: null }) : fetchQuestion(questionId)), [questionId]);
 
@@ -140,7 +142,7 @@ export default function QuestionEditorPage() {
     if (year !== null && !(Number.isInteger(year) && year >= 1990 && year <= 2100)) return setError(t.yearInvalid);
 
     setBusy(true); setError('');
-    const { data: id, error: err } = await saveQuestion(toPayload(questionId, values));
+    const { data: id, error: err } = await saveQuestion(toPayload(questionId, values, finalAnswerQ.data === true));
     setBusy(false);
     if (err) return setError(t.saveError);
     if (!id) return setError(t.saveError);
@@ -254,6 +256,14 @@ export default function QuestionEditorPage() {
         )}
         <MarkdownField label={t.explanation} rows={8} value={values.explanation_md} onChange={set('explanation_md')} />
       </section>
+
+      {finalAnswerQ.data === true && (
+        <section className={`${styles.panel} ${styles.secret}`} aria-labelledby="sec-final">
+          <h2 id="sec-final" className={styles.panelTitle}><Lock size={18} aria-hidden="true" />{t.sectionFinalAnswer}</h2>
+          <p className={styles.muted}>{t.finalAnswerExplain}</p>
+          <MarkdownField variant="full" autoGrow maxRows={16} label={t.finalAnswer} rows={3} value={values.final_answer_md} onChange={set('final_answer_md')} />
+        </section>
+      )}
 
       <section className={`${styles.panel} ${styles.private}`} aria-labelledby="sec-notes">
         <h2 id="sec-notes" className={styles.panelTitle}><EyeOff size={18} aria-hidden="true" />{t.sectionNotes}</h2>
