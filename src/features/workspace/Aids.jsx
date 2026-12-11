@@ -50,7 +50,7 @@ export function ProgressReporter({ aqId, state, disabled, onChange }) {
 export function FinalAnswerPanel({ aq, assignment, content, onRevealed }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  if (!aq.has_final_answer) return null;
+  if (!assignment?.kind || !aq.has_final_answer) return null;   // legacy assignments never show it, whatever a row says
   async function reveal() {
     setBusy(true); setError('');
     const { data, error: err } = await revealAnswer(aq.id);
