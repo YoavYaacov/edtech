@@ -40,11 +40,15 @@ export function makeDb() {
   const asg = (id, title, status, dueIn, course, n) => ({ id, title, status, due_at: dueIn == null ? null : day(dueIn), created_at: NOW, published_at: status === 'draft' ? null : day(-4),
     instructions_md: 'פתרו את השאלות. אפשר לשמור טיוטה ולהמשיך אחר כך.', programming_language: 'java', course_id: course, n });
   const assignments = [asg('a1', 'סדרות חשבוניות — תרגול', 'published', 3, 'c1', 30), asg('a2', 'לולאות ומערכים', 'published', 6, 'c2', 5),
-    asg('a3', 'הסתברות מותנית', 'draft', 8, 'c1', 0), asg('a4', 'חזרה לבגרות — אלגברה', 'closed', -6, 'c1', 12), asg('a5', 'משוואות ריבועיות — חזרה', 'published', 8, 'c1', 30)];
+    asg('a3', 'הסתברות מותנית', 'draft', 8, 'c1', 0), asg('a4', 'חזרה לבגרות — אלגברה', 'closed', -6, 'c1', 12), asg('a5', 'משוואות ריבועיות — חזרה', 'published', 8, 'c1', 30),
+    // --- new assignment model (demo of the approved kinds); legacy ones above stay kind-less ---
+    { ...asg('a6', 'תרגול מונחה — חדו״א, 10 תרגילים', 'published', null, 'c1', 12), kind: 'guided', response_mode: 'progress_only', submission_required: false, hints_enabled: true, hints_staged: true, answer_visibility: 'after_solved', solution_visibility: 'after_solved', tracking_level: 'progress', allow_late_submission: true },
+    { ...asg('a7', 'הגשה במדעי המחשב — מערכים', 'published', 5, 'c2', 5), kind: 'submission', response_mode: 'full_solution', submission_required: true, hints_enabled: true, hints_staged: true, answer_visibility: 'after_submission', solution_visibility: 'after_submission', tracking_level: 'full', allow_late_submission: true },
+    { ...asg('a8', 'תרגול חופשי לפני המבחן', 'published', null, 'c1', 12), kind: 'free', response_mode: 'progress_only', submission_required: false, hints_enabled: true, hints_staged: false, answer_visibility: 'open', solution_visibility: 'open', tracking_level: 'minimal', allow_late_submission: true }];
   const assignment_students = [
     ...students.slice(0, 30).map((s) => ({ assignment_id: 'a1', student_id: s.id })),
     ...students.slice(42, 47).map((s) => ({ assignment_id: 'a2', student_id: s.id })),
-    { assignment_id: 'a5', student_id: 's1' }, { assignment_id: 'a4', student_id: 's1' }, { assignment_id: 'a2', student_id: 's1' },
+    { assignment_id: 'a5', student_id: 's1' }, { assignment_id: 'a6', student_id: 's1' }, { assignment_id: 'a7', student_id: 's1' }, { assignment_id: 'a8', student_id: 's1' }, { assignment_id: 'a4', student_id: 's1' }, { assignment_id: 'a2', student_id: 's1' },
     { assignment_id: 'a1', student_id: 's48' }, { assignment_id: 'a1', student_id: 's50' }, { assignment_id: 'a2', student_id: 's50' },
   ];
 
@@ -54,7 +58,13 @@ export function makeDb() {
   const mkQ = (a, n) => Array.from({ length: n }, (_, i) => ({ id: `${a}q${i + 1}`, assignment_id: a, position: i + 1, title: TXT[i % TXT.length],
     body_md: `${TXT[i % TXT.length]}\n\nהראו את דרך הפתרון.`, question_type: a === 'a2' && i % 2 ? 'code' : 'text', programming_language: 'java',
     starter_code: a === 'a2' && i % 2 ? 'public static int sum(int[] a) {\n  // כתבו כאן\n}\n' : null, hint_count: 2, has_solution: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
-  const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5)];
+  const CALC = ['גזרו: f(x) = x³ − 3x', 'מצאו נקודות קיצון של f(x) = x² − 4x', 'חשבו אינטגרל: ∫(2x+1)dx מ-0 עד 3', 'מצאו את משוואת המשיק ל-y = x² בנקודה x = 1', 'חשבו גבול: lim (x→0) sin(x)/x', 'גזרו: f(x) = e^(2x)', 'מצאו שטח בין y = x ל-y = x² ', 'האם f(x) = |x| גזירה ב-0? נמקו', 'חשבו ∫ x·e^x dx', 'מצאו תחום עלייה של f(x) = x³ − 3x'];
+  const mkNew = (a, n, o = {}) => Array.from({ length: n }, (_, i) => ({ id: `${a}q${i + 1}`, assignment_id: a, position: i + 1, title: o.titles?.[i % o.titles.length] ?? CALC[i % CALC.length],
+    body_md: `${o.titles?.[i % o.titles.length] ?? CALC[i % CALC.length]}`, question_type: o.type ?? 'text', programming_language: o.type === 'code' ? 'java' : null,
+    starter_code: o.type === 'code' ? 'public static int f(int[] a) {\n  // כתבו כאן\n}\n' : null, hint_count: 2, has_solution: true, has_final_answer: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
+  const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5),
+    ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'] }), ...mkNew('a8', 6)];
+  const finals = assignment_questions.filter((q) => q.has_final_answer).map((q, i) => ({ assignment_question_id: q.id, content_md: q.assignment_id === 'a7' ? 'פלט צפוי: 15' : `התשובה הסופית: $${i + 2}x$` }));
   const ans = (aq, status, content) => ({ id: `an-${aq}`, assignment_question_id: aq, student_id: 's1', content, status, draft_saved_at: day(-1), submitted_at: status === 'submitted' ? day(-1) : null, created_at: NOW });
   const answers = [ans('a1q1', 'submitted', 'a_n = 4n − 1'), ans('a1q2', 'submitted', 'S = 20·(3+79)/2 = 820'), ans('a1q3', 'draft', 'הפרשים 4, 5 — לא קבוע'),
     ...Array.from({ length: 6 }, (_, i) => ans(`a4q${i + 1}`, 'submitted', 'פתרון מלא'))];
@@ -87,7 +97,7 @@ export function makeDb() {
     classes: [{ id: 'k1', title: 'יא׳ 1', course_id: 'c1' }, { id: 'k2', title: 'יב׳ 2', course_id: 'c1' }, { id: 'k3', title: 'קבוצת תכנות', course_id: 'c2' }, { id: 'k4', title: 'כיתה חדשה (ריקה)', course_id: 'c1' }]
       .map((c, i) => ({ ...c, owner_id: 'me', created_at: day(-30 + i), join_requires_approval: false })),
     class_students, course_enrollments, topics, topic_study_status, assignments, assignment_students, lessons, lesson_versions,
-    assignment_questions, answers, answer_submissions, hints, solutions, posts, reveals: [], lesson_early_access: [], lessonHtml,
+    assignment_questions, answers, answer_submissions, hints, solutions, finals, progress: [{ aq: 'a6q1', state: 'solved' }, { aq: 'a6q2', state: 'struggling' }], submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml,
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
   };
 }

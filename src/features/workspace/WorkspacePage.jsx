@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAdoptCourse } from '../student/ActiveCourse';
 import BackLink from '../../components/ui/BackLink';
-import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Eye, Lightbulb, Lock, Pencil, Send } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, CircleHelp, Clock, Flag, Eye, Lightbulb, Lock, Pencil, Send } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -15,7 +15,9 @@ import AnswerView from './AnswerView';
 import { useAsync } from '../../lib/useAsync';
 import { submitQuestions } from './submitFlow';
 import { useAutosave } from './useAutosave';
-import { fetchHints, fetchSolution, fetchWorkspace, revealHint, revealSolution, saveAnswer, submitAnswer } from './workspaceApi';
+import { fetchHints, fetchSolution, fetchWorkspace, revealHint, revealSolution, saveAnswer, submitAnswer, submitAssignmentRpc } from './workspaceApi';
+import { FinalAnswerPanel, ProgressReporter } from './Aids';
+import { hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAssignmentSubmit } from './aids';
 import { errors, formatDateTime, formatTime, languages, questionLabels as L, studentFeedback as sf, verdictLabels, workspace as t } from '../../i18n/he';
 import { VERDICTS } from '../review/VerdictPicker';
 import styles from './workspace.module.css';
@@ -72,6 +74,10 @@ function WorkspaceView({ data }) {
   const [params, setParams] = useSearchParams();
   const [answers, setAnswers] = useState(() => initialAnswers(data.answers));   // aqId → { content, serverContent, status, … }
   const [hints, setHints] = useState(() => groupHints(data.hints));             // aqId → [{ level, content_md }]
+  const [finals, setFinals] = useState({});                                     // aqId → final-answer text (only once revealed and readable)
+  const [progress, setProgress] = useState(() => Object.fromEntries((data.progress ?? []).map((x) => [x.assignment_question_id, x.state])));
+  const [mySubmittedAt, setMySubmittedAt] = useState(data.mySubmittedAt ?? null);
+  const [partial, setPartial] = useState(null);                                  // { answered, total } while confirming a partial submission
   const [solutions, setSolutions] = useState(() => Object.fromEntries(data.solutions.map((x) => [x.assignment_question_id, x])));
   // per question: number of attempts + released feedback of the latest attempt (step 4 minimum)
   const [reviews, setReviews] = useState(() => {
@@ -92,7 +98,11 @@ function WorkspaceView({ data }) {
   const n = questions.length;
   const index = Math.min(Math.max(Number(params.get('q') || 1), 1), Math.max(n, 1)) - 1;
   const aq = questions[index];
-  const closed = assignment.status === 'closed';
+  const newModel = isNewModel(assignment);
+  const answerBox = hasAnswerBox(assignment);
+  const assignmentSubmit = usesAssignmentSubmit(assignment);
+  const closed = assignment.status === 'closed' || (assignmentSubmit && !!mySubmittedAt);
+  const stats = progressStats(questions, progress);
   const submittedCount = questions.filter((q) => answers[q.id]?.status === 'submitted').length;
   // Round 6 Production fix (section 5): the two prev/next buttons below (only
   // those two — the stepper's own question buttons keep their scroll
@@ -126,6 +136,16 @@ function WorkspaceView({ data }) {
   const answeredRemaining = remainingQuestions.filter((q) => isQuestionAnswered(q, answers[q.id]));
   const allAnswered = remainingQuestions.length > 0 && answeredRemaining.length === remainingQuestions.length;
   const submittableIds = answeredRemaining.map((q) => q.id);
+
+  // new model, kind 'submission': one server-side action. Partial work needs an explicit confirmation; drafts are flushed first.
+  async function doSubmitMine(confirmPartial) {
+    for (const q of questions) await flushRefs.current[q.id]?.();
+    const { data: r, error: err } = await submitAssignmentRpc(assignment.id, confirmPartial);
+    if (err) return setSubmitFlash(errors.generic);
+    if (r?.ok) { setMySubmittedAt(r.submitted_at ?? new Date().toISOString()); return setSubmitFlash(t.submittedMine); }
+    if (r?.reason === 'partial_needs_confirm') return setPartial({ answered: r.answered, total: r.total });
+    setSubmitFlash(r?.reason === 'closed' ? t.closedForWork : errors.generic);
+  }
 
   function askSubmitAssignment() {
     setSubmitFlash('');
@@ -163,8 +183,8 @@ function WorkspaceView({ data }) {
           </p>
         </div>
         <div className={styles.progressBox} aria-label={t.progress(submittedCount, n)}>
-          <span className={styles.progressText}>{t.progress(submittedCount, n)}</span>
-          <span className={styles.progressTrack}><span className={`${styles.progressFill} motion-fill`} style={{ width: `${n ? (submittedCount / n) * 100 : 0}%` }} /></span>
+          <span className={styles.progressText}>{answerBox ? t.progress(submittedCount, n) : t.progressStats(stats.tried, stats.solved, stats.total)}</span>
+          <span className={styles.progressTrack}><span className={`${styles.progressFill} motion-fill`} style={{ width: `${n ? ((answerBox ? submittedCount : stats.solved) / n) * 100 : 0}%` }} /></span>
         </div>
       </header>
 
@@ -183,16 +203,18 @@ function WorkspaceView({ data }) {
           // so within the assignment the student needs a clear per-question signal
           // of which ones already have feedback to look at (decision 6) — a plain
           // 'submitted' no longer implies "nothing more to see here".
-          const base = answerState(answers[q.id]);
-          const st = base === 'submitted' && reviews[q.id]?.feedback ? 'reviewed' : base;
-          const Icon = st === 'reviewed' ? CheckCircle2 : st === 'submitted' ? Clock : st === 'draft' ? Pencil : CircleDashed;
+          const base = answerBox ? answerState(answers[q.id]) : (progress[q.id] ? 'submitted' : 'none');
+          const st = answerBox ? (base === 'submitted' && reviews[q.id]?.feedback ? 'reviewed' : base)
+            : ({ solved: 'reviewed', struggling: 'draft', gave_up: 'draft' }[progress[q.id]] ?? 'none');
+          const Icon = !answerBox ? ({ solved: CheckCircle2, struggling: CircleHelp, gave_up: Flag }[progress[q.id]] ?? CircleDashed)
+            : st === 'reviewed' ? CheckCircle2 : st === 'submitted' ? Clock : st === 'draft' ? Pencil : CircleDashed;
           return (
             <button key={q.id} type="button" onClick={() => go(i)} data-state={st}
               className={`${styles.step} ${i === index ? styles.stepCurrent : ''}`}
               aria-current={i === index ? 'step' : undefined} title={q.title}>
               <span className={styles.stepNum}>{i + 1}</span>
               <Icon size={14} aria-hidden="true" />
-              <span className="visually-hidden">{q.title}{st === 'reviewed' ? ` – ${t.stepReviewed}` : ''}</span>
+              <span className="visually-hidden">{q.title}{answerBox && st === 'reviewed' ? ` – ${t.stepReviewed}` : ''}{!answerBox && progress[q.id] ? ` – ${t.progressStates[progress[q.id]]}` : ''}</span>
             </button>
           );
         })}
@@ -208,18 +230,24 @@ function WorkspaceView({ data }) {
               <Markdown>{aq.body_md}</Markdown>
             </section>
 
-            <AnswerEditor key={aq.id} aq={aq} course={assignment.course} answer={answers[aq.id]} closed={closed} review={reviews[aq.id]}
+            {answerBox ? <AnswerEditor key={aq.id} aq={aq} course={assignment.course} answer={answers[aq.id]} closed={closed} review={reviews[aq.id]}
               onChange={(content) => patchAnswer(aq.id, { content })}
               onSaved={(content) => patchAnswer(aq.id, { serverContent: content, exists: true })}
-              registerFlush={(f) => { flushRefs.current[aq.id] = f; }} />
+              registerFlush={(f) => { flushRefs.current[aq.id] = f; }} /> : <p className={styles.muted}>{t.progressOnlyHint}</p>}
 
           </main>
 
           <aside className={styles.sideCol}>
-            <HintsPanel aq={aq} revealed={hints[aq.id] ?? []}
+            {newModel && (
+              <ProgressReporter aqId={aq.id} state={progress[aq.id] ?? null} disabled={closed}
+                onChange={(st) => setProgress((m) => { const c = { ...m }; if (st) c[aq.id] = st; else delete c[aq.id]; return c; })} />
+            )}
+            <HintsPanel aq={aq} assignment={assignment} revealed={hints[aq.id] ?? []}
               onRevealed={(list) => setHints((m) => ({ ...m, [aq.id]: list }))} />
+            <FinalAnswerPanel aq={aq} assignment={assignment} content={finals[aq.id] ?? null}
+              onRevealed={(c) => setFinals((m) => ({ ...m, [aq.id]: c }))} />
             {!solutions[aq.id] && (
-              <SolutionPanel aq={aq} submitted={answers[aq.id]?.status === 'submitted'} solution={null}
+              <SolutionPanel aq={aq} assignment={assignment} submitted={answers[aq.id]?.status === 'submitted'} solution={null}
                 onRevealed={(sol) => setSolutions((m) => ({ ...m, [aq.id]: sol }))} />
             )}
           </aside>
@@ -227,7 +255,7 @@ function WorkspaceView({ data }) {
       )}
 
       {aq && solutions[aq.id] && (
-        <SolutionPanel aq={aq} submitted solution={solutions[aq.id]} wide onRevealed={() => {}} />
+        <SolutionPanel aq={aq} assignment={assignment} submitted solution={solutions[aq.id]} wide onRevealed={() => {}} />
       )}
 
       {aq && (
@@ -246,7 +274,7 @@ function WorkspaceView({ data }) {
           action that counts as "submission" UX-wise. Enabled only once every
           remaining question is actually answered; otherwise shown disabled
           with a short explanation, so the box itself is never simply absent. */}
-      {!closed && (
+      {!closed && answerBox && !assignmentSubmit && (
         <div className={styles.submitBox}>
           {remainingQuestions.length === 0 ? (
             <span className={styles.readyOk} role="status">
@@ -264,6 +292,19 @@ function WorkspaceView({ data }) {
             </>
           )}
         </div>
+      )}
+      {assignmentSubmit && (
+        <div className={styles.submitBox}>
+          {mySubmittedAt ? (
+            <span className={styles.readyOk} role="status"><CheckCircle2 size={16} aria-hidden="true" />{t.submittedMine} · {formatDateTime(mySubmittedAt)}</span>
+          ) : (
+            <Button icon={Send} disabled={assignment.status === 'closed'} onClick={() => doSubmitMine(false)}>{t.submitMine}</Button>
+          )}
+        </div>
+      )}
+      {partial && (
+        <ConfirmDialog open title={t.submitMine} body={t.submitPartialBody(partial.answered, partial.total)} confirmLabel={t.submitMine}
+          onConfirm={() => { setPartial(null); doSubmitMine(true); }} onCancel={() => setPartial(null)} />
       )}
       {submitFlash && <p className={styles.success} role="status">{submitFlash}</p>}
 
@@ -356,10 +397,13 @@ function FeedbackCard({ feedback }) {
   );
 }
 
-function HintsPanel({ aq, revealed, onRevealed }) {
+function HintsPanel({ aq, assignment, revealed, onRevealed }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (aq.hint_count === 0) return null;
+  const hintsOff = isNewModel(assignment) && assignment.hints_enabled === false;
+  const staged = !isNewModel(assignment) || assignment.hints_staged !== false;
+  if (hintsOff) return null;
   const shown = [...revealed].sort((a, b) => a.level - b.level);
   const next = shown.length + 1;
 
@@ -367,7 +411,7 @@ function HintsPanel({ aq, revealed, onRevealed }) {
     setBusy(true);
     setError('');
     const { data, error: err } = await revealHint(aq.id);
-    if (err || !data?.ok) { setBusy(false); return setError(errors.generic); }
+    if (err || !data?.ok) { setBusy(false); return setError(reasonText(data?.reason) ?? errors.generic); }
     const { data: list, error: e2 } = await fetchHints(aq.id);
     setBusy(false);
     if (e2) return setError(errors.generic);
@@ -386,7 +430,7 @@ function HintsPanel({ aq, revealed, onRevealed }) {
       {aq.hint_policy === 'locked' ? (
         <p className={styles.muted}><Lock size={14} aria-hidden="true" /> {t.hintsLocked}</p>
       ) : next <= aq.hint_count ? (
-        <Button variant="secondary" icon={Lightbulb} loading={busy} onClick={reveal}>{t.revealHint(next, aq.hint_count)}</Button>
+        <Button variant="secondary" icon={Lightbulb} loading={busy} onClick={reveal}>{staged ? t.revealHint(next, aq.hint_count) : t.revealAllHints}</Button>
       ) : (
         <p className={styles.muted}>{t.allHintsShown}</p>
       )}
@@ -395,7 +439,7 @@ function HintsPanel({ aq, revealed, onRevealed }) {
   );
 }
 
-function SolutionPanel({ aq, submitted, solution, onRevealed, wide = false }) {
+function SolutionPanel({ aq, assignment, submitted, solution, onRevealed, wide = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (!aq.has_solution) return null;
@@ -404,7 +448,7 @@ function SolutionPanel({ aq, submitted, solution, onRevealed, wide = false }) {
     setBusy(true);
     setError('');
     const { data, error: err } = await revealSolution(aq.id);
-    if (err || !data?.ok) { setBusy(false); return setError(errors.generic); }
+    if (err || !data?.ok) { setBusy(false); return setError(reasonText(data?.reason) ?? errors.generic); }
     const { data: rows, error: e2 } = await fetchSolution(aq.id);
     setBusy(false);
     if (e2 || !rows?.[0]) return setError(errors.generic);
@@ -424,6 +468,15 @@ function SolutionPanel({ aq, submitted, solution, onRevealed, wide = false }) {
             <div><p className={styles.hintLabel}>{t.explanation}</p><Markdown>{solution.explanation_md}</Markdown></div>
           )}
         </>
+      ) : isNewModel(assignment) ? (
+        assignment.solution_visibility === 'never' ? (
+          <p className={styles.muted}><Lock size={14} aria-hidden="true" /> {lockedNote('never')}</p>
+        ) : (
+          <>
+            <Button variant="secondary" icon={Eye} loading={busy} onClick={reveal}>{t.revealSolution}</Button>
+            {lockedNote(assignment.solution_visibility) && <p className={styles.muted}>{lockedNote(assignment.solution_visibility)}</p>}
+          </>
+        )
       ) : aq.solution_policy === 'locked' ? (
         <p className={styles.muted}><Lock size={14} aria-hidden="true" /> {t.solutionLocked}</p>
       ) : submitted ? (
