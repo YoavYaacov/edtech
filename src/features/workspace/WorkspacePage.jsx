@@ -10,7 +10,7 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import Markdown from '../../components/markdown/Markdown';
 import MarkdownField from '../../components/markdown/MarkdownField';
-import { isMathQuestion } from './answerMode';
+import { answerEditorFor } from './answerMode';
 import AnswerView from './AnswerView';
 import { useAsync } from '../../lib/useAsync';
 import { submitQuestions } from './submitFlow';
@@ -208,7 +208,7 @@ function WorkspaceView({ data }) {
               <Markdown>{aq.body_md}</Markdown>
             </section>
 
-            <AnswerEditor key={aq.id} aq={aq} answer={answers[aq.id]} closed={closed} review={reviews[aq.id]}
+            <AnswerEditor key={aq.id} aq={aq} course={assignment.course} answer={answers[aq.id]} closed={closed} review={reviews[aq.id]}
               onChange={(content) => patchAnswer(aq.id, { content })}
               onSaved={(content) => patchAnswer(aq.id, { serverContent: content, exists: true })}
               registerFlush={(f) => { flushRefs.current[aq.id] = f; }} />
@@ -280,11 +280,11 @@ function WorkspaceView({ data }) {
   );
 }
 
-function AnswerEditor({ aq, answer, closed, review, onChange, onSaved, registerFlush }) {
+export function AnswerEditor({ aq, course, answer, closed, review, onChange, onSaved, registerFlush }) {
   const submitted = answer?.status === 'submitted';
   const readOnly = submitted || closed;
   const isCode = aq.question_type === 'code';
-  const isMath = !isCode && isMathQuestion(aq);
+  const isMath = answerEditorFor(aq, course) === 'math';
   // A new code answer starts from the starter code; nothing is stored until the student types.
   const initial = answer?.content ?? (isCode ? aq.starter_code ?? '' : '');
   const serverValue = answer?.serverContent ?? initial;
