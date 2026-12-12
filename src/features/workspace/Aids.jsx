@@ -1,48 +1,60 @@
-import { useState } from 'react';
-import { CheckCircle2, CircleHelp, Eye, Flag, Lock, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { CheckCircle2, CircleDashed, CircleHelp as HelpCircle, Eye, Flag, Lock } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Markdown from '../../components/markdown/Markdown';
 import { errors, workspace as t } from '../../i18n/he';
 import { fetchFinalAnswer, reportProgress, revealAnswer } from './workspaceApi';
-import { lockedNote, reasonText } from './aids';
+import { askLabel, lockedNote, reasonText } from './aids';
 import styles from './workspace.module.css';
 
-const ICONS = { solved: CheckCircle2, struggling: CircleHelp, gave_up: Flag };
+const ICONS = { not_tried: CircleDashed, solved: CheckCircle2, struggling: HelpCircle, gave_up: Flag };
+const ORDER = ['not_tried', 'solved', 'struggling', 'gave_up'];
 
-// Four states: not tried (no mark) / solved / struggling / gave up. One click sets, clicking the active one clears.
-// Saved immediately (optimistic); a failed save restores the previous state and says so.
-export function ProgressReporter({ aqId, state, disabled, onChange }) {
-  const [busy, setBusy] = useState(false);
+// Self-reported progress as ONE segmented control: all four states always visible, any state reachable in one tap,
+// saved at once (no confirmation). Tapping the selected state does nothing. Meaning is carried by icon + text + a heavier
+// selected cell, not by colour alone. The database value of "ask the teacher" is still 'struggling' (wording only).
+// Optimistic: the newest tap wins; a failed save restores the state the student had before that tap.
+export function ProgressReporter({ aqId, state, disabled, onChange, teacherName = null }) {
   const [error, setError] = useState('');
+  const seq = useRef(0);
+  const current = state ?? 'not_tried';
   async function pick(next) {
-    if (busy || disabled) return;
-    const target = state === next ? 'not_tried' : next;
+    if (disabled || next === current) return;
+    const mine = ++seq.current;
     const prev = state ?? null;
-    setError(''); setBusy(true);
-    onChange(target === 'not_tried' ? null : target);
-    const { data, error: err } = await reportProgress(aqId, target);
-    setBusy(false);
+    setError('');
+    onChange(next === 'not_tried' ? null : next);
+    const { data, error: err } = await reportProgress(aqId, next);
+    if (mine !== seq.current) return;           // a newer tap already decided the state
     if (err || !data?.ok) {
       onChange(prev);
       setError(data?.reason === 'closed_for_work' ? t.closedForWork : t.progressSaveError);
     }
   }
+  const label = (k) => (k === 'struggling' ? askLabel(teacherName) : t.progressStates[k]);
+  function onKey(e) {
+    const dir = { ArrowLeft: 1, ArrowRight: -1, ArrowDown: 1, ArrowUp: -1 }[e.key];   // RTL: the first cell is on the right
+    if (!dir) return;
+    e.preventDefault();
+    const nextKey = ORDER[(ORDER.indexOf(current) + dir + ORDER.length) % ORDER.length];
+    pick(nextKey);
+    e.currentTarget.querySelector(`[data-state="${nextKey}"]`)?.focus();
+  }
   return (
-    <section className={styles.card} aria-labelledby="progress-title">
-      <h3 id="progress-title" className={styles.sideTitle}>{t.progressTitle}</h3>
-      <div className={styles.progressRow} role="group" aria-label={t.progressTitle}>
-        {Object.keys(ICONS).map((k) => {
-          const Icon = ICONS[k]; const on = state === k;
+    <div className={styles.reporter}>
+      <div className={styles.segmented} role="radiogroup" aria-label={t.progressTitle} onKeyDown={onKey}>
+        {ORDER.map((k) => {
+          const Icon = ICONS[k]; const on = current === k;
           return (
-            <button key={k} type="button" className={styles.progressBtn} data-state={k} data-on={on} aria-pressed={on}
-              disabled={disabled || busy} onClick={() => pick(k)} title={on ? t.progressClear : t.progressStates[k]}>
-              <Icon size={16} aria-hidden="true" />{t.progressStates[k]}{on && <X size={12} aria-hidden="true" />}
+            <button key={k} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} className={styles.seg} data-state={k} data-on={on}
+              disabled={disabled} onClick={() => pick(k)}>
+              <Icon size={16} aria-hidden="true" /><span>{label(k)}</span>
             </button>
           );
         })}
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
-    </section>
+    </div>
   );
 }
 

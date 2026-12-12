@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, CircleDashed, CircleHelp, Eye, Flag, Lightbulb, Pencil } from 'lucide-react';
-import { hardest, panelMode, questionStats } from './progressModel';
+import { flagged, panelMode } from './progressModel';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { fetchProgress } from './assignmentsApi';
 import { useAsync } from '../../lib/useAsync';
@@ -9,6 +9,22 @@ import styles from './assignments.module.css';
 
 const icon = { none: CircleDashed, draft: Pencil, submitted: CheckCircle2 };
 const reportIcon = { none: CircleDashed, solved: CheckCircle2, struggling: CircleHelp, gave_up: Flag };
+
+function FlagGroup({ title, Icon, kind, items }) {
+  if (items.length === 0) return null;
+  return (
+    <div className={styles.flagGroup} data-report={kind}>
+      <h4 className={styles.flagTitle}><Icon size={14} aria-hidden="true" />{title}</h4>
+      <ul className={styles.diffList}>
+        {items.slice(0, 5).map((x) => (
+          <li key={x.id}><strong>{rv.questionN(x.index)}</strong> <span className={styles.muted}>{x.title}</span>
+            <span className={styles.diffNums}>{t.flagCount(x.names.length)}: {x.names.join(', ')}</span></li>
+        ))}
+      </ul>
+      {items.length > 5 && <p className={styles.muted}>{t.moreQuestions(items.length - 5)}</p>}
+    </div>
+  );
+}
 
 // Compact overview + navigation only (UX fix 1, decision 72).
 // Reading answers, reviewing and feedback happen on the review screen, reached
@@ -25,8 +41,7 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
 
   const { answers, reveals, submittedAnswerIds } = q.data;
   const reports = q.data.reports ?? [];
-  const stats = mode === 'legacy' || mode === 'minimal' ? [] : questionStats(questions, students, reports);
-  const worst = hardest(stats);
+  const flags = mode === 'legacy' || mode === 'minimal' ? { ask: [], gaveUp: [] } : flagged(questions, students, reports);
   const reportOf = (sid, aqId) => reports.find((r) => r.student_id === sid && r.assignment_question_id === aqId)?.state ?? 'none';
   const submitted = new Set(submittedAnswerIds);
   const answerOf = (sid, aqId) => answers.find((a) => a.student_id === sid && a.assignment_question_id === aqId);
@@ -45,13 +60,11 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
       {(mode === 'progress_only' || mode === 'with_answers') && (
         <div className={styles.difficulty} aria-labelledby="diff-title">
           <h3 id="diff-title" className={styles.subTitle}>{t.difficultiesTitle}</h3>
-          {worst.length === 0 ? <p className={styles.muted}>{t.difficultiesNone}</p> : (
-            <ul className={styles.diffList}>
-              {worst.map((x) => (
-                <li key={x.id}><strong>{rv.questionN(x.index)}</strong> <span className={styles.muted}>{x.title}</span>
-                  <span className={styles.diffNums}>{t.difficultyRow(x.tried, x.solved, x.stuck, x.total)}</span></li>
-              ))}
-            </ul>
+          {flags.ask.length === 0 && flags.gaveUp.length === 0 ? <p className={styles.muted}>{t.difficultiesNone}</p> : (
+            <>
+              <FlagGroup title={t.askGroup} Icon={CircleHelp} kind="struggling" items={flags.ask} />
+              <FlagGroup title={t.gaveUpGroup} Icon={Flag} kind="gave_up" items={flags.gaveUp} />
+            </>
           )}
         </div>
       )}

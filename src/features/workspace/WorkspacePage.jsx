@@ -239,7 +239,7 @@ function WorkspaceView({ data }) {
 
           <aside className={styles.sideCol}>
             {newModel && (
-              <ProgressReporter aqId={aq.id} state={progress[aq.id] ?? null} disabled={closed}
+              <ProgressReporter aqId={aq.id} state={progress[aq.id] ?? null} disabled={closed} teacherName={data.teacherName ?? null}
                 onChange={(st) => setProgress((m) => { const c = { ...m }; if (st) c[aq.id] = st; else delete c[aq.id]; return c; })} />
             )}
             <HintsPanel aq={aq} assignment={assignment} revealed={hints[aq.id] ?? []}

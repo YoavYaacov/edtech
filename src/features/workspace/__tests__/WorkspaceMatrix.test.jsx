@@ -47,7 +47,7 @@ describe('student workspace — render matrix (every screen state must render wi
       api.next = async () => ws({ kind, course, questions: [q(1, o)] }); mount();
       await waitFor(() => expect(has('כותרת-בדיקה')).toBe(true));
       const progressOnly = KINDS[kind].response_mode === 'progress_only';
-      expect(has('איך הולך')).toBe(kind !== 'legacy');
+      expect(!!screen.queryByRole('radiogroup')).toBe(kind !== 'legacy');
       expect(has('התשובה שלך') || has('תשובה')).toBe(true);
       if (progressOnly) expect(has('אין צורך לכתוב תשובה')).toBe(true);
     });
@@ -55,10 +55,10 @@ describe('student workspace — render matrix (every screen state must render wi
 
   it('legacy assignment: no new-model UI at all', async () => {
     api.next = async () => ws({ kind: 'legacy' }); mount(); await waitFor(() => expect(has('כותרת-בדיקה')).toBe(true));
-    expect(has('איך הולך')).toBe(false); expect(btn('הצגת התשובה הסופית')).toBeNull(); expect(btn('הגשת המטלה')).toBeNull();
+    expect(!!screen.queryByRole('radiogroup')).toBe(false); expect(btn('הצגת התשובה הסופית')).toBeNull(); expect(btn('הגשת המטלה')).toBeNull();
   });
   for (const tl of ['full', 'progress', 'minimal']) it(`tracking ${tl}: student still reports progress`, async () => {
-    api.next = async () => ws({ kind: 'guided', extra: { tracking_level: tl } }); mount(); await waitFor(() => expect(has('איך הולך')).toBe(true));
+    api.next = async () => ws({ kind: 'guided', extra: { tracking_level: tl } }); mount(); await waitFor(() => expect(!!screen.queryByRole('radiogroup')).toBe(true));
   });
   it('submission: not submitted shows submit button; submitted shows banner and no button', async () => {
     api.next = async () => ws({ kind: 'submission' }); mount(); await waitFor(() => expect(btn('הגשת המטלה')).toBeTruthy());
@@ -76,18 +76,18 @@ describe('student workspace — render matrix (every screen state must render wi
   });
   it('question without optional data (no hints / solution / final answer / starter / body)', async () => {
     api.next = async () => ws({ kind: 'guided', questions: [q(1, { hint_count: 0, has_solution: false, has_final_answer: false, body_md: '', starter_code: null, title: '' })] });
-    mount(); await waitFor(() => expect(has('איך הולך')).toBe(true));
+    mount(); await waitFor(() => expect(!!screen.queryByRole('radiogroup')).toBe(true));
     expect(btn('הצגת התשובה הסופית')).toBeNull(); expect(btn('הצגת רמז')).toBeNull();
   });
   it('pre-migration shape (new columns absent entirely) renders as legacy', async () => {
     const r = ws({ kind: 'legacy', questions: [q(1)] }); for (const k of ['kind', 'response_mode', 'submission_required', 'hints_enabled', 'hints_staged', 'answer_visibility', 'solution_visibility', 'tracking_level', 'allow_late_submission']) delete r.data.assignment[k];
     for (const x of r.data.questions) delete x.has_final_answer; delete r.data.finals; delete r.data.progress; delete r.data.mySubmittedAt;
-    api.next = async () => r; mount(); await waitFor(() => expect(has('כותרת-בדיקה')).toBe(true)); expect(has('איך הולך')).toBe(false);
+    api.next = async () => r; mount(); await waitFor(() => expect(has('כותרת-בדיקה')).toBe(true)); expect(!!screen.queryByRole('radiogroup')).toBe(false);
   });
-  it('assignment without a loaded course', async () => { api.next = async () => ws({ kind: 'guided', course: 'none' }); mount(); await waitFor(() => expect(has('איך הולך')).toBe(true)); });
+  it('assignment without a loaded course', async () => { api.next = async () => ws({ kind: 'guided', course: 'none' }); mount(); await waitFor(() => expect(!!screen.queryByRole('radiogroup')).toBe(true)); });
   it('zero questions', async () => { api.next = async () => ws({ kind: 'guided', questions: [] }); mount(); await waitFor(() => expect(has('כותרת-בדיקה')).toBe(true)); });
   it('prior progress is shown as pressed', async () => {
     api.next = async () => ws({ kind: 'guided', progress: [{ assignment_question_id: 'q1', state: 'struggling' }] }); mount();
-    await waitFor(() => expect(screen.getByRole('group', { name: 'איך הולך?' }).querySelector('[data-state="struggling"]').getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('radiogroup', { name: 'איך הולך?' }).querySelector('[data-state="struggling"]').getAttribute('aria-checked')).toBe('true'));
   });
 });

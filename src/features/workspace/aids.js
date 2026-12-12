@@ -22,3 +22,10 @@ export function progressStats(questions, progress) {
 // progress_only + no submission → there is no answer box and no submit box.
 export const hasAnswerBox = (assignment) => !isNewModel(assignment) || assignment.response_mode !== 'progress_only';
 export const usesAssignmentSubmit = (assignment) => assignment?.kind === 'submission' && assignment.submission_required !== false;
+
+// The teacher's first name for the "ask …" button; never hard-coded. Falls back to a generic label.
+export function teacherFirstName(fullName) {
+  const first = String(fullName ?? '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/)[0];
+  return first || null;
+}
+export const askLabel = (teacherName) => (teacherName ? t.askTeacherNamed(teacherName) : t.askTeacher);

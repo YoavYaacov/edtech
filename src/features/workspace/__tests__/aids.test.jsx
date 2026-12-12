@@ -35,32 +35,66 @@ describe('aids helpers', () => {
   });
 });
 
-function Harness({ initial = null }) {
+function Harness({ initial = null, teacherName = null, disabled = false }) {
   const [st, setSt] = useState(initial);
-  return <ProgressReporter aqId="q1" state={st} onChange={setSt} />;
+  return <ProgressReporter aqId="q1" state={st} onChange={setSt} teacherName={teacherName} disabled={disabled} />;
 }
+const radio = (re) => screen.getByRole('radio', { name: re });
 
-describe('ProgressReporter', () => {
+describe('ProgressReporter (segmented control)', () => {
   beforeEach(() => { calls.length = 0; globalThis.__progressResult = undefined; });
-  it('one click sets, clicking the active state clears (not_tried)', async () => {
+  it('all four states are visible at once; nothing selected → "not tried" is selected', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: /פתרתי/ }));
-    await waitFor(() => expect(calls).toEqual([['q1', 'solved']]));
-    expect(screen.getByRole('button', { name: /פתרתי/ }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: /ביטול הסימון|פתרתי/ }));
-    await waitFor(() => expect(calls[1]).toEqual(['q1', 'not_tried']));
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['טרם ניסיתי', 'פתרתי', 'לשאול את המורה', 'ויתרתי']);
+    expect(radio(/טרם ניסיתי/).getAttribute('aria-checked')).toBe('true');
   });
-  it('switching solved → struggling sends the new state', async () => {
+  it('the teacher\'s first name is used, never hard-coded; unknown → "המורה"', () => {
+    const { unmount } = render(<Harness teacherName="דנה" />);
+    expect(radio(/לשאול את דנה/)).toBeTruthy(); unmount();
+    render(<Harness />); expect(radio(/לשאול את המורה/)).toBeTruthy();
+  });
+  const STATES = [['not_tried', /טרם ניסיתי/], ['solved', /פתרתי/], ['struggling', /לשאול את/], ['gave_up', /ויתרתי/]];
+  for (const [from] of STATES) for (const [to, re] of STATES) {
+    if (from === to) continue;
+    it(`${from} → ${to}: one tap, saved at once, no confirmation`, async () => {
+      render(<Harness initial={from === 'not_tried' ? null : from} />);
+      fireEvent.click(radio(re));
+      await waitFor(() => expect(calls).toEqual([['q1', to]]));
+      expect(radio(re).getAttribute('aria-checked')).toBe('true');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  }
+  it('tapping the selected state does nothing (no un-marking, no request)', async () => {
     render(<Harness initial="solved" />);
-    fireEvent.click(screen.getByRole('button', { name: /מתקשה/ }));
-    await waitFor(() => expect(calls).toEqual([['q1', 'struggling']]));
+    fireEvent.click(radio(/פתרתי/));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls).toEqual([]); expect(radio(/פתרתי/).getAttribute('aria-checked')).toBe('true');
   });
   it('a failed save restores the previous state and tells the student', async () => {
     globalThis.__progressResult = { data: { ok: false, reason: 'closed_for_work' }, error: null };
     render(<Harness initial="solved" />);
-    fireEvent.click(screen.getByRole('button', { name: /מתקשה/ }));
+    fireEvent.click(radio(/לשאול את/));
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
-    expect(screen.getByRole('button', { name: /פתרתי|ביטול/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(radio(/פתרתי/).getAttribute('aria-checked')).toBe('true');
+  });
+  it('rapid taps: the newest tap wins', async () => {
+    render(<Harness />);
+    fireEvent.click(radio(/פתרתי/)); fireEvent.click(radio(/ויתרתי/));
+    await waitFor(() => expect(calls.length).toBe(2));
+    expect(radio(/ויתרתי/).getAttribute('aria-checked')).toBe('true');
+  });
+  it('closed assignment: all cells disabled', () => {
+    render(<Harness disabled />); screen.getAllByRole('radio').forEach((r) => expect(r.disabled).toBe(true));
+  });
+  it('arrow keys move the selection (RTL: left = next) and only the selected cell is in the tab order', async () => {
+    render(<Harness initial="solved" />);
+    expect(screen.getAllByRole('radio').filter((r) => r.tabIndex === 0).length).toBe(1);
+    fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowLeft' });
+    await waitFor(() => expect(calls).toEqual([['q1', 'struggling']]));
+  });
+  it('meaning is not colour only: each state has its own text and icon', () => {
+    const { container } = render(<Harness />);
+    container.querySelectorAll('[role=radio]').forEach((b) => { expect(b.querySelector('svg')).toBeTruthy(); expect(b.textContent.trim().length).toBeGreaterThan(2); });
   });
 });
 

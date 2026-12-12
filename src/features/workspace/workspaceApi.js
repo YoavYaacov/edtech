@@ -1,3 +1,4 @@
+import { teacherFirstName } from './aids';
 import { supabase } from '../../lib/supabaseClient';
 
 // Student side. RLS returns only published/closed assignments assigned to
@@ -49,6 +50,10 @@ export async function fetchWorkspace(assignmentId) {
     optional(supabase.from('assignment_question_answers').select('assignment_question_id, content_md').in('assignment_question_id', ids)),
     optional(supabase.from('assignment_progress').select('assignment_question_id, state').in('assignment_question_id', ids)),
   ]);
+  // the student may read his own teachers' profiles (RLS); one teacher → the first name is used on the "ask …" button, otherwise a generic label
+  const tp = await supabase.from('profiles').select('id, full_name, role').eq('role', 'teacher');
+  const teachers = tp.error ? [] : (tp.data ?? []);
+  const teacherName = teachers.length === 1 ? teacherFirstName(teachers[0].full_name) : null;
   const error = ans.error || hints.error || sols.error;
   if (error) return { data: null, error };
   // own attempts + feedback; RLS returns only RELEASED feedback, never notes or tags
@@ -61,7 +66,7 @@ export async function fetchWorkspace(assignmentId) {
       .in('answer_id', answerIds)
     : { data: [] };
   if (subs.error) return { data: null, error: subs.error };
-  return { data: { assignment: a.data, questions: q.data, answers: ans.data, hints: hints.data, solutions: sols.data, mySubmittedAt, finals: finals.data ?? [], progress: progress.data ?? [], submissions: subs.data }, error: null };
+  return { data: { assignment: a.data, questions: q.data, answers: ans.data, hints: hints.data, solutions: sols.data, mySubmittedAt, teacherName, finals: finals.data ?? [], progress: progress.data ?? [], submissions: subs.data }, error: null };
 }
 
 export const saveAnswer = (aqId, content) =>
