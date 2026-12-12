@@ -1,2 +1,13 @@
 node_modules
 dist
+
+# backups / secrets — never commit
+*.age
+*.dump
+*.tar.age
+*.sha256
+backups/
+.env
+.env.*
+*-identity.txt
+backup-identity*
