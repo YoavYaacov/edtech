@@ -4,16 +4,32 @@
 
 export const KINDS = ['submission', 'guided', 'free'];
 export const RESPONSE_MODES = ['progress_only', 'final_answer', 'full_solution'];
-export const VISIBILITY = ['never', 'after_question_done', 'after_part_done', 'after_submission', 'open'];
+// 'after_solved' = after the student reports the question as solved (progress report). Needs server support (M7) before it can run live.
+export const VISIBILITY = ['never', 'after_solved', 'after_question_done', 'after_part_done', 'after_submission', 'open'];
 export const TRACKING = ['full', 'progress', 'minimal'];
 
-const base = { response_mode: 'final_answer', hints_enabled: true, hints_staged: true, answer_reveal_at: '', solution_reveal_at: '' };
+// Approved defaults (decision 10.12). Every one stays editable; the kind is a starting template, not a restriction.
 const DEFAULTS = {
-  submission: { ...base, submission_required: true, answer_visibility: 'after_submission', solution_visibility: 'after_submission', tracking_level: 'full' },
-  guided: { ...base, submission_required: false, answer_visibility: 'after_question_done', solution_visibility: 'after_question_done', tracking_level: 'progress' },
-  free: { ...base, response_mode: 'progress_only', hints_staged: false, submission_required: false, answer_visibility: 'open', solution_visibility: 'open', tracking_level: 'minimal' },
+  submission: { submission_required: true, response_mode: 'full_solution', tracking_level: 'full', hints_enabled: true, hints_staged: true,
+    answer_visibility: 'after_submission', solution_visibility: 'after_submission', allow_late_submission: true },
+  guided: { submission_required: false, response_mode: 'progress_only', tracking_level: 'progress', hints_enabled: true, hints_staged: true,
+    answer_visibility: 'after_solved', solution_visibility: 'after_solved', allow_late_submission: true },
+  free: { submission_required: false, response_mode: 'progress_only', tracking_level: 'minimal', hints_enabled: true, hints_staged: false,
+    answer_visibility: 'open', solution_visibility: 'open', allow_late_submission: true },
 };
-export const settingsFor = (kind) => ({ kind, ...DEFAULTS[kind] });
+export const DUE_REQUIRED = { submission: true, guided: false, free: false };
+export const emptyDates = { due_at: '', answer_reveal_at: '', solution_reveal_at: '' };
+export const settingsFor = (kind) => ({ kind, ...DEFAULTS[kind], ...emptyDates });
+
+// Switching the kind in a form that was already edited: apply the new defaults ONLY to fields the teacher has not touched.
+export function applyKind(current, kind, touched = new Set()) {
+  const next = { ...current, kind };
+  for (const [k, v] of Object.entries(settingsFor(kind))) {
+    if (k === 'kind' || k in emptyDates || touched.has(k)) continue;
+    next[k] = v;
+  }
+  return reconcile(next);
+}
 
 // Error codes (the UI maps them to text). Empty list = valid.
 export function validateSettings(s) {
@@ -23,6 +39,7 @@ export function validateSettings(s) {
   if (!VISIBILITY.includes(s.answer_visibility)) errors.push('answer_visibility');
   if (!VISIBILITY.includes(s.solution_visibility)) errors.push('solution_visibility');
   if (!TRACKING.includes(s.tracking_level)) errors.push('tracking_level');
+  if (s.submission_required && s.kind === 'submission' && !s.due_at) errors.push('due_required');
   if (s.submission_required === false && (s.answer_visibility === 'after_submission' || s.solution_visibility === 'after_submission')) errors.push('needs_submission');
   if (s.answer_reveal_at && s.answer_visibility === 'never') errors.push('answer_date_never');
   if (s.solution_reveal_at && s.solution_visibility === 'never') errors.push('solution_date_never');
@@ -37,6 +54,7 @@ export function toColumns(s) {
     hints_enabled: !!s.hints_enabled, hints_staged: !!s.hints_enabled && !!s.hints_staged,
     answer_visibility: s.answer_visibility, answer_reveal_at: iso(s.answer_reveal_at),
     solution_visibility: s.solution_visibility, solution_reveal_at: iso(s.solution_reveal_at), tracking_level: s.tracking_level,
+    due_at: iso(s.due_at), allow_late_submission: s.due_at ? !!s.allow_late_submission : true,
   };
 }
 

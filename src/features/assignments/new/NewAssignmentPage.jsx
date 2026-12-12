@@ -14,7 +14,7 @@ import { fetchClassesOf } from '../../lessons/lessonsApi';
 import { isDemoActive } from '../../../demo/demoMode';
 import { useAsync } from '../../../lib/useAsync';
 import { newAssignment as t } from '../../../i18n/he';
-import { KINDS, RESPONSE_MODES, TRACKING, VISIBILITY, reconcile, settingsFor, toColumns, validateSettings } from './assignmentModel';
+import { DUE_REQUIRED, KINDS, RESPONSE_MODES, TRACKING, VISIBILITY, applyKind, reconcile, settingsFor, toColumns, validateSettings } from './assignmentModel';
 import styles from './newAssignment.module.css';
 
 const opts = (values, labels) => values.map((v) => ({ value: v, label: labels[v] }));
@@ -31,6 +31,7 @@ export default function NewAssignmentPage() {
   const [classIds, setClassIds] = useState([]);
   const [problems, setProblems] = useState([]);
   const [done, setDone] = useState(null);
+  const [touched, setTouched] = useState(() => new Set()); // fields the teacher changed by hand: a kind switch never overwrites them
 
   const list = (courses.data ?? []).filter((c) => !c.is_archived);
   const cid = list.some((c) => c.id === courseId) ? courseId : list[0]?.id ?? '';
@@ -39,7 +40,7 @@ export default function NewAssignmentPage() {
   if (!demo) return <Navigate to="/teacher/assignments" replace />;
   if (courses.loading) return <LoadingState />;
 
-  const set = (patch) => { setProblems([]); setS((cur) => reconcile({ ...cur, ...patch })); };
+  const set = (patch) => { setProblems([]); setTouched((cur) => new Set([...cur, ...Object.keys(patch)])); setS((cur) => reconcile({ ...cur, ...patch })); };
   const toggleClass = (id) => setClassIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const courseClasses = classes.data ?? [];
   const chosen = classIds.filter((id) => courseClasses.some((c) => c.id === id));
@@ -59,7 +60,7 @@ export default function NewAssignmentPage() {
         <div className={styles.panel}>
           <p className={styles.muted}>{t.doneBody}</p>
           <ul className={styles.summary}>{Object.entries(done).filter(([k]) => k !== 'instructions_md').map(([k, v]) => <li key={k}>{k}: {JSON.stringify(v)}</li>)}</ul>
-          <div><Button variant="secondary" onClick={() => { setDone(null); setTitle(''); setInstructions(''); setClassIds([]); setS(settingsFor('submission')); }}>{t.again}</Button></div>
+          <div><Button variant="secondary" onClick={() => { setDone(null); setTitle(''); setInstructions(''); setClassIds([]); setS(settingsFor('submission')); setTouched(new Set()); }}>{t.again}</Button></div>
         </div>
       </>
     );
@@ -80,7 +81,7 @@ export default function NewAssignmentPage() {
           <div className={styles.kinds}>
             {KINDS.map((k) => (
               <button key={k} type="button" role="radio" aria-checked={s.kind === k} className={styles.kind}
-                onClick={() => { setProblems([]); setS(settingsFor(k)); }}>
+                onClick={() => { setProblems([]); setS((cur) => applyKind(cur, k, touched)); }}>
                 <strong>{t.kinds[k]}</strong><small>{t.kindHelp[k]}</small>
               </button>
             ))}
@@ -102,6 +103,15 @@ export default function NewAssignmentPage() {
         </div>
 
         <MarkdownField variant="compact" autoGrow label={t.instructions} rows={3} maxRows={16} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+
+        <div className={styles.panel}>
+          <div className={styles.row}>
+            <TextField type="datetime-local" label={DUE_REQUIRED[s.kind] ? t.dueRequired : t.due} value={s.due_at} onChange={(e) => set({ due_at: e.target.value })} />
+            {s.due_at && s.kind === 'submission' && (
+              <label className={styles.check}><input type="checkbox" checked={s.allow_late_submission} onChange={(e) => set({ allow_late_submission: e.target.checked })} />{t.allowLate}</label>
+            )}
+          </div>
+        </div>
 
         <Collapsible title={t.settings} defaultOpen={false} headingLevel={2}>
           <div className={styles.settings}>
@@ -129,6 +139,7 @@ export default function NewAssignmentPage() {
                 </div>
               </fieldset>
             ))}
+            {!s.submission_required && <p className={styles.muted}>{t.needsSubmissionNote}</p>}
           </div>
         </Collapsible>
 
