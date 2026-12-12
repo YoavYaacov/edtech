@@ -41,7 +41,7 @@ function Harness({ initial = null, teacherName = null, disabled = false }) {
 }
 const radio = (re) => screen.getByRole('radio', { name: re });
 
-describe('ProgressReporter (segmented control)', () => {
+describe('ProgressReporter (sliding toggle)', () => {
   beforeEach(() => { calls.length = 0; globalThis.__progressResult = undefined; });
   it('all four states are visible at once; nothing selected → "not tried" is selected', () => {
     render(<Harness />);
@@ -91,6 +91,54 @@ describe('ProgressReporter (segmented control)', () => {
     expect(screen.getAllByRole('radio').filter((r) => r.tabIndex === 0).length).toBe(1);
     fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowLeft' });
     await waitFor(() => expect(calls).toEqual([['q1', 'struggling']]));
+  });
+  // drag: a 400px track, RTL (state 0 on the right). Each state is 100px wide.
+  function dragAcross(fromX, toX) {
+    const g = screen.getByRole('radiogroup');
+    g.getBoundingClientRect = () => ({ left: 0, right: 400, width: 400, top: 0, bottom: 52, height: 52, x: 0, y: 0 });
+    g.style.direction = 'rtl';
+    fireEvent.pointerDown(g, { pointerId: 1, clientX: fromX, button: 0 });
+    fireEvent.pointerMove(g, { pointerId: 1, clientX: (fromX + toX) / 2 });
+    fireEvent.pointerMove(g, { pointerId: 1, clientX: toX });
+    fireEvent.pointerUp(g, { pointerId: 1, clientX: toX });
+    return g;
+  }
+  it('the thumb follows the selected state', () => {
+    const { container } = render(<Harness initial="struggling" />);
+    const thumb = container.querySelector('[class*="thumb"]');
+    expect(thumb.getAttribute('data-at')).toBe('struggling');
+    expect(thumb.style.getPropertyValue('--i')).toBe('2');
+    expect(thumb.getAttribute('aria-hidden')).toBe('true');
+  });
+  it('dragging the thumb and releasing on a state saves that state once (RTL)', async () => {
+    render(<Harness />);
+    const g = dragAcross(380, 30);           // from "not tried" (right edge) to the leftmost state, "gave up"
+    fireEvent.click(radio(/ויתרתי/));        // the click a browser fires after the drag is swallowed
+    await waitFor(() => expect(calls).toEqual([['q1', 'gave_up']]));
+    expect(radio(/ויתרתי/).getAttribute('aria-checked')).toBe('true');
+    expect(g.hasAttribute('data-dragging')).toBe(false);
+  });
+  it('a tiny pointer movement is a tap, not a drag', async () => {
+    render(<Harness />);
+    dragAcross(250, 254);
+    fireEvent.click(radio(/פתרתי/));
+    await waitFor(() => expect(calls).toEqual([['q1', 'solved']]));
+  });
+  it('a cancelled drag changes nothing', async () => {
+    render(<Harness initial="solved" />);
+    const g = screen.getByRole('radiogroup');
+    g.getBoundingClientRect = () => ({ left: 0, right: 400, width: 400, top: 0, bottom: 52, height: 52, x: 0, y: 0 });
+    fireEvent.pointerDown(g, { pointerId: 1, clientX: 250, button: 0 });
+    fireEvent.pointerMove(g, { pointerId: 1, clientX: 50 });
+    fireEvent.pointerCancel(g, { pointerId: 1, clientX: 50 });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls).toEqual([]); expect(radio(/פתרתי/).getAttribute('aria-checked')).toBe('true');
+  });
+  it('closed assignment: dragging does nothing', async () => {
+    render(<Harness disabled />);
+    dragAcross(380, 30);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls).toEqual([]);
   });
   it('meaning is not colour only: each state has its own text and icon', () => {
     const { container } = render(<Harness />);
