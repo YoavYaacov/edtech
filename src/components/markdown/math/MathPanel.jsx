@@ -55,6 +55,8 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
   const displayRef = useRef(display); displayRef.current = display;
   const phoneRef = useRef(null);
   const [phone] = useState(() => isTouchDevice()); // a phone types through a hidden field (phoneInput.js); a computer through MathLive itself
+  const debug = useMemo(() => new URLSearchParams(typeof location === 'undefined' ? '' : location.search).has('kbdebug'), []);
+  const [trace, setTrace] = useState([]);
   const baseline = useRef(null); // what MathLive made of the loaded formula, to detect "opened but not changed"
 
   useEffect(() => {
@@ -104,7 +106,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     mf.addEventListener('keydown', onKey, true);
     sync();
     let detachPhone = () => {};
-    if (phone && phoneRef.current) { mf.dataset.phone = '1'; mf.mathVirtualKeyboardPolicy = 'manual'; detachPhone = attachPhoneInput(mf, phoneRef.current, { onChange: sync }); phoneRef.current.focus(); }
+    if (phone && phoneRef.current) { mf.dataset.phone = '1'; mf.mathVirtualKeyboardPolicy = 'manual'; detachPhone = attachPhoneInput(mf, phoneRef.current, { onChange: sync, log: debug ? (s) => setTrace((a) => [...a.slice(-39), s]) : null }); phoneRef.current.focus(); }
     else mf.focus();
     return () => { detachPhone(); mf.removeEventListener('focusin', nativeKeyboard); detachNative(); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,6 +152,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
         )}
         <div ref={popRef} className={styles.pop} hidden />
       </div>
+      {debug && <pre dir="ltr" data-testid="kbdebug" style={{ fontSize: 11, maxHeight: 180, overflow: 'auto', background: '#111', color: '#9f9', padding: 6, whiteSpace: 'pre-wrap', userSelect: 'text' }}>{trace.join('\n') || 'kbdebug: type…'}</pre>}
 
       {status === 'ready' && (
         <>
