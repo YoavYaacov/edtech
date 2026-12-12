@@ -115,3 +115,38 @@
 .readyOk { color: var(--success); }
 .readyNo { color: var(--peach-700); }
 .success { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--success-tint); color: var(--success); font-weight: 500; }
+
+/* progress reporter (new assignment model) */
+.reporter { display: flex; flex-direction: column; gap: 6px; }
+/* sliding toggle: a sunken track, a raised thumb that slides (spring) to the chosen state; drag or tap */
+.slider {
+  --pad: 3px; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); padding: var(--pad);
+  border-radius: 14px; background: var(--surface-sunken); border: 1px solid var(--border);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.thumb {
+  position: absolute; top: var(--pad); bottom: var(--pad); width: calc((100% - 2 * var(--pad)) / 4);
+  inset-inline-start: calc(var(--pad) + var(--i, 0) * (100% - 2 * var(--pad)) / 4);
+  border-radius: 11px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-soft);
+  transition: inset-inline-start var(--dur-slow) var(--ease-spring), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  pointer-events: none;
+}
+.slider[data-dragging] .thumb { transition-duration: var(--dur-fast), var(--dur), var(--dur); transition-timing-function: var(--ease); }
+.thumb[data-at='solved'] { background: var(--mint-50); border-color: var(--mint-200); }
+.thumb[data-at='struggling'] { background: var(--butter-50); border-color: var(--butter-200); }
+.thumb[data-at='gave_up'] { background: var(--rose-50); border-color: var(--rose-200); }
+.seg {
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 52px; padding: 6px 4px; border: 0; border-radius: 11px; background: transparent; color: var(--text-muted);
+  font: inherit; font-size: 0.8rem; line-height: 1.15; text-align: center; cursor: pointer;
+}
+.slider[data-dragging] .seg { cursor: grabbing; }
+.seg:hover:not(:disabled):not([data-on='true']) { color: var(--text); }
+.seg:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.seg[data-on='true'] { font-weight: 700; color: var(--text); }
+.seg[data-state='solved'][data-on='true'] { color: var(--mint-700); }
+.seg[data-state='struggling'][data-on='true'] { color: var(--butter-700); }
+.seg[data-state='gave_up'][data-on='true'] { color: var(--rose-700); }
+.seg:disabled { cursor: default; }
+.slider[aria-disabled='true'] { opacity: 0.55; }
+.progressStats { font-size: 0.9rem; opacity: 0.8; }

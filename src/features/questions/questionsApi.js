@@ -55,13 +55,21 @@ export async function courseHasCodeQuestions(courseId) {
   return { data: (count ?? 0) > 0, error };
 }
 
-export function fetchQuestion(questionId) {
-  return supabase
-    .from('questions')
+// final_answer_md exists only after M13; before it the old column list keeps the editor working unchanged.
+export async function fetchQuestion(questionId) {
+  const sel = (cols) => supabase.from('questions')
     .select(`*, question_topics(topic_id), question_hints(level, content_md),
-             question_solutions(solution_code, explanation_md), question_teacher_notes(notes_md)`)
-    .eq('id', questionId)
-    .maybeSingle();
+             question_solutions(${cols}), question_teacher_notes(notes_md)`)
+    .eq('id', questionId).maybeSingle();
+  const r = await sel('solution_code, explanation_md, final_answer_md');
+  if (r.error && (r.error.code === '42703' || /final_answer_md/i.test(r.error.message ?? ''))) return sel('solution_code, explanation_md');
+  return r;
+}
+
+// Is the separate "final answer" field available in this database yet? (false until M13 is applied)
+export async function probeFinalAnswerField() {
+  const { error } = await supabase.from('question_solutions').select('final_answer_md').limit(0);
+  return { data: !error, error: null };
 }
 
 export async function fetchActiveQuestionCount() {
