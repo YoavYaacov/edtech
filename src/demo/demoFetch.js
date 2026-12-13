@@ -1,8 +1,12 @@
 import { DEMO_STUDENT_ID, DEMO_USER_ID, demoPersona, demoUserId } from './demoMode';
 import { makeDb } from './demoData';
+import { DEMO_AQ_IMAGES, DEMO_IMAGE_FILES } from './demoImages';
 
 // An in-memory PostgREST/GoTrue look-alike. Changes live only until the page is reloaded.
 const db = makeDb();
+// question images (M7): bank rows, published copies and the "files" (object URLs of what was picked in this tab)
+db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
+export const demoImageUrl = (path) => files.get(path) ?? null;
 const RESERVED = new Set(['select', 'order', 'limit', 'offset', 'on_conflict', 'columns']);
 const J = (body, status = 200, extra = {}) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...extra } });
 const uid = (p) => `${p}${Math.random().toString(36).slice(2, 8)}`;
@@ -56,6 +60,8 @@ const tables = {
   lesson_early_access: () => db.lesson_early_access,
   lesson_bundles: () => [{ version_id: null, html: db.lessonHtml }],
   teacher_review_queue: () => [],
+  question_images: () => db.qimages,
+  assignment_question_images: () => db.aqImages,
 };
 const NOW = () => new Date().toISOString();
 
@@ -117,6 +123,8 @@ const studentTables = {
   assignment_students: () => db.assignment_students.filter((r) => r.student_id === ME).map((r) => ({ ...r, submitted_at: db.submittedAt[r.assignment_id] ?? null })),
   lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
     topics: l.topicIds.map((topic_id) => ({ topic_id })) })),
+  question_images: () => [],
+  assignment_question_images: () => db.aqImages.filter((x) => myAqIds().includes(x.assignment_question_id)),
 };
 
 function rpc(name, a) {
@@ -189,6 +197,20 @@ function rpc(name, a) {
       if (done < qs.length && !a.p_confirm_partial) return { ok: false, reason: 'partial_needs_confirm', answered: done, total: qs.length };
       db.submittedAt[a.p_assignment_id] = NOW(); return { ok: true, submitted_at: db.submittedAt[a.p_assignment_id], answered: done, total: qs.length };
     }
+    case 'save_question': return a.p?.id ?? uid('q');
+    case 'add_question_image': {
+      const m = fileMeta.get(a.p_path); if (!m) return { ok: false, reason: 'not_uploaded' };
+      const mine = db.qimages.filter((x) => x.question_id === a.p_question_id); if (mine.length >= 3) return { ok: false, reason: 'limit' };
+      let pos = mine.length; if (a.p_position != null && a.p_position < pos) { mine.filter((x) => x.position >= a.p_position).forEach((x) => { x.position += 1; }); pos = a.p_position; }
+      const id = uid('img'); db.qimages.push({ id, question_id: a.p_question_id, path: a.p_path, alt_text: a.p_alt ?? '', width: a.p_width, height: a.p_height, position: pos, mime_type: m.type });
+      return { ok: true, id, position: pos };
+    }
+    case 'update_question_image': { const x = db.qimages.find((i) => i.id === a.p_id); if (x) x.alt_text = a.p_alt ?? ''; return { ok: true }; }
+    case 'remove_question_image': {
+      const x = db.qimages.find((i) => i.id === a.p_id); if (!x) return { ok: false };
+      db.qimages = db.qimages.filter((i) => i !== x); db.qimages.filter((i) => i.question_id === x.question_id && i.position > x.position).forEach((i) => { i.position -= 1; });
+      return { ok: true, path: x.path, deletable: !db.aqImages.some((i) => i.path === x.path) };
+    }
     case 'list_join_requests': case 'roster_list': return [];
     case 'identity_backup_status': return { ok: false, reason: 'not_available' };
     case 'my_students_auth_status': return [];
@@ -207,6 +229,13 @@ export async function demoFetch(input, init = {}) {
 
   if (url.pathname.startsWith('/auth/v1/user')) return J({ id: demoUserId(), aud: 'authenticated', role: 'authenticated', email: 'demo@example.invalid' });
   if (url.pathname.startsWith('/auth/')) return J({});
+  if (url.pathname.startsWith('/storage/v1/object/question-images/') && method === 'POST') {
+    const path = decodeURIComponent(url.pathname.replace('/storage/v1/object/question-images/', ''));
+    const blob = raw instanceof FormData ? [...raw.values()].find((v) => v instanceof Blob) : raw instanceof Blob ? raw : null;
+    if (blob) { files.set(path, URL.createObjectURL(blob)); fileMeta.set(path, { type: blob.type, size: blob.size }); }
+    return J({ Key: `question-images/${path}`, Id: uid('o') });
+  }
+  if (url.pathname.startsWith('/storage/')) return J([]);
   if (url.pathname.startsWith('/rest/v1/rpc/')) return J(rpc(url.pathname.split('/').pop(), body ?? {}));
   const table = url.pathname.replace('/rest/v1/', '');
   if (method !== 'GET' && method !== 'HEAD') return J([], method === 'POST' ? 201 : 200); // plain table writes: acknowledged, not stored

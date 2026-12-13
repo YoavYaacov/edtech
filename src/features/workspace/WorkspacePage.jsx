@@ -10,6 +10,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import Markdown from '../../components/markdown/Markdown';
+import { AssignmentQuestionImages } from '../../components/media/QuestionImages';
 import MarkdownField from '../../components/markdown/MarkdownField';
 import { answerEditorFor } from './answerMode';
 import AnswerView from './AnswerView';
@@ -229,6 +230,7 @@ function WorkspaceView({ data }) {
               <h2 id="q-title" className={styles.qTitle}>{aq.title}</h2>
               <div className={styles.badges}><Badge tone="sky">{L.questionType[aq.question_type]}</Badge>{aq.question_type !== 'text' && aq.programming_language && <Badge tone="lavender"><span dir="ltr">{languages[aq.programming_language] ?? aq.programming_language}</span></Badge>}</div>
               <Markdown>{aq.body_md}</Markdown>
+              <AssignmentQuestionImages aqId={aq.id} />
             </section>
 
             {answerBox ? <AnswerEditor key={aq.id} aq={aq} course={assignment.course} answer={answers[aq.id]} closed={closed} review={reviews[aq.id]}
