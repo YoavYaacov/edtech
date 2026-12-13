@@ -69,6 +69,7 @@ describe('back navigation state', () => {
     await userEvent.click(screen.getByText('open'));
     height = 800;
     await userEvent.click(screen.getByText('חזרה'));
+    await screen.findByTestId('state'); // going back is async (popstate): the user can only scroll once the list is on screen
     window.dispatchEvent(new Event('wheel'));
     setTimeout(() => { height = 5000; }, 200);
     await flush(600);
