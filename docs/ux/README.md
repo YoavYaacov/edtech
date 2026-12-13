@@ -4,7 +4,7 @@
 
 | מסמך | תוכן |
 |---|---|
-| [UX_LAUNCH_PLAN.md](UX_LAUNCH_PLAN.md) | תוכנית 7 ימים להשקה 12.12.2026 (הצעה, טרם אושרה) |
+| [UX_LAUNCH_PLAN.md](UX_LAUNCH_PLAN.md) | תוכנית 7 ימים להשקה (הצעה, טרם אושרה; תאריך ההשקה בוטל ב־13.12) |
 | [UX_ACCESSIBILITY_REQUIREMENTS.md](UX_ACCESSIBILITY_REQUIREMENTS.md) | דרישות נגישות והתאמה אישית ושיטת בדיקה |
 | [UX_BACKLOG.md](UX_BACKLOG.md) | יכולות שאושרו ונדחו (P1/P2, AI) |
 | [handoff/HANDOFF_CHATGPT_2026-12-13.md](handoff/HANDOFF_CHATGPT_2026-12-13.md) | סיכום העברת מקל מ־ChatGPT (רקע בלבד, לא מקור אמת), עם טבלת מה השתנה מאז |
