@@ -12,7 +12,7 @@ function arrayPicture() {
 }
 
 function graphPicture() {
-  const W = 420; const H = 320; const ox = 90; const oy = 240; const s = 40; // y = x² − 4x, vertex (2, −4)
+  const W = 420; const H = 320; const ox = 90; const oy = 200; const s = 40; // y = x² − 4x, vertex (2, −4)
   const pts = []; for (let x = -0.6; x <= 4.6; x += 0.1) pts.push(`${(ox + x * s).toFixed(1)},${(oy - (x * x - 4 * x) * s / 2).toFixed(1)}`);
   return svg(W, H, `<line x1="30" y1="${oy}" x2="${W - 20}" y2="${oy}" stroke="#6b6785" stroke-width="2"/>`
     + `<line x1="${ox}" y1="20" x2="${ox}" y2="${H - 20}" stroke="#6b6785" stroke-width="2"/>`
