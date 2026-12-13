@@ -1,5 +1,5 @@
--- rollback של M6ב: מחזיר את הגדרות הפונקציות והמדיניות כפי שהיו בהעתק המקומי (= קבצי המיגרציות במאגר).
--- ⚠ לפני שימוש חי יש לייצר מחדש את הגופים מהמסד החי (pg_get_functiondef / pg_policies) ולהשוות; אחרת עלול לחזור גוף שונה מהחי.
+-- rollback של M6ב (מתוקן 13.12.2026 מול המסד החי אחרי M13).
+-- גופי ארבע הפונקציות זהים לגופים החיים לפני M6ב (נבדק ב-md5). לא נוגע ב-assignment_open_for_work, ששייכת ל-M13.
 begin;
 drop policy "aq_hints: student reads revealed" on public.assignment_question_hints;
 drop policy "aq_solutions: student reads revealed" on public.assignment_question_solutions;
@@ -119,10 +119,12 @@ create policy "aq_hints: student reads revealed" on public.assignment_question_h
   private.has_reveal(assignment_question_id, 'hint'::text, level) and private.is_recipient(private.aq_assignment(assignment_question_id)));
 create policy "aq_solutions: student reads revealed" on public.assignment_question_solutions for select to authenticated using (
   private.has_reveal(assignment_question_id, 'solution'::text, 0::smallint) and private.is_recipient(private.aq_assignment(assignment_question_id)));
-drop function private.my_solution_gate(uuid);
+drop policy "aq_answers: student reads revealed" on public.assignment_question_answers;
+drop function public.teacher_reveal_answer(uuid, uuid);
+drop function public.reveal_answer(uuid);
+drop function private.my_reveal_gate(uuid, text);
 drop function private.teacher_revealed(uuid, text, smallint);
 drop function private.hints_allowed(uuid);
-drop function private.solution_gate(uuid, uuid);
-drop function private.assignment_open_for_work(uuid, uuid);
+drop function private.reveal_gate(uuid, uuid, text);
 delete from private.applied_migrations where version = '20261209000500';
 commit;
