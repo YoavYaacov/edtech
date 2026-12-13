@@ -272,7 +272,7 @@ function WorkspaceView({ data }) {
             <Button variant="secondary" icon={ChevronRight} disabled={index === 0} aria-label={t.prev} title={t.prev}
               onClick={() => go(index - 1, { scrollTop: true })}>{t.prevShort}</Button>
             <span className={styles.dockCount}>{t.questionOf(index + 1, n)}</span>
-            <Button variant="secondary" disabled={index >= n - 1} aria-label={t.next} title={t.next}
+            <Button variant="secondary" className={styles.dockNext} disabled={index >= n - 1} aria-label={t.next} title={t.next}
               onClick={() => go(index + 1, { scrollTop: true })}>
               {t.nextShort}<ChevronLeft size={18} aria-hidden="true" />
             </Button>

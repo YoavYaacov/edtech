@@ -167,3 +167,6 @@
   .dock { bottom: calc(64px + env(safe-area-inset-bottom, 0px) + var(--space-2)); }
   .dockCount { display: none; }
 }
+
+/* The shared Button wraps children in a <span>; keep the trailing chevron on the text's line. */
+.dockNext > span { display: inline-flex; align-items: center; gap: 4px; }
