@@ -161,12 +161,20 @@
 }
 .dockNav { display: flex; align-items: center; gap: var(--space-2); }
 .dockCount { font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dockSubmit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-inline-start: auto; }
+.dockSubmit { display: flex; align-items: center; gap: var(--space-3); margin-inline-start: auto; min-width: 0; }
+.readyShort { display: none; font-variant-numeric: tabular-nums; }
 @media (max-width: 800px) {
-  /* above the phone's bottom tab bar */
-  .dock { bottom: calc(64px + env(safe-area-inset-bottom, 0px) + var(--space-2)); }
+  /* Phone: one thin row above the bottom tab bar, arrows only, so the
+     question stays visible. The long readiness sentence stays for screen
+     readers; sighted users see a short "answered/total" next to the button. */
+  .dock {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px) + var(--space-2));
+    flex-wrap: nowrap; gap: var(--space-2); padding: 4px var(--space-2);
+  }
+  .dockNav { gap: 4px; }
   .dockCount { display: none; }
+  .dockSubmit { gap: var(--space-2); }
+  .readyLong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .readyShort { display: inline; }
 }
 
-/* The shared Button wraps children in a <span>; keep the trailing chevron on the text's line. */
-.dockNext > span { display: inline-flex; align-items: center; gap: 4px; }

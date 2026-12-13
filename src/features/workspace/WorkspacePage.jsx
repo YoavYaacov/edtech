@@ -4,6 +4,7 @@ import { useAdoptCourse } from '../student/ActiveCourse';
 import BackLink from '../../components/ui/BackLink';
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, CircleHelp, Clock, Flag, Eye, Lightbulb, Lock, Pencil, Send } from 'lucide-react';
 import Button from '../../components/ui/Button';
+import IconButton from '../../components/ui/IconButton';
 import Badge from '../../components/ui/Badge';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ErrorState, LoadingState } from '../../components/ui/States';
@@ -269,13 +270,11 @@ function WorkspaceView({ data }) {
       {aq && (
         <div className={styles.dock} role="region" aria-label={t.dockLabel}>
           <div className={styles.dockNav}>
-            <Button variant="secondary" icon={ChevronRight} disabled={index === 0} aria-label={t.prev} title={t.prev}
-              onClick={() => go(index - 1, { scrollTop: true })}>{t.prevShort}</Button>
+            <IconButton variant="secondary" icon={ChevronRight} label={t.prev} disabled={index === 0}
+              onClick={() => go(index - 1, { scrollTop: true })} />
             <span className={styles.dockCount}>{t.questionOf(index + 1, n)}</span>
-            <Button variant="secondary" className={styles.dockNext} disabled={index >= n - 1} aria-label={t.next} title={t.next}
-              onClick={() => go(index + 1, { scrollTop: true })}>
-              {t.nextShort}<ChevronLeft size={18} aria-hidden="true" />
-            </Button>
+            <IconButton variant="secondary" icon={ChevronLeft} label={t.next} disabled={index >= n - 1}
+              onClick={() => go(index + 1, { scrollTop: true })} />
           </div>
 
           {!closed && answerBox && !assignmentSubmit && (
@@ -289,7 +288,8 @@ function WorkspaceView({ data }) {
                 <>
                   <span className={allAnswered ? styles.readyOk : styles.readyNo} role="status">
                     {allAnswered ? <CheckCircle2 size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
-                    {t.submitAssignmentReadiness(answeredRemaining.length, remainingQuestions.length)}
+                    <span className={styles.readyLong}>{t.submitAssignmentReadiness(answeredRemaining.length, remainingQuestions.length)}</span>
+                    <span className={styles.readyShort} aria-hidden="true">{answeredRemaining.length}/{remainingQuestions.length}</span>
                   </span>
                   {!allAnswered && <span id="submit-need-all" className="visually-hidden">{t.submitAssignmentNeedAll}</span>}
                   <Button icon={Send} onClick={askSubmitAssignment} disabled={!allAnswered}
