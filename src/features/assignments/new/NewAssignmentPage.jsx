@@ -9,13 +9,13 @@ import TextField from '../../../components/ui/TextField';
 import Notice from '../../../components/ui/Notice';
 import MarkdownField from '../../../components/markdown/MarkdownField';
 import { LoadingState } from '../../../components/ui/States';
-import { fetchCourses } from '../../content/contentApi';
+import { courseLanguageList, fetchCourses } from '../../content/contentApi';
 import { fetchClassesOf } from '../../lessons/lessonsApi';
 import { isDemoActive } from '../../../demo/demoMode';
 import { useAuth } from '../../auth/AuthProvider';
 import { canWriteNewModel, createNewModelAssignment } from '../assignmentsApi';
 import { useAsync } from '../../../lib/useAsync';
-import { newAssignment as t } from '../../../i18n/he';
+import { assignmentLanguage as al, languages as langNames, newAssignment as t } from '../../../i18n/he';
 import { DUE_REQUIRED, KINDS, RESPONSE_MODES, TRACKING, VISIBILITY, applyKind, reconcile, settingsFor, toColumns, validateSettings } from './assignmentModel';
 import styles from './newAssignment.module.css';
 
@@ -37,12 +37,17 @@ export default function NewAssignmentPage() {
   const [instructions, setInstructions] = useState('');
   const [s, setS] = useState(settingsFor('submission'));
   const [classIds, setClassIds] = useState([]);
+  const [language, setLanguage] = useState('');
   const [problems, setProblems] = useState([]);
   const [done, setDone] = useState(null);
   const [touched, setTouched] = useState(() => new Set()); // fields the teacher changed by hand: a kind switch never overwrites them
 
   const list = (courses.data ?? []).filter((c) => !c.is_archived);
   const cid = list.some((c) => c.id === courseId) ? courseId : list[0]?.id ?? '';
+  const course = list.find((c) => c.id === cid);
+  const langs = courseLanguageList(course);
+  // Multi-language course: the assignment's one language (the server defaults to the primary one when omitted).
+  const lang = langs.length > 1 ? (langs.includes(language) ? language : course.programming_language) : undefined;
   const classes = useAsync(() => (cid ? fetchClassesOf(cid) : Promise.resolve({ data: [] })), [cid]);
 
   if (!demo && writable.status === 'loading') return <LoadingState />;
@@ -60,14 +65,14 @@ export default function NewAssignmentPage() {
     const errs = [...(title.trim() ? [] : ['title']), ...(cid ? [] : ['course']), ...validateSettings(s)];
     if (errs.length) return setProblems(errs);
     if (!live) {
-      setDone({ title: title.trim(), course_id: cid, class_ids: chosen, instructions_md: instructions, ...toColumns(s) });
+      setDone({ title: title.trim(), course_id: cid, ...(lang ? { programming_language: lang } : {}), class_ids: chosen, instructions_md: instructions, ...toColumns(s) });
       return undefined;
     }
     setSaving(true);
     setSaveError(false);
-    const { data, error } = await createNewModelAssignment(user.id, { courseId: cid, title: title.trim(), instructions, columns: toColumns(s), classIds: chosen });
+    const { data, error } = await createNewModelAssignment(user.id, { courseId: cid, title: title.trim(), instructions, language: lang, columns: toColumns(s), classIds: chosen });
     setSaving(false);
-    if (data?.id) return navigate(`/teacher/assignments/${data.id}`, { state: error ? { recipientsFailed: true } : undefined });
+    if (data?.id) return navigate(`/teacher/assignments/${data.id}`, { state: error ? { recipientsFailed: true, languageMismatch: error.message === 'recipient_language_mismatch' } : undefined });
     setSaveError(true);
     return undefined;
   }
@@ -93,6 +98,7 @@ export default function NewAssignmentPage() {
         <div className={styles.row}>
           <TextField label={t.name} value={title} onChange={(e) => { setProblems([]); setTitle(e.target.value); }} maxLength={200} />
           {list.length > 1 && <Select label={t.course} value={cid} options={list.map((c) => ({ value: c.id, label: c.title }))} onChange={(e) => { setCourseId(e.target.value); setClassIds([]); }} />}
+          {langs.length > 1 && <Select label={al.label} value={lang} hint={al.hint} options={langs.map((l) => ({ value: l, label: langNames[l] ?? l }))} onChange={(e) => setLanguage(e.target.value)} />}
         </div>
 
         <div className={styles.panel} role="radiogroup" aria-label={t.kind}>

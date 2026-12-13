@@ -48,6 +48,10 @@ describe('createNewModelAssignment', () => {
     expect(sb.calls[0]).toEqual(['insert', 'assignments', { owner_id: 't1', course_id: 'c1', title: 'שברים', instructions_md: 'בהצלחה', kind: 'guided', response_mode: 'progress_only' }]);
     expect(sb.calls[1]).toEqual(['rpc', 'assign_recipients', { p_assignment_id: 'a9', p_class_ids: ['k1', 'k2'], p_private_ids: [] }]);
   });
+  it('saves the chosen language of a multi-language course', async () => {
+    await createNewModelAssignment('t1', { courseId: 'c1', title: 'x', instructions: '', language: 'python', columns: cols, classIds: [] });
+    expect(sb.calls[0][2]).toMatchObject({ programming_language: 'python' });
+  });
   it('skips the recipients call when no class was chosen', async () => {
     await createNewModelAssignment('t1', { courseId: 'c1', title: 'x', instructions: '', columns: cols, classIds: [] });
     expect(sb.calls.map((c) => c[0])).toEqual(['insert']);

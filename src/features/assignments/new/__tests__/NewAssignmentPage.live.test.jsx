@@ -2,16 +2,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-const m = vi.hoisted(() => ({ writable: true, create: vi.fn(), demo: false }));
+const m = vi.hoisted(() => ({ writable: true, create: vi.fn(), demo: false, course: null }));
 vi.mock('../../assignmentsApi', () => ({ canWriteNewModel: vi.fn(async () => m.writable), createNewModelAssignment: m.create }));
-vi.mock('../../../content/contentApi', () => ({ fetchCourses: vi.fn(async () => ({ data: [{ id: 'c1', title: 'מתמטיקה', is_archived: false }], error: null })) }));
+vi.mock('../../../content/contentApi', async (orig) => ({
+  courseLanguageList: (await orig()).courseLanguageList,
+  fetchCourses: vi.fn(async () => ({ data: [m.course ?? { id: 'c1', title: 'מתמטיקה', is_archived: false }], error: null })),
+}));
 vi.mock('../../../lessons/lessonsApi', () => ({ fetchClassesOf: vi.fn(async () => ({ data: [{ id: 'k1', title: 'י׳1' }], error: null })) }));
 vi.mock('../../../auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: 't1' } }) }));
 vi.mock('../../../../demo/demoMode', () => ({ isDemoActive: () => m.demo }));
 
 import NewAssignmentPage from '../NewAssignmentPage';
 
-function Where() { const l = useLocation(); return <div data-testid="loc">{l.pathname}{l.state?.recipientsFailed ? ' failed' : ''}</div>; }
+function Where() { const l = useLocation(); return <div data-testid="loc">{l.pathname}{l.state?.recipientsFailed ? ' failed' : ''}{l.state?.languageMismatch ? ' language' : ''}</div>; }
 const renderPage = () => render(
   <MemoryRouter initialEntries={['/teacher/assignments/new']}>
     <Routes>
@@ -20,7 +23,7 @@ const renderPage = () => render(
     </Routes>
   </MemoryRouter>);
 
-beforeEach(() => { m.writable = true; m.demo = false; m.create.mockReset(); });
+beforeEach(() => { m.writable = true; m.demo = false; m.course = null; m.create.mockReset(); });
 
 describe('NewAssignmentPage outside demo', () => {
   it('redirects to the assignments list while the database does not accept the new columns', async () => {
@@ -52,6 +55,31 @@ describe('NewAssignmentPage outside demo', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /תרגול מודרך/ }));
     fireEvent.click(screen.getByRole('button', { name: 'יצירת מטלה' }));
     expect(await screen.findByTestId('loc')).toHaveTextContent('/teacher/assignments/a9 failed');
+  });
+
+  it('sends no language for a single-language course', async () => {
+    m.create.mockResolvedValue({ data: { id: 'a9' }, error: null });
+    renderPage();
+    fireEvent.change(await screen.findByLabelText('שם המטלה'), { target: { value: 'x' } });
+    expect(screen.queryByLabelText('שפת המטלה')).toBeNull();
+    fireEvent.click(await screen.findByRole('radio', { name: /תרגול מודרך/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'יצירת מטלה' }));
+    await screen.findByTestId('loc');
+    expect(m.create.mock.calls[0][1].language).toBeUndefined();
+  });
+
+  it('lets the teacher pick the language in a multi-language course, primary by default', async () => {
+    m.course = { id: 'c1', title: 'מדמ"ח', is_archived: false, programming_language: 'java', course_languages: [{ programming_language: 'java' }, { programming_language: 'python' }] };
+    m.create.mockResolvedValue({ data: { id: 'a9' }, error: { message: 'recipient_language_mismatch' }, partial: true });
+    renderPage();
+    fireEvent.change(await screen.findByLabelText('שם המטלה'), { target: { value: 'x' } });
+    const picker = screen.getByLabelText('שפת המטלה');
+    expect(picker).toHaveValue('java');
+    fireEvent.change(picker, { target: { value: 'python' } });
+    fireEvent.click(await screen.findByRole('radio', { name: /תרגול מודרך/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'יצירת מטלה' }));
+    expect(await screen.findByTestId('loc')).toHaveTextContent('/teacher/assignments/a9 failed language');
+    expect(m.create.mock.calls[0][1].language).toBe('python');
   });
 
   it('stays on the form and says so when saving fails', async () => {

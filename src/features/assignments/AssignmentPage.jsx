@@ -41,7 +41,8 @@ const toOptions = (obj) => Object.entries(obj).map(([value, label]) => ({ value,
 export default function AssignmentPage() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
-  const recipientsFailed = useLocation().state?.recipientsFailed === true;
+  const navState = useLocation().state;
+  const recipientsFailed = navState?.recipientsFailed === true;
   const aQ = useAsync(() => fetchAssignment(assignmentId), [assignmentId]);
   const qQ = useAsync(() => fetchAssignmentQuestions(assignmentId), [assignmentId]);
   const rQ = useAsync(() => fetchRecipients(assignmentId), [assignmentId]);
@@ -135,7 +136,7 @@ export default function AssignmentPage() {
     <>
       <BackLink to="/teacher/assignments" className={styles.backLink}>{nav.assignments}</BackLink>
       <PageHeader title={a.title} subtitle={a.course?.title} />
-      {recipientsFailed && <Notice tone="error">{newAssignmentText.recipientsFailed}</Notice>}
+      {recipientsFailed && <Notice tone="error">{navState.languageMismatch ? newAssignmentText.recipientsLanguage : newAssignmentText.recipientsFailed}</Notice>}
       {/* Round 6, section H: "פרסום מטלה" moves to the bottom of the form (after
           details/questions/students, right before this same status area's own
           confirm dialog) — the teacher fills the form top-to-bottom and
