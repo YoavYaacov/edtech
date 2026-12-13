@@ -116,7 +116,8 @@ create policy "question-images: teacher deletes unused" on storage.objects for d
 -- אין מדיניות update: אין דריסת קובץ; החלפה = העלאה חדשה + הסרה
 
 -- ---------- 5. פעולות כתיבה (security definer, בדיקת בעלות בכל קריאה) ----------
-create function public.add_question_image(p_question_id uuid, p_path text, p_alt text default '', p_width integer default null, p_height integer default null)
+-- p_position: null = at the end; otherwise inserted there and the later images move one place down (used for "replace")
+create function public.add_question_image(p_question_id uuid, p_path text, p_alt text default '', p_width integer default null, p_height integer default null, p_position smallint default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_uid uuid := (select auth.uid()); v_obj storage.objects; v_pos smallint; v_id uuid; v_mime text; v_size bigint;
 begin
@@ -139,6 +140,10 @@ begin
   select coalesce(max(position) + 1, 0) into v_pos from public.question_images where question_id = p_question_id;
   if v_pos > 2 then
     return jsonb_build_object('ok', false, 'reason', 'limit');
+  end if;
+  if p_position is not null and p_position between 0 and v_pos - 1 then
+    update public.question_images set position = position + 1 where question_id = p_question_id and position >= p_position;
+    v_pos := p_position;
   end if;
   insert into public.question_images (question_id, owner_id, path, mime_type, size_bytes, width, height, alt_text, position)
   values (p_question_id, v_uid, p_path, v_mime, v_size, p_width, p_height, left(coalesce(p_alt, ''), 500), v_pos)
@@ -171,9 +176,9 @@ begin
 end;
 $$;
 
-revoke execute on function public.add_question_image(uuid, text, text, integer, integer), public.update_question_image(uuid, text),
+revoke execute on function public.add_question_image(uuid, text, text, integer, integer, smallint), public.update_question_image(uuid, text),
   public.remove_question_image(uuid) from public, anon;
-grant execute on function public.add_question_image(uuid, text, text, integer, integer), public.update_question_image(uuid, text),
+grant execute on function public.add_question_image(uuid, text, text, integer, integer, smallint), public.update_question_image(uuid, text),
   public.remove_question_image(uuid) to authenticated;
 revoke execute on function private.student_sees_aq(uuid), private.snapshot_question_images(), private.owns_question_image_upload_path(text),
   private.student_sees_question_image(text), private.question_image_deletable(text) from public, anon;

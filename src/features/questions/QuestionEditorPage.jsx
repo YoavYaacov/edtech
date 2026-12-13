@@ -12,12 +12,14 @@ import MarkdownField from '../../components/markdown/MarkdownField';
 import TopicPicker from './TopicPicker';
 import { courseHasCodeQuestions, fetchQuestion, probeFinalAnswerField, saveQuestion } from './questionsApi';
 import VariantsPanel from './VariantsPanel';
+import QuestionImagesEditor from './QuestionImagesEditor';
+import { applyImageChanges, fetchQuestionImages, probeQuestionImages } from './questionImagesApi';
 import SourceCard from './SourceCard';
 import { courseLanguageList, fetchCourses, fetchTopics } from '../content/contentApi';
 import { showsProgrammingLanguage } from '../content/courseKind';
 import { useUnsavedGuard } from '../../lib/useUnsavedGuard';
 import { useAsync } from '../../lib/useAsync';
-import { common, errors, flash, languages, nav, questionEditor as t, questionLabels as L, variants as vt } from '../../i18n/he';
+import { common, errors, flash, languages, nav, questionEditor as t, questionImages as it, questionLabels as L, variants as vt } from '../../i18n/he';
 import styles from './questions.module.css';
 
 const toOptions = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
@@ -74,6 +76,17 @@ export default function QuestionEditorPage() {
 
   const coursesQ = useAsync(() => fetchCourses(), []);
   const finalAnswerQ = useAsync(() => probeFinalAnswerField(), []);
+  // images (M7): shown only when the database has them; loaded once per question
+  const imagesOnQ = useAsync(() => probeQuestionImages(), []);
+  const imagesQ = useAsync(() => (isNew || imagesOnQ.data !== true ? Promise.resolve({ data: [], error: null }) : fetchQuestionImages(questionId)),
+    [questionId, imagesOnQ.data]);
+  const [images, setImages] = useState([]);
+  const [savedImages, setSavedImages] = useState([]);
+  useEffect(() => {
+    if (imagesQ.status !== 'ready') return;
+    const list = (imagesQ.data ?? []).map((x) => ({ ...x, key: x.id }));
+    setImages(list); setSavedImages(list);
+  }, [imagesQ.status, imagesQ.data]);
   const questionQ = useAsync(
     () => (isNew ? Promise.resolve({ data: null, error: null }) : fetchQuestion(questionId)), [questionId]);
 
@@ -104,7 +117,9 @@ export default function QuestionEditorPage() {
   // Fails open: while loading, or if the check fails, the field stays visible (only a data-proven non-programming course hides it).
   const codeUsageQ = useAsync(() => courseHasCodeQuestions(values?.course_id), [values?.course_id]);
 
-  const dirty = useMemo(() => values && saved && JSON.stringify(values) !== JSON.stringify(saved), [values, saved]);
+  const imageSig = (list) => JSON.stringify(list.filter((x) => !x.removed).map((x) => [x.key, x.alt_text ?? '']));
+  const imagesDirty = imageSig(images) !== imageSig(savedImages);
+  const dirty = useMemo(() => values && saved && (JSON.stringify(values) !== JSON.stringify(saved) || imagesDirty), [values, saved, imagesDirty]);
 
   const unsavedGuard = useUnsavedGuard(!!dirty);
 
@@ -146,8 +161,21 @@ export default function QuestionEditorPage() {
     setBusy(false);
     if (err) return setError(t.saveError);
     if (!id) return setError(t.saveError);
+    if (imagesDirty) {
+      setBusy(true);
+      const { failed } = await applyImageChanges(questionId ?? id, images,
+        Object.fromEntries(savedImages.map((x) => [x.id, x.alt_text ?? ''])));
+      setBusy(false);
+      if (failed) {
+        // the question is saved; stay here with the server's current images so nothing is lost silently
+        setSaved(values);
+        if (isNew) navigate(`/teacher/questions/${id}`, { replace: true, state: location.state });
+        else imagesQ.reload();
+        return setError(it.partFailed);
+      }
+    }
     // Saving ends the task (decision 22): back to the bank with a success message.
-    setSaved(values);
+    setSaved(values); setSavedImages(images);
     navigate(bankPath, { replace: true, state: { flash: isNew ? flash.questionCreated : flash.questionUpdated } });
   }
 
@@ -223,6 +251,9 @@ export default function QuestionEditorPage() {
             <span className={styles.fieldLabel}>{t.starterCode}</span>
             <CodeEditor value={values.starter_code} onChange={set('starter_code')} language={lang} label={t.starterCode} minHeight="120px" />
           </div>
+        )}
+        {imagesOnQ.data === true && imagesQ.status === 'ready' && (
+          <QuestionImagesEditor items={images} onChange={(list) => { setNotice(''); setImages(list); }} />
         )}
       </section>
 

@@ -54,6 +54,12 @@ def runbook():
     t('A11 the same file twice is refused', None, 'postgres', [S(A1, add(A1, F1, 1)), S(A1, add(A1, F1, 1))], 'err=23505:')
     t('A12 direct insert is not allowed', A1, 'authenticated', f"insert into public.question_images (question_id, owner_id, path, mime_type, size_bytes, position) values ('{F1}', '{A1}', 'x', 'image/png', 1, 0)", 'err=42501:')
     t('A13 anon cannot call', None, 'postgres', [('anon', None, add(A1, F1, 1))], 'err=42501:')
+    t('A15 insert at a position shifts the later images', None, 'postgres', [S(A1, add(A1, F1, 1, 'a')), S(A1, add(A1, F1, 3, 'c')),
+        S(A1, f"select public.add_question_image('{F1}', '{path(A1, F1, 2, 'jpg')}', 'b', null, null, 1::smallint)"), S(A1, "select string_agg(alt_text, '' order by position) from public.question_images")], 'val=abc')
+    t('A16 a position past the end just appends', None, 'postgres', [S(A1, add(A1, F1, 1)), S(A1, f"select public.add_question_image('{F1}', '{path(A1, F1, 3)}', 'x', null, null, 2::smallint)")], 'json={"ok": true, "position": 1}')
+    t('A17 replace = remove, then add at the same place', None, 'postgres', [S(A1, add(A1, F1, 1, 'a')), S(A1, add(A1, F1, 2, 'b', 'jpg')), S(A1, add(A1, F1, 3, 'c')),
+        S(A1, "select public.remove_question_image((select id from public.question_images where position = 1))"),
+        S(A1, f"select public.add_question_image('{F1}', '{path(A1, F1, 4)}', 'B', null, null, 1::smallint)"), S(A1, "select string_agg(alt_text, '' order by position) from public.question_images")], 'val=aBc')
     t('A14 alt text is capped at 500', None, 'postgres', [S(A1, f"select public.add_question_image('{F1}', '{path(A1, F1, 1)}', repeat('א', 900))"), S(A1, "select char_length(alt_text) from public.question_images")], 'val=500')
     # ---------- read ----------
     t('R1 owner reads own images', None, 'postgres', [S(A1, add(A1, F1, 1)), S(A1, "select * from public.question_images")], 'rows=1')

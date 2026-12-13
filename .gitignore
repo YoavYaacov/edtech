@@ -11,3 +11,4 @@ backups/
 .env.*
 *-identity.txt
 backup-identity*
+__pycache__/

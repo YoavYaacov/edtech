@@ -6,7 +6,7 @@ drop policy if exists "question-images: teacher uploads own" on storage.objects;
 drop policy if exists "question-images: teacher reads own" on storage.objects;
 drop policy if exists "question-images: student reads assigned" on storage.objects;
 drop policy if exists "question-images: teacher deletes unused" on storage.objects;
-drop function if exists public.add_question_image(uuid, text, text, integer, integer);
+drop function if exists public.add_question_image(uuid, text, text, integer, integer, smallint);
 drop function if exists public.update_question_image(uuid, text);
 drop function if exists public.remove_question_image(uuid);
 drop table if exists public.assignment_question_images;
