@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
-import { filterLessons, suggestLessons, unitsOf } from './lessonPicker';
+import { filterLessons, mainsOf, subsOf, suggestLessons, unitsOf } from './lessonPicker';
 import { board as t } from '../../i18n/he';
 import styles from './LessonPicker.module.css';
 
@@ -10,9 +10,15 @@ export default function LessonPicker({ label, value, lessons, topics = [], statu
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [unitId, setUnitId] = useState('');
+  const [mainId, setMainId] = useState('');
+  const [subId, setSubId] = useState('');
   const listId = useId();
   const units = useMemo(() => unitsOf(topics), [topics]);
-  const shown = useMemo(() => filterLessons(lessons, topics, { query, unitId }), [lessons, topics, query, unitId]);
+  const mains = useMemo(() => mainsOf(topics, unitId), [topics, unitId]);
+  const subs = useMemo(() => subsOf(topics, unitId, mainId), [topics, unitId, mainId]);
+  const shown = useMemo(() => filterLessons(lessons, topics, { query, unitId, mainId, subId }), [lessons, topics, query, unitId, mainId, subId]);
+  const pickUnit = (id) => { setUnitId(id); setMainId(''); setSubId(''); };
+  const pickMain = (id) => { setMainId(id); setSubId(''); };
   const { learning, next } = useMemo(() => suggestLessons(lessons, topics, statusMap), [lessons, topics, statusMap]);
   const current = lessons.find((l) => l.id === value);
   const pick = (id) => { onChange(id); setOpen(false); };
@@ -45,9 +51,23 @@ export default function LessonPicker({ label, value, lessons, topics = [], statu
           </label>
           {units.length > 1 && (
             <div className={styles.chips} role="group" aria-label={t.lessonUnits}>
-              <button type="button" className={styles.chip} aria-pressed={unitId === ''} onClick={() => setUnitId('')}>{t.lessonAll}</button>
+              <button type="button" className={styles.chip} aria-pressed={unitId === ''} onClick={() => pickUnit('')}>{t.lessonAll}</button>
               {units.map((u) => (
-                <button key={u.id} type="button" className={styles.chip} aria-pressed={unitId === u.id} onClick={() => setUnitId(unitId === u.id ? '' : u.id)}>{u.title}</button>
+                <button key={u.id} type="button" className={styles.chip} aria-pressed={unitId === u.id} onClick={() => pickUnit(unitId === u.id ? '' : u.id)}>{u.title}</button>
+              ))}
+            </div>
+          )}
+          {mains.length > 1 && (
+            <div className={styles.chips} role="group" aria-label={t.lessonMains}>
+              {mains.map((m) => (
+                <button key={m.id} type="button" className={styles.chip} aria-pressed={mainId === m.id} onClick={() => pickMain(mainId === m.id ? '' : m.id)}>{m.title}</button>
+              ))}
+            </div>
+          )}
+          {subs.length > 0 && (
+            <div className={styles.chips} role="group" aria-label={t.lessonSubs}>
+              {subs.map((x) => (
+                <button key={x.id} type="button" className={styles.chip} aria-pressed={subId === x.id} onClick={() => setSubId(subId === x.id ? '' : x.id)}>{x.title}</button>
               ))}
             </div>
           )}

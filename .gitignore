@@ -1,3 +1,14 @@
 node_modules
 dist
 __pycache__/
+
+# backups / secrets — never commit
+*.age
+*.dump
+*.tar.age
+*.sha256
+backups/
+.env
+.env.*
+*-identity.txt
+backup-identity*

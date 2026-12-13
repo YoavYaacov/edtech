@@ -40,14 +40,26 @@ export function feedKey(mf, key) {
   else mf.executeCommand(['typedText', key, { simulateKeystroke: true, focus: false, feedback: false }]);
 }
 
-export function attachPhoneInput(mf, el, { onChange = () => {} } = {}) {
+export const RESET_IDLE_MS = 700;
+
+// `log` (optional, diagnostics only: ?kbdebug=1) receives every raw event the phone keyboard sends, so a failure on a real device can be read back.
+export function attachPhoneInput(mf, el, { onChange = () => {}, log = null } = {}) {
   let prev = PAD;
   let composing = false;
+  let timer = null;
   const reset = () => { el.value = PAD; prev = PAD; try { el.setSelectionRange(PAD.length, PAD.length); } catch { /* ignore */ } };
+  // The field is NEVER rewritten from inside an input/composition handler or while the keyboard is mid-word: Android keyboards keep their
+  // own copy of the text around the caret, and rewriting the field underneath them makes them re-send characters (a doubled "4", a doubled "-").
+  // The field keeps the typed text (the diff against `prev` is exact either way) and is refilled only after the keyboard has been idle.
+  const scheduleReset = () => {
+    clearTimeout(timer);
+    // running out of filler (long Backspace hold) refills quickly; otherwise wait for the keyboard to go idle
+    const delay = el.value.length <= 3 ? 30 : RESET_IDLE_MS;
+    timer = setTimeout(() => { timer = null; if (!composing && el.value !== PAD) reset(); }, delay);
+  };
   reset();
 
   // MathLive shows its caret only while it believes it has focus; the real focus is in the textarea, so tell it.
-  const sink = () => mf.shadowRoot?.querySelector('.ML__keyboard-sink');
   const STYLE = ':host(.phone-focus) .ML__caret::after { visibility: visible !important; border-left: 2px solid var(--primary, #4F47BD); animation: ML__caret-blink 1.06s step-end infinite; }';
   const style = document.createElement('style'); style.dataset.phone = '1'; style.textContent = STYLE; mf.shadowRoot?.appendChild(style);
   const showCaret = () => mf.classList.add('phone-focus');
@@ -56,32 +68,35 @@ export function attachPhoneInput(mf, el, { onChange = () => {} } = {}) {
 
   function apply() {
     const next = el.value;
+    if (next === prev) { scheduleReset(); return; } // same text again (a keyboard that reports one commit twice) is not an edit
     const { removed, added } = diffEdit(prev, next);
     prev = next;
     for (let i = 0; i < removed; i += 1) feedKey(mf, 'Backspace');
     for (const ch of added) feedKey(mf, ch === '\n' ? 'Enter' : ch);
     onChange();
-    if (!composing) reset();
+    scheduleReset();
   }
-  const onInput = () => apply();
-  const onStart = () => { composing = true; };
-  const onEnd = () => { composing = false; apply(); };
-  // moving the caret inside the filler or selecting must not leave stale state
-  const onSelect = () => { if (!composing && el.value !== PAD) reset(); };
+  const trace = (e) => log?.(`${e.type}${e.inputType ? ` ${e.inputType}` : ''}${e.data != null ? ` "${e.data}"` : ''}${e.isComposing ? ' (composing)' : ''} | field=${[...el.value].filter((c) => c !== '\u200b').join('')}`);
+  const onInput = (e) => { trace(e); apply(); log?.(`   -> ${mf.getValue('latex')}`); };
+  const onStart = (e) => { trace(e); composing = true; clearTimeout(timer); };
+  const onEnd = (e) => { trace(e); composing = false; apply(); };
+  const onFocus = () => { showCaret(); if (!composing) reset(); };
+  const onBefore = (e) => trace(e);
 
+  el.addEventListener('beforeinput', onBefore);
   el.addEventListener('input', onInput);
   el.addEventListener('compositionstart', onStart);
   el.addEventListener('compositionend', onEnd);
-  el.addEventListener('focus', showCaret);
+  el.addEventListener('focus', onFocus);
   el.addEventListener('blur', hideCaret);
-  el.addEventListener('select', onSelect);
   return () => {
+    clearTimeout(timer);
+    el.removeEventListener('beforeinput', onBefore);
     el.removeEventListener('input', onInput);
     el.removeEventListener('compositionstart', onStart);
     el.removeEventListener('compositionend', onEnd);
-    el.removeEventListener('focus', showCaret);
+    el.removeEventListener('focus', onFocus);
     el.removeEventListener('blur', hideCaret);
-    el.removeEventListener('select', onSelect);
     hideCaret(); style.remove();
   };
 }
