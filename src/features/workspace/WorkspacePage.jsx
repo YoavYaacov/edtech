@@ -258,47 +258,55 @@ function WorkspaceView({ data }) {
         <SolutionPanel aq={aq} assignment={assignment} submitted solution={solutions[aq.id]} wide onRevealed={() => {}} />
       )}
 
+      {submitFlash && <p className={styles.success} role="status">{submitFlash}</p>}
+      {/* Batch 18: one floating bar at the bottom of the viewport — question
+          navigation and the assignment-level submit action are always in reach
+          while only the question area scrolls (long statements and, later,
+          diagrams can be as tall as they need). Round 6, section B still
+          holds: there is exactly one submit action for the whole assignment,
+          present for every open assignment (disabled with an explanation until
+          every remaining question is answered), never per question. */}
       {aq && (
-        <div className={styles.navRow}>
-          <Button variant="secondary" icon={ChevronRight} disabled={index === 0} onClick={() => go(index - 1, { scrollTop: true })}>{t.prev}</Button>
-          <Button variant="secondary" disabled={index >= n - 1} onClick={() => go(index + 1, { scrollTop: true })}>
-            {t.next}<ChevronLeft size={18} aria-hidden="true" />
-          </Button>
-        </div>
-      )}
+        <div className={styles.dock} role="region" aria-label={t.dockLabel}>
+          <div className={styles.dockNav}>
+            <Button variant="secondary" icon={ChevronRight} disabled={index === 0} aria-label={t.prev} title={t.prev}
+              onClick={() => go(index - 1, { scrollTop: true })}>{t.prevShort}</Button>
+            <span className={styles.dockCount}>{t.questionOf(index + 1, n)}</span>
+            <Button variant="secondary" disabled={index >= n - 1} aria-label={t.next} title={t.next}
+              onClick={() => go(index + 1, { scrollTop: true })}>
+              {t.nextShort}<ChevronLeft size={18} aria-hidden="true" />
+            </Button>
+          </div>
 
-      {/* Round 6, section B (Production fix, sections 3+4): one central,
-          assignment-level submit action, always at the end of the page for an
-          open assignment, regardless of which question is currently open —
-          writing/saving stays per question (autosave above); this is the only
-          action that counts as "submission" UX-wise. Enabled only once every
-          remaining question is actually answered; otherwise shown disabled
-          with a short explanation, so the box itself is never simply absent. */}
-      {!closed && answerBox && !assignmentSubmit && (
-        <div className={styles.submitBox}>
-          {remainingQuestions.length === 0 ? (
-            <span className={styles.readyOk} role="status">
-              <CheckCircle2 size={16} aria-hidden="true" />
-              {t.submitAssignmentAllSent}
-            </span>
-          ) : (
-            <>
-              <span className={allAnswered ? styles.readyOk : styles.readyNo} role="status">
-                {allAnswered ? <CheckCircle2 size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
-                {t.submitAssignmentReadiness(answeredRemaining.length, remainingQuestions.length)}
-              </span>
-              <Button icon={Send} onClick={askSubmitAssignment} disabled={!allAnswered}>{t.submitAssignmentButton}</Button>
-              {!allAnswered && <p className={styles.muted}>{t.submitAssignmentNeedAll}</p>}
-            </>
+          {!closed && answerBox && !assignmentSubmit && (
+            <div className={styles.dockSubmit}>
+              {remainingQuestions.length === 0 ? (
+                <span className={styles.readyOk} role="status">
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  {t.submitAssignmentAllSent}
+                </span>
+              ) : (
+                <>
+                  <span className={allAnswered ? styles.readyOk : styles.readyNo} role="status">
+                    {allAnswered ? <CheckCircle2 size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
+                    {t.submitAssignmentReadiness(answeredRemaining.length, remainingQuestions.length)}
+                  </span>
+                  {!allAnswered && <span id="submit-need-all" className="visually-hidden">{t.submitAssignmentNeedAll}</span>}
+                  <Button icon={Send} onClick={askSubmitAssignment} disabled={!allAnswered}
+                    title={allAnswered ? undefined : t.submitAssignmentNeedAll}
+                    aria-describedby={allAnswered ? undefined : 'submit-need-all'}>{t.submitAssignmentButton}</Button>
+                </>
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {assignmentSubmit && (
-        <div className={styles.submitBox}>
-          {mySubmittedAt ? (
-            <span className={styles.readyOk} role="status"><CheckCircle2 size={16} aria-hidden="true" />{t.submittedMine} · {formatDateTime(mySubmittedAt)}</span>
-          ) : (
-            <Button icon={Send} disabled={assignment.status === 'closed'} onClick={() => doSubmitMine(false)}>{t.submitMine}</Button>
+          {assignmentSubmit && (
+            <div className={styles.dockSubmit}>
+              {mySubmittedAt ? (
+                <span className={styles.readyOk} role="status"><CheckCircle2 size={16} aria-hidden="true" />{t.submittedMine} · {formatDateTime(mySubmittedAt)}</span>
+              ) : (
+                <Button icon={Send} disabled={assignment.status === 'closed'} onClick={() => doSubmitMine(false)}>{t.submitMine}</Button>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -306,7 +314,6 @@ function WorkspaceView({ data }) {
         <ConfirmDialog open title={t.submitMine} body={t.submitPartialBody(partial.answered, partial.total)} confirmLabel={t.submitMine}
           onConfirm={() => { setPartial(null); doSubmitMine(true); }} onCancel={() => setPartial(null)} />
       )}
-      {submitFlash && <p className={styles.success} role="status">{submitFlash}</p>}
 
       {submitState?.confirming && (
         <ConfirmDialog open busy={submitState.busy} title={t.submitAssignmentTitle} body={t.submitAssignmentBody(submitState.count)}

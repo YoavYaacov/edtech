@@ -1,16 +1,16 @@
-.page { display: flex; flex-direction: column; gap: var(--space-4); }
+.page { display: flex; flex-direction: column; gap: var(--space-3); }
 .backLink { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-sm); }
 .muted { color: var(--text-muted); font-size: var(--fs-sm); display: flex; align-items: center; gap: 6px; }
 .error { color: var(--danger); font-size: var(--fs-sm); margin-top: var(--space-2); }
 
 .header {
-  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4);
-  padding: var(--space-5); border-radius: var(--radius-lg);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg);
   background: var(--lavender-50);
   border: 1px solid var(--lavender-200);
 }
-.title { font-size: var(--fs-xl); font-weight: 700; }
-.meta { color: var(--text-muted); font-size: var(--fs-sm); margin-top: var(--space-1); }
+.title { font-size: var(--fs-lg); font-weight: 700; }
+.meta { color: var(--text-muted); font-size: var(--fs-sm); margin-top: 2px; }
 .progressBox { display: flex; flex-direction: column; gap: 6px; min-width: 200px; }
 .progressText { font-size: var(--fs-sm); font-weight: 500; }
 .progressTrack { height: 10px; border-radius: 999px; background: var(--surface); overflow: hidden; }
@@ -41,9 +41,9 @@
 .stepCurrent { outline: 3px solid var(--lavender-200); border-color: var(--primary); }
 .stepNum { font-variant-numeric: tabular-nums; }
 
-.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-4); align-items: start; }
 .mainCol, .sideCol { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-.sideCol { position: sticky; top: var(--space-4); }
+.sideCol { position: sticky; top: calc(var(--demo-bar-h, 0px) + var(--space-4)); }
 .card {
   display: flex; flex-direction: column; gap: var(--space-3);
   padding: var(--space-5); border-radius: var(--radius-lg);
@@ -73,7 +73,6 @@
 .answerView:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--lavender-200); }
 .answerEmpty { margin: 0; color: var(--text-muted); }
 .submitRow { display: flex; justify-content: flex-end; }
-.navRow { display: flex; justify-content: space-between; gap: var(--space-2); }
 
 .sideTitle { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-md); }
 .hints { border-color: var(--butter-200); background: var(--butter-50); }
@@ -137,8 +136,8 @@
 .thumb[data-at='gave_up'] { background: var(--rose-50); border-color: var(--rose-200); }
 .seg {
   position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  min-height: 52px; padding: 6px 4px; border: 0; border-radius: 11px; background: transparent; color: var(--text-muted);
-  font: inherit; font-size: 0.8rem; line-height: 1.15; text-align: center; cursor: pointer;
+  min-height: 52px; padding: 6px 2px; border: 0; border-radius: 11px; background: transparent; color: var(--text-muted);
+  font: inherit; font-size: 0.78rem; line-height: 1.15; text-align: center; cursor: pointer; text-wrap: balance;
 }
 .slider[data-dragging] .seg { cursor: grabbing; }
 .seg:hover:not(:disabled):not([data-on='true']) { color: var(--text); }
@@ -150,3 +149,21 @@
 .seg:disabled { cursor: default; }
 .slider[aria-disabled='true'] { opacity: 0.55; }
 .progressStats { font-size: 0.9rem; opacity: 0.8; }
+
+/* Batch 18: the floating bottom bar — question navigation + the one
+   assignment-level submit action, always in view; the page above it scrolls. */
+.dock {
+  position: sticky; bottom: var(--space-3); z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg); background: var(--surface);
+  border: 1px solid var(--border); box-shadow: var(--shadow-soft);
+}
+.dockNav { display: flex; align-items: center; gap: var(--space-2); }
+.dockCount { font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dockSubmit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-inline-start: auto; }
+@media (max-width: 800px) {
+  /* above the phone's bottom tab bar */
+  .dock { bottom: calc(64px + env(safe-area-inset-bottom, 0px) + var(--space-2)); }
+  .dockCount { display: none; }
+}
