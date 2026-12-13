@@ -8,7 +8,7 @@ import CourseGroups from '../../components/ui/CourseGroups';
 import Select from '../../components/ui/Select';
 import TextField from '../../components/ui/TextField';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
-import { addRecipient, createAssignment, fetchAssignments } from './assignmentsApi';
+import { addRecipient, canWriteNewModel, createAssignment, fetchAssignments } from './assignmentsApi';
 import { courseLanguageList, fetchCourses } from '../content/contentApi';
 import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
@@ -21,6 +21,7 @@ export const statusTone = { draft: 'butter', published: 'mint', closed: 'neutral
 
 export default function AssignmentsPage() {
   const { user } = useAuth();
+  const newModel = useAsync(() => (isDemoActive() ? Promise.resolve({ data: false }) : canWriteNewModel().then((ok) => ({ data: ok }))), []);
   const navigate = useNavigate();
   const list = useAsync(() => fetchAssignments(), []);
   const coursesQ = useAsync(() => fetchCourses(), []);
@@ -57,7 +58,7 @@ export default function AssignmentsPage() {
       <PageHeader title={t.title} subtitle={t.subtitle}
         actions={!creating && courses.length > 0 && (
           <>
-            {isDemoActive() && <Button variant="secondary" onClick={() => navigate('/teacher/assignments/new')}>{na.entry}</Button>}
+            {(isDemoActive() || newModel.data === true) && <Button variant="secondary" onClick={() => navigate('/teacher/assignments/new')}>{isDemoActive() ? na.entry : na.liveEntry}</Button>}
             <Button icon={Plus} onClick={() => setCreating(true)}>{t.newAssignment}</Button>
           </>
         )} />

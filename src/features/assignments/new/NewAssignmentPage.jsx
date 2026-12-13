@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import PageHeader from '../../../components/ui/PageHeader';
 import Button from '../../../components/ui/Button';
@@ -12,6 +12,8 @@ import { LoadingState } from '../../../components/ui/States';
 import { fetchCourses } from '../../content/contentApi';
 import { fetchClassesOf } from '../../lessons/lessonsApi';
 import { isDemoActive } from '../../../demo/demoMode';
+import { useAuth } from '../../auth/AuthProvider';
+import { canWriteNewModel, createNewModelAssignment } from '../assignmentsApi';
 import { useAsync } from '../../../lib/useAsync';
 import { newAssignment as t } from '../../../i18n/he';
 import { DUE_REQUIRED, KINDS, RESPONSE_MODES, TRACKING, VISIBILITY, applyKind, reconcile, settingsFor, toColumns, validateSettings } from './assignmentModel';
@@ -20,10 +22,16 @@ import styles from './newAssignment.module.css';
 const opts = (values, labels) => values.map((v) => ({ value: v, label: labels[v] }));
 
 // The new assignment form: kind (defaults only), multiple recipient classes, instructions and every setting editable.
-// Reachable only in demo mode: the database does not accept these columns yet (M5א-3 stays closed), so nothing is written.
+// Demo mode: nothing is written. Live: only once the database accepts the new columns (migration M5א-3); until then the page redirects.
 export default function NewAssignmentPage() {
   const demo = isDemoActive();
-  const courses = useAsync(() => (demo ? fetchCourses() : Promise.resolve({ data: [] })), [demo]);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const writable = useAsync(() => (demo ? Promise.resolve({ data: false }) : canWriteNewModel().then((ok) => ({ data: ok }))), [demo]);
+  const live = !demo && writable.data === true;
+  const courses = useAsync(() => (demo || live ? fetchCourses() : Promise.resolve({ data: [] })), [demo, live]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [title, setTitle] = useState('');
   const [courseId, setCourseId] = useState('');
   const [instructions, setInstructions] = useState('');
@@ -37,19 +45,30 @@ export default function NewAssignmentPage() {
   const cid = list.some((c) => c.id === courseId) ? courseId : list[0]?.id ?? '';
   const classes = useAsync(() => (cid ? fetchClassesOf(cid) : Promise.resolve({ data: [] })), [cid]);
 
-  if (!demo) return <Navigate to="/teacher/assignments" replace />;
-  if (courses.loading) return <LoadingState />;
+  if (!demo && writable.status === 'loading') return <LoadingState />;
+  if (!demo && !live) return <Navigate to="/teacher/assignments" replace />;
+  if (courses.status === 'loading') return <LoadingState />;
 
   const set = (patch) => { setProblems([]); setTouched((cur) => new Set([...cur, ...Object.keys(patch)])); setS((cur) => reconcile({ ...cur, ...patch })); };
   const toggleClass = (id) => setClassIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const courseClasses = classes.data ?? [];
   const chosen = classIds.filter((id) => courseClasses.some((c) => c.id === id));
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
-    const errs = [...(title.trim() ? [] : ['title']), ...validateSettings(s)];
+    if (saving) return undefined;
+    const errs = [...(title.trim() ? [] : ['title']), ...(cid ? [] : ['course']), ...validateSettings(s)];
     if (errs.length) return setProblems(errs);
-    setDone({ title: title.trim(), course_id: cid, class_ids: chosen, instructions_md: instructions, ...toColumns(s) });
+    if (!live) {
+      setDone({ title: title.trim(), course_id: cid, class_ids: chosen, instructions_md: instructions, ...toColumns(s) });
+      return undefined;
+    }
+    setSaving(true);
+    setSaveError(false);
+    const { data, error } = await createNewModelAssignment(user.id, { courseId: cid, title: title.trim(), instructions, columns: toColumns(s), classIds: chosen });
+    setSaving(false);
+    if (data?.id) return navigate(`/teacher/assignments/${data.id}`, { state: error ? { recipientsFailed: true } : undefined });
+    setSaveError(true);
     return undefined;
   }
 
@@ -69,7 +88,7 @@ export default function NewAssignmentPage() {
   return (
     <>
       <PageHeader title={t.title} />
-      <Notice>{t.demoNote}</Notice>
+      {!live && <Notice>{t.demoNote}</Notice>}
       <form className={styles.form} onSubmit={submit} noValidate>
         <div className={styles.row}>
           <TextField label={t.name} value={title} onChange={(e) => { setProblems([]); setTitle(e.target.value); }} maxLength={200} />
@@ -144,7 +163,8 @@ export default function NewAssignmentPage() {
         </Collapsible>
 
         {problems.length > 0 && <p className={styles.error} role="alert">{problems.map((p) => t.errors[p] ?? p).join(' ')}</p>}
-        <div><Button type="submit" icon={Check}>{t.create}</Button></div>
+        {saveError && <p className={styles.error} role="alert">{t.saveFailed}</p>}
+        <div><Button type="submit" icon={Check} disabled={saving} aria-busy={saving}>{t.create}</Button></div>
       </form>
     </>
   );

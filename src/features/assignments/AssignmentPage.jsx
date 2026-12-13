@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
@@ -15,6 +15,7 @@ import QuestionPicker from './QuestionPicker';
 import CloneAssignmentDialog from './CloneAssignmentDialog';
 import { showToast } from '../../components/ui/Toast';
 import { assignmentLanguage as alt, cloneAssignment as cloneT } from '../../i18n/he';
+import { newAssignment as newAssignmentText } from '../../i18n/he';
 import { statusTone } from './AssignmentsPage';
 import {
   addAssignmentQuestion, addRecipient, deleteAssignment, fetchAssignment, fetchAssignmentQuestions, fetchRecipients,
@@ -40,6 +41,7 @@ const toOptions = (obj) => Object.entries(obj).map(([value, label]) => ({ value,
 export default function AssignmentPage() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
+  const recipientsFailed = useLocation().state?.recipientsFailed === true;
   const aQ = useAsync(() => fetchAssignment(assignmentId), [assignmentId]);
   const qQ = useAsync(() => fetchAssignmentQuestions(assignmentId), [assignmentId]);
   const rQ = useAsync(() => fetchRecipients(assignmentId), [assignmentId]);
@@ -133,6 +135,7 @@ export default function AssignmentPage() {
     <>
       <BackLink to="/teacher/assignments" className={styles.backLink}>{nav.assignments}</BackLink>
       <PageHeader title={a.title} subtitle={a.course?.title} />
+      {recipientsFailed && <Notice tone="error">{newAssignmentText.recipientsFailed}</Notice>}
       {/* Round 6, section H: "פרסום מטלה" moves to the bottom of the form (after
           details/questions/students, right before this same status area's own
           confirm dialog) — the teacher fills the form top-to-bottom and
