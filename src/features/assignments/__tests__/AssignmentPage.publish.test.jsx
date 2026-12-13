@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({
   fetchRecipients: vi.fn(), fetchAssignmentLanguageStatus: vi.fn(), publishAssignment: vi.fn(), removeAssignmentQuestion: vi.fn(),
   removeRecipient: vi.fn(), reorderAssignmentQuestions: vi.fn(), setAssignmentClosed: vi.fn(), unpublishAssignment: vi.fn(),
   updateAssignment: vi.fn(), updateAssignmentQuestion: vi.fn(), createAssignment: vi.fn(), fetchAssignments: vi.fn(),
-  assignmentClonePreflight: vi.fn(), cloneAssignmentToLanguage: vi.fn(),
+  assignmentClonePreflight: vi.fn(), cloneAssignmentToLanguage: vi.fn(), fetchProgress: vi.fn(),
 }));
 vi.mock('../assignmentsApi', () => api);
 vi.mock('../../content/contentApi', async () => ({
@@ -18,6 +18,7 @@ vi.mock('../../questions/questionsApi', () => ({ fetchQuestions: vi.fn(async () 
 vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: 't' } }) }));
 
 import AssignmentPage from '../AssignmentPage';
+import { fetchEnrollments } from '../../content/contentApi';
 import { ToastHost, dismissToast } from '../../../components/ui/Toast';
 
 const assignment = (over = {}) => ({ id: 'a1', title: 'לולאות', status: 'draft', course_id: 'c1', programming_language: 'java', due_at: null, instructions_md: '',
@@ -192,5 +193,41 @@ describe('C3 — clone to another programming language', () => {
     fireEvent.click(b); fireEvent.click(b);
     expect(api.cloneAssignmentToLanguage).toHaveBeenCalledTimes(1);
     await act(async () => { resolve({ data: { ok: true, assignment_id: 'a2' }, error: null }); });
+  });
+});
+
+describe('batch 18 — layout of the teacher assignment page', () => {
+  const enrolled = [
+    { student_id: 's1', programming_language: 'java', student: { full_name: 'נועה' } },
+    { student_id: 's2', programming_language: null, student: { full_name: 'איתי' } },
+  ];
+  afterEach(() => fetchEnrollments.mockResolvedValue({ data: [], error: null }));
+  async function withEnrolled() {
+    fetchEnrollments.mockResolvedValue({ data: enrolled, error: null });
+  }
+
+  it('draft: the recipients roster is open and shows the chosen count', async () => {
+    await withEnrolled();
+    api.fetchRecipients.mockResolvedValue({ data: [{ student_id: 's1', student: { full_name: 'נועה' } }], error: null });
+    renderPage();
+    const heading = await screen.findByRole('heading', { name: 'למי המטלה מיועדת' });
+    const details = heading.closest('details');
+    expect(details.open).toBe(true);
+    expect(await within(details).findByText('1 מתוך 2 נבחרו')).toBeInTheDocument();
+    // a student without a programming language gets a clear label, not "לומד/ת —"
+    expect(within(details).getByText('לא נבחרה שפת תכנות')).toBeInTheDocument();
+  });
+
+  it('published: progress comes before the details form, and the roster starts collapsed', async () => {
+    await withEnrolled();
+    api.fetchAssignment.mockResolvedValue({ data: assignment({ status: 'published' }), error: null });
+    api.fetchProgress.mockResolvedValue({ data: { answers: [], reveals: [], submittedAnswerIds: [], reports: [] }, error: null });
+    api.fetchRecipients.mockResolvedValue({ data: [{ student_id: 's1', student: { id: 's1', full_name: 'נועה' } }], error: null });
+    renderPage();
+    const progress = await screen.findByRole('heading', { name: 'התקדמות התלמידים' });
+    const details = await screen.findByRole('heading', { name: 'פרטי המטלה' });
+    expect(progress.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const roster = (await screen.findByRole('heading', { name: 'למי המטלה מיועדת' })).closest('details');
+    expect(roster.open).toBe(false);
   });
 });

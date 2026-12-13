@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { ArrowDown, ArrowUp, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -163,6 +163,13 @@ export default function AssignmentPage() {
       </ul>
       {message.text && <Notice tone={message.kind === 'error' ? 'error' : 'success'} autoHideMs={6000}>{message.text}</Notice>}
 
+      {/* Batch 18: once the assignment is out, what the teacher comes back for is
+          how the students are doing — so progress comes first, above the form,
+          instead of below the details, questions and the whole roster. */}
+      {!isDraft && qQ.status === 'ready' && rQ.status === 'ready' && (
+        <ProgressPanel questions={qQ.data.map((x) => ({ ...x, title: x.title ?? x.question?.title }))} students={students} assignmentId={a.id} assignment={a} />
+      )}
+
       <DetailsPanel assignment={a} onSaved={aQ.reload} />
 
       {isDraft && courseLanguageList(a.course).length > 1 && (
@@ -183,11 +190,7 @@ export default function AssignmentPage() {
       {isDraft && langQ.data && <BlockersPanel status={langQ.data} />}
 
       {rQ.status === 'ready' && eQ.status === 'ready' && (
-        <StudentsPanel assignment={a} recipients={rQ.data} enrolled={eQ.data} onChanged={rQ.reload} />
-      )}
-
-      {!isDraft && qQ.status === 'ready' && rQ.status === 'ready' && (
-        <ProgressPanel questions={qQ.data.map((x) => ({ ...x, title: x.title ?? x.question?.title }))} students={students} assignmentId={a.id} assignment={a} />
+        <StudentsPanel assignment={a} recipients={rQ.data} enrolled={eQ.data} onChanged={rQ.reload} defaultOpen={isDraft} />
       )}
 
       {isDraft && (
@@ -334,7 +337,7 @@ function QuestionsPanel({ assignment, items, onChanged }) {
   );
 }
 
-function StudentsPanel({ assignment, recipients, enrolled, onChanged }) {
+function StudentsPanel({ assignment, recipients, enrolled, onChanged, defaultOpen = true }) {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
   const chosen = new Set(recipients.map((r) => r.student_id));
@@ -357,8 +360,16 @@ function StudentsPanel({ assignment, recipients, enrolled, onChanged }) {
   }
 
   return (
-    <section className={styles.panel} aria-labelledby="students-title">
-      <h2 id="students-title" className={styles.panelTitle}>{t.students}</h2>
+    // Batch 18: a collapsible section. Open while drafting (the teacher is choosing
+    // recipients); collapsed once published, so a class-sized roster no longer
+    // pushes everything below it out of view. The summary keeps the count visible.
+    <details className={`${styles.panel} ${styles.collapsible}`} open={defaultOpen || undefined} aria-labelledby="students-title">
+      <summary className={styles.collapsibleSummary}>
+        <h2 id="students-title" className={styles.panelTitle}>{t.students}</h2>
+        <span className={styles.collapsibleCount}>{t.studentsChosen(chosen.size, enrolled.length)}</span>
+        <ChevronDown size={18} aria-hidden="true" className={styles.collapsibleChevron} />
+      </summary>
+      <div className={styles.collapsibleBody}>
       <p className={styles.muted}>{t.studentsExplain}</p>
       {enrolled.length === 0 && <p className={styles.muted}>{t.noEnrolled}</p>}
       <ul className={styles.studentList}>
@@ -368,12 +379,13 @@ function StudentsPanel({ assignment, recipients, enrolled, onChanged }) {
               <input type="checkbox" checked={chosen.has(e.student_id)} disabled={busyId === e.student_id || mismatch(e)}
                 onChange={() => toggle(e.student_id)} />
               <span>{e.student?.full_name}</span>
-              {mismatch(e) && <span className={styles.recipientLang}>{alt.recipientMismatch(langNames[e.programming_language] ?? '—')}</span>}
+              {mismatch(e) && <span className={styles.recipientLang}>{e.programming_language ? alt.recipientMismatch(langNames[e.programming_language] ?? e.programming_language) : alt.recipientNoLanguage}</span>}
             </label>
           </li>
         ))}
       </ul>
       {error && <p className={styles.errorNote} role="alert">{error}</p>}
-    </section>
+      </div>
+    </details>
   );
 }
