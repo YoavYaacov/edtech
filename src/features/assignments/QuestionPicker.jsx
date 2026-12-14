@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronUp, ListChecks, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
+import DifficultyTag from '../../components/ui/DifficultyTag';
 import IconButton from '../../components/ui/IconButton';
 import TextField from '../../components/ui/TextField';
 import Markdown from '../../components/markdown/Markdown';
@@ -11,23 +12,13 @@ import { fetchPickerPage, PICKER_PAGE } from '../questions/questionsApi';
 import { descendantIds } from '../../lib/topicTree';
 import { useAsync } from '../../lib/useAsync';
 import { summarize } from './pickerSummary';
-import { DIFFICULTY_STARS, unitHue, unitOf } from './topicColors';
+import { DIFFICULTY_STARS, unitHue, unitOf } from '../../lib/topicColors';
 import { questionLabels as QL, questionPicker as t } from '../../i18n/he';
 import styles from './questionPicker.module.css';
 
 const DIFFS = Object.keys(QL.difficulty);
 const EMPTY = { unit: '', subs: [], difficulty: '' };
 
-// The difficulty as stars + its name (the stars are decoration; the name is what is read out).
-function Level({ value }) {
-  const n = DIFFICULTY_STARS[value] ?? 0;
-  return (
-    <span className={styles.levelTag}>
-      {n > 0 && <span className={styles.stars} aria-hidden="true">{'★'.repeat(n)}</span>}
-      {QL.difficulty[value] ?? '—'}
-    </span>
-  );
-}
 
 // M4 question picker. Filter first (unit → sub-topics, difficulty, search), then cards that show the QUESTION itself
 // (Markdown + math) with a clamped height and "show more". A click on a card selects it; the selection lives here and
@@ -108,7 +99,7 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
       {sum.total > 0 && (
         <>
           <ul className={styles.dist} aria-label={t.difficulty}>
-            {sum.byDifficulty.map((d) => <li key={String(d.key)}><Level value={d.key} /> {d.count}</li>)}
+            {sum.byDifficulty.map((d) => <li key={String(d.key)}><DifficultyTag value={d.key} /> {d.count}</li>)}
           </ul>
           <ul className={styles.dist}>
             {sum.byTopic.map((d) => <li key={String(d.key)}><span className={styles.distName}>{topicName(d.key)}</span> {d.count}</li>)}
@@ -216,7 +207,7 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
                     <span className={styles.cardTop}>
                       <span className={styles.cardTitle}>{q.title}</span>
                       {topicTitle && hueOf.has(unitId) && <span className={styles.topicTag} style={{ '--h': hueOf.get(unitId) }}>{topicTitle}</span>}
-                      <Level value={q.difficulty} />
+                      <DifficultyTag value={q.difficulty} />
                       {q.status === 'draft' && <Badge tone="butter">{QL.status.draft}</Badge>}
                     </span>
                     <span className={styles.body} data-expanded={expanded || undefined}><Markdown>{q.body_md}</Markdown></span>

@@ -11,7 +11,8 @@ import { courseLanguageList, fetchCourses, fetchTopics } from '../content/conten
 import { fetchQuestions, LIST_LIMIT } from './questionsApi';
 import { useAsync } from '../../lib/useAsync';
 import { buildTree, descendantIds, flattenTree } from '../../lib/topicTree';
-import { difficultyTone, statusTone } from './questionTones';
+import { statusTone } from './questionTones';
+import DifficultyTag from '../../components/ui/DifficultyTag';
 import { common, errors, flash, formatDate, imports as importT, questionLabels as L, questions as t, languages as langNames, variants as vt } from '../../i18n/he';
 import styles from './questions.module.css';
 
@@ -173,7 +174,7 @@ export default function QuestionBankPage() {
                     <Link to={`/teacher/questions/${q.id}`} state={editorState} className={`${styles.qRow} ${q.status === 'archived' ? styles.dim : ''}`}>
                       <span className={styles.qTitle}>{q.title}</span>
                       <span className={styles.qMeta}>
-                        <Badge tone={difficultyTone[q.difficulty]}>{L.difficulty[q.difficulty]}</Badge>
+                        <DifficultyTag value={q.difficulty} />
                         <Badge tone="neutral">
                           {L.sourceType[q.source_type]}{q.source_year ? ` ${q.source_year}` : ''}
                         </Badge>
