@@ -40,7 +40,7 @@ export function makeDb() {
   const asg = (id, title, status, dueIn, course, n) => ({ id, title, status, due_at: dueIn == null ? null : day(dueIn), created_at: NOW, published_at: status === 'draft' ? null : day(-4),
     instructions_md: 'פתרו את השאלות. אפשר לשמור טיוטה ולהמשיך אחר כך.', programming_language: 'java', course_id: course, n });
   const assignments = [asg('a1', 'סדרות חשבוניות — תרגול', 'published', 3, 'c1', 30), asg('a2', 'לולאות ומערכים', 'published', 6, 'c2', 5),
-    asg('a3', 'הסתברות מותנית', 'draft', 8, 'c1', 0), asg('a4', 'חזרה לבגרות — אלגברה', 'closed', -6, 'c1', 12), asg('a5', 'משוואות ריבועיות — חזרה', 'published', 8, 'c1', 30),
+    asg('a3', 'הסתברות מותנית', 'draft', 8, 'c1', 0), asg('a4', 'חזרה לבגרות — אלגברה', 'closed', -6, 'c1', 12), asg('a5', 'משוואות ריבועיות — חזרה', 'published', -2, 'c1', 30),
     // --- new assignment model (demo of the approved kinds); legacy ones above stay kind-less ---
     { ...asg('a6', 'תרגול מונחה — חדו״א, 10 תרגילים', 'published', null, 'c1', 12), kind: 'guided', response_mode: 'progress_only', submission_required: false, hints_enabled: true, hints_staged: true, answer_visibility: 'after_solved', solution_visibility: 'after_solved', tracking_level: 'progress', allow_late_submission: true },
     { ...asg('a7', 'הגשה במדעי המחשב — מערכים', 'published', 5, 'c2', 5), kind: 'submission', response_mode: 'full_solution', submission_required: true, hints_enabled: true, hints_staged: true, answer_visibility: 'after_submission', solution_visibility: 'after_submission', tracking_level: 'full', allow_late_submission: true },
@@ -51,7 +51,11 @@ export function makeDb() {
     { assignment_id: 'a5', student_id: 's1' }, { assignment_id: 'a6', student_id: 's1' }, { assignment_id: 'a7', student_id: 's1' }, { assignment_id: 'a8', student_id: 's1' },
     ...[2, 3, 4, 5, 6, 7, 8].map((i) => ({ assignment_id: 'a6', student_id: `s${i}` })), ...[2, 3, 4, 5].map((i) => ({ assignment_id: 'a7', student_id: `s${i}` })), ...[2, 3, 4].map((i) => ({ assignment_id: 'a8', student_id: `s${i}` })), { assignment_id: 'a4', student_id: 's1' }, { assignment_id: 'a2', student_id: 's1' },
     { assignment_id: 'a1', student_id: 's48' }, { assignment_id: 'a1', student_id: 's50' }, { assignment_id: 'a2', student_id: 's50' },
+    ...students.slice(1, 30).map((s) => ({ assignment_id: 'a5', student_id: s.id })),
   ];
+  // class page (14.12): which assignments belong to which class, and who of the class submitted (teacher view)
+  const assignment_classes = [['a1', 'k1'], ['a5', 'k1'], ['a6', 'k1'], ['a4', 'k1'], ['a2', 'k3'], ['a7', 'k3']].map(([assignment_id, class_id]) => ({ assignment_id, class_id, created_at: NOW }));
+  const teacherSubmitted = new Set([...students.slice(0, 18).map((s) => `a1:${s.id}`), ...students.slice(1, 9).map((s) => `a5:${s.id}`), ...students.slice(42, 44).map((s) => `a7:${s.id}`)]);
 
   // ---- what the made-up student (s1) sees: questions, her answers and the teacher's released feedback
   course_enrollments.push({ course_id: 'c2', student_id: 's1', created_at: NOW, programming_language: null }); // enrolled, but in no class
@@ -108,7 +112,7 @@ export function makeDb() {
       { id: 'c2', title: 'מדעי המחשב', code: null, description: null, programming_language: 'java', is_archived: false, created_at: NOW, sort_order: 2 }],
     classes: [{ id: 'k1', title: 'יא׳ 1', course_id: 'c1' }, { id: 'k2', title: 'יב׳ 2', course_id: 'c1' }, { id: 'k3', title: 'קבוצת תכנות', course_id: 'c2' }, { id: 'k4', title: 'כיתה חדשה (ריקה)', course_id: 'c1' }]
       .map((c, i) => ({ ...c, owner_id: 'me', created_at: day(-30 + i), join_requires_approval: false })),
-    class_students, course_enrollments, topics, topic_study_status, assignments, assignment_students, lessons, lesson_versions,
+    class_students, course_enrollments, topics, topic_study_status, assignments, assignment_students, assignment_classes, teacherSubmitted, lessons, lesson_versions,
     assignment_questions, answers, answer_submissions, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml,
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
   };

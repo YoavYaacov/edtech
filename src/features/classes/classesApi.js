@@ -73,6 +73,21 @@ export const listComments = (postId) => supabase.rpc('list_post_comments', { p_p
 export const addComment = (postId, body) => supabase.rpc('add_post_comment', { p_post_id: postId, p_body: body });
 export const deleteComment = (commentId) => supabase.rpc('delete_post_comment', { p_comment_id: commentId });
 
+// ---- class page: assignments of ONE class (assignment_classes; owner-only RLS) and who submitted ----
+// Only assignments linked to the class are shown: old assignments are not inferred backwards (D26).
+export const fetchClassAssignments = async (classId) => {
+  const links = await supabase.from('assignment_classes')
+    .select('assignment:assignments(id, title, status, due_at, published_at, closed_at, kind, submission_required)')
+    .eq('class_id', classId);
+  if (links.error) return { data: null, error: links.error };
+  const assignments = (links.data ?? []).map((r) => r.assignment).filter(Boolean);
+  if (!assignments.length) return { data: { assignments, recipients: [] }, error: null };
+  const rec = await supabase.from('assignment_students').select('assignment_id, student_id, submitted_at')
+    .in('assignment_id', assignments.map((a) => a.id));
+  if (rec.error) return { data: null, error: rec.error };
+  return { data: { assignments, recipients: rec.data ?? [] }, error: null };
+};
+
 // lessons / assignments of a subject, for linking from a post (teacher; RLS limits to their own)
 export const fetchLinkables = async (courseId) => {
   const [lessons, assignments] = await Promise.all([

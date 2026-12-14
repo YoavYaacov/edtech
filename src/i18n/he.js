@@ -1829,6 +1829,9 @@ export const board = {
   deletePostTitle: 'למחוק את ההודעה?',
   deletePostBody: 'ההודעה וכל התגובות שלה יימחקו. השיעורון והמטלה המקושרים לא יימחקו.',
   deletePostConfirm: 'מחיקת ההודעה',
+  isNew: 'חדש',
+  commentsModeNow: (m) => `תגובות תלמידים: ${m}`,
+  attachLinks: 'קישור לשיעורון או למטלה',
   errors: {
     invalid_input: 'התוכן ריק או ארוך מדי.',
     bad_lesson: 'אפשר לקשר רק שיעורון של המקצוע הזה.',
@@ -1977,6 +1980,28 @@ export const classEnv = {
   create: 'יצירה',
   openCourse: 'הכיתות בקורס',
   notFound: 'הכיתה לא נמצאה.',
+  // class page as cards (✅ Yoav 14.12): short titles; actions are icons with a tooltip
+  cards: { assignments: 'מטלות', board: 'לוח', progress: 'התקדמות בחומר', students: 'תלמידים' },
+  open: (title) => `פתיחת ${title}`,
+  backToClass: 'חזרה לכיתה',
+  noActive: 'אין מטלות פעילות.',
+  noClassAssignments: 'אין מטלות ששויכו לכיתה.',
+  closedAssignments: 'מטלות שנסגרו',
+  submitted: (x, y) => `הוגשו ${x} מתוך ${y}`,
+  recipients: (y) => (y === 1 ? 'תלמיד אחד' : `${y} תלמידים`),
+  late: 'עבר המועד',
+  due: (d) => `להגשה עד ${d}`,
+  noDue: 'ללא מועד',
+  moreAssignments: (n) => `ועוד ${n}`,
+  learned: 'נלמדו',
+  learning: 'בלימוד',
+  notLearned: 'טרם נלמדו',
+  progressOf: (a, b) => `נלמדו ${a} מתוך ${b} נושאים`,
+  nowLearning: 'בלימוד כעת',
+  noBoard: 'אין הודעות.',
+  andMore: (n) => `+${n}`,
+  newPostShort: 'הודעה חדשה',
+  pinnedShort: 'מוצמד',
 };
 
 // New assignment (demo while M5א-3 is closed)

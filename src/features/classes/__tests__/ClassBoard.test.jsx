@@ -87,6 +87,25 @@ describe('ClassBoard - student view', () => {
   });
 });
 
+describe('ClassBoard - "new" marker for students', () => {
+  beforeEach(() => localStorage.clear());
+  it('first visit marks nothing; a post published after the last visit is marked new', async () => {
+    const view = mount({});
+    await screen.findByText('שלום כיתה');
+    expect(screen.queryByText('חדש')).toBeNull();
+    view.unmount();
+    localStorage.setItem('board-seen:k1', '2026-11-01T00:00:00Z');
+    mount({});
+    expect(await screen.findByText('חדש')).toBeTruthy();
+  });
+  it('the teacher never sees the marker', async () => {
+    localStorage.setItem('board-seen:k1', '2026-11-01T00:00:00Z');
+    mount({ isTeacher: true });
+    await screen.findByText('שלום כיתה');
+    expect(screen.queryByText('חדש')).toBeNull();
+  });
+});
+
 describe('ClassBoard - teacher view', () => {
   const linkables = { lessons: [{ id: 'L1', title: 'רקורסיה' }], assignments: [{ id: 'A1', title: 'תרגיל 1' }] };
 
@@ -95,7 +114,9 @@ describe('ClassBoard - teacher view', () => {
     mount({ isTeacher: true, linkables });
     fireEvent.click(await screen.findByRole('button', { name: 'הודעה חדשה' }));
     fireEvent.change(screen.getByLabelText('תוכן ההודעה'), { target: { value: 'חדש' } });
-    fireEvent.click(screen.getByRole('button', { name: /קישור לשיעורון/ }));
+    expect(screen.queryByRole('button', { name: /^קישור לשיעורון$/ })).toBeNull(); // links stay folded behind one icon
+    fireEvent.click(screen.getByRole('button', { name: 'קישור לשיעורון או למטלה' }));
+    fireEvent.click(screen.getByRole('button', { name: /^קישור לשיעורון(?! או)/ }));
     fireEvent.click(screen.getByLabelText('רקורסיה'));
     fireEvent.click(screen.getByRole('button', { name: 'פרסום' }));
     await waitFor(() => expect(api.createPost).toHaveBeenCalledWith('k1',
@@ -119,7 +140,9 @@ describe('ClassBoard - teacher view', () => {
     await screen.findByText('שלום כיתה');
     fireEvent.click(screen.getByRole('button', { name: 'הצמדה' }));
     await waitFor(() => expect(api.setPostFlags).toHaveBeenCalledWith('p1', true, 'off'));
-    fireEvent.change(screen.getByLabelText('תגובות תלמידים'), { target: { value: 'open' } });
+    expect(screen.queryByRole('combobox')).toBeNull(); // no select per post: the mode is one icon with a menu
+    fireEvent.click(screen.getByRole('button', { name: 'תגובות תלמידים: כבויות' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'פתוחות' }));
     await waitFor(() => expect(api.setPostFlags).toHaveBeenCalledWith('p1', false, 'open'));
     fireEvent.click(screen.getByRole('button', { name: 'עריכה' }));
     fireEvent.change(screen.getByLabelText('תוכן ההודעה'), { target: { value: 'עודכן' } });

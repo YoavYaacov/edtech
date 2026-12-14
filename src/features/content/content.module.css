@@ -193,3 +193,12 @@
 .postMode { width: 190px; max-width: 100%; margin-top: 6px; }
 .postCard { gap: var(--space-3); padding: var(--space-4); }
 .postFormRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-3); align-items: center; padding-top: var(--space-2); }
+/* class board, icon-first (14.12): quiet footer row, count button, pin as an icon */
+.postFootQuiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.countBtn { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 var(--space-2); margin-inline-start: auto; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-muted); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.countBtn:hover { background: var(--surface-hover); color: var(--text); }
+.countBtn:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; }
+.countBtn[aria-expanded='true'] { color: var(--primary); }
+.pinIcon { color: var(--primary); flex: none; }
+.pushEnd { margin-inline-start: auto; }
+.postTools { align-items: center; }
