@@ -40,6 +40,13 @@ const membersOf = (classId) => db.class_students.filter((m) => m.class_id === cl
 const asgRow = (a) => ({ ...a, course: { id: a.course_id, title: courseTitle(a.course_id), programming_language: 'java', course_languages: [] },
   assignment_students: [{ count: a.n }], assignment_questions: [{ count: 6 }] });
 
+function addAssignment(fields) {
+  const row = { status: 'draft', due_at: null, published_at: null, closed_at: null, instructions_md: '', programming_language: 'java', n: 0,
+    ...fields, id: uid('a'), created_at: NOW() };
+  db.assignments.push(row);
+  return row;
+}
+
 const tables = {
   profiles: () => [{ id: DEMO_USER_ID, role: 'teacher', full_name: 'דנה כהן (הדגמה)' }, ...db.students],
   teacher_students: () => db.students.map((s) => ({ status: 'active', created_at: NOW(), student: s })),
@@ -198,6 +205,11 @@ function rpc(name, a) {
       if (done < qs.length && !a.p_confirm_partial) return { ok: false, reason: 'partial_needs_confirm', answered: done, total: qs.length };
       db.submittedAt[a.p_assignment_id] = NOW(); return { ok: true, submitted_at: db.submittedAt[a.p_assignment_id], answered: done, total: qs.length };
     }
+    case 'clone_assignment_to_language': {
+      const src = db.assignments.find((x) => x.id === a.p_source_id); if (!src) return { ok: false, reason: 'not_found' };
+      const copy = addAssignment({ ...src, title: a.p_title || src.title, programming_language: a.p_target_language, status: 'draft', published_at: null, closed_at: null, n: 0 });
+      return { ok: true, assignment_id: copy.id };
+    }
     case 'save_question': return a.p?.id ?? uid('q');
     case 'add_question_image': {
       const m = fileMeta.get(a.p_path); if (!m) return { ok: false, reason: 'not_uploaded' };
@@ -239,6 +251,10 @@ export async function demoFetch(input, init = {}) {
   if (url.pathname.startsWith('/storage/')) return J([]);
   if (url.pathname.startsWith('/rest/v1/rpc/')) return J(rpc(url.pathname.split('/').pop(), body ?? {}));
   const table = url.pathname.replace('/rest/v1/', '');
+  if (method === 'POST' && table === 'assignments') { // a new assignment is kept for this tab, so the page it opens exists
+    const row = addAssignment(Array.isArray(body) ? body[0] : body ?? {});
+    return wantObject ? J(row, 201) : J([row], 201);
+  }
   if (method !== 'GET' && method !== 'HEAD') return J([], method === 'POST' ? 201 : 200); // plain table writes: acknowledged, not stored
   const source = (isStudent() && studentTables[table]) || tables[table] || (() => []);
   let rows = applyQuery(source(), url.searchParams);
