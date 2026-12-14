@@ -66,6 +66,7 @@ export default function App() {
             <Route path="courses/:courseId" element={<CoursePage />} />
             <Route path="classes" element={<TeacherClassesPage />} />
             <Route path="classes/:classId" element={<TeacherClassBoardPage />} />
+            <Route path="classes/:classId/:part" element={<TeacherClassBoardPage />} />
             <Route path="questions" element={<QuestionBankPage />} />
             <Route path="questions/import" element={<ImportsListPage />} />
             <Route path="questions/import/new" element={<NewImportPage />} />

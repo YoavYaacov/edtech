@@ -5,3 +5,4 @@
 .item:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: -2px; }
 .item:disabled { opacity: .45; cursor: not-allowed; }
 .danger { color: var(--danger); }
+.check { margin-inline-start: auto; color: var(--primary); }

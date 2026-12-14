@@ -49,7 +49,8 @@ const tables = {
   class_students: () => db.class_students,
   course_enrollments: () => db.course_enrollments.map((e) => ({ ...e, student: db.students.find((s) => s.id === e.student_id), course: { ...db.courses.find((c) => c.id === e.course_id) } })),
   assignments: () => db.assignments.map(asgRow),
-  assignment_students: () => db.assignment_students.map((r) => ({ ...r, assignment: db.assignments.find((a) => a.id === r.assignment_id), student: db.students.find((s) => s.id === r.student_id) ?? null })),
+  assignment_classes: () => db.assignment_classes.map((r) => ({ ...r, assignment: db.assignments.find((a) => a.id === r.assignment_id) ?? null })),
+  assignment_students: () => db.assignment_students.map((r) => ({ ...r, submitted_at: db.teacherSubmitted.has(`${r.assignment_id}:${r.student_id}`) ? NOW() : null, assignment: db.assignments.find((a) => a.id === r.assignment_id), student: db.students.find((s) => s.id === r.student_id) ?? null })),
   // teacher: self-reports follow the assignment's tracking level (minimal → nothing, as row-level security will do)
   assignment_progress: () => db.progress.filter((x) => asgOf(x.aq)?.tracking_level !== 'minimal').map((x) => ({ assignment_question_id: x.aq, student_id: x.student_id, state: x.state })),
   assignment_questions: () => db.assignment_questions.map((q) => ({ ...q, question: { id: q.id, title: q.title, status: 'ready', updated_at: NOW(), question_type: q.question_type, question_hints: [{ count: 2 }] } })),
