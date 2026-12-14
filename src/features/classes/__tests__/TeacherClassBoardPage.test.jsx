@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const ok = (data) => Promise.resolve({ data, error: null });
 const cls = vi.hoisted(() => ({ fetchClassInfo: vi.fn(), fetchLinkables: vi.fn(), taGroups: vi.fn(), taPreview: vi.fn(), taLinkGroup: vi.fn(), taApply: vi.fn(), taUnlink: vi.fn(),
-  fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn(), listClassLinks: vi.fn() }));
+  fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn(), listClassLinks: vi.fn(), setClassLayout: vi.fn() }));
 const content = vi.hoisted(() => ({ fetchClasses: vi.fn(), fetchEnrollments: vi.fn(), fetchTopics: vi.fn(), fetchTopicStatuses: vi.fn(), setClassMember: vi.fn(), setTopicStatus: vi.fn(), deleteClass: vi.fn() }));
 vi.mock('../classesApi', () => ({ ...cls, joinUrl: (t) => t }));
 vi.mock('../classFilesApi', async (orig) => ({ ...(await orig()), listClassFiles: () => Promise.resolve({ data: [], error: null }), uploadClassFile: (...a) => upload(...a) }));
@@ -57,7 +57,7 @@ describe('Class environment (cards)', () => {
     expect(screen.getByRole('link', { name: 'כיתות' }).getAttribute('href')).toBe('/teacher/classes');
     const cards = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(cards).toEqual(['מטלות', 'לוח', 'התקדמות בחומר', 'קישורים', 'קבצים', 'תלמידים']);
-    ['קישור הצטרפות ורשימה', 'פעולות נוספות'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeTruthy());
+    ['סידור הכרטיסים', 'קישור הצטרפות ורשימה', 'פעולות נוספות'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeTruthy());
     ['פתיחת מטלות', 'פתיחת לוח', 'פתיחת התקדמות בחומר', 'פתיחת תלמידים', 'הודעה חדשה', 'הוספת תלמיד לכיתה']
       .forEach((n) => expect(screen.getByRole('link', { name: n })).toBeTruthy());
     expect(screen.getByRole('link', { name: 'פתיחת לוח' }).getAttribute('href')).toBe('/teacher/classes/k1/board');
@@ -75,6 +75,47 @@ describe('Class environment (cards)', () => {
     fireEvent.change(input, { target: { files: [f] } });
     expect(await screen.findByRole('heading', { level: 1, name: 'קבצים' })).toBeTruthy();
     await waitFor(() => expect(upload).toHaveBeenCalledWith('k1', f));
+  });
+  it('cards follow the order saved for the class; keys it leaves out follow in the default order', async () => {
+    cls.fetchClassInfo.mockReturnValue(ok({ id: 'k1', title: 'יא׳ 1', course_id: 'c1', layout: ['students', 'board'], course: { title: 'מתמטיקה' } }));
+    renderPage();
+    await screen.findByText('נועה');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent))
+      .toEqual(['תלמידים', 'לוח', 'מטלות', 'התקדמות בחומר', 'קישורים', 'קבצים']);
+  });
+  it('arranging: the arrows move a card, the page re-orders at once and the order is saved for the class', async () => {
+    cls.setClassLayout.mockReturnValue(ok({ ok: true }));
+    renderPage();
+    await screen.findByText('נועה');
+    fireEvent.click(screen.getByRole('button', { name: 'סידור הכרטיסים' }));
+    expect(screen.getByRole('button', { name: 'הזזת מטלות למעלה' }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'הזזת לוח למעלה' }));
+    await waitFor(() => expect(cls.setClassLayout).toHaveBeenCalledWith('k1', ['board', 'assignments', 'progress', 'links', 'files', 'students']));
+    const cards = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(cards.slice(0, 2)).toEqual(['לוח', 'מטלות']);
+    fireEvent.click(screen.getByRole('button', { name: 'חזרה לסדר הרגיל' }));
+    await waitFor(() => expect(cls.setClassLayout).toHaveBeenLastCalledWith('k1', null));
+  });
+  it('arranging: a refused save puts the old order back and says so', async () => {
+    cls.setClassLayout.mockReturnValue(ok({ ok: false, reason: 'bad_layout' }));
+    renderPage();
+    await screen.findByText('נועה');
+    fireEvent.click(screen.getByRole('button', { name: 'סידור הכרטיסים' }));
+    fireEvent.click(screen.getByRole('button', { name: 'הזזת לוח למעלה' }));
+    expect(await screen.findByText('הסדר לא נשמר. אפשר לנסות שוב.')).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 2 })[0].textContent).toBe('מטלות');
+  });
+  it('arranging: dropping a card on another puts it in that place', async () => {
+    cls.setClassLayout.mockReturnValue(ok({ ok: true }));
+    renderPage();
+    await screen.findByText('נועה');
+    fireEvent.click(screen.getByRole('button', { name: 'סידור הכרטיסים' }));
+    const handle = screen.getByTestId('arrange-files').querySelector('[draggable="true"]');
+    const dataTransfer = { setData: () => {}, effectAllowed: '' };
+    fireEvent.dragStart(handle, { dataTransfer });
+    fireEvent.dragOver(screen.getByTestId('arrange-assignments'), { dataTransfer });
+    fireEvent.drop(screen.getByTestId('arrange-assignments'), { dataTransfer });
+    await waitFor(() => expect(cls.setClassLayout).toHaveBeenCalledWith('k1', ['files', 'assignments', 'board', 'progress', 'links', 'students']));
   });
   it('assignments card: active only, late first, submitted counted among this class only; guided practice shows recipients', async () => {
     renderPage();

@@ -2013,6 +2013,16 @@ export const classEnv = {
   myDone: 'הכול הוגש',
   newPosts: (n) => (n === 1 ? 'הודעה חדשה אחת' : `${n} הודעות חדשות`),
   openMap: 'מפת הנושאים',
+  // order of the cards (C4)
+  arrange: 'סידור הכרטיסים',
+  arrangeHint: 'גוררים בידית או מזיזים בחצים. התלמידים רואים את אותו הסדר.',
+  arrangeDone: 'סיום',
+  arrangeReset: 'חזרה לסדר הרגיל',
+  dragCard: (title) => `גרירת ${title}`,
+  moveCardUp: (title) => `הזזת ${title} למעלה`,
+  moveCardDown: (title) => `הזזת ${title} למטה`,
+  arrangeFailed: 'הסדר לא נשמר. אפשר לנסות שוב.',
+  arrangeMoved: (title, n, total) => `${title} במקום ${n} מתוך ${total}`,
   // links card (C1)
   addLink: 'הוספת קישור',
   saveLink: 'שמירת הקישור',

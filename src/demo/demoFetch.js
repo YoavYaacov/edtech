@@ -186,6 +186,12 @@ function rpc(name, a) {
     case 'ta_groups': return { ok: true, groups: db.taGroups };
     case 'ta_pending': return { ok: true, classes: [], unlinked_groups: 1 };
     case 'ta_preview': return { ok: true, group: 'י', items: [], linked: 12, without_id: 0 };
+    case 'set_class_layout': {
+      const c = db.classes.find((x) => x.id === a.p_class_id);
+      if (!c) return { ok: false, reason: 'not_found' };
+      c.layout = a.p_layout?.length ? [...a.p_layout] : null;
+      return { ok: true, layout: c.layout };
+    }
     case 'my_classes': return db.classes.filter((c) => myClassIds().includes(c.id)).map((c) => ({ class_id: c.id, class_title: c.title, course_id: c.course_id, course_title: courseTitle(c.course_id) }));
     case 'list_class_posts': return a.p_class_id === 'k1' ? db.posts : [];
     case 'list_class_links': return (db.links[a.p_class_id] ?? []).map((l, i) => ({ ...l, position: i }));
