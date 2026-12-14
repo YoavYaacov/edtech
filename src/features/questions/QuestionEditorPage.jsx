@@ -245,7 +245,7 @@ export default function QuestionEditorPage() {
         <div className={styles.panelHead}>
           <h2 id="sec-content" className={styles.panelTitle}>{t.sectionContent}</h2>
         </div>
-        <MarkdownField previewFirst autoGrow maxRows={28} label={t.body} hint={t.bodyHint} rows={4} value={values.body_md} onChange={set('body_md')} />
+        <MarkdownField previewFirst autoGrow maxRows={28} label={t.body} hint={t.bodyHint} rows={2} value={values.body_md} onChange={set('body_md')} />
         {hasCode && (
           <div className={styles.codeField}>
             <span className={styles.fieldLabel}>{t.starterCode}</span>
@@ -285,7 +285,7 @@ export default function QuestionEditorPage() {
             <CodeEditor value={values.solution_code} onChange={set('solution_code')} language={lang} label={t.solutionCode} />
           </div>
         )}
-        <MarkdownField previewFirst autoGrow maxRows={28} label={t.explanation} rows={3} value={values.explanation_md} onChange={set('explanation_md')} />
+        <MarkdownField previewFirst autoGrow maxRows={28} label={t.explanation} rows={2} value={values.explanation_md} onChange={set('explanation_md')} />
       </section>
 
       {finalAnswerQ.data === true && (
