@@ -6,12 +6,14 @@
 }
 .option::before { content: ''; position: absolute; inset: -6px -2px; }
 .option:hover:not(:disabled):not(.on) { color: var(--text); }
-.option.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-soft); }
+.option.on { background: var(--hue-100, var(--surface)); color: var(--hue-700, var(--text)); font-weight: 600; box-shadow: var(--shadow-soft); }
 .option:focus-visible { outline: 3px solid var(--focus, var(--primary)); outline-offset: 1px; z-index: 1; }
 .option:disabled { cursor: not-allowed; opacity: 0.6; }
 
 /* the sliding pill (only when measured; otherwise .on paints its own background) */
-.thumb { position: absolute; top: 2px; left: 0; height: 30px; border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-soft); pointer-events: none; }
+.thumb { position: absolute; top: 2px; left: 0; height: 30px; border-radius: var(--radius-sm); background: var(--hue-100, var(--surface)); box-shadow: var(--shadow-soft), inset 0 0 0 1px var(--hue-200, transparent); pointer-events: none; }
+/* the selected option takes the screen's colour (the area hue from the app shell) */
+.group[data-slide] .option.on { color: var(--hue-700, var(--text)); }
 .slide { transition: transform var(--dur) var(--ease-spring), width var(--dur) var(--ease-spring); }
 .group[data-slide] .option.on { background: transparent; box-shadow: none; position: relative; z-index: 1; }
 .group[data-slide] .option { z-index: 1; }

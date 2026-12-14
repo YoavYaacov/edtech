@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ClipboardPlus, RefreshCw, UserPlus } from 'lucide-react';
+import HueAvatar from '../../components/ui/HueAvatar';
+import { ChevronLeft, ClipboardPlus, GraduationCap, RefreshCw, UserPlus } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import IconButton from '../../components/ui/IconButton';
 import Button from '../../components/ui/Button';
@@ -64,6 +65,7 @@ export default function TeacherHomePage() {
                 {classes.map((c) => (
                   <li key={c.id} className={styles.itemRow}>
                     <Link to={`/teacher/classes/${c.id}`} className={styles.row}>
+                      <HueAvatar seed={c.id} icon={GraduationCap} shape="tile" />
                       <span className={styles.rowMain}>
                         <span className={styles.rowTitle}>{c.title}</span>
                         <span className={styles.rowSub}>{[c.course?.title, t.members(c.members.length)].filter(Boolean).join(' · ')}</span>
@@ -90,6 +92,7 @@ export default function TeacherHomePage() {
                     return (
                       <li key={s.id} className={styles.itemRow}>
                         <Link to="/teacher/students" className={styles.row}>
+                          <HueAvatar seed={s.id} name={s.full_name} />
                           <span className={styles.rowMain}>
                             <span className={styles.rowTitle}>{s.full_name}</span>
                             <span className={styles.rowSub}>

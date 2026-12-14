@@ -46,7 +46,6 @@
 .level:hover { background: #FFF3C2; }
 .level[aria-pressed='true'] { background: var(--butter-200); border-color: var(--butter-700); }
 .stars { color: #B7860B; letter-spacing: 1px; font-size: 0.85em; }
-.levelTag { display: inline-flex; align-items: center; gap: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-sm); background: var(--butter-50); border: 1px solid var(--butter-200); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 .topicTag { --h: 262; display: inline-flex; padding: 1px var(--space-2); border-radius: 999px; background: hsl(var(--h) 85% 94%); color: hsl(var(--h) 55% 24%); border: 1px solid hsl(var(--h) 50% 84%); font-size: var(--fs-xs); font-weight: 600; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .listHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }

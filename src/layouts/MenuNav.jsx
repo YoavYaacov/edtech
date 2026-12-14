@@ -31,16 +31,19 @@ export function splitForTabs(items) {
   return { shown, more: items.filter((i) => !shown.includes(i)) };
 }
 
+// The area's colour: set on the element as --h, with "hued" to derive the pastel scale (see tokens.css).
+export const hueStyle = (hue) => (hue == null ? undefined : { '--h': hue });
+
 function SideItem({ item, isActive, collapsed, itemClass, activeClass, press }) {
-  const { to, label, icon: Icon, end } = item;
+  const { to, label, icon: Icon, end, hue } = item;
   const tip = useTooltip(label, { disabled: !collapsed });
   return (
     <NavLink to={to} end={end} data-active={isActive} aria-label={collapsed ? label : undefined}
-      className={`${itemClass} ${isActive ? activeClass : ''}`}
+      className={`hued ${itemClass} ${isActive ? activeClass : ''}`} style={hueStyle(hue)}
       {...tip.triggerProps}
       onPointerDown={(e) => { if (e.button === 0) press(to); }} onClick={(e) => { tip.triggerProps.onClick(e); press(to); }}
       onPointerEnter={() => preloadPath(to)}>
-      <Icon size={20} aria-hidden="true" />
+      <span className={styles.navIcon} aria-hidden="true"><Icon size={18} /></span>
       <span className={collapsed ? styles.labelHidden : undefined}>{label}</span>
       {tip.node}
     </NavLink>
@@ -55,6 +58,7 @@ export default function MenuNav({ items, activeTo, press, variant, label, itemCl
   const [moreOpen, setMoreOpen] = useState(false); const moreRef = useRef(null);
   const { shown, more } = variant === 'tab' ? splitForTabs(items) : { shown: items, more: [] };
   const moreActive = more.some((i) => i.to === activeTo);
+  const activeHue = items.find((i) => i.to === activeTo)?.hue;
   const measure = () => {
     const nav = navRef.current; const el = nav?.querySelector('[data-active="true"]');
     if (!nav || !el) { setBox(null); return; }
@@ -73,17 +77,17 @@ export default function MenuNav({ items, activeTo, press, variant, label, itemCl
 
   return (
     <nav ref={navRef} aria-label={label} className={variant === 'tab' ? styles.tabbar : `${styles.nav} ${collapsed ? styles.navCollapsed : ''}`}>
-      {box && <span aria-hidden="true" className={`${styles.marker} ${ready ? styles.markerReady : ''}`}
-        style={{ width: box.w, height: box.h, transform: `translate(${box.x}px, ${box.y}px)` }} />}
+      {box && <span aria-hidden="true" className={`hued ${styles.marker} ${ready ? styles.markerReady : ''}`}
+        style={{ ...hueStyle(activeHue), width: box.w, height: box.h, transform: `translate(${box.x}px, ${box.y}px)` }} />}
       {variant === 'side' && shown.map((it) => (
         <SideItem key={it.to} item={it} isActive={it.to === activeTo} collapsed={collapsed} itemClass={itemClass} activeClass={activeClass} press={press} />
       ))}
-      {variant === 'tab' && shown.map(({ to, label: text, icon: Icon, end }) => {
+      {variant === 'tab' && shown.map(({ to, label: text, icon: Icon, end, hue }) => {
         const isActive = to === activeTo;
         return (
-          <NavLink key={to} to={to} end={end} data-active={isActive} className={`${itemClass} ${isActive ? activeClass : ''}`}
+          <NavLink key={to} to={to} end={end} data-active={isActive} className={`hued ${itemClass} ${isActive ? activeClass : ''}`} style={hueStyle(hue)}
             onPointerDown={(e) => { if (e.button === 0) press(to); }} onClick={() => press(to)} onPointerEnter={() => preloadPath(to)} onFocus={() => preloadPath(to)}>
-            <Icon size={22} aria-hidden="true" /><span>{text}</span>
+            <span className={styles.tabIcon} aria-hidden="true"><Icon size={20} /></span><span>{text}</span>
           </NavLink>
         );
       })}
@@ -91,15 +95,15 @@ export default function MenuNav({ items, activeTo, press, variant, label, itemCl
         <div ref={moreRef} className={styles.moreWrap}>
           <button type="button" data-active={moreActive} aria-expanded={moreOpen} aria-haspopup="true"
             className={`${itemClass} ${styles.moreBtn} ${moreActive ? activeClass : ''}`} onClick={() => setMoreOpen((o) => !o)}>
-            <Ellipsis size={22} aria-hidden="true" /><span>{navText.more}</span>
+            <span className={styles.tabIcon} aria-hidden="true"><Ellipsis size={20} /></span><span>{navText.more}</span>
           </button>
           {moreOpen && (
             <ul className={`${styles.moreSheet} motion-pop-in`}>
-              {more.map(({ to, label: text, icon: Icon, end }) => (
+              {more.map(({ to, label: text, icon: Icon, end, hue }) => (
                 <li key={to}>
-                  <NavLink to={to} end={end} className={`${styles.moreItem} ${to === activeTo ? styles.moreItemActive : ''}`}
+                  <NavLink to={to} end={end} className={`hued ${styles.moreItem} ${to === activeTo ? styles.moreItemActive : ''}`} style={hueStyle(hue)}
                     onPointerDown={(e) => { if (e.button === 0) press(to); }} onClick={() => { press(to); setMoreOpen(false); }} onPointerEnter={() => preloadPath(to)}>
-                    <Icon size={20} aria-hidden="true" /><span>{text}</span>
+                    <span className={styles.navIcon} aria-hidden="true"><Icon size={18} /></span><span>{text}</span>
                   </NavLink>
                 </li>
               ))}

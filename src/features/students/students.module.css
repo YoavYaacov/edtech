@@ -31,12 +31,6 @@
   padding: var(--space-2) var(--space-4);
 }
 .notice { margin-top: var(--space-3); }
-.avatar {
-  display: grid; place-items: center;
-  width: 34px; height: 34px; border-radius: 50%;
-  background: var(--lavender-50); color: var(--lavender-700); font-size: var(--fs-sm);
-  font-weight: 600;
-}
 .rowText { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .name { font-weight: 500; }
 .badge {

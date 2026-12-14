@@ -26,7 +26,7 @@
 .brandActions { display: flex; align-items: center; flex: 0 0 auto; }
 .nav { position: relative; display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; }
 /* the sliding marker behind the active item; the items sit above it */
-.marker { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius-md); background: var(--surface-sunken); pointer-events: none; will-change: transform; }
+.marker { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius-md); background: var(--hue-50, var(--surface-sunken)); box-shadow: inset 0 0 0 1px var(--hue-200, transparent); pointer-events: none; will-change: transform; }
 .markerReady { transition: transform var(--dur) var(--ease-out), width var(--dur) var(--ease-out), height var(--dur) var(--ease-out); }
 .nav > a, .tabbar > a { position: relative; z-index: 1; }
 .pending { min-height: 40vh; }
@@ -40,9 +40,15 @@
   font-weight: 500;
 }
 .navItem:hover { background: var(--surface-sunken); color: var(--text); text-decoration: none; }
+/* each area has its colour: a small pastel tile behind its icon (--h set per item, see TeacherLayout) */
+.navIcon {
+  display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: var(--radius-md);
+  background: var(--hue-50, var(--surface-sunken)); color: var(--hue-700, var(--text-muted));
+}
+.navItem:hover .navIcon { background: var(--hue-100, var(--surface-sunken)); }
 /* the active item's background is the sliding marker, so it must not paint its own (no double highlight) */
-.active, .active:hover { background: transparent; color: var(--text); font-weight: 600; }
-.active svg { color: var(--primary); }
+.active, .active:hover { background: transparent; color: var(--hue-700, var(--text)); font-weight: 600; }
+.active .navIcon { background: var(--hue-100, var(--surface-sunken)); }
 
 .user {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
@@ -75,6 +81,7 @@
 .sidebarCollapsed .brandActions { flex-direction: column; }
 .miniLogo { width: 32px; height: 32px; display: block; }
 .navCollapsed .navItem { justify-content: center; padding-inline: 0; }
+.navItem { padding-inline-start: var(--space-2); }
 .navCollapsed { width: 100%; }
 .labelHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sidebarCollapsed .user { flex-direction: column-reverse; padding-inline: 0; border-block-start: 1px solid var(--border); }
@@ -134,7 +141,7 @@
   }
   .moreItem { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding-inline: var(--space-3); border-radius: var(--radius-md); color: var(--text); }
   .moreItem:hover { background: var(--surface-sunken); text-decoration: none; }
-  .moreItemActive { color: var(--primary); font-weight: 600; }
+  .moreItemActive { color: var(--hue-700, var(--primary)); font-weight: 600; }
   .tab {
     flex: 1 1 0; min-width: 0; padding-inline: var(--space-2); white-space: nowrap;
     display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -143,8 +150,11 @@
     color: var(--text-muted);
   }
   .tab:hover { text-decoration: none; }
-  .tabActive { color: var(--primary); font-weight: 600; }
-  .tabbar .marker { background: transparent; border-block-start: 3px solid var(--primary); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+  .tabActive { color: var(--hue-700, var(--primary)); font-weight: 600; }
+  /* the tab's icon sits in a pill that fills with the area's colour when active */
+  .tabIcon { display: grid; place-items: center; width: 44px; height: 26px; border-radius: 999px; color: var(--hue-700, var(--text-muted)); }
+  .tabActive .tabIcon { background: var(--hue-100, var(--primary-tint)); }
+  .tabbar .marker { background: transparent; box-shadow: none; border-block-start: 3px solid var(--hue-500, var(--primary)); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 }
 .homeLink { display: inline-flex; color: inherit; }
 .homeLink:hover { text-decoration: none; }

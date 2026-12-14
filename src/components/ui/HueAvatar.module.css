@@ -1,0 +1,6 @@
+.avatar {
+  display: grid; place-items: center; flex: none; border-radius: 50%;
+  background: var(--hue-100); color: var(--hue-700); border: 1px solid var(--hue-200);
+  font-size: var(--fs-xs); font-weight: 700; line-height: 1; letter-spacing: 0.02em;
+}
+.avatar[data-shape='tile'] { border-radius: var(--radius-md); }

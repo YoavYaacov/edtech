@@ -148,3 +148,24 @@ html[data-font='2'] { font-size: 112.5%; }
 html[data-font='3'] { font-size: 125%; }
 html[data-font='4'] { font-size: 150%; }
 :root[data-reading='relaxed'] { --lh-body: 1.85; --ls-body: 0.015em; }
+
+/* ---------- hues: one colour per area / unit / class ----------
+   Any element with class "hued" and an inline --h (0..360) gets a small pastel scale in that hue:
+   -50 a soft surface, -100 a stronger tint (active), -200 a border, -500 an accent stroke, -700 text/icons (AA on -50/-100/white).
+   The scale is computed on the element that sets --h, so every element that sets --h also carries "hued". */
+.hued {
+  --hue-50: hsl(var(--h, 262) 85% 96%);
+  --hue-100: hsl(var(--h, 262) 80% 91%);
+  --hue-200: hsl(var(--h, 262) 50% 82%);
+  --hue-500: hsl(var(--h, 262) 50% 58%);
+  --hue-700: hsl(var(--h, 262) 55% 28%);
+}
+:root[data-theme='dark'] .hued {
+  --hue-50: hsl(var(--h, 262) 25% 16%);
+  --hue-100: hsl(var(--h, 262) 30% 23%);
+  --hue-200: hsl(var(--h, 262) 30% 38%);
+  --hue-500: hsl(var(--h, 262) 45% 60%);
+  --hue-700: hsl(var(--h, 262) 70% 84%);
+}
+/* high contrast: the hue stays as a tint only; text and borders are full strength */
+:root[data-contrast='high'] .hued { --hue-700: var(--text); --hue-200: var(--border-strong); --hue-500: var(--border-strong); }

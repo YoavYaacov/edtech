@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import HueAvatar from '../../components/ui/HueAvatar';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, GraduationCap, Plus, X } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
@@ -78,6 +79,7 @@ export default function TeacherClassesPage() {
                   return (
                     <li key={c.id} className={styles.itemRow}>
                       <Link to={`/teacher/classes/${c.id}`} className={styles.link}>
+                        <HueAvatar seed={c.id} icon={GraduationCap} shape="tile" />
                         <span className={styles.main}>
                           <span className={styles.title}>{c.title}</span>
                           <span className={styles.sub}>{[c.course?.title, ct.members(c.members.length)].filter(Boolean).join(' · ')}</span>

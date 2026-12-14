@@ -6,10 +6,10 @@ import { useMyClassInCourse } from '../features/classes/useMyClassInCourse';
 import { nav } from '../i18n/he';
 
 const items = [
-  { to: '/student', label: nav.studentHome, icon: Home, end: true },
-  { to: '/student/subjects', label: nav.studentSubjects, icon: BookOpen },
-  { to: '/student/library', label: nav.studentLibrary, icon: Library },
-  { to: '/student/board', label: nav.studentBoard, icon: MessageSquare },
+  { to: '/student', hue: 262, label: nav.studentHome, icon: Home, end: true },
+  { to: '/student/subjects', hue: 150, label: nav.studentSubjects, icon: BookOpen },
+  { to: '/student/library', hue: 205, label: nav.studentLibrary, icon: Library },
+  { to: '/student/board', hue: 24, label: nav.studentBoard, icon: MessageSquare },
 ];
 
 // The class board only exists for a student who is in a class of the active course; a private student has no board.

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import HueAvatar from '../../components/ui/HueAvatar';
 import { Archive, ArchiveRestore, Trash2, Users } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
@@ -63,9 +64,7 @@ export default function StudentsPage() {
               const invite = inviteBy.get(row.student.id);
               return (
                 <li key={row.student.id} className={`${styles.row} ${archived ? styles.rowArchived : ''}`}>
-                  <span className={styles.avatar} aria-hidden="true">
-                    {row.student.full_name?.trim()?.[0] ?? '?'}
-                  </span>
+                  <HueAvatar seed={row.student.id} name={row.student.full_name} />
                   <div className={styles.rowText}>
                     <span className={styles.name}>{row.student.full_name}</span>
                     <span className={styles.muted}>{common.since} {formatDate(row.created_at)}</span>

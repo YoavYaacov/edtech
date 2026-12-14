@@ -10,7 +10,8 @@ import NotificationBell from '../features/notifications/NotificationBell';
 import { useNotificationCenter } from '../features/notifications/useNotificationCenter';
 import { useAuth } from '../features/auth/AuthProvider';
 import { nav, roles } from '../i18n/he';
-import MenuNav, { useActiveTo } from './MenuNav';
+import MenuNav, { hueStyle, useActiveTo } from './MenuNav';
+import { AreaContext } from './AreaContext';
 import { preloadMenuScreens } from '../routes/lazyPages';
 import styles from './AppShell.module.css';
 
@@ -38,6 +39,8 @@ export default function AppShell({ items, top = null, outlet = null }) {
   // sidebar and the mobile topbar below always mount — only one is
   // CSS-hidden per viewport — so fetching per-bell would double every request.
   const notif = useNotificationCenter(profile.role);
+  const activeItem = items.find((i) => i.to === activeTo) ?? null;
+  const area = activeItem ? { icon: activeItem.icon, hue: activeItem.hue } : null;
   const bellProps = { role: profile.role, items: notif.items,
     loading: notif.loading, error: notif.error, onRetry: notif.reload, onMarkRead: notif.markRead };
 
@@ -80,10 +83,12 @@ export default function AppShell({ items, top = null, outlet = null }) {
         </div>
       </header>
 
-      <main className={styles.main}>
+      <main className={`hued ${styles.main}`} style={hueStyle(area?.hue)}>
         {top}
         <div ref={contentRef} className={styles.content}>
-          <Suspense fallback={<div className={styles.pending} aria-busy="true" />}>{outlet ?? <Outlet />}</Suspense>
+          <AreaContext.Provider value={area}>
+            <Suspense fallback={<div className={styles.pending} aria-busy="true" />}>{outlet ?? <Outlet />}</Suspense>
+          </AreaContext.Provider>
         </div>
       </main>
       <ToastHost />

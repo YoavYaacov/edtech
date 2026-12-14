@@ -10,12 +10,12 @@ import styles from './classPage.module.css';
 const PREVIEW = 3;
 
 // One component of the class page. Short preview here; the full component opens on its own screen (✅ Yoav 14.12, 1ב).
-function Card({ icon: Icon, title, count, href, actions, children, loading }) {
+function Card({ icon: Icon, hue, title, count, href, actions, children, loading }) {
   const id = useId();
   return (
-    <section className={styles.card} aria-labelledby={id}>
+    <section className={`hued ${styles.card}`} style={hue != null ? { '--h': hue } : undefined} aria-labelledby={id}>
       <div className={styles.cardHead}>
-        <Icon size={18} aria-hidden="true" className={styles.cardIcon} />
+        <span className={styles.cardIcon} aria-hidden="true"><Icon size={18} /></span>
         <h2 id={id} className={styles.cardTitle}><Link to={href}>{title}</Link></h2>
         {count != null && <span className={styles.count}>{count}</span>}
         <div className={styles.cardActions}>
@@ -33,7 +33,7 @@ const shortDate = (iso) => new Intl.DateTimeFormat('he-IL', { day: 'numeric', mo
 export function AssignmentsCard({ base, rows, loading }) {
   const list = rows?.active ?? [];
   return (
-    <Card icon={ClipboardList} title={t.cards.assignments} count={list.length || null} href={`${base}/assignments`} loading={loading}>
+    <Card icon={ClipboardList} hue={185} title={t.cards.assignments} count={list.length || null} href={`${base}/assignments`} loading={loading}>
       {list.length === 0 ? <p className={styles.quiet}>{t.noActive}</p> : (
         <ul className={styles.rows}>{list.slice(0, PREVIEW).map((a) => <AssignmentRow key={a.id} a={a} />)}</ul>
       )}
@@ -44,7 +44,7 @@ export function AssignmentsCard({ base, rows, loading }) {
 
 export function BoardCard({ base, posts, loading }) {
   return (
-    <Card icon={Megaphone} title={t.cards.board} href={`${base}/board`} loading={loading}
+    <Card icon={Megaphone} hue={24} title={t.cards.board} href={`${base}/board`} loading={loading}
       actions={<IconButton icon={Plus} label={t.newPostShort} to={`${base}/board?new=1`} />}>
       {!posts?.length ? <p className={styles.quiet}>{t.noBoard}</p> : (
         <ul className={styles.rows}>
@@ -65,7 +65,7 @@ export function ProgressCard({ base, progress, loading }) {
   const p = progress;
   const pct = (n) => (p.total ? `${(n / p.total) * 100}%` : '0');
   return (
-    <Card icon={ChartNoAxesColumn} title={t.cards.progress} href={`${base}/progress`} loading={loading}>
+    <Card icon={ChartNoAxesColumn} hue={150} title={t.cards.progress} href={`${base}/progress`} loading={loading}>
       {!p || p.total === 0 ? <p className={styles.quiet}>{t.noTopics}</p> : (
         <>
           <div className={styles.bar} role="img" aria-label={`${t.progressOf(p.learned, p.total)}, ${t.learning} ${p.learning}`}>
@@ -92,7 +92,7 @@ export function ProgressCard({ base, progress, loading }) {
 export function StudentsCard({ base, names, loading }) {
   const shown = 8;
   return (
-    <Card icon={Users} title={t.cards.students} count={names.length || null} href={`${base}/students`} loading={loading}
+    <Card icon={Users} hue={205} title={t.cards.students} count={names.length || null} href={`${base}/students`} loading={loading}
       actions={<IconButton icon={UserPlus} label={t.addStudent} to={`${base}/students?add=1`} />}>
       {names.length === 0 ? <p className={styles.quiet}>{t.noStudents}</p> : (
         <ul className={styles.chips}>
