@@ -303,7 +303,7 @@ export default function ImportReviewPage() {
                         <Select label={t.proposal.difficulty} value={form.difficulty} options={toOptions(L.difficulty)} onChange={set('difficulty')} hint={draft.difficulty ? undefined : t.proposal.difficultyHint} />
                       </div>
 
-                      <MarkdownField label={t.proposal.body} rows={10} value={form.body_md} onChange={set('body_md')} />
+                      <MarkdownField previewFirst autoGrow maxRows={28} label={t.proposal.body} rows={4} value={form.body_md} onChange={set('body_md')} />
 
                       <h3 className={styles.subTitle}>{t.proposal.topics}</h3>
                       {topics.length === 0 ? <p className={styles.hint}>{t.proposal.topicsNone}</p>
@@ -311,8 +311,8 @@ export default function ImportReviewPage() {
 
                       <Collapsible title={t.proposal.manualTitle} defaultOpen={false} headingLevel={3} storageKey="import-review-manual">
                         <p className={styles.hint}>{t.proposal.manualExplain}</p>
-                        <MarkdownField variant="compact" autoGrow maxRows={12} label={t.proposal.hint1} rows={2} value={form.hint1} onChange={set('hint1')} />
-                        <MarkdownField variant="compact" autoGrow maxRows={12} label={t.proposal.hint2} rows={2} value={form.hint2} onChange={set('hint2')} />
+                        <MarkdownField previewFirst variant="compact" autoGrow maxRows={12} label={t.proposal.hint1} rows={2} value={form.hint1} onChange={set('hint1')} />
+                        <MarkdownField previewFirst variant="compact" autoGrow maxRows={12} label={t.proposal.hint2} rows={2} value={form.hint2} onChange={set('hint2')} />
                         {form.question_type !== 'text' && (
                           <div className={styles.codeLabel}>
                             <span>{t.proposal.solutionCode}</span>
@@ -322,8 +322,8 @@ export default function ImportReviewPage() {
                             </Suspense>
                           </div>
                         )}
-                        <MarkdownField label={t.proposal.explanation} rows={8} value={form.explanation_md} onChange={set('explanation_md')} />
-                        <MarkdownField variant="compact" autoGrow maxRows={12} label={t.proposal.notes} rows={2} value={form.teacher_notes} onChange={set('teacher_notes')} />
+                        <MarkdownField previewFirst autoGrow maxRows={28} label={t.proposal.explanation} rows={3} value={form.explanation_md} onChange={set('explanation_md')} />
+                        <MarkdownField previewFirst variant="compact" autoGrow maxRows={12} label={t.proposal.notes} rows={2} value={form.teacher_notes} onChange={set('teacher_notes')} />
                       </Collapsible>
 
                       {error && <p className={styles.errorLine} role="alert">{error}</p>}
