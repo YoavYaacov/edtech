@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const ok = (data) => Promise.resolve({ data, error: null });
@@ -57,8 +57,9 @@ describe('Class environment (cards)', () => {
     expect(screen.getByRole('link', { name: 'כיתות' }).getAttribute('href')).toBe('/teacher/classes');
     const cards = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(cards).toEqual(['מטלות', 'לוח', 'התקדמות בחומר', 'קישורים', 'קבצים', 'תלמידים']);
-    ['סידור הכרטיסים', 'קישור הצטרפות ורשימה', 'פעולות נוספות'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeTruthy());
-    ['פתיחת מטלות', 'פתיחת לוח', 'פתיחת התקדמות בחומר', 'פתיחת תלמידים', 'הודעה חדשה', 'הוספת תלמיד לכיתה']
+    ['סידור הכרטיסים', 'פעולות נוספות'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'קישור הצטרפות ורשימה' })).toBeNull(); // lives with the students now
+    ['פתיחת מטלות', 'פתיחת לוח', 'פתיחת התקדמות בחומר', 'פתיחת תלמידים', 'הודעה חדשה', 'הוספת תלמידים']
       .forEach((n) => expect(screen.getByRole('link', { name: n })).toBeTruthy());
     expect(screen.getByRole('link', { name: 'פתיחת לוח' }).getAttribute('href')).toBe('/teacher/classes/k1/board');
     expect(screen.queryByText('גלי')).toBeNull(); // not a member
@@ -150,7 +151,8 @@ describe('Class environment (cards)', () => {
     renderPage('/teacher/classes/k1/students');
     fireEvent.click(await screen.findByRole('button', { name: 'הסרת נועה מהכיתה' }));
     await waitFor(() => expect(content.setClassMember).toHaveBeenCalledWith('k1', 's1', false));
-    fireEvent.click(screen.getByRole('button', { name: 'הוספת תלמיד לכיתה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'הוספת תלמידים' }));
+    expect(await screen.findByText(/אין קישור פעיל/)).toBeTruthy(); // the join link and roster open with it
     fireEvent.change(await screen.findByLabelText('בחירת תלמיד'), { target: { value: 's3' } });
     fireEvent.click(screen.getByRole('button', { name: 'הוספה' }));
     await waitFor(() => expect(content.setClassMember).toHaveBeenCalledWith('k1', 's3', true));
@@ -166,10 +168,13 @@ describe('Class environment (cards)', () => {
     fireEvent.change(sel, { target: { value: 'learned' } });
     await waitFor(() => expect(content.setTopicStatus).toHaveBeenCalledWith('k1', 't2', 'learned'));
   });
-  it('join link opens as a panel; deleting a class needs confirmation and returns to the list', async () => {
-    renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'קישור הצטרפות ורשימה' }));
+  it('the students card\'s add icon opens the join link and roster; deleting a class needs confirmation', async () => {
+    renderPage('/teacher/classes/k1/students?add=1');
     expect(await screen.findByText(/אין קישור פעיל/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'רשימת תלמידים בכיתה' })).toBeTruthy();
+    cleanup();
+    renderPage();
+    await screen.findByText('נועה');
     fireEvent.click(screen.getByRole('button', { name: 'פעולות נוספות' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'מחיקת כיתה' }));
     expect(content.deleteClass).not.toHaveBeenCalled();
