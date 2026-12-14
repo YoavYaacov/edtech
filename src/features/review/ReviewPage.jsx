@@ -9,6 +9,7 @@ import Select from '../../components/ui/Select';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import Markdown from '../../components/markdown/Markdown';
+import { AssignmentQuestionImages } from '../../components/media/QuestionImages';
 import FeedbackForm, { isReady } from './FeedbackForm';
 import { fetchReference, fetchReviewData, sendFeedbackToStudent } from './reviewApi';
 import { useAsync } from '../../lib/useAsync';
@@ -273,6 +274,7 @@ function QuestionPanel({ aq }) {
         <summary><span id="q-title" className={styles.cardTitle}>{t.question}: {aq.title}</span></summary>
         <div className={styles.badges}><Badge tone="sky">{L.questionType[aq.question_type]}</Badge>{aq.question_type !== 'text' && aq.programming_language && <Badge tone="lavender"><span dir="ltr">{languages[aq.programming_language] ?? aq.programming_language}</span></Badge>}</div>
         <Markdown>{aq.body_md}</Markdown>
+        <AssignmentQuestionImages aqId={aq.id} />
       </details>
       <details className={styles.details} onToggle={(e) => setRefOpen(e.currentTarget.open)}>
         <summary><span className={styles.cardSubTitle}>{t.reference}</span></summary>

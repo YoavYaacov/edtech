@@ -7,3 +7,4 @@
 - `missing_ai_runs_SCHEMA_RESTORE_NOT_ORIGINAL.sql` — שחזור סכמה של מיגרציה שאינה במאגר. אינו המקור. ראו `docs/db/MISSING_MIGRATIONS.md`.
 - מיגרציות TeacherApp (`20261119*`) מדולגות.
 - בדיקה שעוברת מקומית אינה הוכחה לחי: פערים מתועדים ב־`MISSING_MIGRATIONS.md`.
+- `STOP_BEFORE=<גרסה>` בונה רק מיגרציות ישנות מהגרסה הזו. נדרש לבדיקות שמריצות מיגרציה בעצמן אחרי שהיא כבר נשמרה ב־`supabase/migrations/`. למשל בדיקות M7: `STOP_BEFORE=20261213000100`; בדיקות PR 36 (M5ב ואילך): `STOP_BEFORE=20261209000300`.

@@ -165,6 +165,7 @@ export const assignmentLanguage = {
   aiSoon: 'בקרוב',
   aiHint: 'פותח את השאלה עם כפתור ההצעה. ה-AI לא ירוץ עד שתלחצו עליו, והטיוטה לא נשמרת בלי אישור שלכם.',
   recipientMismatch: (lang) => `לומד/ת ${lang}`,
+  recipientNoLanguage: 'לא נבחרה שפת תכנות',
   allGood: 'לכל השאלות יש תוכן בשפת המטלה.',
 };
 
@@ -802,6 +803,7 @@ export const assignments = {
   // students
   students: 'למי המטלה מיועדת',
   studentsExplain: 'תלמידים שרשומים לקורס. אפשר להוסיף תלמידים גם אחרי הפרסום.',
+  studentsChosen: (chosen, total) => `${chosen} מתוך ${total} נבחרו`,
   noEnrolled: 'אין תלמידים רשומים לקורס. רושמים תלמידים בדף הקורס.',
   cannotRemove: 'התלמיד כבר התחיל לעבוד על המטלה, ולכן אי אפשר להסיר אותו.',
   // lifecycle
@@ -963,6 +965,9 @@ export const workspace = {
   explanation: 'הסבר',
   prev: 'השאלה הקודמת',
   next: 'השאלה הבאה',
+  prevShort: 'הקודמת',
+  nextShort: 'הבאה',
+  dockLabel: 'ניווט בין השאלות והגשה',
   notFound: 'המטלה לא נמצאה.',
   leaveWarning: 'יש שינויים שעוד לא נשמרו.',
   stepReviewed: 'התקבל משוב', // a11y-only suffix for the stepper's reviewed state (Step 5, decision 6)
@@ -2020,4 +2025,26 @@ export const newAssignment = {
   doneTitle: 'המטלה הוגדרה (הדגמה)',
   doneBody: 'כך היו נשמרות ההגדרות. כתיבה אמיתית תיפתח רק אחרי אישור נפרד.',
   again: 'מטלה נוספת',
+};
+
+// ---------------------------------------------------------------------
+// M7 — question images (D14). Shown only once the database supports them.
+// ---------------------------------------------------------------------
+export const questionImages = {
+  title: 'תמונות',
+  add: 'הוספת תמונה',
+  hint: 'PNG, JPEG או WebP. עד 3 תמונות. תמונה גדולה מוקטנת אוטומטית.',
+  limit: (n) => `אפשר עד ${n} תמונות בשאלה.`,
+  badType: 'אפשר להוסיף רק PNG, JPEG או WebP.',
+  tooBig: 'התמונה גדולה מדי (עד 5MB).',
+  altLabel: (i) => `תיאור תמונה ${i}`,
+  altHint: 'מוקרא לתלמידים שמשתמשים בקורא מסך.',
+  replace: 'החלפה',
+  remove: 'הסרה',
+  noAlt: (i, n) => (n > 1 ? `תמונה ${i} מתוך ${n}` : 'תמונה בשאלה'),
+  galleryLabel: (n) => (n > 1 ? `${n} תמונות בשאלה` : 'תמונה בשאלה'),
+  enlarge: (label) => `הגדלה: ${label}`,
+  close: 'סגירה',
+  loading: 'טוען תמונה…',
+  partFailed: 'השאלה נשמרה, אבל חלק מהתמונות לא נשמרו. אפשר לנסות שוב.',
 };
