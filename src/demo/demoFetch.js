@@ -6,6 +6,11 @@ import { DEMO_QUESTIONS } from './demoQuestions';
 // An in-memory PostgREST/GoTrue look-alike. Changes live only until the page is reloaded.
 const db = makeDb();
 // question images (M7): bank rows, published copies and the "files" (object URLs of what was picked in this tab)
+db.links = { k1: [
+  { id: 'ln1', title: 'אתר הספר', url: 'https://www.example.com/book' },
+  { id: 'ln2', title: 'דף נוסחאות', url: 'https://www.example.com/formulas.pdf' },
+  { id: 'ln3', title: 'התיקייה המשותפת של הכיתה', url: 'https://drive.example.com/class-11-1' },
+] };
 db.questions = [...DEMO_QUESTIONS]; db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
 export const demoImageUrl = (path) => files.get(path) ?? null;
 const RESERVED = new Set(['select', 'order', 'limit', 'offset', 'on_conflict', 'columns']);
@@ -165,6 +170,15 @@ function rpc(name, a) {
     case 'ta_preview': return { ok: true, group: 'י', items: [], linked: 12, without_id: 0 };
     case 'my_classes': return db.classes.filter((c) => myClassIds().includes(c.id)).map((c) => ({ class_id: c.id, class_title: c.title, course_id: c.course_id, course_title: courseTitle(c.course_id) }));
     case 'list_class_posts': return a.p_class_id === 'k1' ? db.posts : [];
+    case 'list_class_links': return (db.links[a.p_class_id] ?? []).map((l, i) => ({ ...l, position: i }));
+    case 'add_class_link': {
+      const list = (db.links[a.p_class_id] ??= []); if (list.length >= 30) return { ok: false, reason: 'limit' };
+      if (!/^https:\/\/[^\s/?#]+\S*$/.test(a.p_url ?? '')) return { ok: false, reason: 'bad_url' };
+      const id = uid('ln'); list.push({ id, title: String(a.p_title).trim(), url: a.p_url }); return { ok: true, id, position: list.length - 1 };
+    }
+    case 'update_class_link': { const l = Object.values(db.links).flat().find((x) => x.id === a.p_link_id); if (l) { l.title = String(a.p_title).trim(); l.url = a.p_url; } return { ok: true }; }
+    case 'delete_class_link': for (const k of Object.keys(db.links)) db.links[k] = db.links[k].filter((x) => x.id !== a.p_link_id); return null;
+    case 'reorder_class_links': { const list = db.links[a.p_class_id] ?? []; db.links[a.p_class_id] = a.p_ids.map((id) => list.find((x) => x.id === id)).filter(Boolean); return { ok: true }; }
     case 'list_post_comments': return a.p_post_id === 'po1' ? [{ id: 'cm1', body: 'תודה! מתחילה היום.', author_name: db.students[0].full_name, created_at: NOW(), mine: true }] : [];
     case 'set_lesson_early_access': {
       db.lesson_early_access = db.lesson_early_access.filter((e) => e.lesson_id !== a.p_lesson_id || e.class_id !== a.p_class_id);

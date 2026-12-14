@@ -1985,7 +1985,7 @@ export const classEnv = {
   openCourse: 'הכיתות בקורס',
   notFound: 'הכיתה לא נמצאה.',
   // class page as cards (✅ Yoav 14.12): short titles; actions are icons with a tooltip
-  cards: { assignments: 'מטלות', board: 'לוח', progress: 'התקדמות בחומר', students: 'תלמידים' },
+  cards: { assignments: 'מטלות', board: 'לוח', progress: 'התקדמות בחומר', links: 'קישורים', students: 'תלמידים' },
   open: (title) => `פתיחת ${title}`,
   backToClass: 'חזרה לכיתה',
   noActive: 'אין מטלות פעילות.',
@@ -2013,6 +2013,28 @@ export const classEnv = {
   myDone: 'הכול הוגש',
   newPosts: (n) => (n === 1 ? 'הודעה חדשה אחת' : `${n} הודעות חדשות`),
   openMap: 'מפת הנושאים',
+  // links card (C1)
+  addLink: 'הוספת קישור',
+  saveLink: 'שמירת הקישור',
+  cancel: 'ביטול',
+  linkTitle: 'שם הקישור',
+  linkUrl: 'כתובת',
+  noLinks: 'אין קישורים.',
+  noLinksTeacher: 'אין עדיין קישורים. אפשר להוסיף אתר של ספר, דף נוסחאות או תיקייה משותפת.',
+  linkActions: (title) => `פעולות על ${title}`,
+  moveUp: 'הזזה למעלה',
+  moveDown: 'הזזה למטה',
+  editLink: 'עריכה',
+  deleteLink: 'מחיקת הקישור',
+  deleteLinkTitle: (title) => `למחוק את "${title}"?`,
+  deleteLinkBody: 'הקישור יוסר מדף הכיתה גם אצל התלמידים.',
+  linkErrors: {
+    bad_title: 'יש לתת לקישור שם.',
+    bad_url: 'הכתובת לא תקינה.',
+    not_https: 'אפשר להוסיף רק כתובות מאובטחות (https).',
+    limit: 'אפשר עד 30 קישורים לכיתה.',
+    stale: 'רשימת הקישורים השתנתה בינתיים. הרשימה רועננה, אפשר לנסות שוב.',
+  },
 };
 
 // New assignment (demo while M5א-3 is closed)

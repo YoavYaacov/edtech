@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const ok = (data) => Promise.resolve({ data, error: null });
 const cls = vi.hoisted(() => ({ fetchClassInfo: vi.fn(), fetchLinkables: vi.fn(), taGroups: vi.fn(), taPreview: vi.fn(), taLinkGroup: vi.fn(), taApply: vi.fn(), taUnlink: vi.fn(),
-  fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn() }));
+  fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn(), listClassLinks: vi.fn() }));
 const content = vi.hoisted(() => ({ fetchClasses: vi.fn(), fetchEnrollments: vi.fn(), fetchTopics: vi.fn(), fetchTopicStatuses: vi.fn(), setClassMember: vi.fn(), setTopicStatus: vi.fn(), deleteClass: vi.fn() }));
 vi.mock('../classesApi', () => ({ ...cls, joinUrl: (t) => t }));
 vi.mock('../../content/contentApi', () => content);
@@ -19,6 +19,7 @@ beforeEach(() => {
   [...Object.values(cls), ...Object.values(content)].forEach((f) => f.mockReset());
   cls.fetchClassInfo.mockReturnValue(ok({ id: 'k1', title: 'יא׳ 1', course_id: 'c1', course: { title: 'מתמטיקה' } }));
   cls.fetchLinkables.mockReturnValue(ok(null));
+  cls.listClassLinks.mockReturnValue(ok([{ id: 'l1', title: 'אתר הספר', url: 'https://example.com/book' }]));
   cls.taGroups.mockReturnValue(ok({ ok: false, reason: 'not_available' }));
   cls.fetchActiveJoinLink.mockReturnValue(ok(null));
   cls.listJoinRequests.mockReturnValue(ok([]));
@@ -47,13 +48,13 @@ const renderPage = (url = '/teacher/classes/k1') => render(
   </Routes></MemoryRouter>);
 
 describe('Class environment (cards)', () => {
-  it('one page with the four cards in a fixed order, a way back, and icon actions with accessible names', async () => {
+  it('one page with the cards in a fixed order, a way back, and icon actions with accessible names', async () => {
     renderPage();
     expect(await screen.findByText('נועה')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'יא׳ 1', level: 1 })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'כיתות' }).getAttribute('href')).toBe('/teacher/classes');
     const cards = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(cards).toEqual(['מטלות', 'לוח', 'התקדמות בחומר', 'תלמידים']);
+    expect(cards).toEqual(['מטלות', 'לוח', 'התקדמות בחומר', 'קישורים', 'תלמידים']);
     ['קישור הצטרפות ורשימה', 'פעולות נוספות'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeTruthy());
     ['פתיחת מטלות', 'פתיחת לוח', 'פתיחת התקדמות בחומר', 'פתיחת תלמידים', 'הודעה חדשה', 'הוספת תלמיד לכיתה']
       .forEach((n) => expect(screen.getByRole('link', { name: n })).toBeTruthy());
