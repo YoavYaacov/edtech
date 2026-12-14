@@ -58,14 +58,14 @@ describe('CoursesPage — manual ordering mode', () => {
     expect(screen.getByRole('heading', { name: 'סידור הקורסים' })).toBeInTheDocument();
   });
 
-  it('moves with arrows, saves the new order, and first/last arrows are disabled', async () => {
+  it('drag handles only (no arrows); the keyboard moves a course; saves the new order', async () => {
     renderPage();
     await screen.findByRole('link', { name: /מדעי המחשב/ });
     fireEvent.click(screen.getByRole('button', { name: /סידור קורסים/ }));
-    expect(screen.getByRole('button', { name: /הזזה למעלה: מדעי המחשב/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /הזזה למטה: מתמטיקה/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /הזזה למעלה|הזזה למטה/ })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /גרירה לשינוי הסדר/ })).toHaveLength(3);
     expect(screen.getByRole('button', { name: /שמירת הסדר/ })).toBeDisabled();       // nothing changed yet
-    fireEvent.click(screen.getByRole('button', { name: /הזזה למעלה: Python בסיסי/ }));
+    fireEvent.keyDown(screen.getByRole('button', { name: /גרירה לשינוי הסדר: Python בסיסי/ }), { key: 'ArrowUp' });
     expect(screen.getByRole('status')).toHaveTextContent('Python בסיסי הוזז למקום 1 מתוך 3');
     fireEvent.click(screen.getByRole('button', { name: /שמירת הסדר/ }));
     await waitFor(() => expect(api.reorderCourses).toHaveBeenCalledWith(['c2', 'c1', 'c3']));
@@ -87,7 +87,7 @@ describe('CoursesPage — manual ordering mode', () => {
     renderPage();
     await screen.findByRole('link', { name: /מדעי המחשב/ });
     fireEvent.click(screen.getByRole('button', { name: /סידור קורסים/ }));
-    fireEvent.click(screen.getByRole('button', { name: /הזזה למטה: מדעי המחשב/ }));
+    fireEvent.keyDown(screen.getByRole('button', { name: /גרירה לשינוי הסדר: מדעי המחשב/ }), { key: 'ArrowDown' });
     fireEvent.click(screen.getByRole('button', { name: /שמירת הסדר/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('שמירת הסדר נכשלה');
   });

@@ -1,9 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronUp, ListChecks, X } from 'lucide-react';
+import { ArrowDownUp, Check, ChevronUp, ListChecks, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import DifficultyTag from '../../components/ui/DifficultyTag';
 import IconButton from '../../components/ui/IconButton';
+import { DragHandle, arrayMove, useDragSort } from '../../components/ui/DragSort';
+import { useTooltip } from '../../components/ui/Tooltip';
 import TextField from '../../components/ui/TextField';
 import Markdown from '../../components/markdown/Markdown';
 import { ErrorState, LoadingState } from '../../components/ui/States';
@@ -71,7 +73,7 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
     return n;
   });
   const order = [...sel.values()];
-  const move = (i, d) => setSel((m) => { const a = [...m.values()]; [a[i], a[i + d]] = [a[i + d], a[i]]; return new Map(a.map((x) => [x.id, x])); });
+  const drag = useDragSort((_, from, to) => setSel((m) => new Map(arrayMove([...m.values()], from, to).map((x) => [x.id, x]))), { disabled: busy });
   const sum = useMemo(() => summarize(order, topicsById), [order, topicsById]);
   const hasFilters = Boolean(searchText || f.unit || f.difficulty);
   const reset = () => { setSearchText(''); setSearch(''); setF(EMPTY); };
@@ -106,11 +108,10 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
           </ul>
           <ol className={styles.review} aria-label={t.review}>
             {order.map((q, i) => (
-              <li key={q.id} className={styles.reviewRow}>
+              <li key={q.id} className={styles.reviewRow} {...drag.item('', i)}>
+                {order.length > 1 && <DragHandle sort={drag} index={i} count={order.length} label={q.title} disabled={busy} />}
                 <span className={styles.reviewTitle}>{q.title}</span>
-                <IconButton icon={ArrowUp} label={`${t.moveUp}: ${q.title}`} disabled={busy || i === 0} onClick={() => move(i, -1)} />
-                <IconButton icon={ArrowDown} label={`${t.moveDown}: ${q.title}`} disabled={busy || i === order.length - 1} onClick={() => move(i, 1)} />
-                <IconButton icon={X} label={`${t.remove}: ${q.title}`} disabled={busy} onClick={() => toggle(q)} />
+                <RemoveFromSelection title={q.title} disabled={busy} onClick={() => toggle(q)} />
               </li>
             ))}
           </ol>
@@ -234,5 +235,16 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
         {reviewOpen && <div className={`${styles.sheet} motion-pop-in`}>{summaryPanel}</div>}
       </div>
     </div>
+  );
+}
+
+// Small, quiet "remove" for one chosen question; the tooltip says exactly what it does (Yoav 14.12).
+function RemoveFromSelection({ title, disabled, onClick }) {
+  const tip = useTooltip(t.removeTip, { disabled });
+  return (
+    <button type="button" className={styles.removeBtn} aria-label={`${t.remove}: ${title}`} disabled={disabled} onClick={onClick} {...tip.triggerProps}>
+      <X size={14} strokeWidth={2.5} aria-hidden="true" />
+      {tip.node}
+    </button>
   );
 }

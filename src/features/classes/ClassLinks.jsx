@@ -1,30 +1,35 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Check, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
+import { DragHandle, arrayMove, useDragSort, usePendingOrder } from '../../components/ui/DragSort';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Notice from '../../components/ui/Notice';
 import TextField from '../../components/ui/TextField';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
 import { addClassLink, deleteClassLink, listClassLinks, reorderClassLinks, updateClassLink } from './classesApi';
-import { hostOf, moveId, normalizeUrl } from './classLinks';
+import { hostOf, normalizeUrl } from './classLinks';
 import { classEnv as t, errors } from '../../i18n/he';
 import styles from './classPage.module.css';
 
 // The class's fixed links (✅ Yoav 14.12, decision 7): the teacher manages them, students only open them.
-// Rare actions (move, edit, delete) sit in each row's "more" menu so the list stays quiet.
+// The teacher reorders by dragging the three-bar handle; edit and delete sit in each row's "more" menu.
 export default function ClassLinks({ classId, isTeacher, startAdding = false }) {
   const list = useAsync(() => listClassLinks(classId), [classId]);
   const [editing, setEditing] = useState(startAdding ? 'new' : null); // null | 'new' | link id
   const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const pending = usePendingOrder();
+  const sort = useDragSort((_, from, to) => {
+    const next = arrayMove((list.data ?? []).map((l) => l.id), from, to);
+    pending.hold('', next, act(() => reorderClassLinks(classId, next)));
+  }, { disabled: busy });
 
   if (list.status === 'loading') return <LoadingState />;
   if (list.status === 'error') return <ErrorState message={errors.generic} onRetry={list.reload} />;
-  const links = list.data ?? [];
-  const ids = links.map((l) => l.id);
+  const links = pending.apply('', list.data ?? [], (l) => l.id);
 
   async function act(fn) {
     setBusy(true); setError('');
@@ -35,7 +40,6 @@ export default function ClassLinks({ classId, isTeacher, startAdding = false }) 
     await list.reload();
     return true;
   }
-  const move = (id, dir) => { const next = moveId(ids, id, dir); if (next) act(() => reorderClassLinks(classId, next)); };
 
   return (
     <div className={styles.stack}>
@@ -55,14 +59,13 @@ export default function ClassLinks({ classId, isTeacher, startAdding = false }) 
                 onSave={async (title, url) => { if (await act(() => updateClassLink(l.id, title, url))) setEditing(null); }} />
             </li>
           ) : (
-            <li key={l.id} className={styles.row}>
+            <li key={l.id} className={styles.row} {...sort.item('', i)}>
+              {isTeacher && links.length > 1 && <DragHandle sort={sort} index={i} count={links.length} label={l.title} disabled={busy} />}
               <ExternalLink size={16} aria-hidden="true" className={styles.linkIcon} />
               <a className={`${styles.rowTitle} ${styles.clamp}`} href={l.url} target="_blank" rel="noopener noreferrer">{l.title}</a>
               <span className={styles.date} dir="ltr">{hostOf(l.url)}</span>
               {isTeacher && (
                 <ActionMenu label={t.linkActions(l.title)} items={[
-                  { label: t.moveUp, icon: ArrowUp, disabled: busy || i === 0, onSelect: () => move(l.id, -1) },
-                  { label: t.moveDown, icon: ArrowDown, disabled: busy || i === links.length - 1, onSelect: () => move(l.id, 1) },
                   { label: t.editLink, icon: Pencil, onSelect: () => { setError(''); setEditing(l.id); } },
                   { label: t.deleteLink, icon: Trash2, danger: true, onSelect: () => setRemoving(l) },
                 ]} />

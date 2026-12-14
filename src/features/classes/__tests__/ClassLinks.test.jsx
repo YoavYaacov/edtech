@@ -73,8 +73,7 @@ describe('ClassLinks', () => {
 
   it('teacher moves a link down and deletes one after confirming', async () => {
     render(<ClassLinks classId="k1" isTeacher />);
-    fireEvent.click(await screen.findByRole('button', { name: 'פעולות על אתר הספר' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'הזזה למטה' }));
+    fireEvent.keyDown(await screen.findByRole('button', { name: 'גרירה לשינוי הסדר: אתר הספר' }), { key: 'ArrowDown' });
     await waitFor(() => expect(api.reorderClassLinks).toHaveBeenCalledWith('k1', ['l2', 'l1']));
     fireEvent.click(await screen.findByRole('button', { name: 'פעולות על דף נוסחאות' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'מחיקת הקישור' }));
