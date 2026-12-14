@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Link2, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import IconButton from '../../components/ui/IconButton';
@@ -12,7 +12,9 @@ import ClassStudents from './ClassStudents';
 import ClassTopics from './ClassTopics';
 import ClassAssignments from './ClassAssignments';
 import ClassLinks from './ClassLinks';
-import { AssignmentsCard, BoardCard, LinksCard, ProgressCard, StudentsCard } from './ClassCards';
+import ClassFiles from './ClassFiles';
+import { listClassFiles } from './classFilesApi';
+import { AssignmentsCard, BoardCard, FilesCard, LinksCard, ProgressCard, StudentsCard } from './ClassCards';
 import JoinLinkPanel from './JoinLinkPanel';
 import TaSyncPanel from './TaSyncPanel';
 import TaLinkClass from './TaLinkClass';
@@ -24,7 +26,7 @@ import styles from './classEnv.module.css';
 import page from './classPage.module.css';
 
 // Fixed order for now (✅ Yoav 14.12, 2ג): assignments, board, progress, links, files, students.
-const PARTS = ['assignments', 'board', 'progress', 'links', 'students'];
+const PARTS = ['assignments', 'board', 'progress', 'links', 'files', 'students'];
 const none = (data) => Promise.resolve({ data, error: null });
 
 // The environment of ONE class: one page of short cards; each card opens its component on its own screen
@@ -34,6 +36,14 @@ export default function TeacherClassBoardPage() {
   const part = PARTS.includes(rawPart) ? rawPart : null;
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const location = useLocation();
+  // files picked by the files card's upload shortcut: taken once, then dropped from history so a reload does not upload them again
+  const [pickedFiles, setPickedFiles] = useState(() => location.state?.upload ?? null);
+  useEffect(() => {
+    if (!location.state?.upload) return;
+    setPickedFiles(location.state.upload);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [location, navigate]);
   const cls = useAsync(() => fetchClassInfo(classId), [classId]);
   const courseId = cls.data?.course_id;
   const classes = useAsync(() => (courseId ? fetchClasses(courseId) : none(null)), [courseId]);
@@ -44,6 +54,7 @@ export default function TeacherClassBoardPage() {
   const asg = useAsync(() => (!part || part === 'assignments' ? fetchClassAssignments(classId) : none(null)), [classId, part]);
   const posts = useAsync(() => (!part ? listPosts(classId) : none(null)), [classId, part]);
   const linkList = useAsync(() => (!part ? listClassLinks(classId) : none(null)), [classId, part]);
+  const fileList = useAsync(() => (!part ? listClassFiles(classId) : none(null)), [classId, part]);
   // TeacherApp bridge: only the TeacherApp owner gets groups back; for everyone else the feature stays hidden
   const ta = useAsync(async () => { const { data, error: err } = await taGroups(); return { data: err || !data?.ok ? null : data.groups, error: null }; }, [classId]);
   const [panel, setPanel] = useState(params.get('panel') === 'sync' ? 'sync' : null); // null | 'join' | 'sync' | 'talink'
@@ -125,6 +136,7 @@ export default function TeacherClassBoardPage() {
           <BoardCard base={base} posts={boardPreview(posts.data ?? [])} loading={posts.status === 'loading'} />
           <ProgressCard base={base} progress={topicProgress(topics.data ?? [], statusMap)} loading={topics.status === 'loading'} />
           <LinksCard base={base} links={linkList.data} loading={linkList.status === 'loading'} canAdd />
+          <FilesCard base={base} files={fileList.data} loading={fileList.status === 'loading'} canAdd />
           <StudentsCard base={base} names={memberIds.map(nameOf).filter(Boolean)} loading={membersLoading} />
         </div>
       )}
@@ -143,6 +155,7 @@ export default function TeacherClassBoardPage() {
             ? <ClassTopics classId={classId} topics={topics.data} statuses={statusMap} onChanged={statuses.reload} />
             : <LoadingState />)}
           {part === 'links' && <ClassLinks classId={classId} isTeacher startAdding={params.get('new') === '1'} />}
+          {part === 'files' && <ClassFiles classId={classId} isTeacher initialFiles={pickedFiles} />}
           {part === 'students' && (membersLoading ? <LoadingState /> : (
             <ClassStudents classId={classId} memberIds={memberIds} students={students} adding={adding}
               onCloseAdd={() => setAdding(false)} onChanged={reloadMembers} />

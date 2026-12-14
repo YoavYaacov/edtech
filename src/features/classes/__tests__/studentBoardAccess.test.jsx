@@ -11,6 +11,7 @@ vi.mock('../classesApi', () => ({
   listPosts: () => Promise.resolve({ data: posts, error: null }),
   listClassLinks: () => Promise.resolve({ data: [], error: null }),
 }));
+vi.mock('../classFilesApi', async (orig) => ({ ...(await orig()), listClassFiles: () => Promise.resolve({ data: [], error: null }) }));
 vi.mock('../../workspace/workspaceApi', () => ({ fetchMyAssignments: () => Promise.resolve({ data: [
   { id: 'a1', title: 'מטלה פתוחה', status: 'published', course_id: 'c1', due_at: null, total: 2, submitted: 1 },
   { id: 'a2', title: 'מטלה של קורס אחר', status: 'published', course_id: 'c2', due_at: null, total: 1, submitted: 0 },

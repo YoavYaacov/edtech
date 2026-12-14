@@ -11,8 +11,26 @@ db.links = { k1: [
   { id: 'ln2', title: 'דף נוסחאות', url: 'https://www.example.com/formulas.pdf' },
   { id: 'ln3', title: 'התיקייה המשותפת של הכיתה', url: 'https://drive.example.com/class-11-1' },
 ] };
+db.classFiles = { k1: [
+  { id: 'cf1', title: 'דף נוסחאות לבגרות', path: 'k1/demo/f1.pdf', mime_type: 'application/pdf', size_bytes: 248000, created_at: '2026-12-11T09:00:00Z' },
+  { id: 'cf2', title: 'שרטוט פרבולה מהשיעור', path: 'k1/demo/f2.png', mime_type: 'image/png', size_bytes: 61000, created_at: '2026-12-13T12:00:00Z' },
+] };
 db.questions = [...DEMO_QUESTIONS]; db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
 export const demoImageUrl = (path) => files.get(path) ?? null;
+// class files (C2): two made-up files on class k1; their contents are made only when one is opened
+const DEMO_PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
+  + '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 420 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n'
+  + '4 0 obj<</Length 60>>stream\nBT /F1 22 Tf 40 100 Td (Demo file: formula sheet) Tj ET\nendstream endobj\n'
+  + '5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF';
+const DEMO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="-10 -10 20 13"><path d="M-8 2h16M0 2v-11" stroke="#888" stroke-width=".08"/>'
+  + '<path d="M-3 -7 Q0 11 3 -7" fill="none" stroke="#4f46e5" stroke-width=".15"/></svg>';
+const DEMO_FILE_BODIES = { 'k1/demo/f1.pdf': [DEMO_PDF, 'application/pdf'], 'k1/demo/f2.png': [DEMO_SVG, 'image/svg+xml'] };
+export function demoFileUrl(path) {
+  if (!files.has(path) && DEMO_FILE_BODIES[path] && typeof URL.createObjectURL === 'function') {
+    const [body, type] = DEMO_FILE_BODIES[path]; files.set(path, URL.createObjectURL(new Blob([body], { type })));
+  }
+  return files.get(path) ?? null;
+}
 const RESERVED = new Set(['select', 'order', 'limit', 'offset', 'on_conflict', 'columns']);
 const J = (body, status = 200, extra = {}) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...extra } });
 const uid = (p) => `${p}${Math.random().toString(36).slice(2, 8)}`;
@@ -179,6 +197,18 @@ function rpc(name, a) {
     case 'update_class_link': { const l = Object.values(db.links).flat().find((x) => x.id === a.p_link_id); if (l) { l.title = String(a.p_title).trim(); l.url = a.p_url; } return { ok: true }; }
     case 'delete_class_link': for (const k of Object.keys(db.links)) db.links[k] = db.links[k].filter((x) => x.id !== a.p_link_id); return null;
     case 'reorder_class_links': { const list = db.links[a.p_class_id] ?? []; db.links[a.p_class_id] = a.p_ids.map((id) => list.find((x) => x.id === id)).filter(Boolean); return { ok: true }; }
+    case 'list_class_files': return [...(db.classFiles[a.p_class_id] ?? [])].sort((x, y) => (x.created_at < y.created_at ? 1 : -1));
+    case 'add_class_file': {
+      const m = fileMeta.get(a.p_path); if (!m) return { ok: false, reason: 'not_uploaded' };
+      const list = (db.classFiles[a.p_class_id] ??= []); if (list.length >= 50) return { ok: false, reason: 'limit' };
+      const id = uid('cf'); list.push({ id, title: String(a.p_title).trim(), path: a.p_path, mime_type: m.type, size_bytes: m.size, created_at: NOW() }); return { ok: true, id };
+    }
+    case 'rename_class_file': { const f = Object.values(db.classFiles).flat().find((x) => x.id === a.p_id); if (f) f.title = String(a.p_title).trim(); return { ok: true }; }
+    case 'remove_class_file': {
+      let path = null;
+      for (const k of Object.keys(db.classFiles)) db.classFiles[k] = db.classFiles[k].filter((x) => { if (x.id === a.p_id) { path = x.path; return false; } return true; });
+      return { ok: true, path };
+    }
     case 'list_post_comments': return a.p_post_id === 'po1' ? [{ id: 'cm1', body: 'תודה! מתחילה היום.', author_name: db.students[0].full_name, created_at: NOW(), mine: true }] : [];
     case 'set_lesson_early_access': {
       db.lesson_early_access = db.lesson_early_access.filter((e) => e.lesson_id !== a.p_lesson_id || e.class_id !== a.p_class_id);
@@ -261,11 +291,12 @@ export async function demoFetch(input, init = {}) {
 
   if (url.pathname.startsWith('/auth/v1/user')) return J({ id: demoUserId(), aud: 'authenticated', role: 'authenticated', email: 'demo@example.invalid' });
   if (url.pathname.startsWith('/auth/')) return J({});
-  if (url.pathname.startsWith('/storage/v1/object/question-images/') && method === 'POST') {
-    const path = decodeURIComponent(url.pathname.replace('/storage/v1/object/question-images/', ''));
+  const upload = url.pathname.match(/^\/storage\/v1\/object\/(question-images|class-files)\/(.+)$/);
+  if (upload && method === 'POST') {
+    const path = decodeURIComponent(upload[2]);
     const blob = raw instanceof FormData ? [...raw.values()].find((v) => v instanceof Blob) : raw instanceof Blob ? raw : null;
     if (blob) { files.set(path, URL.createObjectURL(blob)); fileMeta.set(path, { type: blob.type, size: blob.size }); }
-    return J({ Key: `question-images/${path}`, Id: uid('o') });
+    return J({ Key: `${upload[1]}/${path}`, Id: uid('o') });
   }
   if (url.pathname.startsWith('/storage/')) return J([]);
   if (url.pathname.startsWith('/rest/v1/rpc/')) return J(rpc(url.pathname.split('/').pop(), body ?? {}));

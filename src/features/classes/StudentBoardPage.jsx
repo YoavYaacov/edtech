@@ -4,8 +4,10 @@ import PageHeader from '../../components/ui/PageHeader';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
 import ClassBoard from './ClassBoard';
-import { LinksCard, ProgressCard } from './ClassCards';
+import { FilesCard, LinksCard, ProgressCard } from './ClassCards';
 import ClassLinks from './ClassLinks';
+import ClassFiles from './ClassFiles';
+import { listClassFiles } from './classFilesApi';
 import { MyAssignments, MyAssignmentsCard, MyBoardCard } from './StudentClassCards';
 import { useActiveCourse } from '../student/ActiveCourse';
 import { fetchMyClasses, listClassLinks, listPosts } from './classesApi';
@@ -17,7 +19,7 @@ import page from './classPage.module.css';
 
 // The student's class page: the same cards as the teacher's, in the same fixed order (✅ Yoav 14.12, 1ב + 2ג),
 // showing the student's own view. No classmates card. "Progress in the material" opens the subject's topic map.
-const PARTS = ['assignments', 'board', 'links'];
+const PARTS = ['assignments', 'board', 'links', 'files'];
 const BASE = '/student/board';
 
 export default function StudentBoardPage() {
@@ -38,6 +40,7 @@ function ClassPage({ cls }) {
   const posts = useAsync(() => (part ? Promise.resolve({ data: [], error: null }) : listPosts(cls.class_id)), [cls.class_id, part]);
   const asg = useAsync(() => fetchMyAssignments(), []);
   const linkList = useAsync(() => (part ? Promise.resolve({ data: null, error: null }) : listClassLinks(cls.class_id)), [cls.class_id, part]);
+  const fileList = useAsync(() => (part ? Promise.resolve({ data: null, error: null }) : listClassFiles(cls.class_id)), [cls.class_id, part]);
   const map = useAsync(() => (part ? Promise.resolve({ data: null, error: null }) : fetchSubjectMap(courseId)), [courseId, part]);
   const [seen] = useState(() => readSeen(cls.class_id)); // read once; the board itself marks the visit
 
@@ -57,6 +60,7 @@ function ClassPage({ cls }) {
               lessonHref={(id) => `/student/lessons/${id}`} assignmentHref={(id) => `/student/assignments/${id}`} />
           )}
           {part === 'links' && <ClassLinks classId={cls.class_id} />}
+          {part === 'files' && <ClassFiles classId={cls.class_id} />}
         </div>
       </>
     );
@@ -72,6 +76,7 @@ function ClassPage({ cls }) {
         <ProgressCard href={`/student/subjects/${courseId}`} progress={progress ?? topicProgress([], new Map())}
           loading={map.status === 'loading'} />
         <LinksCard base={BASE} links={linkList.data} loading={linkList.status === 'loading'} />
+        <FilesCard base={BASE} files={fileList.data} loading={fileList.status === 'loading'} />
       </div>
     </>
   );
