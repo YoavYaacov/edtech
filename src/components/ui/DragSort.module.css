@@ -1,0 +1,10 @@
+/* three-bar drag handle (✅ Yoav 14.12: reorder by dragging only) */
+.handle { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-block: -6px; padding: 0;
+  border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; font: inherit; }
+.handle:hover { background: var(--surface-hover); color: var(--text); }
+.handle:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; }
+.handle:disabled { opacity: .4; cursor: not-allowed; }
+
+:global(html[data-sorting]), :global(html[data-sorting] *) { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+:global([data-sort='shift']) { transition: transform .16s ease; }
+:global([data-sort='lifted']) { position: relative; z-index: 3; background: var(--surface); box-shadow: var(--shadow-md, 0 6px 18px rgb(0 0 0 / .14)); border-radius: var(--radius-md); }

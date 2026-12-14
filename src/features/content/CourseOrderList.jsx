@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { DragHandle, arrayMove, useDragSort } from '../../components/ui/DragSort';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import { courseOrder as t, languages } from '../../i18n/he';
 import { courseLanguageList } from './contentApi';
 import styles from './content.module.css';
 
-// Explicit "arrange courses" mode. Arrow buttons (not drag & drop): reliable on touch, keyboard and screen readers.
+// Explicit "arrange courses" mode: drag by the three-bar handle (mouse, touch; ↑/↓ on the focused handle).
 // Rows are NOT links here, so nothing navigates while arranging. Nothing is saved until "שמירת הסדר".
 export default function CourseOrderList({ courses, onSave, onCancel }) {
   const [order, setOrder] = useState(courses);
@@ -15,14 +16,11 @@ export default function CourseOrderList({ courses, onSave, onCancel }) {
   const [announce, setAnnounce] = useState('');
   const dirty = order.some((c, i) => c.id !== courses[i].id);
 
-  function move(i, delta) {
-    const j = i + delta;
-    if (j < 0 || j >= order.length) return;
-    const next = [...order];
-    [next[i], next[j]] = [next[j], next[i]];
+  const sort = useDragSort((_, from, to) => {
+    const next = arrayMove(order, from, to);
     setOrder(next);
-    setAnnounce(t.moved(next[j].title, j + 1, next.length));
-  }
+    setAnnounce(t.moved(next[to].title, to + 1, next.length));
+  }, { disabled: busy });
 
   async function save() {
     setBusy(true); setError('');
@@ -37,17 +35,12 @@ export default function CourseOrderList({ courses, onSave, onCancel }) {
       <p className={styles.muted}>{t.explain}</p>
       <ol className={styles.orderList}>
         {order.map((c, i) => (
-          <li key={c.id} className={styles.orderRow}>
+          <li key={c.id} className={styles.orderRow} {...sort.item('', i)}>
+            <DragHandle sort={sort} index={i} count={order.length} label={c.title} disabled={busy} />
             <span className={styles.orderNum} aria-hidden="true">{i + 1}</span>
             <span className={styles.orderTitle}>{c.title}</span>
             <span className={styles.courseMeta}>
               {courseLanguageList(c).map((l) => <Badge key={l} tone="sky">{languages[l]}</Badge>)}
-            </span>
-            <span className={styles.orderBtns}>
-              <button type="button" className={styles.orderBtn} disabled={busy || i === 0}
-                aria-label={`${t.up}: ${c.title}`} title={t.up} onClick={() => move(i, -1)}><ArrowUp size={18} aria-hidden="true" /></button>
-              <button type="button" className={styles.orderBtn} disabled={busy || i === order.length - 1}
-                aria-label={`${t.down}: ${c.title}`} title={t.down} onClick={() => move(i, 1)}><ArrowDown size={18} aria-hidden="true" /></button>
             </span>
           </li>
         ))}

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { ArrowDown, ArrowUp, ChevronDown, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
+import { ChevronDown, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
+import { DragHandle, arrayMove, useDragSort, usePendingOrder } from '../../components/ui/DragSort';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -276,14 +277,15 @@ function QuestionsPanel({ assignment, items, onChanged }) {
     const { error: err } = await fn();
     setBusy(false);
     if (err) return setError(errors.generic);
-    onChanged();
+    return onChanged();
   }
 
-  const move = (i, d) => {
-    const ids = items.map((x) => x.id);
-    [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
-    return run(() => reorderAssignmentQuestions(ids, new Map(items.map((x) => [x.id, x.position]))));
-  };
+  const pending = usePendingOrder();
+  const sort = useDragSort((_, from, to) => {
+    const ids = arrayMove(items.map((x) => x.id), from, to);
+    pending.hold('', ids, run(() => reorderAssignmentQuestions(ids, new Map(items.map((x) => [x.id, x.position])))));
+  }, { disabled: busy });
+  const shown = pending.apply('', items, (x) => x.id);
   const nextPos = items.reduce((m, x) => Math.max(m, x.position), 0) + 1;
 
   return (
@@ -293,22 +295,19 @@ function QuestionsPanel({ assignment, items, onChanged }) {
       {error && <p className={styles.errorNote} role="alert">{error}</p>}
       {items.length === 0 && <p className={styles.muted}>{t.noQuestions}</p>}
       <ol className={styles.qList}>
-        {items.map((x, i) => {
+        {shown.map((x, i) => {
           const title = isDraft ? x.question?.title : x.title;
           const hintCount = isDraft ? x.question?.question_hints?.[0]?.count ?? 0 : x.hint_count;
           const bankChanged = !isDraft && x.question && x.snapshot_at && new Date(x.question.updated_at) > new Date(x.snapshot_at);
           return (
-            <li key={x.id} className={styles.qItem}>
+            <li key={x.id} className={styles.qItem} {...sort.item('', i)}>
               <div className={styles.qTop}>
+                {isDraft && shown.length > 1 && <DragHandle sort={sort} index={i} count={shown.length} label={title} disabled={busy} />}
                 <span className={styles.qNum}>{i + 1}</span>
                 <span className={styles.qTitle}>{title}</span>
                 {isDraft && x.question?.status === 'draft' && <Badge tone="butter">{t.bankDraftWarning}</Badge>}
                 {isDraft && (
                   <span className={styles.qActions}>
-                    <button type="button" className={styles.iconBtn} disabled={busy || i === 0} onClick={() => move(i, -1)}
-                      aria-label={`${common.moveUp}: ${title}`} title={common.moveUp}><ArrowUp size={17} /></button>
-                    <button type="button" className={styles.iconBtn} disabled={busy || i === items.length - 1} onClick={() => move(i, 1)}
-                      aria-label={`${common.moveDown}: ${title}`} title={common.moveDown}><ArrowDown size={17} /></button>
                     <button type="button" className={`${styles.iconBtn} ${styles.iconDanger}`} disabled={busy}
                       onClick={() => run(() => removeAssignmentQuestion(x.id))}
                       aria-label={`${t.remove}: ${title}`} title={t.remove}><X size={17} /></button>

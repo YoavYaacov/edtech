@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronDown, ArrowDown, ArrowUp, Archive, ArchiveRestore, FolderTree, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ChevronDown, Archive, ArchiveRestore, FolderTree, Pencil, Plus, Trash2 } from 'lucide-react';
 import Select from '../../components/ui/Select';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -8,6 +8,7 @@ import { unitHue } from '../../lib/topicColors';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/States';
 import Collapsible from '../../components/ui/Collapsible';
+import { DragHandle, arrayMove, useDragSort, usePendingOrder } from '../../components/ui/DragSort';
 import { readOpen, writeOpen } from '../../lib/useCollapsed';
 import { buildTree, nextPosition } from '../../lib/topicTree';
 import { createTopic, deleteTopic, reorderSiblings, setTopicStatus, updateTopic } from './contentApi';
@@ -48,6 +49,9 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [, bump] = useState(0);
+  const pending = usePendingOrder();
+  const siblingsOf = useRef(new Map()); // group (parent id, '' for units) -> the siblings drawn in that list
+  const sort = useDragSort((group, from, to) => move(siblingsOf.current.get(group) ?? [], from, to), { disabled: busy });
   const del = useSafeDelete({
     check: (id) => deleteTopic(id, { dryRun: true }),
     remove: (id) => deleteTopic(id, { dryRun: false }),
@@ -72,14 +76,10 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
 
   const rename = (id) => (title) => run(() => updateTopic(id, { title })).then((ok) => { if (ok) setEditingId(null); return ok; });
 
-  async function move(node, siblings, delta) {
-    const ids = siblings.map((s) => s.id);
-    const i = ids.indexOf(node.id);
-    const j = i + delta;
-    if (j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
+  async function move(siblings, from, to) {
+    const ids = arrayMove(siblings.map((s) => s.id), from, to);
     setBusy(true);
-    await run(() => reorderSiblings(ids, new Map(siblings.map((s) => [s.id, s.position]))));
+    await pending.hold(siblings[0]?.parent_id ?? '', ids, run(() => reorderSiblings(ids, new Map(siblings.map((s) => [s.id, s.position])))));
     setBusy(false);
   }
 
@@ -96,7 +96,10 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
   const setOpen = (id, value) => { writeOpen(nodeKey(id), value); bump((n) => n + 1); };
 
   // Each unit gets its own hue; its topics and sub-topics carry the same hue in lighter shades.
-  function renderList(nodes, level, hue) {
+  function renderList(drawn, level, hue) {
+    const group = drawn[0]?.parent_id ?? '';
+    const nodes = pending.apply(group, drawn, (x) => x.id);
+    siblingsOf.current.set(group, nodes);
     return (
       <ul className={styles.tree} data-level={level}>
         {nodes.map((node, index) => {
@@ -104,9 +107,13 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
           const open = !hasKids || isOpen(node.id, false) || addingUnder === node.id;
           const branchId = `branch-${node.id}`;
           const h = level === 1 ? unitHue(index) : hue;
+          const it = sort.item(group, index);
           return (
-          <li key={node.id} className="hued" style={{ '--h': h }}>
+          <li key={node.id} className="hued" ref={it.ref} data-sort={it['data-sort']} style={{ '--h': h, ...it.style }}>
             <div className={`${styles.topicRow} ${node.is_archived ? styles.dim : ''}`}>
+              {editingId !== node.id && nodes.length > 1
+                ? <DragHandle sort={sort} group={group} index={index} count={nodes.length} label={node.title} disabled={busy} />
+                : <span className={styles.handleSpacer} aria-hidden="true" />}
               {hasKids ? (
                 <button type="button" className={styles.treeToggle} aria-expanded={open} aria-controls={branchId}
                   aria-label={`${open ? t.collapse : t.expand}: ${node.title}`}
@@ -128,10 +135,6 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
               )}
               {editingId !== node.id && (
                 <span className={styles.rowActions}>
-                  <button type="button" className={styles.iconBtn} title={common.moveUp} aria-label={`${common.moveUp}: ${node.title}`}
-                    disabled={busy || index === 0} onClick={() => move(node, nodes, -1)}><ArrowUp size={17} /></button>
-                  <button type="button" className={styles.iconBtn} title={common.moveDown} aria-label={`${common.moveDown}: ${node.title}`}
-                    disabled={busy || index === nodes.length - 1} onClick={() => move(node, nodes, 1)}><ArrowDown size={17} /></button>
                   {level < MAX_LEVEL && !node.is_archived && (
                     <button type="button" className={styles.iconBtn} title={t.addChild(level)} aria-label={`${t.addChild(level)}: ${node.title}`}
                       onClick={() => { setOpen(node.id, true); setAddingUnder(node.id); }}><Plus size={17} /></button>
