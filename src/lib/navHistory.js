@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
+import { getScrollY, onPageScroll, scrollToY } from './scrollRoot';
 
 // Remembers, per browser-history entry (history.state.idx), which SCREEN it was and how far it was scrolled, so that the
 // back arrow can return to the screen the user really came from (BackLink) and the page comes back where it was.
@@ -41,29 +42,29 @@ export function useNavHistory() {
     const prev = log[idx];
     log[idx] = { key, y: type === 'POP' && prev?.key === key ? prev.y : 0 };
     write(log);
-    if (type === 'POP') { restore(log[idx].y); } else if (!prev || prev.key !== key || type === 'PUSH') { window.scrollTo(0, 0); }
+    if (type === 'POP') { restore(log[idx].y); } else if (!prev || prev.key !== key || type === 'PUSH') { scrollToY(0); }
   }, [key, type, loc.key]);
 
   useEffect(() => {
     if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
     let raf = 0;
-    const save = () => { raf = 0; const log = read(); const e = log[idxRef.current]; if (e) { e.y = Math.round(window.scrollY); write(log); } };
+    const save = () => { raf = 0; const log = read(); const e = log[idxRef.current]; if (e) { e.y = Math.round(getScrollY()); write(log); } };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(save); };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { window.removeEventListener('scroll', onScroll); if (raf) cancelAnimationFrame(raf); };
+    const off = onPageScroll(onScroll);
+    return () => { off(); if (raf) cancelAnimationFrame(raf); };
   }, []);
 }
 
 // Content loads asynchronously, so the page may not be tall enough yet: retry for a short while, stop when the user scrolls.
 function restore(y) {
-  if (!y) { window.scrollTo(0, 0); return; }
+  if (!y) { scrollToY(0); return; }
   let tries = 0; let stop = false;
   const cancel = () => { stop = true; };
   window.addEventListener('wheel', cancel, { once: true, passive: true }); window.addEventListener('touchstart', cancel, { once: true, passive: true });
   const step = () => {
     if (stop) return;
-    window.scrollTo(0, y); tries += 1;
-    if (Math.abs(window.scrollY - y) > 2 && tries < 30) setTimeout(step, 50);
+    scrollToY(y); tries += 1;
+    if (Math.abs(getScrollY() - y) > 2 && tries < 30) setTimeout(step, 50);
   };
   step();
 }

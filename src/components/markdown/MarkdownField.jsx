@@ -6,6 +6,7 @@ import { htmlToMarkdown, shouldConvert } from './htmlToMarkdown';
 import { markdownToolbar as t } from '../../i18n/he';
 import fieldStyles from '../ui/TextField.module.css';
 import styles from './MarkdownField.module.css';
+import { getScrollY, scrollToY } from '../../lib/scrollRoot';
 
 // The formula editor (and MathLive inside it) loads only when someone opens it.
 const MathPanel = lazy(() => import('./math/MathPanel'));
@@ -43,10 +44,10 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
     const min = line * rows + 24;
     const max = line * maxRows + 24;
     const next = Math.max(min, Math.min(content, max));
-    const y = window.scrollY;
+    const y = getScrollY();
     el.style.height = `${next}px`;
     el.style.overflowY = content > max ? 'auto' : 'hidden';
-    if (window.scrollY !== y) window.scrollTo(window.scrollX, y);
+    if (getScrollY() !== y) scrollToY(y);
   }, [autoGrow, value, rows, maxRows, mode]);
   const [panel, setPanel] = useState(null);  // null | { range, latex, display }
   const pendingCaret = useRef(null);        // caret to restore right after React writes the new value (fallback path)
