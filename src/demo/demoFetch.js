@@ -69,6 +69,9 @@ const tables = {
   lesson_early_access: () => db.lesson_early_access,
   lesson_bundles: () => [{ version_id: null, html: db.lessonHtml }],
   teacher_review_queue: () => [],
+  // review screen (feedback box demo): the made-up student's answers and attempts, with the feedback row id the screen keys on
+  answers: () => db.answers.map(({ id, assignment_question_id, student_id, status }) => ({ id, assignment_question_id, student_id, status })),
+  answer_submissions: () => db.answer_submissions.map((x) => ({ ...x, feedback: x.feedback ? { id: `fb-${x.id}`, returned_at: null, ...x.feedback } : null })),
   questions: () => db.questions,
   question_images: () => db.qimages,
   assignment_question_images: () => db.aqImages,
