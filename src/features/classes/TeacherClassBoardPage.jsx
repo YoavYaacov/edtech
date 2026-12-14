@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Link2, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import IconButton from '../../components/ui/IconButton';
@@ -36,6 +36,14 @@ export default function TeacherClassBoardPage() {
   const part = PARTS.includes(rawPart) ? rawPart : null;
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const location = useLocation();
+  // files picked by the files card's upload shortcut: taken once, then dropped from history so a reload does not upload them again
+  const [pickedFiles, setPickedFiles] = useState(() => location.state?.upload ?? null);
+  useEffect(() => {
+    if (!location.state?.upload) return;
+    setPickedFiles(location.state.upload);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [location, navigate]);
   const cls = useAsync(() => fetchClassInfo(classId), [classId]);
   const courseId = cls.data?.course_id;
   const classes = useAsync(() => (courseId ? fetchClasses(courseId) : none(null)), [courseId]);
@@ -147,7 +155,7 @@ export default function TeacherClassBoardPage() {
             ? <ClassTopics classId={classId} topics={topics.data} statuses={statusMap} onChanged={statuses.reload} />
             : <LoadingState />)}
           {part === 'links' && <ClassLinks classId={classId} isTeacher startAdding={params.get('new') === '1'} />}
-          {part === 'files' && <ClassFiles classId={classId} isTeacher />}
+          {part === 'files' && <ClassFiles classId={classId} isTeacher initialFiles={pickedFiles} />}
           {part === 'students' && (membersLoading ? <LoadingState /> : (
             <ClassStudents classId={classId} memberIds={memberIds} students={students} adding={adding}
               onCloseAdd={() => setAdding(false)} onChanged={reloadMembers} />

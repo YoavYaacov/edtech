@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, File as FileIcon, FileImage, FileSpreadsheet, FileText, Pencil, Presentation, Trash2, Upload, X } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -17,7 +17,8 @@ const shortDate = (iso) => new Intl.DateTimeFormat('he-IL', { day: 'numeric', mo
 
 // The class's files (✅ Yoav 14.12, decision 5): only the teacher uploads (PDF, pictures, Word, PowerPoint, Excel, up to 20MB);
 // students open them. Upload by the button or by dragging files onto the list. Rename and delete sit in each row's menu.
-export default function ClassFiles({ classId, isTeacher }) {
+// initialFiles: files picked from the class page card's upload shortcut; they are uploaded as soon as the list is in.
+export default function ClassFiles({ classId, isTeacher, initialFiles }) {
   const list = useAsync(() => listClassFiles(classId), [classId]);
   const [uploading, setUploading] = useState([]); // names being uploaded right now
   const [renaming, setRenaming] = useState(null);
@@ -26,6 +27,12 @@ export default function ClassFiles({ classId, isTeacher }) {
   const [problems, setProblems] = useState([]);
   const [over, setOver] = useState(false);
   const input = useRef(null);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !isTeacher || !initialFiles?.length || list.status === 'loading' || list.status === 'error') return;
+    started.current = true;
+    upload(initialFiles);
+  });
 
   if (list.status === 'loading') return <LoadingState />;
   if (list.status === 'error') return <ErrorState message={errors.generic} onRetry={list.reload} />;

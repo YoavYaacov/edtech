@@ -1,8 +1,8 @@
-import { useId } from 'react';
-import { Link } from 'react-router-dom';
+import { useId, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ChartNoAxesColumn, ClipboardList, ExternalLink, FolderOpen, Link as LinkIcon, Maximize2, Megaphone, Pin, Plus, Upload, UserPlus, Users } from 'lucide-react';
 import { FileKindIcon } from './ClassFiles';
-import { openClassFile } from './classFilesApi';
+import { ACCEPT, openClassFile } from './classFilesApi';
 import IconButton from '../../components/ui/IconButton';
 import { LoadingState } from '../../components/ui/States';
 import { AssignmentRow } from './ClassAssignments';
@@ -133,9 +133,22 @@ export function LinksCard({ base, links, loading, canAdd }) {
 export function FilesCard({ base, files, loading, canAdd }) {
   const shown = 4;
   const list = files ?? [];
+  const navigate = useNavigate();
+  const input = useRef(null);
+  // the upload shortcut opens the file picker right here; the picked files are uploaded on the files screen,
+  // where their progress and any problem show
+  const picked = (e) => {
+    const chosen = [...e.target.files]; e.target.value = '';
+    if (chosen.length) navigate(`${base}/files`, { state: { upload: chosen } });
+  };
   return (
     <Card icon={FolderOpen} hue={45} title={t.cards.files} count={list.length || null} href={`${base}/files`} loading={loading}
-      actions={canAdd ? <IconButton icon={Upload} label={t.addFile} to={`${base}/files`} /> : null}>
+      actions={canAdd ? (
+        <>
+          <IconButton icon={Upload} label={t.addFile} onClick={() => input.current?.click()} />
+          <input ref={input} type="file" multiple accept={ACCEPT} hidden data-testid="card-file-input" onChange={picked} />
+        </>
+      ) : null}>
       {list.length === 0 ? <p className={styles.quiet}>{canAdd ? t.noFilesTeacher : t.noFiles}</p> : (
         <ul className={styles.rows}>
           {list.slice(0, shown).map((f) => (

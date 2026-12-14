@@ -7,7 +7,8 @@ const cls = vi.hoisted(() => ({ fetchClassInfo: vi.fn(), fetchLinkables: vi.fn()
   fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn(), listClassLinks: vi.fn() }));
 const content = vi.hoisted(() => ({ fetchClasses: vi.fn(), fetchEnrollments: vi.fn(), fetchTopics: vi.fn(), fetchTopicStatuses: vi.fn(), setClassMember: vi.fn(), setTopicStatus: vi.fn(), deleteClass: vi.fn() }));
 vi.mock('../classesApi', () => ({ ...cls, joinUrl: (t) => t }));
-vi.mock('../classFilesApi', async (orig) => ({ ...(await orig()), listClassFiles: () => Promise.resolve({ data: [], error: null }) }));
+vi.mock('../classFilesApi', async (orig) => ({ ...(await orig()), listClassFiles: () => Promise.resolve({ data: [], error: null }), uploadClassFile: (...a) => upload(...a) }));
+const upload = vi.fn(() => Promise.resolve({ data: { ok: true }, error: null }));
 vi.mock('../../content/contentApi', () => content);
 vi.mock('../ClassBoard', () => ({ default: ({ startCreating }) => <div>{startCreating ? 'BOARD NEW' : 'BOARD'}</div> }));
 HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };
@@ -61,6 +62,19 @@ describe('Class environment (cards)', () => {
       .forEach((n) => expect(screen.getByRole('link', { name: n })).toBeTruthy());
     expect(screen.getByRole('link', { name: 'פתיחת לוח' }).getAttribute('href')).toBe('/teacher/classes/k1/board');
     expect(screen.queryByText('גלי')).toBeNull(); // not a member
+  });
+  it('files card: the upload icon opens the file picker and the picked files upload on the files screen', async () => {
+    renderPage();
+    await screen.findByText('נועה');
+    const button = screen.getByRole('button', { name: 'העלאת קובץ' });
+    const input = screen.getByTestId('card-file-input');
+    const click = vi.spyOn(input, 'click');
+    fireEvent.click(button);
+    expect(click).toHaveBeenCalled();
+    const f = new File(['x'], 'דף.pdf', { type: 'application/pdf' });
+    fireEvent.change(input, { target: { files: [f] } });
+    expect(await screen.findByRole('heading', { level: 1, name: 'קבצים' })).toBeTruthy();
+    await waitFor(() => expect(upload).toHaveBeenCalledWith('k1', f));
   });
   it('assignments card: active only, late first, submitted counted among this class only; guided practice shows recipients', async () => {
     renderPage();

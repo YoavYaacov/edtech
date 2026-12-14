@@ -56,6 +56,18 @@ describe('ClassFiles', () => {
     await waitFor(() => expect(api.listClassFiles).toHaveBeenCalledTimes(2));
   });
 
+  it('files picked by the card shortcut are uploaded once the list is in', async () => {
+    const f = pdf('דף עבודה.pdf');
+    render(<ClassFiles classId="k1" isTeacher initialFiles={[f]} />);
+    await waitFor(() => expect(api.uploadClassFile).toHaveBeenCalledTimes(1));
+    expect(api.uploadClassFile).toHaveBeenCalledWith('k1', f);
+    await waitFor(() => expect(api.listClassFiles).toHaveBeenCalledTimes(2));
+  });
+  it('a student never uploads, even with files handed in', async () => {
+    render(<ClassFiles classId="k1" initialFiles={[pdf()]} />);
+    await screen.findByText('נוסחאות');
+    expect(api.uploadClassFile).not.toHaveBeenCalled();
+  });
   it('teacher can drop files on the list', async () => {
     const { container } = render(<ClassFiles classId="k1" isTeacher />);
     await screen.findByRole('button', { name: 'נוסחאות' });
