@@ -200,7 +200,7 @@ describe('ClassBoard - teacher view', () => {
     await screen.findByText('שלום כיתה');
     fireEvent.click(screen.getByRole('button', { name: 'עריכה' }));
     fireEvent.change(await screen.findByLabelText('תוכן ההודעה'), { target: { value: 'לכולם' } });
-    expect(screen.getByText('ההודעה פורסמה גם ב: יא׳ 1, יב׳ 2')).toBeTruthy();
+    expect(screen.getByText('ההודעה פורסמה גם ב: יב׳ 2')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'בכל 2 הכיתות' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'שמירת שינויים' }));
     await waitFor(() => expect(api.updatePostGroup).toHaveBeenCalledWith('g1', expect.objectContaining({ body: 'לכולם' })));

@@ -222,7 +222,7 @@ function PostCard({ post, isNew, isTeacher, linkables, lessonHref, assignmentHre
         <PostForm initial={{ body: post.body, pinned: post.pinned, commentsMode: post.comments_mode,
           lessonId: post.lesson?.id ?? '', assignmentId: post.assignment?.id ?? '' }}
         linkables={linkables} submitLabel={t.saveEdit} busy={busy} error={error} onSubmit={save} onCancel={() => setEditing(false)}
-        scope={shared ? { count: group.classes.length, names: group.classes.map((c) => c.title).join(', '), value: scope, onChange: setScope } : null} />
+        scope={shared ? { count: group.classes.length, names: group.classes.filter((c) => c.post_id !== post.id).map((c) => c.title).join(', '), value: scope, onChange: setScope } : null} />
       </li>
     );
   }
