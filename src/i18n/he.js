@@ -148,6 +148,9 @@ export const common = {
   none: 'ללא',
   moveUp: 'הזזה למעלה',
   moveDown: 'הזזה למטה',
+  dragToReorder: 'גרירה לשינוי הסדר',
+  dragItem: (title) => `גרירה לשינוי הסדר: ${title}`,
+  dragRole: 'ידית גרירה',
   back: 'חזרה',
 };
 
@@ -256,7 +259,7 @@ export const variants = {
 export const courseOrder = {
   start: 'סידור קורסים',
   title: 'סידור הקורסים',
-  explain: 'הזיזו קורס למעלה או למטה ולחצו “שמירת הסדר”. קורסים בארכיון לא משתתפים בסידור ושומרים על מקומם.',
+  explain: 'גררו קורס בעזרת שלושת הפסים ולחצו “שמירת הסדר”. קורסים בארכיון לא משתתפים בסידור ושומרים על מקומם.',
   save: 'שמירת הסדר',
   saving: 'שומרים…',
   cancel: 'ביטול',
@@ -573,8 +576,7 @@ export const questionPicker = {
   review: 'סקירה',
   clearSelection: 'נקה בחירה',
   remove: 'הסרה מהבחירה',
-  moveUp: 'הזזה למעלה',
-  moveDown: 'הזזה למטה',
+  removeTip: 'הסרת השאלה מהבחירה',
   confirm: (n) => (n === 1 ? 'הוספת השאלה לטיוטה' : `הוספת ${n} שאלות לטיוטה`),
   adding: 'מוסיף…',
   close: 'סגירה',

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import QuestionPicker from '../QuestionPicker';
 import { summarize } from '../pickerSummary';
@@ -57,7 +57,9 @@ describe('QuestionPicker', () => {
     const { onAdd, onClose } = setup(); await screen.findByText('גוף 1');
     await userEvent.click(box(1)); await userEvent.click(box(3));
     const review = screen.getAllByRole('list', { name: 'סקירה' })[0];
-    await userEvent.click(within(review).getByRole('button', { name: 'הזזה למעלה: שאלה 3' }));
+    expect(within(review).queryByRole('button', { name: /הזזה למעלה|הזזה למטה/ })).toBeNull();
+    fireEvent.keyDown(within(review).getByRole('button', { name: 'גרירה לשינוי הסדר: שאלה 3' }), { key: 'ArrowUp' });
+    expect(within(review).getByRole('button', { name: 'הסרה מהבחירה: שאלה 1' })).toBeTruthy();
     await userEvent.click(screen.getAllByRole('button', { name: 'הוספת 2 שאלות לטיוטה' })[0]);
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
     expect(onAdd.mock.calls).toEqual([['q3', 4], ['q1', 5]]);
