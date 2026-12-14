@@ -3,6 +3,8 @@ import { ChevronDown, ArrowDown, ArrowUp, Archive, ArchiveRestore, FolderTree, P
 import Select from '../../components/ui/Select';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
+import LevelTag from '../../components/ui/LevelTag';
+import { unitHue } from '../../lib/topicColors';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/States';
 import Collapsible from '../../components/ui/Collapsible';
@@ -14,7 +16,6 @@ import { common, errors, safeDelete as sd, studentMap, topicStatus as ts, topics
 import styles from './content.module.css';
 
 const MAX_LEVEL = 3;
-const levelTone = { 1: 'lavender', 2: 'sky', 3: 'mint' };
 
 function InlineInput({ initial = '', placeholder, submitLabel, onSubmit, onCancel, autoFocus = false }) {
   const [value, setValue] = useState(initial);
@@ -94,22 +95,24 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
   const isOpen = (id, fallback) => readOpen(nodeKey(id), fallback);
   const setOpen = (id, value) => { writeOpen(nodeKey(id), value); bump((n) => n + 1); };
 
-  function renderList(nodes, level) {
+  // Each unit gets its own hue; its topics and sub-topics carry the same hue in lighter shades.
+  function renderList(nodes, level, hue) {
     return (
       <ul className={styles.tree} data-level={level}>
         {nodes.map((node, index) => {
           const hasKids = node.children.length > 0;
           const open = !hasKids || isOpen(node.id, false) || addingUnder === node.id;
           const branchId = `branch-${node.id}`;
+          const h = level === 1 ? unitHue(index) : hue;
           return (
-          <li key={node.id}>
+          <li key={node.id} className="hued" style={{ '--h': h }}>
             <div className={`${styles.topicRow} ${node.is_archived ? styles.dim : ''}`}>
               {hasKids ? (
                 <button type="button" className={styles.treeToggle} aria-expanded={open} aria-controls={branchId}
                   aria-label={`${open ? t.collapse : t.expand}: ${node.title}`}
                   onClick={() => setOpen(node.id, !open)}><ChevronDown size={18} aria-hidden="true" /></button>
               ) : <span className={styles.treeSpacer} aria-hidden="true" />}
-              <Badge tone={levelTone[level]}>{t.levels[level]}</Badge>
+              <LevelTag level={level}>{t.levels[level]}</LevelTag>
               {editingId === node.id ? (
                 <InlineInput autoFocus initial={node.title} placeholder={t.rename} submitLabel={common.save}
                   onSubmit={rename(node.id)} onCancel={() => setEditingId(null)} />
@@ -156,7 +159,7 @@ export default function TopicTree({ courseId, topics, classes = [], classId = ''
             )}
             {hasKids && (
               <div id={branchId} className={styles.branch} data-open={open} inert={!open || undefined}>
-                <div className={styles.branchInner}>{renderList(node.children, level + 1)}</div>
+                <div className={styles.branchInner}>{renderList(node.children, level + 1, h)}</div>
               </div>
             )}
           </li>

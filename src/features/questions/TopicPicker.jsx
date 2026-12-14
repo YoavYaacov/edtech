@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
+import LevelTag from '../../components/ui/LevelTag';
+import { unitHue } from '../../lib/topicColors';
 import { readOpen, writeOpen } from '../../lib/useCollapsed';
 import { buildTree } from '../../lib/topicTree';
 import { common, questionEditor as t, topics as tt } from '../../i18n/he';
 import tree from '../content/content.module.css';   // the SAME tree look as the course's topic tree
 import styles from './questions.module.css';
 
-const levelTone = { 1: 'lavender', 2: 'sky', 3: 'mint' };
 const hasSelected = (node, sel) => sel.has(node.id) || node.children.some((c) => hasSelected(c, sel));
 
 // Topic picker = the course's topic tree with a checkbox per node (multi-select, as before).
@@ -27,7 +28,7 @@ export default function TopicPicker({ topics, selected, onChange, storageScope =
     readOpen(key(node.id), hasSelected(node, selectedSet));
   const setOpen = (id, v) => { writeOpen(key(id), v); bump((n) => n + 1); };
 
-  function list(nodes, level) {
+  function list(nodes, level, hue) {
     return (
       <ul className={`${tree.tree} ${styles.pickerTree}`} data-level={level}>
         {nodes.map((node, i) => {
@@ -35,8 +36,9 @@ export default function TopicPicker({ topics, selected, onChange, storageScope =
           const open = !kids || isOpen(node, i, nodes);
           const branchId = `picker-branch-${node.id}`;
           const on = selectedSet.has(node.id);
+          const h = level === 1 ? unitHue(i) : hue;
           return (
-            <li key={node.id}>
+            <li key={node.id} className="hued" style={{ '--h': h }}>
               <div className={`${tree.topicRow} ${on ? styles.pickerOn : ''}`}>
                 {kids ? (
                   <button type="button" className={tree.treeToggle} aria-expanded={open} aria-controls={branchId}
@@ -45,14 +47,14 @@ export default function TopicPicker({ topics, selected, onChange, storageScope =
                 ) : <span className={tree.treeSpacer} aria-hidden="true" />}
                 <label className={styles.pickerLabel}>
                   <input type="checkbox" checked={on} onChange={() => toggle(node.id)} />
-                  <Badge tone={levelTone[level]}>{tt.levels[level]}</Badge>
+                  <LevelTag level={level}>{tt.levels[level]}</LevelTag>
                   <span className={styles.pickerTitle}>{node.title}</span>
                   {node.is_archived && <Badge>{common.archived}</Badge>}
                 </label>
               </div>
               {kids && (
                 <div id={branchId} className={tree.branch} data-open={open} inert={!open || undefined}>
-                  <div className={tree.branchInner}>{list(node.children, level + 1)}</div>
+                  <div className={tree.branchInner}>{list(node.children, level + 1, h)}</div>
                 </div>
               )}
             </li>
