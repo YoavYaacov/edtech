@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Home, BookOpen, Library, MessageSquare } from 'lucide-react';
+import { Home, BookOpen, Library, School } from 'lucide-react';
 import AppShell from './AppShell';
 import { ActiveCourseProvider, CourseGate, CourseTabs, useActiveCourse } from '../features/student/ActiveCourse';
 import { useMyClassInCourse } from '../features/classes/useMyClassInCourse';
@@ -9,7 +9,7 @@ const items = [
   { to: '/student', hue: 262, label: nav.studentHome, icon: Home, end: true },
   { to: '/student/subjects', hue: 150, label: nav.studentSubjects, icon: BookOpen },
   { to: '/student/library', hue: 205, label: nav.studentLibrary, icon: Library },
-  { to: '/student/board', hue: 24, label: nav.studentBoard, icon: MessageSquare },
+  { to: '/student/board', hue: 24, label: nav.studentBoard, icon: School },
 ];
 
 // The class board only exists for a student who is in a class of the active course; a private student has no board.
