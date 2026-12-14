@@ -251,29 +251,65 @@ async function enrichAndMerge({ pendingRows, eventRows, role }) {
   return { data: items, error: null };
 }
 
+// C5: a student's unread "new post on the class board" notifications (board_notifications, its own table).
+// Informational, like "משוב חדש": a row exists only while unread and goes away once opened. Its read id is
+// prefixed so markNotificationsRead sends it to its own table. If this read fails the rest of the center
+// still shows: board rows are an addition, never a reason to lose the assignment rows.
+const BOARD_LIMIT = 20;
+// the excerpt is the post's own markdown cut at 140 characters; drop the formatting marks so the row reads as text
+function plainExcerpt(text) {
+  const s = String(text ?? '').replace(/[*_`#>~]/g, '').replace(/\s+/g, ' ').trim();
+  return s.length >= 140 ? `${s.slice(0, 137).trimEnd()}…` : s;
+}
+const BOARD_PREFIX = 'board:';
+async function fetchBoardItems() {
+  const { data, error } = await supabase.rpc('my_board_notifications', { p_limit: BOARD_LIMIT });
+  if (error || !Array.isArray(data)) return [];
+  return data.filter((n) => !n.read_at).map((n) => ({
+    key: `bd:${n.id}`,
+    kind: 'student_board',
+    class_id: n.class_id,
+    course_id: n.course_id,
+    classTitle: n.class_title ?? '',
+    excerpt: plainExcerpt(n.excerpt),
+    oldest: n.created_at,
+    latest: n.created_at,
+    unread: true,
+    absorbedEventIds: [`${BOARD_PREFIX}${n.id}`],
+  }));
+}
+
 // Everything the bell + panel need, in one call. `role` = profile.role
 // ('teacher' | 'student'), from useAuth().
 export async function fetchNotificationCenter(role) {
-  const [pendingRes, eventsRes] = await Promise.all([fetchPendingActions(role), fetchStoredEvents()]);
+  const [pendingRes, eventsRes, boardItems] = await Promise.all([
+    fetchPendingActions(role), fetchStoredEvents(), role === 'student' ? fetchBoardItems() : Promise.resolve([]),
+  ]);
   if (pendingRes.error || eventsRes.error) return { data: null, error: pendingRes.error || eventsRes.error };
 
   const pendingRows = pendingRes.data ?? [];
   const eventRows = eventsRes.data ?? [];
-  if (!pendingRows.length && !eventRows.length) return { data: { items: [] }, error: null };
+  if (!pendingRows.length && !eventRows.length) return { data: { items: sortNewestFirst(boardItems) }, error: null };
 
   const { data: items, error } = await enrichAndMerge({ pendingRows, eventRows, role });
   if (error) return { data: null, error };
-  return { data: { items }, error: null };
+  return { data: { items: boardItems.length ? sortNewestFirst([...items, ...boardItems]) : items }, error: null };
 }
 
 // Recipient marks their own event(s) read — the only client write this
 // table allows (grant update (read_at); RLS scopes it to recipient_id =
 // auth.uid()). Accepts one or several ids so a merged row can clear every
 // event it represents in a single request.
-export const markNotificationsRead = (ids) => {
+export const markNotificationsRead = async (ids) => {
   const list = ids.filter(Boolean);
-  if (!list.length) return Promise.resolve({ data: null, error: null });
-  return supabase.from('notifications').update({ read_at: new Date().toISOString() }).in('id', list);
+  const board = list.filter((id) => String(id).startsWith(BOARD_PREFIX)).map((id) => id.slice(BOARD_PREFIX.length));
+  const events = list.filter((id) => !String(id).startsWith(BOARD_PREFIX));
+  const now = new Date().toISOString();
+  const res = await Promise.all([
+    events.length ? supabase.from('notifications').update({ read_at: now }).in('id', events) : { data: null, error: null },
+    board.length ? supabase.from('board_notifications').update({ read_at: now }).in('id', board) : { data: null, error: null },
+  ]);
+  return res.find((r) => r.error) ?? { data: null, error: null };
 };
 
 // Deep link: entity ids only, q=:position resolved above — the exact same
@@ -287,6 +323,8 @@ export const markNotificationsRead = (ids) => {
 // itself, never a specific question. The actionable "הוחזרה לתיקון" row
 // still resolves to the first relevant question's position, as before.
 export function deepLinkFor(role, row) {
+  // a board notification opens that class's board inside its course (the student's class page follows the active course)
+  if (row.kind === 'student_board') return row.course_id ? `/student/board/board?course=${row.course_id}` : '/student/board/board';
   if (!row.assignment_id) return null;
   if (role === 'teacher') {
     if (!row.position) return null;

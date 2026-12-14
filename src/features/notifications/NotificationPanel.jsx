@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { X, Clock, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { X, Clock, RotateCcw, CheckCircle2, Megaphone } from 'lucide-react';
 import { deepLinkFor } from './notificationsApi';
 import { notifications as t } from '../../i18n/he';
 import styles from './notifications.module.css';
@@ -36,7 +36,8 @@ export default function NotificationPanel({ role, items, loading, error, onRetry
             <ul className={styles.list}>
               {items.map((row) => {
                 const isCorrection = row.kind === 'teacher_pending' && row.correctionCount > 0;
-                const Icon = row.kind === 'student_feedback' ? CheckCircle2
+                const Icon = row.kind === 'student_board' ? Megaphone
+                  : row.kind === 'student_feedback' ? CheckCircle2
                   : row.kind === 'teacher_pending' ? (isCorrection ? RotateCcw : Clock)
                     : RotateCcw;
                 return (
@@ -53,10 +54,11 @@ export default function NotificationPanel({ role, items, loading, error, onRetry
                       <Icon size={16} className={styles.itemIcon} aria-hidden="true" />
                       <span className={styles.itemText}>
                         <span className={styles.itemTitle}>
-                          {row.kind === 'teacher_pending' ? t.pendingTeacherTitle(row.assignmentTitle, row.studentName) : row.assignmentTitle}
+                          {row.kind === 'teacher_pending' ? t.pendingTeacherTitle(row.assignmentTitle, row.studentName)
+                            : row.kind === 'student_board' ? t.boardTitle(row.classTitle) : row.assignmentTitle}
                         </span>
                         <span className={styles.itemMeta}>
-                          {row.kind === 'teacher_pending'
+                          {row.kind === 'student_board' ? row.excerpt : row.kind === 'teacher_pending'
                             ? `${pendingCountText(row)}${row.courseTitle ? ` · ${row.courseTitle}` : ''}`
                             : row.kind === 'student_returned'
                               ? t.pendingStudentStatus

@@ -80,6 +80,8 @@ export const updatePostGroup = (groupId, f) => supabase.rpc('update_class_post_g
 });
 export const deletePostGroup = (groupId) => supabase.rpc('delete_class_post_group', { p_group_id: groupId });
 export const postGroupClasses = (postId) => supabase.rpc('post_group_classes', { p_post_id: postId });
+// C5: the class owner notifies the class's current students about one post (once per student; returns how many were new)
+export const notifyClassPost = (postId) => supabase.rpc('notify_class_post', { p_post_id: postId });
 export const setPostFlags = (postId, pinned, commentsMode) =>
   supabase.rpc('set_class_post_flags', { p_post_id: postId, p_pinned: pinned, p_comments_mode: commentsMode });
 export const deletePost = (postId) => supabase.rpc('delete_class_post', { p_post_id: postId });

@@ -1243,6 +1243,7 @@ export const notifications = {
   eventSubmissionReceived: (student) => `הגשה חדשה${student ? ` (${student})` : ''}`, // teacher's rare unmatched leftover only
   eventFeedbackAvailable: 'התקבל משוב חדש',
   eventReturnedForRevision: 'הוחזר לתיקון', // rare unmatched leftover fallback only — see notificationsApi.reconcile()
+  boardTitle: (cls) => `הודעה חדשה בלוח${cls ? ` · ${cls}` : ''}`,
 };
 
 // ---------------------------------------------------------------------
@@ -1841,6 +1842,9 @@ export const board = {
   commentsModeNow: (m) => `תגובות תלמידים: ${m}`,
   attachLinks: 'קישור לשיעורון או למטלה',
   moreClasses: 'פרסום גם בכיתות נוספות',
+  notifyOff: 'שליחת התראה לתלמידים',
+  notifyOn: 'תישלח התראה לתלמידים',
+  notifyFailed: 'ההודעה פורסמה, אבל לא הצלחנו לשלוח את ההתראה לתלמידים.',
   alsoIn: 'גם בכיתות',
   thisClass: 'הכיתה הזו',
   otherCourse: 'מקצוע אחר: אפשר רק בלי קישור לשיעורון או למטלה',

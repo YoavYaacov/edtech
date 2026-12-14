@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Select from '../../components/ui/Select';
 import LessonPicker from './LessonPicker';
 import {
-  BookOpen, ClipboardList, Copy, Link2, Lock, MessageCircle, MessageCircleOff, MessagesSquare, Pencil, Pin, PinOff, Plus, Trash2, X,
+  Bell, BellOff, BookOpen, ClipboardList, Copy, Link2, Lock, MessageCircle, MessageCircleOff, MessagesSquare, Pencil, Pin, PinOff, Plus, Trash2, X,
 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
@@ -17,7 +17,7 @@ import { useTooltip } from '../../components/ui/Tooltip';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
 import {
-  addComment, createPost, createPostMulti, deleteComment, deletePost, deletePostGroup, fetchTeacherClasses, listComments, listPosts,
+  addComment, createPost, createPostMulti, notifyClassPost, deleteComment, deletePost, deletePostGroup, fetchTeacherClasses, listComments, listPosts,
   postGroupClasses, setPostFlags, updatePost, updatePostGroup,
 } from './classesApi';
 import { isNewPost, markSeen, readSeen } from './classOverview';
@@ -26,7 +26,7 @@ import styles from '../content/content.module.css';
 
 const MODES = ['off', 'open', 'locked'];
 const MODE_ICON = { off: MessageCircleOff, open: MessageCircle, locked: Lock };
-const EMPTY = { body: '', pinned: false, commentsMode: 'off', lessonId: '', assignmentId: '' };
+const EMPTY = { body: '', pinned: false, commentsMode: 'off', lessonId: '', assignmentId: '', notify: false };
 const MAX_CLASSES = 15;
 
 // A refusal that names the class it happened in (multi-class post/edit) says which class.
@@ -70,7 +70,7 @@ function ModeMenu({ value, onChange }) {
 
 // classes: the teacher's OTHER classes (creating only) → the post can go to several classes at once.
 // scope: { count, names, value, onChange } when editing a post that was published to several classes.
-function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubmit, onCancel, classes = null, currentCourse = null, scope = null }) {
+function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubmit, onCancel, classes = null, currentCourse = null, scope = null, canNotify = false }) {
   const [f, setF] = useState(initial);
   const [links, setLinks] = useState(Boolean(initial.lessonId || initial.assignmentId));
   const [multi, setMulti] = useState(false);
@@ -106,6 +106,10 @@ function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubm
           variant={f.pinned ? 'secondary' : 'ghost'} onClick={() => setF((p) => ({ ...p, pinned: !p.pinned }))} />
         <ModeMenu value={f.commentsMode} onChange={(m) => setF((p) => ({ ...p, commentsMode: m }))} />
         <IconButton icon={Link2} label={t.attachLinks} aria-pressed={links} variant={links ? 'secondary' : 'ghost'} onClick={() => setLinks((v) => !v)} />
+        {canNotify && (
+          <IconButton icon={f.notify ? Bell : BellOff} label={f.notify ? t.notifyOn : t.notifyOff} aria-pressed={f.notify}
+            variant={f.notify ? 'secondary' : 'ghost'} onClick={() => setF((p) => ({ ...p, notify: !p.notify }))} />
+        )}
         {classes && (
           <IconButton icon={Copy} label={t.moreClasses} aria-pressed={multi} variant={multi ? 'secondary' : 'ghost'} onClick={() => setMulti((v) => !v)} />
         )}
@@ -273,6 +277,7 @@ export default function ClassBoard({ classId, isTeacher = false, linkables = nul
   const [creating, setCreating] = useState(startCreating);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [seen] = useState(() => (isTeacher ? null : readSeen(classId)));
   // the teacher's classes, for "publish in more classes" (loaded once the form opens)
   const [mine, setMine] = useState(null);
@@ -287,13 +292,32 @@ export default function ClassBoard({ classId, isTeacher = false, linkables = nul
   useEffect(() => { if (!isTeacher && posts.status === 'ready') markSeen(classId); }, [isTeacher, classId, posts.status]);
 
   async function publish(f, extra = []) {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setNotice('');
     const { data, error: err } = extra.length
       ? await createPostMulti([classId, ...extra], f) : await createPost(classId, f);
     setBusy(false);
     if (err) { setError(errors.generic); return; }
     if (!data?.ok) { setError(reasonText(data, mine)); return; }
-    setCreating(false); await posts.reload();
+    setCreating(false);
+    await posts.reload();
+    if (f.notify && !(await notifyStudents(data, extra.length > 0))) setNotice(t.notifyFailed);
+  }
+
+  // C5: one notification per student in each class the post went to. A multi-class post returns only its group,
+  // so its copies are found from the newest post here (which must belong to that group).
+  async function notifyStudents(created, multi) {
+    let ids = created.id ? [created.id] : [];
+    if (multi) {
+      const list = (await listPosts(classId)).data ?? [];
+      const newest = [...list].sort((x, y) => (x.created_at < y.created_at ? 1 : -1))[0];
+      if (!newest) return false;
+      const { data: g, error: gErr } = await postGroupClasses(newest.id);
+      if (gErr || !g || g.group_id !== created.group_id) return false;
+      ids = (g.classes ?? []).map((c) => c.post_id);
+    }
+    if (!ids.length) return false;
+    const res = await Promise.all(ids.map((id) => notifyClassPost(id)));
+    return res.every((r) => !r.error && r.data?.ok);
   }
 
   if (posts.status === 'loading') return <LoadingState />;
@@ -304,10 +328,11 @@ export default function ClassBoard({ classId, isTeacher = false, linkables = nul
         <div className={styles.boardHead}>
           {creating
             ? <PostForm linkables={linkables} submitLabel={t.publish} busy={busy} error={error} onSubmit={publish} onCancel={() => setCreating(false)}
-              classes={others} currentCourse={currentCourse} />
+              classes={others} currentCourse={currentCourse} canNotify />
             : <IconButton icon={Plus} variant="primary" label={t.newPost} onClick={() => setCreating(true)} />}
         </div>
       )}
+      {notice && <p className={styles.errorNote} role="alert">{notice}</p>}
       {posts.data.length === 0
         ? <EmptyState title={t.empty} />
         : (
