@@ -60,11 +60,14 @@ export function CoursePicker() {
 
 // Rendered in place of <Outlet/> by the student layout.
 export function CourseGate() {
-  const outlet = useOutlet(); const { pathname } = useLocation();
+  const outlet = useOutlet(); const { pathname, search } = useLocation();
   const { active, courses, ready, status, reload } = useActiveCourse();
   if (!ready) return <LoadingState />;
   if (status === 'error') return <ErrorState message={t.loadError} onRetry={reload} />;
-  if (courses.length >= 2 && !active && !OWN_COURSE.test(pathname)) return <CoursePicker />;
+  // a link that names its course (a board notification: /student/board/board?course=…) is a page of that course too
+  const named = new URLSearchParams(search).get('course');
+  const ownCourse = OWN_COURSE.test(pathname) || (pathname.startsWith('/student/board') && courses.some((c) => c.id === named));
+  if (courses.length >= 2 && !active && !ownCourse) return <CoursePicker />;
   return outlet;
 }
 

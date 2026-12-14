@@ -29,7 +29,8 @@ export default function StudentBoardPage() {
   useAdoptCourse(params.get('course')); // a board notification opens the class of its own course
   if (mine.status === 'loading') return <LoadingState />;
   if (mine.status === 'error') return <ErrorState message={errors.generic} onRetry={mine.reload} />;
-  const classes = (mine.data ?? []).filter((c) => !active || c.course_id === active.id); // the class belongs to the active course
+  const courseId = params.get('course') || active?.id; // a notification's course wins until it becomes the active one
+  const classes = (mine.data ?? []).filter((c) => !courseId || c.course_id === courseId); // the class belongs to the active course
   if (classes.length === 0) return <Navigate to="/student" replace />; // no class in this course: there is no class page
   const current = classes[0];
   return <ClassPage key={current.class_id} cls={current} />;

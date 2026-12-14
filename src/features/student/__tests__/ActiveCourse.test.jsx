@@ -57,6 +57,13 @@ describe('active course', () => {
     await screen.findByTestId('map'); await waitFor(() => expect(screen.getByTestId('map').textContent).toBe('מפה:מדעי המחשב'));
     expect(readActiveCourse('u1')).toBe('c2');
   });
+  it('a board notification link names its course: no picker; an unknown course still asks', async () => {
+    courses = [A, B]; renderAt('/student/board?course=c2');
+    expect(await screen.findByTestId('board')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'בחירת קורס' })).toBeNull();
+    renderAt('/student/board?course=zzz'); // an unknown course still asks
+    expect(await screen.findByRole('heading', { name: 'בחירת קורס' })).toBeTruthy();
+  });
   it('a link to a course the student is not enrolled in does not change the active course', async () => {
     courses = [A, B]; sessionStorage.setItem('hevanti.activeCourse:u1', 'c1'); renderAt('/student/subjects/zzz');
     await screen.findByTestId('map'); await waitFor(() => expect(screen.getByTestId('map').textContent).toBe('מפה:מתמטיקה'));
