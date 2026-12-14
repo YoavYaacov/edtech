@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ChartNoAxesColumn, ChevronDown, ChevronUp, ClipboardList, FolderOpen, Link as LinkIcon, Megaphone, Menu, RotateCcw, Users } from 'lucide-react';
+import { ChartNoAxesColumn, ClipboardList, FolderOpen, Link as LinkIcon, Megaphone, RotateCcw, Users } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
-import { dropKey, isDefaultOrder, moveKey } from './classLayout';
+import { DragHandle, arrayMove, useDragSort } from '../../components/ui/DragSort';
+import { isDefaultOrder } from './classLayout';
 import { classEnv as t } from '../../i18n/he';
 import styles from './classPage.module.css';
 
@@ -14,18 +15,15 @@ const LOOK = {
   students: { icon: Users, hue: 205 },
 };
 
-// The teacher's list for ordering the class page cards (C4, D26): drag by the three-bar handle, or move with the
-// arrows (the accessible way, and the way on touch screens). Every change is applied at once; the page saves it.
+// The teacher's list for ordering the class page cards (C4, D26): drag by the three-bar handle (mouse or finger;
+// ↑/↓ on the focused handle for the keyboard). Every change is applied at once; the page saves it.
 export default function ArrangeCards({ order, onChange, busy }) {
-  const [dragging, setDragging] = useState(null);
-  const [over, setOver] = useState(null);
   const [said, setSaid] = useState('');
-
-  const apply = (next, key) => {
-    if (next === order) return;
+  const sort = useDragSort((_, from, to) => {
+    const next = arrayMove(order, from, to);
     onChange(next);
-    setSaid(t.arrangeMoved(t.cards[key], next.indexOf(key) + 1, next.length));
-  };
+    setSaid(t.arrangeMoved(t.cards[next[to]], to + 1, next.length));
+  }, { disabled: busy });
 
   return (
     <div className={styles.arrange}>
@@ -34,23 +32,13 @@ export default function ArrangeCards({ order, onChange, busy }) {
         {order.map((key, i) => {
           const { icon: Icon, hue } = LOOK[key] ?? LOOK.assignments;
           const title = t.cards[key];
+          const it = sort.item('', i);
           return (
-            <li key={key} className={`hued ${styles.arrangeRow} ${over === key && dragging !== key ? styles.dropTarget : ''} ${dragging === key ? styles.dragged : ''}`}
-              style={{ '--h': hue }} data-testid={`arrange-${key}`}
-              onDragOver={(e) => { if (dragging) { e.preventDefault(); setOver(key); } }}
-              onDragLeave={() => setOver((o) => (o === key ? null : o))}
-              onDrop={(e) => { e.preventDefault(); if (dragging) apply(dropKey(order, dragging, key), dragging); setDragging(null); setOver(null); }}>
-              <span className={styles.handle} draggable={!busy} aria-hidden="true" title={t.dragCard(title)}
-                onDragStart={(e) => { setDragging(key); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', key); }}
-                onDragEnd={() => { setDragging(null); setOver(null); }}>
-                <Menu size={18} />
-              </span>
+            <li key={key} ref={it.ref} data-sort={it['data-sort']} className={`hued ${styles.arrangeRow}`}
+              style={{ '--h': hue, ...it.style }} data-testid={`arrange-${key}`}>
+              <DragHandle sort={sort} index={i} count={order.length} label={title} disabled={busy} />
               <span className={styles.cardIcon} aria-hidden="true"><Icon size={16} /></span>
               <span className={styles.arrangeTitle}>{title}</span>
-              <span className={styles.arrangeMoves}>
-                <IconButton icon={ChevronUp} label={t.moveCardUp(title)} disabled={busy || i === 0} onClick={() => apply(moveKey(order, key, -1), key)} />
-                <IconButton icon={ChevronDown} label={t.moveCardDown(title)} disabled={busy || i === order.length - 1} onClick={() => apply(moveKey(order, key, 1), key)} />
-              </span>
             </li>
           );
         })}

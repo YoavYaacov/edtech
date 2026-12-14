@@ -2017,12 +2017,9 @@ export const classEnv = {
   openMap: 'מפת הנושאים',
   // order of the cards (C4)
   arrange: 'סידור הכרטיסים',
-  arrangeHint: 'גוררים בידית או מזיזים בחצים. התלמידים רואים את אותו הסדר.',
+  arrangeHint: 'גוררים בשלושת הפסים. התלמידים רואים את אותו הסדר.',
   arrangeDone: 'סיום',
   arrangeReset: 'חזרה לסדר הרגיל',
-  dragCard: (title) => `גרירת ${title}`,
-  moveCardUp: (title) => `הזזת ${title} למעלה`,
-  moveCardDown: (title) => `הזזת ${title} למטה`,
   arrangeFailed: 'הסדר לא נשמר. אפשר לנסות שוב.',
   arrangeMoved: (title, n, total) => `${title} במקום ${n} מתוך ${total}`,
   // links card (C1)
