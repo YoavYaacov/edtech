@@ -13,6 +13,60 @@
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 .chip[aria-pressed='true'] { background: var(--lavender-50); border-color: var(--lavender-700); font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+/* Filter groups: a small coloured heading over each row, so topic / sub-topic / difficulty never look alike. */
+.group { display: flex; flex-direction: column; gap: var(--space-2); }
+.groupLabel { font-size: var(--fs-sm); font-weight: 700; color: var(--lavender-700); }
+
+/* Units: one hue each (--h is set per chip from topicColors.js). Fixed lightness keeps the text readable (AA). */
+.unit {
+  --h: 262;
+  background: hsl(var(--h) 85% 94%); border-color: hsl(var(--h) 50% 82%); color: hsl(var(--h) 55% 24%); font-weight: 600;
+}
+.unit:hover { background: hsl(var(--h) 80% 90%); }
+.unit[aria-pressed='true'] { background: hsl(var(--h) 72% 83%); border-color: hsl(var(--h) 55% 34%); box-shadow: 0 0 0 1px hsl(var(--h) 55% 34%); }
+
+/* Sub-topics: a panel in a lighter shade of the chosen unit, with its name, and smaller white chips inside it. */
+.subPanel {
+  --h: 262;
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-3); border-radius: var(--radius-lg);
+  background: hsl(var(--h) 80% 97%); border: 1px solid hsl(var(--h) 55% 88%); border-inline-start: 4px solid hsl(var(--h) 55% 62%);
+}
+.subPanel .groupLabel { color: hsl(var(--h) 50% 28%); }
+.sub {
+  min-height: 32px; background: var(--surface); border-color: hsl(var(--h) 50% 82%); color: hsl(var(--h) 50% 24%);
+}
+.sub:hover { background: hsl(var(--h) 80% 95%); }
+.sub[aria-pressed='true'] { background: hsl(var(--h) 75% 88%); border-color: hsl(var(--h) 50% 36%); }
+
+/* Difficulty: its own look (rounded squares, warm, with stars), not another row of pills. */
+.level { border-radius: var(--radius-md); background: var(--butter-50); border-color: var(--butter-200); color: var(--text); }
+.level:hover { background: #FFF3C2; }
+.level[aria-pressed='true'] { background: var(--butter-200); border-color: var(--butter-700); }
+.stars { color: #B7860B; letter-spacing: 1px; font-size: 0.85em; }
+.levelTag { display: inline-flex; align-items: center; gap: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-sm); background: var(--butter-50); border: 1px solid var(--butter-200); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.topicTag { --h: 262; display: inline-flex; padding: 1px var(--space-2); border-radius: 999px; background: hsl(var(--h) 85% 94%); color: hsl(var(--h) 55% 24%); border: 1px solid hsl(var(--h) 50% 84%); font-size: var(--fs-xs); font-weight: 600; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.listHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.sortBtn { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 32px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--lavender-700); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.sortBtn:hover { background: var(--surface-hover); }
+.sortBtn:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; }
+
+/* Dark theme: same hues, dark tints and light text. */
+:global(:root[data-theme='dark']) .unit, :global(:root[data-theme='dark']) .topicTag { background: hsl(var(--h) 30% 22%); border-color: hsl(var(--h) 30% 38%); color: hsl(var(--h) 70% 86%); }
+:global(:root[data-theme='dark']) .unit:hover { background: hsl(var(--h) 30% 27%); }
+:global(:root[data-theme='dark']) .unit[aria-pressed='true'] { background: hsl(var(--h) 35% 33%); border-color: hsl(var(--h) 60% 72%); box-shadow: 0 0 0 1px hsl(var(--h) 60% 72%); }
+:global(:root[data-theme='dark']) .subPanel { background: hsl(var(--h) 25% 14%); border-color: hsl(var(--h) 25% 26%); border-inline-start-color: hsl(var(--h) 45% 50%); }
+:global(:root[data-theme='dark']) .subPanel .groupLabel { color: hsl(var(--h) 70% 82%); }
+:global(:root[data-theme='dark']) .sub { background: var(--surface); border-color: hsl(var(--h) 25% 34%); color: hsl(var(--h) 60% 85%); }
+:global(:root[data-theme='dark']) .sub:hover { background: hsl(var(--h) 25% 20%); }
+:global(:root[data-theme='dark']) .sub[aria-pressed='true'] { background: hsl(var(--h) 30% 28%); border-color: hsl(var(--h) 60% 72%); }
+:global(:root[data-theme='dark']) .level:hover { background: var(--butter-200); }
+:global(:root[data-theme='dark']) .stars { color: var(--butter-700); }
+/* High contrast: keep the hue as a tint only, with full-strength text and borders. */
+:global(:root[data-contrast='high']) .unit, :global(:root[data-contrast='high']) .sub, :global(:root[data-contrast='high']) .topicTag { color: var(--text); border-color: var(--border-strong); }
 .chip:focus-visible, .more:focus-visible, .barBtn:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; }
 .cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .card { position: relative; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }

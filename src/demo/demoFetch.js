@@ -1,11 +1,12 @@
 import { DEMO_STUDENT_ID, DEMO_USER_ID, demoPersona, demoUserId } from './demoMode';
 import { makeDb } from './demoData';
 import { DEMO_AQ_IMAGES, DEMO_IMAGE_FILES } from './demoImages';
+import { DEMO_QUESTIONS } from './demoQuestions';
 
 // An in-memory PostgREST/GoTrue look-alike. Changes live only until the page is reloaded.
 const db = makeDb();
 // question images (M7): bank rows, published copies and the "files" (object URLs of what was picked in this tab)
-db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
+db.questions = [...DEMO_QUESTIONS]; db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
 export const demoImageUrl = (path) => files.get(path) ?? null;
 const RESERVED = new Set(['select', 'order', 'limit', 'offset', 'on_conflict', 'columns']);
 const J = (body, status = 200, extra = {}) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...extra } });
@@ -60,6 +61,7 @@ const tables = {
   lesson_early_access: () => db.lesson_early_access,
   lesson_bundles: () => [{ version_id: null, html: db.lessonHtml }],
   teacher_review_queue: () => [],
+  questions: () => db.questions,
   question_images: () => db.qimages,
   assignment_question_images: () => db.aqImages,
 };

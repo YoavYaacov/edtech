@@ -99,6 +99,44 @@ describe('QuestionImagesEditor', () => {
   });
 });
 
+describe('QuestionImagesEditor: paste and drag-and-drop', () => {
+  const clip = (files, text = '') => ({ files, types: files.length ? ['Files'] : [], getData: (k) => (k === 'text/plain' ? text : '') });
+  it('Ctrl+V of an image adds it at once, with its preview', async () => {
+    let last = []; render(<Harness onList={(l) => { last = l; }} />);
+    fireEvent.paste(document.body, { clipboardData: clip([file('shot.png')]) });
+    await waitFor(() => expect(last.length).toBe(1));
+    expect(last[0]).toEqual(expect.objectContaining({ url: 'blob:shot.png', type: 'image/png' }));
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'blob:shot.png');
+    expect(screen.getByText('התמונה נוספה. היא תישמר יחד עם השאלה.')).toBeInTheDocument();
+  });
+  it('a paste of text with a picture (Word, Excel) into a text field stays a text paste', async () => {
+    let calls = 0; render(<><textarea aria-label="גוף" /><Harness onList={() => { calls += 1; }} /></>);
+    fireEvent.paste(screen.getByLabelText('גוף'), { clipboardData: clip([file('cells.png')], 'a\tb') });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls).toBe(0);
+  });
+  it('an image pasted inside the text field (no text with it) is still added', async () => {
+    let last = []; render(<><textarea aria-label="גוף" /><Harness onList={(l) => { last = l; }} /></>);
+    fireEvent.paste(screen.getByLabelText('גוף'), { clipboardData: clip([file('p.png')]) });
+    await waitFor(() => expect(last.length).toBe(1));
+  });
+  it('dropping files adds them, keeps the limit and explains a wrong type', async () => {
+    let last = []; render(<Harness onList={(l) => { last = l; }} />);
+    const zone = screen.getByTestId('question-image-drop');
+    const dt = { files: [file('a.png'), file('b.gif', 'image/gif')], types: ['Files'] };
+    fireEvent.dragEnter(zone, { dataTransfer: dt });
+    expect(zone).toHaveAttribute('data-dragging');
+    expect(screen.getByText('שחררו כדי להוסיף את התמונה')).toBeInTheDocument();
+    fireEvent.drop(zone, { dataTransfer: dt });
+    await waitFor(() => expect(last.length).toBe(1));
+    expect(zone).not.toHaveAttribute('data-dragging');
+    expect(screen.getByRole('alert')).toHaveTextContent('PNG, JPEG או WebP');
+    fireEvent.drop(zone, { dataTransfer: { files: [file('c.png'), file('d.png'), file('e.png')], types: ['Files'] } });
+    await waitFor(() => expect(last.length).toBe(3));
+    expect(screen.getByRole('alert')).toHaveTextContent('עד 3 תמונות');
+  });
+});
+
 describe('QuestionImages (display)', () => {
   it('signs stored paths, uses the description as alt text, and opens a larger view', async () => {
     const show = vi.fn(); HTMLDialogElement.prototype.showModal = function () { this.open = true; show(); };
