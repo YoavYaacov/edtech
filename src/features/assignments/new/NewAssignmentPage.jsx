@@ -137,7 +137,7 @@ export default function NewAssignmentPage() {
           {chosen.length > 0 && <p className={styles.muted} role="status">{t.recipientsCount(chosen.length)}</p>}
         </div>
 
-        <MarkdownField variant="compact" autoGrow label={t.instructions} rows={3} maxRows={16} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+        <MarkdownField previewFirst variant="compact" autoGrow label={t.instructions} rows={2} maxRows={16} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
 
         <div className={styles.panel}>
           <div className={styles.row}>

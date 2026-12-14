@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Bold, Code, Ellipsis, Italic, Link2, List, ListOrdered, Sigma, SquareCode, Strikethrough, Underline } from 'lucide-react';
 import { codeBlock, continueList, findMath, isInsideFence, mathAt, prefixLines, replaceMath, toggleWrap, wrap } from './markdownEdits';
 import Markdown from './Markdown';
@@ -19,12 +19,24 @@ const MathPanel = lazy(() => import('./math/MathPanel'));
 //   * an Edit / Preview switch rendered by the SAME <Markdown> the student sees. Switching never changes the text
 //     (the textarea stays mounted, only hidden, so even its undo history survives).
 // The value is always the raw Markdown string; onChange receives an event-like { target: { value } }.
-export default function MarkdownField({ label, hint, value, onChange, rows = 4, math = true, variant = 'full', autoGrow = false, maxRows = 16, ...props }) {
+export default function MarkdownField({ label, hint, value, onChange, rows = 4, math = true, variant = 'full', autoGrow = false, maxRows = 16, previewFirst = false, ...props }) {
   const id = useId();
   const ref = useRef(null);
   const previewRef = useRef(null);
   const compact = variant === 'compact';
-  const [mode, setMode] = useState('write'); // write | preview
+  // previewFirst (editing screens): a field that already has content opens as its rendered preview; clicking the text or
+  // "edit" switches to the source. An empty field opens for writing. Content that arrives after mount (async load) also
+  // opens as preview, until the user has touched the field.
+  const [mode, setMode] = useState(() => (previewFirst && value ? 'preview' : 'write')); // write | preview
+  const touched = useRef(false);
+  useEffect(() => {
+    if (previewFirst && !touched.current && value && mode === 'write' && document.activeElement !== ref.current) setMode('preview');
+  }, [previewFirst, value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const switchMode = (m) => { touched.current = true; setMode(m); };
+  const editFromPreview = () => {
+    touched.current = true; setMode('write');
+    requestAnimationFrame(() => { const el = ref.current; if (el) { el.focus(); const end = el.value.length; el.setSelectionRange(end, end); } });
+  };
   const [more, setMore] = useState(false);   // secondary tools row (strike, link, code, lists) — closed by default
   // Auto-grow (communication editors): the textarea follows its content between `rows` and `maxRows`, then scrolls.
   // Measured on an off-screen clone, so the real field never collapses to height:auto — that collapse shrinks the page for a
@@ -124,9 +136,9 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
     requestAnimationFrame(() => { const el = ref.current; if (el && mode === 'write') { el.focus(); el.setSelectionRange(out.caret, out.caret); } });
   }
   function onPreviewClick(e) {
-    if (!math) return;
-    const node = e.target.closest?.('.katex, .katex-error');
-    if (!node || !previewRef.current) return;
+    if (e.target.closest?.('a')) return;
+    const node = math ? e.target.closest?.('.katex, .katex-error') : null;
+    if (!node || !previewRef.current) { if (previewFirst && (window.getSelection?.()?.isCollapsed ?? true)) editFromPreview(); return; }
     const all = Array.from(previewRef.current.querySelectorAll('.katex, .katex-error')).filter((n) => !n.parentElement.closest('.katex'));
     const hit = findMath(value)[all.indexOf(node.closest('.katex-display > .katex') ?? node)];
     if (hit) setPanel({ range: hit, latex: hit.latex, display: hit.display });
@@ -214,8 +226,8 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
             </button>
           )}
           <div className={styles.modes} role="group" aria-label={t.modeSwitch}>
-            <button type="button" aria-pressed={writing} className={writing ? styles.modeOn : ''} onClick={() => setMode('write')}>{t.edit}</button>
-            <button type="button" aria-pressed={!writing} className={!writing ? styles.modeOn : ''} onClick={() => setMode('preview')}>{t.preview}</button>
+            <button type="button" aria-pressed={writing} className={writing ? styles.modeOn : ''} onClick={() => switchMode('write')}>{t.edit}</button>
+            <button type="button" aria-pressed={!writing} className={!writing ? styles.modeOn : ''} onClick={() => switchMode('preview')}>{t.preview}</button>
           </div>
         </div>
         {writing && more && (
@@ -234,7 +246,7 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
 
         {!writing && (
           <div ref={previewRef} className={`${styles.preview} ${math ? styles.previewMath : ''}`} onClick={onPreviewClick}
-            data-testid="md-preview" style={{ minHeight: `${rows * 1.6}em` }}>
+            data-testid="md-preview" style={{ minHeight: `${(previewFirst ? Math.min(rows, 2) : rows) * 1.6}em`, cursor: previewFirst ? 'text' : undefined }}>
             <Markdown empty={<p className={styles.previewEmpty}>{t.previewEmpty}</p>}>{value}</Markdown>
           </div>
         )}

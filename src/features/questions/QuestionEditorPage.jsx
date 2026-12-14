@@ -245,7 +245,7 @@ export default function QuestionEditorPage() {
         <div className={styles.panelHead}>
           <h2 id="sec-content" className={styles.panelTitle}>{t.sectionContent}</h2>
         </div>
-        <MarkdownField label={t.body} hint={t.bodyHint} rows={10} value={values.body_md} onChange={set('body_md')} />
+        <MarkdownField previewFirst autoGrow maxRows={28} label={t.body} hint={t.bodyHint} rows={2} value={values.body_md} onChange={set('body_md')} />
         {hasCode && (
           <div className={styles.codeField}>
             <span className={styles.fieldLabel}>{t.starterCode}</span>
@@ -271,8 +271,8 @@ export default function QuestionEditorPage() {
         <h2 id="sec-hints" className={styles.panelTitle}><Lock size={18} aria-hidden="true" />{t.sectionHints}</h2>
         <p className={styles.muted}>{t.hintsExplain}</p>
         <div className={styles.grid2}>
-          <MarkdownField variant="compact" autoGrow maxRows={12} label={t.hint1} rows={2} value={values.hint1} onChange={set('hint1')} />
-          <MarkdownField variant="compact" autoGrow maxRows={12} label={t.hint2} rows={2} value={values.hint2} onChange={set('hint2')} />
+          <MarkdownField previewFirst variant="compact" autoGrow maxRows={12} label={t.hint1} rows={2} value={values.hint1} onChange={set('hint1')} />
+          <MarkdownField previewFirst variant="compact" autoGrow maxRows={12} label={t.hint2} rows={2} value={values.hint2} onChange={set('hint2')} />
         </div>
       </section>
 
@@ -285,21 +285,21 @@ export default function QuestionEditorPage() {
             <CodeEditor value={values.solution_code} onChange={set('solution_code')} language={lang} label={t.solutionCode} />
           </div>
         )}
-        <MarkdownField label={t.explanation} rows={8} value={values.explanation_md} onChange={set('explanation_md')} />
+        <MarkdownField previewFirst autoGrow maxRows={28} label={t.explanation} rows={2} value={values.explanation_md} onChange={set('explanation_md')} />
       </section>
 
       {finalAnswerQ.data === true && (
         <section className={`${styles.panel} ${styles.secret}`} aria-labelledby="sec-final">
           <h2 id="sec-final" className={styles.panelTitle}><Lock size={18} aria-hidden="true" />{t.sectionFinalAnswer}</h2>
           <p className={styles.muted}>{t.finalAnswerExplain}</p>
-          <MarkdownField variant="full" autoGrow maxRows={16} label={t.finalAnswer} rows={3} value={values.final_answer_md} onChange={set('final_answer_md')} />
+          <MarkdownField previewFirst variant="full" autoGrow maxRows={16} label={t.finalAnswer} rows={2} value={values.final_answer_md} onChange={set('final_answer_md')} />
         </section>
       )}
 
       <section className={`${styles.panel} ${styles.private}`} aria-labelledby="sec-notes">
         <h2 id="sec-notes" className={styles.panelTitle}><EyeOff size={18} aria-hidden="true" />{t.sectionNotes}</h2>
         <p className={styles.muted}>{t.notesExplain}</p>
-        <MarkdownField variant="compact" autoGrow maxRows={12} rows={2} value={values.teacher_notes} onChange={set('teacher_notes')} aria-label={t.sectionNotes} />
+        <MarkdownField previewFirst variant="compact" autoGrow maxRows={12} rows={2} value={values.teacher_notes} onChange={set('teacher_notes')} aria-label={t.sectionNotes} />
       </section>
 
       <div className={styles.saveBar}>
