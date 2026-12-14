@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { ChartNoAxesColumn, ClipboardList, ExternalLink, Link as LinkIcon, Maximize2, Megaphone, Pin, Plus, UserPlus, Users } from 'lucide-react';
+import { ChartNoAxesColumn, ClipboardList, ExternalLink, FolderOpen, Link as LinkIcon, Maximize2, Megaphone, Pin, Plus, Upload, UserPlus, Users } from 'lucide-react';
+import { FileKindIcon } from './ClassFiles';
+import { openClassFile } from './classFilesApi';
 import IconButton from '../../components/ui/IconButton';
 import { LoadingState } from '../../components/ui/States';
 import { AssignmentRow } from './ClassAssignments';
@@ -123,6 +125,29 @@ export function LinksCard({ base, links, loading, canAdd }) {
           {list.length > shown && <li><Link className={styles.chipMore} to={`${base}/links`}>{t.andMore(list.length - shown)}</Link></li>}
         </ul>
       )}
+    </Card>
+  );
+}
+
+// Files (C2): the newest few; a click opens the file in a new tab. Teachers get an "upload" icon that opens the files screen.
+export function FilesCard({ base, files, loading, canAdd }) {
+  const shown = 4;
+  const list = files ?? [];
+  return (
+    <Card icon={FolderOpen} hue={45} title={t.cards.files} count={list.length || null} href={`${base}/files`} loading={loading}
+      actions={canAdd ? <IconButton icon={Upload} label={t.addFile} to={`${base}/files`} /> : null}>
+      {list.length === 0 ? <p className={styles.quiet}>{canAdd ? t.noFilesTeacher : t.noFiles}</p> : (
+        <ul className={styles.rows}>
+          {list.slice(0, shown).map((f) => (
+            <li key={f.id} className={styles.row}>
+              <FileKindIcon mime={f.mime_type} />
+              <button type="button" className={`${styles.rowTitle} ${styles.clamp} ${styles.linkButton}`} onClick={() => openClassFile(f.path)}>{f.title}</button>
+              <span className={styles.date}>{shortDate(f.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.length > shown && <Link className={styles.more} to={`${base}/files`}>{t.moreFiles(list.length - shown)}</Link>}
     </Card>
   );
 }

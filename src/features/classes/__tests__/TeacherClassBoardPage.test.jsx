@@ -7,6 +7,7 @@ const cls = vi.hoisted(() => ({ fetchClassInfo: vi.fn(), fetchLinkables: vi.fn()
   fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn(), listClassLinks: vi.fn() }));
 const content = vi.hoisted(() => ({ fetchClasses: vi.fn(), fetchEnrollments: vi.fn(), fetchTopics: vi.fn(), fetchTopicStatuses: vi.fn(), setClassMember: vi.fn(), setTopicStatus: vi.fn(), deleteClass: vi.fn() }));
 vi.mock('../classesApi', () => ({ ...cls, joinUrl: (t) => t }));
+vi.mock('../classFilesApi', async (orig) => ({ ...(await orig()), listClassFiles: () => Promise.resolve({ data: [], error: null }) }));
 vi.mock('../../content/contentApi', () => content);
 vi.mock('../ClassBoard', () => ({ default: ({ startCreating }) => <div>{startCreating ? 'BOARD NEW' : 'BOARD'}</div> }));
 HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };
@@ -54,7 +55,7 @@ describe('Class environment (cards)', () => {
     expect(screen.getByRole('heading', { name: 'יא׳ 1', level: 1 })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'כיתות' }).getAttribute('href')).toBe('/teacher/classes');
     const cards = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(cards).toEqual(['מטלות', 'לוח', 'התקדמות בחומר', 'קישורים', 'תלמידים']);
+    expect(cards).toEqual(['מטלות', 'לוח', 'התקדמות בחומר', 'קישורים', 'קבצים', 'תלמידים']);
     ['קישור הצטרפות ורשימה', 'פעולות נוספות'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeTruthy());
     ['פתיחת מטלות', 'פתיחת לוח', 'פתיחת התקדמות בחומר', 'פתיחת תלמידים', 'הודעה חדשה', 'הוספת תלמיד לכיתה']
       .forEach((n) => expect(screen.getByRole('link', { name: n })).toBeTruthy());
