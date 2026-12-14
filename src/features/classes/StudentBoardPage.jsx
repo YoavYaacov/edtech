@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../components/ui/PageHeader';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
@@ -9,7 +9,7 @@ import ClassLinks from './ClassLinks';
 import ClassFiles from './ClassFiles';
 import { listClassFiles } from './classFilesApi';
 import { MyAssignments, MyAssignmentsCard, MyBoardCard } from './StudentClassCards';
-import { useActiveCourse } from '../student/ActiveCourse';
+import { useActiveCourse, useAdoptCourse } from '../student/ActiveCourse';
 import { fetchMyClasses, listClassLinks, listPosts } from './classesApi';
 import { boardPreview, readSeen, studentAssignments, topicProgress } from './classOverview';
 import { fetchMyAssignments } from '../workspace/workspaceApi';
@@ -25,9 +25,12 @@ const BASE = '/student/board';
 export default function StudentBoardPage() {
   const mine = useAsync(() => fetchMyClasses(), []);
   const { active } = useActiveCourse();
+  const [params] = useSearchParams();
+  useAdoptCourse(params.get('course')); // a board notification opens the class of its own course
   if (mine.status === 'loading') return <LoadingState />;
   if (mine.status === 'error') return <ErrorState message={errors.generic} onRetry={mine.reload} />;
-  const classes = (mine.data ?? []).filter((c) => !active || c.course_id === active.id); // the class belongs to the active course
+  const courseId = params.get('course') || active?.id; // a notification's course wins until it becomes the active one
+  const classes = (mine.data ?? []).filter((c) => !courseId || c.course_id === courseId); // the class belongs to the active course
   if (classes.length === 0) return <Navigate to="/student" replace />; // no class in this course: there is no class page
   const current = classes[0];
   return <ClassPage key={current.class_id} cls={current} />;

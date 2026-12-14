@@ -18,6 +18,8 @@ const studentRows = [
   { key: 'a1', kind: 'student_returned', assignment_id: 'a1', position: 3, assignmentTitle: 'בננה', courseTitle: '', unread: true, absorbedEventIds: ['n2'] },
   { key: 'fb:a2', kind: 'student_feedback', assignment_id: 'a2', assignmentTitle: 'רקורסיה 1', courseTitle: 'מבוא', unread: true, absorbedEventIds: ['n3', 'n4'] },
 ];
+const boardRow = { key: 'bd:b1', kind: 'student_board', class_id: 'k1', course_id: 'c1', classTitle: 'יא׳ 1', excerpt: 'מחר אין שיעור',
+  unread: true, absorbedEventIds: ['board:b1'] };
 
 function setup(props) {
   const onRetry = vi.fn(); const onMarkRead = vi.fn();
@@ -116,5 +118,17 @@ describe('NotificationPanel rows — student', () => {
     await user.click(screen.getByRole('button', { name: /התראות/ }));
     await user.click(screen.getAllByRole('link')[1]);
     expect(onMarkRead).toHaveBeenCalledWith(['n3', 'n4']);
+  });
+});
+
+describe('NotificationBell — a new post on the class board (C5)', () => {
+  it('shows the class and the start of the post, opens that class board, and marks it read', async () => {
+    const { onMarkRead, user } = setup({ role: 'student', items: [boardRow] });
+    await user.click(screen.getByRole('button', { name: /התראות/ }));
+    const link = screen.getByRole('link', { name: /הודעה חדשה בלוח · יא׳ 1/ });
+    expect(link.getAttribute('href')).toBe('/student/board/board?course=c1');
+    expect(within(link).getByText('מחר אין שיעור')).toBeInTheDocument();
+    await user.click(link);
+    expect(onMarkRead).toHaveBeenCalledWith(['board:b1']);
   });
 });

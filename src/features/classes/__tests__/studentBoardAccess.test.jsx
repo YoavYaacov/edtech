@@ -21,7 +21,7 @@ vi.mock('../../student/studentApi', () => ({ fetchSubjectMap: () => Promise.reso
   statuses: new Map([['t1', 'learned']]),
 }, error: null }) }));
 vi.mock('../ClassBoard', () => ({ default: () => <p data-testid="board">board</p> }));
-vi.mock('../../student/ActiveCourse', () => ({ useActiveCourse: () => ({ active: { id: 'c1' } }) }));
+vi.mock('../../student/ActiveCourse', () => ({ useActiveCourse: () => ({ active: { id: 'c1' } }), useAdoptCourse: () => {} }));
 
 describe('class board access', () => {
   it('hook: false without a class in the course (private student), true with one', async () => {
@@ -56,6 +56,12 @@ describe('class board access', () => {
     expect(await screen.findByText('שלום כיתה')).toBeTruthy();
     expect(await screen.findByRole('img', { name: 'נלמדו 1 מתוך 2 נושאים, בלימוד 0' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'תלמידים' })).toBeNull();
+  });
+  it('a board notification link opens the class of its own course, even before that course is the active one', async () => {
+    classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }, { class_id: 'k3', course_id: 'c2', course_title: 'מדמ', class_title: 'תכנות' }];
+    render(routes('/student/board/board?course=c2'));
+    expect(await screen.findByRole('link', { name: /תכנות/ })).toBeTruthy(); // the back link names the class
+    expect(screen.queryByText('י1')).toBeNull();
   });
   it('class page: the board opens on its own screen', async () => {
     classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }];

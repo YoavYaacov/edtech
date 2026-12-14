@@ -115,5 +115,8 @@ export function makeDb() {
     class_students, course_enrollments, topics, topic_study_status, assignments, assignment_students, assignment_classes, teacherSubmitted, lessons, lesson_versions,
     assignment_questions, answers, answer_submissions, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml,
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
+    // C5: the demo student's unread "new post on the board" notification (for the first post of יא׳ 1)
+    boardNotes: [{ id: 'bn1', post_id: posts[0]?.id, class_id: 'k1', class_title: 'יא׳ 1', course_id: 'c1',
+      excerpt: posts[0]?.body ?? '', created_at: NOW, read_at: null }],
   };
 }
