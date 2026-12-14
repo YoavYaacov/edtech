@@ -1,6 +1,6 @@
 // Settings of the new assignment mechanism (see M5א). The kind only chooses DEFAULTS; every setting stays editable.
 // `validateSettings` mirrors the database constraints of M5א-1 so the form never offers a combination the server would refuse.
-// DEMO ONLY for now: writing these columns stays closed in the database until M5א-3 (together with M6ב).
+// Live since 14.12.2026 (M5א-3 opened the columns; M6ב enforces them on the server).
 
 export const KINDS = ['submission', 'guided', 'free'];
 export const RESPONSE_MODES = ['progress_only', 'final_answer', 'full_solution'];
