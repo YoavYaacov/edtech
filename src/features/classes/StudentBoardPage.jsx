@@ -10,16 +10,18 @@ import ClassFiles from './ClassFiles';
 import { listClassFiles } from './classFilesApi';
 import { MyAssignments, MyAssignmentsCard, MyBoardCard } from './StudentClassCards';
 import { useActiveCourse, useAdoptCourse } from '../student/ActiveCourse';
-import { fetchMyClasses, listClassLinks, listPosts } from './classesApi';
+import { fetchClassLayout, fetchMyClasses, listClassLinks, listPosts } from './classesApi';
+import { orderCards } from './classLayout';
 import { boardPreview, readSeen, studentAssignments, topicProgress } from './classOverview';
 import { fetchMyAssignments } from '../workspace/workspaceApi';
 import { fetchSubjectMap } from '../student/studentApi';
 import { classEnv as t, errors } from '../../i18n/he';
 import page from './classPage.module.css';
 
-// The student's class page: the same cards as the teacher's, in the same fixed order (✅ Yoav 14.12, 1ב + 2ג),
-// showing the student's own view. No classmates card. "Progress in the material" opens the subject's topic map.
+// The student's class page: the same cards as the teacher's, in the order the teacher set for the class (C4, D26;
+// default ✅ Yoav 14.12, 1ב + 2ג), showing the student's own view. No classmates card. "Progress in the material" opens the subject's topic map.
 const PARTS = ['assignments', 'board', 'links', 'files'];
+const CARDS = ['assignments', 'board', 'progress', 'links', 'files'];
 const BASE = '/student/board';
 
 export default function StudentBoardPage() {
@@ -44,6 +46,7 @@ function ClassPage({ cls }) {
   const asg = useAsync(() => fetchMyAssignments(), []);
   const linkList = useAsync(() => (part ? Promise.resolve({ data: null, error: null }) : listClassLinks(cls.class_id)), [cls.class_id, part]);
   const fileList = useAsync(() => (part ? Promise.resolve({ data: null, error: null }) : listClassFiles(cls.class_id)), [cls.class_id, part]);
+  const layout = useAsync(() => (part ? Promise.resolve({ data: null, error: null }) : fetchClassLayout(cls.class_id)), [cls.class_id, part]);
   const map = useAsync(() => (part ? Promise.resolve({ data: null, error: null }) : fetchSubjectMap(courseId)), [courseId, part]);
   const [seen] = useState(() => readSeen(cls.class_id)); // read once; the board itself marks the visit
 
@@ -74,12 +77,19 @@ function ClassPage({ cls }) {
     <>
       <PageHeader title={cls.class_title} subtitle={cls.course_title} />
       <div className={page.grid}>
-        <MyAssignmentsCard base={BASE} rows={rows} loading={asg.status === 'loading'} />
-        <MyBoardCard base={BASE} posts={boardPreview(posts.data ?? [])} seen={seen} loading={posts.status === 'loading'} />
-        <ProgressCard href={`/student/subjects/${courseId}`} progress={progress ?? topicProgress([], new Map())}
-          loading={map.status === 'loading'} />
-        <LinksCard base={BASE} links={linkList.data} loading={linkList.status === 'loading'} />
-        <FilesCard base={BASE} files={fileList.data} loading={fileList.status === 'loading'} />
+        {orderCards(layout.data?.layout, CARDS).map((key) => {
+          switch (key) {
+            case 'assignments': return <MyAssignmentsCard key={key} base={BASE} rows={rows} loading={asg.status === 'loading'} />;
+            case 'board': return <MyBoardCard key={key} base={BASE} posts={boardPreview(posts.data ?? [])} seen={seen} loading={posts.status === 'loading'} />;
+            case 'progress': return (
+              <ProgressCard key={key} href={`/student/subjects/${courseId}`} progress={progress ?? topicProgress([], new Map())}
+                loading={map.status === 'loading'} />
+            );
+            case 'links': return <LinksCard key={key} base={BASE} links={linkList.data} loading={linkList.status === 'loading'} />;
+            case 'files': return <FilesCard key={key} base={BASE} files={fileList.data} loading={fileList.status === 'loading'} />;
+            default: return null;
+          }
+        })}
       </div>
     </>
   );

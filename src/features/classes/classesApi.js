@@ -52,7 +52,10 @@ export const joinUrl = (token, origin = typeof window !== 'undefined' ? window.l
 
 // ---- class board ----
 export const fetchClassInfo = (classId) => supabase.from('classes')
-  .select('id, title, course_id, join_requires_approval, course:courses(title)').eq('id', classId).maybeSingle();
+  .select('id, title, course_id, join_requires_approval, layout, course:courses(title)').eq('id', classId).maybeSingle();
+// order of the class page cards (C4): the owner and the class's students can read it; only the owner writes it
+export const fetchClassLayout = (classId) => supabase.from('classes').select('layout').eq('id', classId).maybeSingle();
+export const setClassLayout = (classId, layout) => supabase.rpc('set_class_layout', { p_class_id: classId, p_layout: layout });
 export const fetchTeacherClasses = () => supabase.from('classes')
   .select('id, title, course_id, course:courses(title), members:class_students(student_id)')
   .order('created_at', { ascending: true });

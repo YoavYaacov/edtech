@@ -55,3 +55,13 @@
 .linkButton { background: none; border: 0; padding: 0; font: inherit; text-align: start; cursor: pointer; min-height: 32px; }
 .uploadBar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .dropOver { outline: 2px dashed var(--hue-400, var(--primary)); outline-offset: 6px; border-radius: var(--radius-lg); background: var(--hue-50, transparent); }
+
+/* order of the cards (C4) */
+.arrange { display: flex; flex-direction: column; gap: var(--space-2); }
+.arrangeList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.arrangeRow { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding-inline: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); transition: transform 160ms ease, border-color 120ms; }
+.arrangeRow .cardIcon { width: 28px; height: 28px; }
+.arrangeTitle { flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 500; }
+.arrangeFoot { display: flex; justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { .arrangeRow { transition: none; } }
+.panelNarrow { max-width: 440px; }

@@ -2036,6 +2036,13 @@ export const classEnv = {
   myDone: 'הכול הוגש',
   newPosts: (n) => (n === 1 ? 'הודעה חדשה אחת' : `${n} הודעות חדשות`),
   openMap: 'מפת הנושאים',
+  // order of the cards (C4)
+  arrange: 'סידור הכרטיסים',
+  arrangeHint: 'גוררים בשלושת הפסים. התלמידים רואים את אותו הסדר.',
+  arrangeDone: 'סיום',
+  arrangeReset: 'חזרה לסדר הרגיל',
+  arrangeFailed: 'הסדר לא נשמר. אפשר לנסות שוב.',
+  arrangeMoved: (title, n, total) => `${title} במקום ${n} מתוך ${total}`,
   // links card (C1)
   addLink: 'הוספת קישור',
   saveLink: 'שמירת הקישור',

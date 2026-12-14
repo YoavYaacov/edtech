@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Link2, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
+import { ArrowUpDown, Link2, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -13,19 +13,22 @@ import ClassTopics from './ClassTopics';
 import ClassAssignments from './ClassAssignments';
 import ClassLinks from './ClassLinks';
 import ClassFiles from './ClassFiles';
+import ArrangeCards from './ArrangeCards';
+import { CARD_KEYS, orderCards } from './classLayout';
 import { listClassFiles } from './classFilesApi';
 import { AssignmentsCard, BoardCard, FilesCard, LinksCard, ProgressCard, StudentsCard } from './ClassCards';
 import TaSyncPanel from './TaSyncPanel';
 import TaLinkClass from './TaLinkClass';
-import { fetchClassAssignments, fetchClassInfo, fetchLinkables, listClassLinks, listPosts, taGroups } from './classesApi';
+import { fetchClassAssignments, fetchClassInfo, fetchLinkables, listClassLinks, listPosts, setClassLayout, taGroups } from './classesApi';
 import { boardPreview, classAssignments, topicProgress } from './classOverview';
 import { deleteClass, fetchClasses, fetchEnrollments, fetchTopicStatuses, fetchTopics } from '../content/contentApi';
 import { classEnv as t, classes as ct, errors, nav } from '../../i18n/he';
 import styles from './classEnv.module.css';
 import page from './classPage.module.css';
 
-// Fixed order for now (✅ Yoav 14.12, 2ג): assignments, board, progress, links, files, students.
-const PARTS = ['assignments', 'board', 'progress', 'links', 'files', 'students'];
+// Default order (✅ Yoav 14.12, 2ג): assignments, board, progress, links, files, students. The teacher can change it
+// per class (C4, D26); the class's students see the same order.
+const PARTS = CARD_KEYS;
 const none = (data) => Promise.resolve({ data, error: null });
 
 // The environment of ONE class: one page of short cards; each card opens its component on its own screen
@@ -56,7 +59,9 @@ export default function TeacherClassBoardPage() {
   const fileList = useAsync(() => (!part ? listClassFiles(classId) : none(null)), [classId, part]);
   // TeacherApp bridge: only the TeacherApp owner gets groups back; for everyone else the feature stays hidden
   const ta = useAsync(async () => { const { data, error: err } = await taGroups(); return { data: err || !data?.ok ? null : data.groups, error: null }; }, [classId]);
-  const [panel, setPanel] = useState(params.get('panel') === 'sync' ? 'sync' : null); // null | 'sync' | 'talink'
+  const [panel, setPanel] = useState(params.get('panel') === 'sync' ? 'sync' : null); // null | 'sync' | 'talink' | 'arrange'
+  const [layout, setLayout] = useState(undefined); // undefined = as loaded with the class; null = default order
+  const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(params.get('add') === '1');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,6 +84,7 @@ export default function TeacherClassBoardPage() {
   const freeGroups = (ta.data ?? []).filter((g) => !g.class_id);
   // the members query only starts once the class (and its course) is known: until it answers, counts would read 0 of 0
   const membersLoading = !classes.data && classes.status !== 'error';
+  const toggle = (name) => setPanel((p) => (p === name ? null : name));
 
   const menu = [];
   if (group) menu.push({ label: t.taSync, icon: RefreshCw, onSelect: () => setPanel('sync') });
@@ -94,6 +100,15 @@ export default function TeacherClassBoardPage() {
   }
   const reloadMembers = async () => { await classes.reload(); };
 
+  const order = orderCards(layout === undefined ? c.layout : layout);
+  async function saveOrder(next) {
+    const before = layout === undefined ? (c.layout ?? null) : layout;
+    setLayout(next); setSaving(true); setError('');
+    const { data, error: err } = await setClassLayout(classId, next);
+    setSaving(false);
+    if (err || !data?.ok) { setLayout(before); setError(t.arrangeFailed); }
+  }
+
   const header = part
     ? (
       <PageHeader title={t.cards[part]} subtitle={c.course?.title} back={{ to: base, label: c.title }}
@@ -103,6 +118,7 @@ export default function TeacherClassBoardPage() {
       <PageHeader title={c.title} subtitle={c.course?.title} back={{ to: '/teacher/classes', label: nav.classes }}
         actions={(
           <>
+            <IconButton icon={ArrowUpDown} label={t.arrange} onClick={() => toggle('arrange')} aria-pressed={panel === 'arrange'} />
             <ActionMenu label={t.moreActions} items={menu} />
           </>
         )} />
@@ -113,12 +129,13 @@ export default function TeacherClassBoardPage() {
       {header}
       {error && <p role="alert" className={styles.quiet}>{error}</p>}
 
-      {!part && (panel === 'sync' || panel === 'talink') && (
-        <div className={styles.panel}>
+      {!part && panel && (
+        <div className={`${styles.panel} ${panel === 'arrange' ? page.panelNarrow : ''}`}>
           <div className={styles.panelHead}>
-            <span>{panel === 'sync' ? t.taSync : t.taLink}</span>
-            <IconButton icon={X} label={t.close} onClick={() => setPanel(null)} />
+            <span>{{ sync: t.taSync, talink: t.taLink, arrange: t.arrange }[panel]}</span>
+            <IconButton icon={X} label={panel === 'arrange' ? t.arrangeDone : t.close} onClick={() => setPanel(null)} />
           </div>
+          {panel === 'arrange' && <ArrangeCards order={order} onChange={saveOrder} busy={saving} />}
           {panel === 'sync' && group && <TaSyncPanel classId={classId} groupName={group.name} onChanged={reloadMembers}
             onUnlinked={async () => { await ta.reload(); await reloadMembers(); setPanel(null); }} />}
           {panel === 'talink' && <TaLinkClass courseId={courseId} classId={classId} groups={freeGroups}
@@ -128,12 +145,17 @@ export default function TeacherClassBoardPage() {
 
       {!part && (
         <div className={page.grid}>
-          <AssignmentsCard base={base} rows={rows} loading={asg.status === 'loading' || membersLoading} />
-          <BoardCard base={base} posts={boardPreview(posts.data ?? [])} loading={posts.status === 'loading'} />
-          <ProgressCard base={base} progress={topicProgress(topics.data ?? [], statusMap)} loading={topics.status === 'loading'} />
-          <LinksCard base={base} links={linkList.data} loading={linkList.status === 'loading'} canAdd />
-          <FilesCard base={base} files={fileList.data} loading={fileList.status === 'loading'} canAdd />
-          <StudentsCard base={base} names={memberIds.map(nameOf).filter(Boolean)} loading={membersLoading} />
+          {order.map((key) => {
+            switch (key) {
+              case 'assignments': return <AssignmentsCard key={key} base={base} rows={rows} loading={asg.status === 'loading' || membersLoading} />;
+              case 'board': return <BoardCard key={key} base={base} posts={boardPreview(posts.data ?? [])} loading={posts.status === 'loading'} />;
+              case 'progress': return <ProgressCard key={key} base={base} progress={topicProgress(topics.data ?? [], statusMap)} loading={topics.status === 'loading'} />;
+              case 'links': return <LinksCard key={key} base={base} links={linkList.data} loading={linkList.status === 'loading'} canAdd />;
+              case 'files': return <FilesCard key={key} base={base} files={fileList.data} loading={fileList.status === 'loading'} canAdd />;
+              case 'students': return <StudentsCard key={key} base={base} names={memberIds.map(nameOf).filter(Boolean)} loading={membersLoading} />;
+              default: return null;
+            }
+          })}
         </div>
       )}
 

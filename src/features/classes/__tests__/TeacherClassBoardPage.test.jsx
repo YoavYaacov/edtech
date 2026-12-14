@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const ok = (data) => Promise.resolve({ data, error: null });
 const cls = vi.hoisted(() => ({ fetchClassInfo: vi.fn(), fetchLinkables: vi.fn(), taGroups: vi.fn(), taPreview: vi.fn(), taLinkGroup: vi.fn(), taApply: vi.fn(), taUnlink: vi.fn(),
-  fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn(), listClassLinks: vi.fn() }));
+  fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn(), listClassLinks: vi.fn(), setClassLayout: vi.fn() }));
 const content = vi.hoisted(() => ({ fetchClasses: vi.fn(), fetchEnrollments: vi.fn(), fetchTopics: vi.fn(), fetchTopicStatuses: vi.fn(), setClassMember: vi.fn(), setTopicStatus: vi.fn(), deleteClass: vi.fn() }));
 vi.mock('../classesApi', () => ({ ...cls, joinUrl: (t) => t }));
 vi.mock('../classFilesApi', async (orig) => ({ ...(await orig()), listClassFiles: () => Promise.resolve({ data: [], error: null }), uploadClassFile: (...a) => upload(...a) }));
@@ -57,7 +57,7 @@ describe('Class environment (cards)', () => {
     expect(screen.getByRole('link', { name: 'כיתות' }).getAttribute('href')).toBe('/teacher/classes');
     const cards = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(cards).toEqual(['מטלות', 'לוח', 'התקדמות בחומר', 'קישורים', 'קבצים', 'תלמידים']);
-    expect(screen.getByRole('button', { name: 'פעולות נוספות' })).toBeTruthy();
+    ['סידור הכרטיסים', 'פעולות נוספות'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeTruthy());
     expect(screen.queryByRole('button', { name: 'קישור הצטרפות ורשימה' })).toBeNull(); // lives with the students now
     ['פתיחת מטלות', 'פתיחת לוח', 'פתיחת התקדמות בחומר', 'פתיחת תלמידים', 'הודעה חדשה', 'הוספת תלמידים']
       .forEach((n) => expect(screen.getByRole('link', { name: n })).toBeTruthy());
@@ -76,6 +76,51 @@ describe('Class environment (cards)', () => {
     fireEvent.change(input, { target: { files: [f] } });
     expect(await screen.findByRole('heading', { level: 1, name: 'קבצים' })).toBeTruthy();
     await waitFor(() => expect(upload).toHaveBeenCalledWith('k1', f));
+  });
+  it('cards follow the order saved for the class; keys it leaves out follow in the default order', async () => {
+    cls.fetchClassInfo.mockReturnValue(ok({ id: 'k1', title: 'יא׳ 1', course_id: 'c1', layout: ['students', 'board'], course: { title: 'מתמטיקה' } }));
+    renderPage();
+    await screen.findByText('נועה');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent))
+      .toEqual(['תלמידים', 'לוח', 'מטלות', 'התקדמות בחומר', 'קישורים', 'קבצים']);
+  });
+  const handleOf = (name) => screen.getByRole('button', { name: `גרירה לשינוי הסדר: ${name}` });
+  it('arranging: no arrows; moving a card re-orders the page at once and the order is saved for the class', async () => {
+    cls.setClassLayout.mockReturnValue(ok({ ok: true }));
+    renderPage();
+    await screen.findByText('נועה');
+    fireEvent.click(screen.getByRole('button', { name: 'סידור הכרטיסים' }));
+    expect(screen.queryByRole('button', { name: /למעלה|למטה/ })).toBeNull();
+    fireEvent.keyDown(handleOf('לוח'), { key: 'ArrowUp' });
+    await waitFor(() => expect(cls.setClassLayout).toHaveBeenCalledWith('k1', ['board', 'assignments', 'progress', 'links', 'files', 'students']));
+    const cards = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(cards.slice(0, 2)).toEqual(['לוח', 'מטלות']);
+    fireEvent.click(screen.getByRole('button', { name: 'חזרה לסדר הרגיל' }));
+    await waitFor(() => expect(cls.setClassLayout).toHaveBeenLastCalledWith('k1', null));
+  });
+  it('arranging: a refused save puts the old order back and says so', async () => {
+    cls.setClassLayout.mockReturnValue(ok({ ok: false, reason: 'bad_layout' }));
+    renderPage();
+    await screen.findByText('נועה');
+    fireEvent.click(screen.getByRole('button', { name: 'סידור הכרטיסים' }));
+    fireEvent.keyDown(handleOf('לוח'), { key: 'ArrowUp' });
+    expect(await screen.findByText('הסדר לא נשמר. אפשר לנסות שוב.')).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 2 })[0].textContent).toBe('מטלות');
+  });
+  it('arranging: dragging a card by its handle (finger) drops it in that place', async () => {
+    cls.setClassLayout.mockReturnValue(ok({ ok: true }));
+    renderPage();
+    await screen.findByText('נועה');
+    fireEvent.click(screen.getByRole('button', { name: 'סידור הכרטיסים' }));
+    ['assignments', 'board', 'progress', 'links', 'files', 'students'].forEach((k, i) => {
+      screen.getByTestId(`arrange-${k}`).getBoundingClientRect = () => ({ top: i * 50, bottom: i * 50 + 46, height: 46, left: 0, right: 300, width: 300 });
+    });
+    const h = handleOf('קבצים');
+    fireEvent.pointerDown(h, { pointerId: 1, pointerType: 'touch', clientY: 223 });
+    fireEvent.pointerMove(h, { pointerId: 1, pointerType: 'touch', clientY: 120 });
+    fireEvent.pointerMove(h, { pointerId: 1, pointerType: 'touch', clientY: 10 });
+    fireEvent.pointerUp(h, { pointerId: 1, pointerType: 'touch', clientY: 10 });
+    await waitFor(() => expect(cls.setClassLayout).toHaveBeenCalledWith('k1', ['files', 'assignments', 'board', 'progress', 'links', 'students']));
   });
   it('assignments card: active only, late first, submitted counted among this class only; guided practice shows recipients', async () => {
     renderPage();

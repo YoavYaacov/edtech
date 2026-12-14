@@ -6,10 +6,12 @@ import StudentBoardPage from '../StudentBoardPage';
 
 let classes = [];
 let posts = [];
+let layout = null;
 vi.mock('../classesApi', () => ({
   fetchMyClasses: () => Promise.resolve({ data: classes, error: null }),
   listPosts: () => Promise.resolve({ data: posts, error: null }),
   listClassLinks: () => Promise.resolve({ data: [], error: null }),
+  fetchClassLayout: () => Promise.resolve({ data: { layout }, error: null }),
 }));
 vi.mock('../classFilesApi', async (orig) => ({ ...(await orig()), listClassFiles: () => Promise.resolve({ data: [], error: null }) }));
 vi.mock('../../workspace/workspaceApi', () => ({ fetchMyAssignments: () => Promise.resolve({ data: [
@@ -56,6 +58,15 @@ describe('class board access', () => {
     expect(await screen.findByText('שלום כיתה')).toBeTruthy();
     expect(await screen.findByRole('img', { name: 'נלמדו 1 מתוך 2 נושאים, בלימוד 0' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'תלמידים' })).toBeNull();
+  });
+  it('class page: the student sees the cards in the order the teacher set; a teacher-only card is skipped', async () => {
+    classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }];
+    layout = ['students', 'files', 'board'];
+    render(routes('/student/board'));
+    await screen.findByRole('heading', { level: 1, name: 'י1' });
+    await waitFor(() => expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent))
+      .toEqual(['קבצים', 'לוח', 'מטלות', 'התקדמות בחומר', 'קישורים']));
+    layout = null;
   });
   it('a board notification link opens the class of its own course, even before that course is the active one', async () => {
     classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }, { class_id: 'k3', course_id: 'c2', course_title: 'מדמ', class_title: 'תכנות' }];
