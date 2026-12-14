@@ -67,6 +67,37 @@
 .iconButton:hover { background: var(--surface); color: var(--text); }
 
 .main { min-width: 0; }
+
+/* ---------- desktop: the content area scrolls on its own ----------
+   The sidebar stays put and the page's scrollbar runs along the content's edge, next to the menu (not at the far window
+   edge). An RTL scroll box puts its bar on the left, so the box itself is LTR (bar on the right, by the sidebar) and its
+   content is RTL again. Inside it, sticky elements are measured from its own top, so the demo bar's offset is 0 here. */
+@media (min-width: 801px) {
+  .shell { height: calc(100dvh - var(--demo-bar-h, 0px)); min-height: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); }
+  .sidebar { position: relative; top: 0; height: auto; min-height: 0; }
+  .main {
+    --demo-bar-h: 0px;
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    direction: ltr; scrollbar-gutter: stable;
+  }
+  .main > * { direction: rtl; }
+}
+/* A minimal scrollbar in the area's own colour: a thin rounded thumb, no arrows, no track; a little stronger on hover. */
+.main::-webkit-scrollbar { width: 10px; }
+.main::-webkit-scrollbar-track { background: transparent; }
+.main::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.main::-webkit-scrollbar-thumb {
+  background-color: var(--hue-200, var(--border)); border-radius: 999px;
+  border: 3px solid transparent; background-clip: padding-box; min-height: 40px;
+}
+.main:hover::-webkit-scrollbar-thumb { background-color: var(--hue-500, var(--border-strong)); }
+.main::-webkit-scrollbar-thumb:active { background-color: var(--hue-700, var(--text-muted)); border-width: 2px; }
+/* Firefox (no ::-webkit-scrollbar): the standard properties. Only where the WebKit ones are missing, because Chrome
+   ignores its own custom scrollbar once these are set and would fall back to its default bar with arrows. */
+@supports not selector(::-webkit-scrollbar) {
+  .main { scrollbar-width: thin; scrollbar-color: var(--hue-200, var(--border)) transparent; }
+  .main:hover { scrollbar-color: var(--hue-500, var(--border-strong)) transparent; }
+}
 .content {
   max-width: var(--content-max);
   margin-inline: auto;
