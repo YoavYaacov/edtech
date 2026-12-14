@@ -1,0 +1,10 @@
+.tag {
+  display: inline-flex; align-items: center; flex: none;
+  min-height: 22px; padding: 0 9px; border-radius: 999px;
+  font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+  color: var(--hue-700, var(--lavender-700));
+  border: 1px solid var(--hue-200, var(--lavender-200));
+}
+.tag[data-level='1'] { background: var(--hue-200, var(--lavender-200)); }
+.tag[data-level='2'] { background: var(--hue-100, var(--lavender-50)); }
+.tag[data-level='3'] { background: var(--hue-50, var(--surface)); font-weight: 500; }
