@@ -89,6 +89,7 @@ export default function App() {
             <Route path="subjects/:courseId" element={<SubjectMapPage />} />
             <Route path="library" element={<LibraryPage />} />
             <Route path="board" element={<StudentBoardPage />} />
+            <Route path="board/:part" element={<StudentBoardPage />} />
             <Route path="lessons/:lessonId" element={<StudentLessonPage />} />
             <Route path="assignments/:assignmentId" element={<WorkspacePage />} />
           </Route>

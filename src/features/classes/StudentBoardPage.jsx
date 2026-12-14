@@ -1,25 +1,74 @@
-import { Navigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
 import PageHeader from '../../components/ui/PageHeader';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
 import ClassBoard from './ClassBoard';
+import { ProgressCard } from './ClassCards';
+import { MyAssignments, MyAssignmentsCard, MyBoardCard } from './StudentClassCards';
 import { useActiveCourse } from '../student/ActiveCourse';
-import { fetchMyClasses } from './classesApi';
-import { board as t, errors } from '../../i18n/he';
+import { fetchMyClasses, listPosts } from './classesApi';
+import { boardPreview, readSeen, studentAssignments, topicProgress } from './classOverview';
+import { fetchMyAssignments } from '../workspace/workspaceApi';
+import { fetchSubjectMap } from '../student/studentApi';
+import { classEnv as t, errors } from '../../i18n/he';
+import page from './classPage.module.css';
+
+// The student's class page: the same cards as the teacher's, in the same fixed order (✅ Yoav 14.12, 1ב + 2ג),
+// showing the student's own view. No classmates card. "Progress in the material" opens the subject's topic map.
+const PARTS = ['assignments', 'board'];
+const BASE = '/student/board';
 
 export default function StudentBoardPage() {
   const mine = useAsync(() => fetchMyClasses(), []);
   const { active } = useActiveCourse();
   if (mine.status === 'loading') return <LoadingState />;
   if (mine.status === 'error') return <ErrorState message={errors.generic} onRetry={mine.reload} />;
-  const classes = (mine.data ?? []).filter((c) => !active || c.course_id === active.id); // the board belongs to the active course
-  if (classes.length === 0) return <Navigate to="/student" replace />; // no class in this course: there is no board to show
+  const classes = (mine.data ?? []).filter((c) => !active || c.course_id === active.id); // the class belongs to the active course
+  if (classes.length === 0) return <Navigate to="/student" replace />; // no class in this course: there is no class page
   const current = classes[0];
+  return <ClassPage key={current.class_id} cls={current} />;
+}
+
+function ClassPage({ cls }) {
+  const { part: rawPart } = useParams();
+  const part = PARTS.includes(rawPart) ? rawPart : null;
+  const courseId = cls.course_id;
+  const posts = useAsync(() => (part ? Promise.resolve({ data: [], error: null }) : listPosts(cls.class_id)), [cls.class_id, part]);
+  const asg = useAsync(() => fetchMyAssignments(), []);
+  const map = useAsync(() => (part ? Promise.resolve({ data: null, error: null }) : fetchSubjectMap(courseId)), [courseId, part]);
+  const [seen] = useState(() => readSeen(cls.class_id)); // read once; the board itself marks the visit
+
+  if (rawPart && !part) return <Navigate to={BASE} replace />;
+  const rows = studentAssignments(asg.data ?? [], courseId);
+
+  if (part) {
+    return (
+      <>
+        <PageHeader title={t.cards[part]} subtitle={cls.course_title} back={{ to: BASE, label: cls.class_title }} />
+        <div className="motion-fade-in">
+          {part === 'assignments' && (asg.status === 'loading' ? <LoadingState />
+            : asg.status === 'error' ? <ErrorState message={errors.generic} onRetry={asg.reload} />
+              : <MyAssignments classId={cls.class_id} rows={rows} />)}
+          {part === 'board' && (
+            <ClassBoard classId={cls.class_id}
+              lessonHref={(id) => `/student/lessons/${id}`} assignmentHref={(id) => `/student/assignments/${id}`} />
+          )}
+        </div>
+      </>
+    );
+  }
+
+  const progress = map.data ? topicProgress(map.data.topics ?? [], map.data.statuses ?? new Map()) : null;
   return (
     <>
-      <PageHeader title={t.title} subtitle={`${current.course_title} · ${current.class_title}`} />
-      <ClassBoard key={current.class_id} classId={current.class_id}
-        lessonHref={(id) => `/student/lessons/${id}`} assignmentHref={(id) => `/student/assignments/${id}`} />
+      <PageHeader title={cls.class_title} subtitle={cls.course_title} />
+      <div className={page.grid}>
+        <MyAssignmentsCard base={BASE} rows={rows} loading={asg.status === 'loading'} />
+        <MyBoardCard base={BASE} posts={boardPreview(posts.data ?? [])} seen={seen} loading={posts.status === 'loading'} />
+        <ProgressCard href={`/student/subjects/${courseId}`} progress={progress ?? topicProgress([], new Map())}
+          loading={map.status === 'loading'} />
+      </div>
     </>
   );
 }

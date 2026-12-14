@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardPreview, classAssignments, isNewPost, markSeen, plainLine, readSeen, topicProgress } from '../classOverview';
+import { boardPreview, classAssignments, isNewPost, markSeen, plainLine, readSeen, studentAssignments, topicProgress } from '../classOverview';
 
 const NOW = Date.parse('2026-12-14T10:00:00Z');
 describe('classAssignments', () => {
@@ -67,5 +67,26 @@ describe('new marker', () => {
     const bad = { getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('x'); } };
     expect(readSeen('k1', bad)).toBeNull();
     expect(() => markSeen('k1', undefined, bad)).not.toThrow();
+  });
+});
+
+describe('studentAssignments', () => {
+  const now = new Date('2026-12-14T12:00:00Z').getTime();
+  const list = [
+    { id: 'a', title: 'A', status: 'published', course_id: 'c1', due_at: '2026-12-20T10:00:00Z', total: 3, submitted: 0 },
+    { id: 'b', title: 'B', status: 'published', course_id: 'c1', due_at: '2026-12-10T10:00:00Z', total: 2, submitted: 1 },
+    { id: 'c', title: 'C', status: 'published', course_id: 'c1', due_at: '2026-12-01T10:00:00Z', total: 2, submitted: 2 },
+    { id: 'd', title: 'D', status: 'closed', course_id: 'c1', due_at: '2026-11-01T10:00:00Z', total: 1, submitted: 1 },
+    { id: 'e', title: 'E', status: 'published', course_id: 'c2', due_at: null, total: 1, submitted: 0 },
+  ];
+  it('keeps one subject, late first, done last, closed apart', () => {
+    const r = studentAssignments(list, 'c1', now);
+    expect(r.active.map((x) => x.id)).toEqual(['b', 'a', 'c']);
+    expect(r.active[0].late).toBe(true);
+    expect(r.active[2]).toMatchObject({ done: true, late: false });
+    expect(r.closed.map((x) => x.id)).toEqual(['d']);
+  });
+  it('no due date is never late', () => {
+    expect(studentAssignments(list, 'c2', now).active[0].late).toBe(false);
   });
 });
