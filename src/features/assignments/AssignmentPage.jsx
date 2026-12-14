@@ -160,11 +160,7 @@ export default function AssignmentPage() {
             onClick={() => runAction('reopen')}>{t.reopen}</Button>}
         </div>
       </div>
-      <ul className={styles.lifecycleHelp}>
-        {a.status === 'published' && <li>{t.lifecycleHelp.close}</li>}
-        {a.status === 'published' && <li>{t.lifecycleHelp.unpublish}</li>}
-        {a.status === 'closed' && <li>{t.lifecycleHelp.reopen}</li>}
-      </ul>
+      {/* The lifecycle explanations live in each button's tooltip and in the confirm dialog (Yoav 14.12: no needless text blocks). */}
       {message.text && <Notice tone={message.kind === 'error' ? 'error' : 'success'} autoHideMs={6000}>{message.text}</Notice>}
 
       {/* Batch 18: once the assignment is out, what the teacher comes back for is

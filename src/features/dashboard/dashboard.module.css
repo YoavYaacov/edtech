@@ -27,6 +27,10 @@
 
 /* ---- teacher home ---- */
 .stack { display: flex; flex-direction: column; gap: var(--space-6); max-width: 760px; }
+/* Wide screens: the two lists side by side, so the page needs no scrolling (Yoav 14.12: scroll only when necessary). */
+@media (min-width: 1100px) {
+  .stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; max-width: 1240px; }
+}
 .itemRow { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-2); }
 .itemRow:hover { background: var(--surface-hover); }
 .row { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-width: 0; min-height: 52px; padding: var(--space-2) var(--space-3); color: var(--text); }

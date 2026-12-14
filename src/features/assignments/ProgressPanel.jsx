@@ -99,7 +99,7 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
                         : <span className={styles.cellStatus}><Icon size={14} aria-hidden="true" />{AL.answerStatus[st]}</span>}
                       {mode === 'with_answers' && rep !== 'none' && <span className={styles.cellMeta} data-report={rep}><RIcon size={12} aria-hidden="true" />{t.reported[rep]}</span>}
                       {sawFinal && <span className={styles.cellMeta}><Eye size={12} aria-hidden="true" />{t.finalSeen}</span>}
-                      {x.hint_count > 0 && (
+                      {hintsUsed > 0 && (
                         <span className={styles.cellMeta}><Lightbulb size={12} aria-hidden="true" />{t.hintsUsed(hintsUsed, x.hint_count)}</span>
                       )}
                       {sawSolution && <span className={styles.cellMeta}><Eye size={12} aria-hidden="true" />{t.solutionSeen}</span>}
