@@ -56,8 +56,8 @@
 .table th { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 600; text-align: start; padding: 4px 8px; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .table tbody th { color: var(--text); font-size: var(--fs-sm); }
 .cell {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-width: 130px;
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 1.5px solid var(--border);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-width: 110px;
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); border: 1.5px solid var(--border);
   background: var(--surface); color: var(--text-muted); cursor: pointer; text-align: start;
 }
 .cell[data-state='draft'] { background: var(--butter-50); border-color: var(--butter-200); color: var(--butter-700); }
