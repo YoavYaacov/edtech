@@ -9,6 +9,7 @@ let posts = [];
 vi.mock('../classesApi', () => ({
   fetchMyClasses: () => Promise.resolve({ data: classes, error: null }),
   listPosts: () => Promise.resolve({ data: posts, error: null }),
+  listClassLinks: () => Promise.resolve({ data: [], error: null }),
 }));
 vi.mock('../../workspace/workspaceApi', () => ({ fetchMyAssignments: () => Promise.resolve({ data: [
   { id: 'a1', title: 'מטלה פתוחה', status: 'published', course_id: 'c1', due_at: null, total: 2, submitted: 1 },

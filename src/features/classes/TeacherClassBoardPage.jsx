@@ -11,19 +11,20 @@ import ClassBoard from './ClassBoard';
 import ClassStudents from './ClassStudents';
 import ClassTopics from './ClassTopics';
 import ClassAssignments from './ClassAssignments';
-import { AssignmentsCard, BoardCard, ProgressCard, StudentsCard } from './ClassCards';
+import ClassLinks from './ClassLinks';
+import { AssignmentsCard, BoardCard, LinksCard, ProgressCard, StudentsCard } from './ClassCards';
 import JoinLinkPanel from './JoinLinkPanel';
 import TaSyncPanel from './TaSyncPanel';
 import TaLinkClass from './TaLinkClass';
-import { fetchClassAssignments, fetchClassInfo, fetchLinkables, listPosts, taGroups } from './classesApi';
+import { fetchClassAssignments, fetchClassInfo, fetchLinkables, listClassLinks, listPosts, taGroups } from './classesApi';
 import { boardPreview, classAssignments, topicProgress } from './classOverview';
 import { deleteClass, fetchClasses, fetchEnrollments, fetchTopicStatuses, fetchTopics } from '../content/contentApi';
 import { classEnv as t, classes as ct, errors, nav } from '../../i18n/he';
 import styles from './classEnv.module.css';
 import page from './classPage.module.css';
 
-// Fixed order for now (✅ Yoav 14.12, 2ג). Links and files join when their tables exist (they need a migration).
-const PARTS = ['assignments', 'board', 'progress', 'students'];
+// Fixed order for now (✅ Yoav 14.12, 2ג): assignments, board, progress, links, files, students.
+const PARTS = ['assignments', 'board', 'progress', 'links', 'students'];
 const none = (data) => Promise.resolve({ data, error: null });
 
 // The environment of ONE class: one page of short cards; each card opens its component on its own screen
@@ -42,6 +43,7 @@ export default function TeacherClassBoardPage() {
   const links = useAsync(() => (courseId && part === 'board' ? fetchLinkables(courseId) : none(null)), [courseId, part]);
   const asg = useAsync(() => (!part || part === 'assignments' ? fetchClassAssignments(classId) : none(null)), [classId, part]);
   const posts = useAsync(() => (!part ? listPosts(classId) : none(null)), [classId, part]);
+  const linkList = useAsync(() => (!part ? listClassLinks(classId) : none(null)), [classId, part]);
   // TeacherApp bridge: only the TeacherApp owner gets groups back; for everyone else the feature stays hidden
   const ta = useAsync(async () => { const { data, error: err } = await taGroups(); return { data: err || !data?.ok ? null : data.groups, error: null }; }, [classId]);
   const [panel, setPanel] = useState(params.get('panel') === 'sync' ? 'sync' : null); // null | 'join' | 'sync' | 'talink'
@@ -122,6 +124,7 @@ export default function TeacherClassBoardPage() {
           <AssignmentsCard base={base} rows={rows} loading={asg.status === 'loading' || membersLoading} />
           <BoardCard base={base} posts={boardPreview(posts.data ?? [])} loading={posts.status === 'loading'} />
           <ProgressCard base={base} progress={topicProgress(topics.data ?? [], statusMap)} loading={topics.status === 'loading'} />
+          <LinksCard base={base} links={linkList.data} loading={linkList.status === 'loading'} canAdd />
           <StudentsCard base={base} names={memberIds.map(nameOf).filter(Boolean)} loading={membersLoading} />
         </div>
       )}
@@ -139,6 +142,7 @@ export default function TeacherClassBoardPage() {
           {part === 'progress' && (topics.data
             ? <ClassTopics classId={classId} topics={topics.data} statuses={statusMap} onChanged={statuses.reload} />
             : <LoadingState />)}
+          {part === 'links' && <ClassLinks classId={classId} isTeacher startAdding={params.get('new') === '1'} />}
           {part === 'students' && (membersLoading ? <LoadingState /> : (
             <ClassStudents classId={classId} memberIds={memberIds} students={students} adding={adding}
               onCloseAdd={() => setAdding(false)} onChanged={reloadMembers} />

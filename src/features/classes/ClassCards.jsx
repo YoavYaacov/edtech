@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { ChartNoAxesColumn, ClipboardList, Maximize2, Megaphone, Pin, Plus, UserPlus, Users } from 'lucide-react';
+import { ChartNoAxesColumn, ClipboardList, ExternalLink, Link as LinkIcon, Maximize2, Megaphone, Pin, Plus, UserPlus, Users } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import { LoadingState } from '../../components/ui/States';
 import { AssignmentRow } from './ClassAssignments';
@@ -98,6 +98,29 @@ export function StudentsCard({ base, names, loading }) {
         <ul className={styles.chips}>
           {names.slice(0, shown).map((n, i) => <li key={`${n}-${i}`} className={styles.chip}>{n}</li>)}
           {names.length > shown && <li className={styles.chipMore}>{t.andMore(names.length - shown)}</li>}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+// Links (C1): the links themselves open straight from the card, in a new tab. Teachers get an "add" icon.
+export function LinksCard({ base, links, loading, canAdd }) {
+  const shown = 6;
+  const list = links ?? [];
+  return (
+    <Card icon={LinkIcon} hue={265} title={t.cards.links} count={list.length || null} href={`${base}/links`} loading={loading}
+      actions={canAdd ? <IconButton icon={Plus} label={t.addLink} to={`${base}/links?new=1`} /> : null}>
+      {list.length === 0 ? <p className={styles.quiet}>{canAdd ? t.noLinksTeacher : t.noLinks}</p> : (
+        <ul className={styles.chips}>
+          {list.slice(0, shown).map((l) => (
+            <li key={l.id}>
+              <a className={`${styles.chip} ${styles.linkChip}`} href={l.url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={13} aria-hidden="true" />{l.title}
+              </a>
+            </li>
+          ))}
+          {list.length > shown && <li><Link className={styles.chipMore} to={`${base}/links`}>{t.andMore(list.length - shown)}</Link></li>}
         </ul>
       )}
     </Card>

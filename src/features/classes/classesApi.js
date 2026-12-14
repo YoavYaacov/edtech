@@ -101,3 +101,10 @@ export const fetchLinkables = async (courseId) => {
 export const identityBackupStatus = () => supabase.rpc('identity_backup_status');
 export const identityBackupExport = () => supabase.rpc('identity_backup_export');
 export const identityBackupImport = (pkg, apply) => supabase.rpc('identity_backup_import', { p_package: pkg, p_apply: apply });
+
+// ---- class page: links card (C1). Owner writes; class members read. Results are { ok, reason? } ----
+export const listClassLinks = (classId) => supabase.rpc('list_class_links', { p_class_id: classId });
+export const addClassLink = (classId, title, url) => supabase.rpc('add_class_link', { p_class_id: classId, p_title: title, p_url: url });
+export const updateClassLink = (linkId, title, url) => supabase.rpc('update_class_link', { p_link_id: linkId, p_title: title, p_url: url });
+export const deleteClassLink = (linkId) => supabase.rpc('delete_class_link', { p_link_id: linkId });
+export const reorderClassLinks = (classId, ids) => supabase.rpc('reorder_class_links', { p_class_id: classId, p_ids: ids });
