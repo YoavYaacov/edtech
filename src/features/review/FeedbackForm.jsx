@@ -122,7 +122,7 @@ export default function FeedbackForm({ submission, initial, server, tags, topics
                 session — see ReviewPage.initialForms). */}
             <VerdictPicker value={v.verdict} onChange={(verdict) => set({ verdict, ret: verdict === 'needs_fix' })} label={t.verdict} />
           </div>
-          <MarkdownField autoGrow label={t.message} hint={t.messageHint} rows={5} maxRows={20} value={v.message}
+          <MarkdownField autoGrow label={t.message} hint={t.messageHint} rows={2} maxRows={20} value={v.message}
             onChange={(e) => set({ message: e.target.value })} />
           <button type="button" className={styles.linkBtn} aria-expanded={preview} onClick={() => setPreview((p) => !p)}>
             {t.previewToggle}
