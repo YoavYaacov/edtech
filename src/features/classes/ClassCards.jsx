@@ -1,0 +1,105 @@
+import { useId } from 'react';
+import { Link } from 'react-router-dom';
+import { ChartNoAxesColumn, ClipboardList, Maximize2, Megaphone, Pin, Plus, UserPlus, Users } from 'lucide-react';
+import IconButton from '../../components/ui/IconButton';
+import { LoadingState } from '../../components/ui/States';
+import { AssignmentRow } from './ClassAssignments';
+import { classEnv as t } from '../../i18n/he';
+import styles from './classPage.module.css';
+
+const PREVIEW = 3;
+
+// One component of the class page. Short preview here; the full component opens on its own screen (✅ Yoav 14.12, 1ב).
+function Card({ icon: Icon, title, count, href, actions, children, loading }) {
+  const id = useId();
+  return (
+    <section className={styles.card} aria-labelledby={id}>
+      <div className={styles.cardHead}>
+        <Icon size={18} aria-hidden="true" className={styles.cardIcon} />
+        <h2 id={id} className={styles.cardTitle}><Link to={href}>{title}</Link></h2>
+        {count != null && <span className={styles.count}>{count}</span>}
+        <div className={styles.cardActions}>
+          {actions}
+          <IconButton icon={Maximize2} label={t.open(title)} to={href} />
+        </div>
+      </div>
+      {loading ? <LoadingState /> : children}
+    </section>
+  );
+}
+
+const shortDate = (iso) => new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric' }).format(new Date(iso));
+
+export function AssignmentsCard({ base, rows, loading }) {
+  const list = rows?.active ?? [];
+  return (
+    <Card icon={ClipboardList} title={t.cards.assignments} count={list.length || null} href={`${base}/assignments`} loading={loading}>
+      {list.length === 0 ? <p className={styles.quiet}>{t.noActive}</p> : (
+        <ul className={styles.rows}>{list.slice(0, PREVIEW).map((a) => <AssignmentRow key={a.id} a={a} />)}</ul>
+      )}
+      {list.length > PREVIEW && <Link className={styles.more} to={`${base}/assignments`}>{t.moreAssignments(list.length - PREVIEW)}</Link>}
+    </Card>
+  );
+}
+
+export function BoardCard({ base, posts, loading }) {
+  return (
+    <Card icon={Megaphone} title={t.cards.board} href={`${base}/board`} loading={loading}
+      actions={<IconButton icon={Plus} label={t.newPostShort} to={`${base}/board?new=1`} />}>
+      {!posts?.length ? <p className={styles.quiet}>{t.noBoard}</p> : (
+        <ul className={styles.rows}>
+          {posts.map((p) => (
+            <li key={p.id} className={styles.row}>
+              {p.pinned && <Pin size={14} aria-label={t.pinnedShort} className={styles.pin} />}
+              <Link className={`${styles.rowTitle} ${styles.clamp}`} to={`${base}/board`}>{p.line}</Link>
+              <span className={styles.date}>{shortDate(p.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+export function ProgressCard({ base, progress, loading }) {
+  const p = progress;
+  const pct = (n) => (p.total ? `${(n / p.total) * 100}%` : '0');
+  return (
+    <Card icon={ChartNoAxesColumn} title={t.cards.progress} href={`${base}/progress`} loading={loading}>
+      {!p || p.total === 0 ? <p className={styles.quiet}>{t.noTopics}</p> : (
+        <>
+          <div className={styles.bar} role="img" aria-label={`${t.progressOf(p.learned, p.total)}, ${t.learning} ${p.learning}`}>
+            <span className={styles.barLearned} style={{ width: pct(p.learned) }} />
+            <span className={styles.barLearning} style={{ width: pct(p.learning) }} />
+          </div>
+          <div className={styles.legend} aria-hidden="true">
+            <span><i className={styles.dotLearned} />{t.learned} {p.learned}</span>
+            <span><i className={styles.dotLearning} />{t.learning} {p.learning}</span>
+            <span><i className={styles.dotRest} />{t.notLearned} {p.notLearned}</span>
+          </div>
+          {p.current.length > 0 && (
+            <ul className={styles.chips} aria-label={t.nowLearning}>
+              {p.current.slice(0, PREVIEW).map((x) => <li key={x} className={styles.chip}>{x}</li>)}
+              {p.current.length > PREVIEW && <li className={styles.chipMore}>{t.andMore(p.current.length - PREVIEW)}</li>}
+            </ul>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+export function StudentsCard({ base, names, loading }) {
+  const shown = 8;
+  return (
+    <Card icon={Users} title={t.cards.students} count={names.length || null} href={`${base}/students`} loading={loading}
+      actions={<IconButton icon={UserPlus} label={t.addStudent} to={`${base}/students?add=1`} />}>
+      {names.length === 0 ? <p className={styles.quiet}>{t.noStudents}</p> : (
+        <ul className={styles.chips}>
+          {names.slice(0, shown).map((n, i) => <li key={`${n}-${i}`} className={styles.chip}>{n}</li>)}
+          {names.length > shown && <li className={styles.chipMore}>{t.andMore(names.length - shown)}</li>}
+        </ul>
+      )}
+    </Card>
+  );
+}

@@ -4,11 +4,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const ok = (data) => Promise.resolve({ data, error: null });
 const cls = vi.hoisted(() => ({ fetchClassInfo: vi.fn(), fetchLinkables: vi.fn(), taGroups: vi.fn(), taPreview: vi.fn(), taLinkGroup: vi.fn(), taApply: vi.fn(), taUnlink: vi.fn(),
-  fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn() }));
+  fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn() }));
 const content = vi.hoisted(() => ({ fetchClasses: vi.fn(), fetchEnrollments: vi.fn(), fetchTopics: vi.fn(), fetchTopicStatuses: vi.fn(), setClassMember: vi.fn(), setTopicStatus: vi.fn(), deleteClass: vi.fn() }));
 vi.mock('../classesApi', () => ({ ...cls, joinUrl: (t) => t }));
 vi.mock('../../content/contentApi', () => content);
-vi.mock('../ClassBoard', () => ({ default: () => <div>BOARD</div> }));
+vi.mock('../ClassBoard', () => ({ default: ({ startCreating }) => <div>{startCreating ? 'BOARD NEW' : 'BOARD'}</div> }));
 HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };
 HTMLDialogElement.prototype.close ||= function () { this.open = false; };
 
@@ -22,6 +22,15 @@ beforeEach(() => {
   cls.taGroups.mockReturnValue(ok({ ok: false, reason: 'not_available' }));
   cls.fetchActiveJoinLink.mockReturnValue(ok(null));
   cls.listJoinRequests.mockReturnValue(ok([]));
+  cls.listPosts.mockReturnValue(ok([{ id: 'p1', body: '**מבחן** ביום ראשון', pinned: true, created_at: '2026-12-10T08:00:00Z' }]));
+  const past = new Date(Date.now() - 2 * 864e5).toISOString(); const later = new Date(Date.now() + 5 * 864e5).toISOString();
+  cls.fetchClassAssignments.mockReturnValue(ok({
+    assignments: [{ id: 'a1', title: 'סדרות', status: 'published', due_at: later }, { id: 'a2', title: 'פיתגורס', status: 'published', due_at: past },
+      { id: 'a3', title: 'ישנה', status: 'closed', due_at: past }, { id: 'a4', title: 'תרגול', status: 'published', due_at: null, submission_required: false }],
+    recipients: [{ assignment_id: 'a1', student_id: 's1', submitted_at: past }, { assignment_id: 'a1', student_id: 's2', submitted_at: null },
+      { assignment_id: 'a1', student_id: 's3', submitted_at: past }, // s3 is not in this class: not counted
+      { assignment_id: 'a2', student_id: 's1', submitted_at: null }, { assignment_id: 'a4', student_id: 's1', submitted_at: null }],
+  }));
   content.fetchClasses.mockReturnValue(ok([{ id: 'k1', members: [{ student_id: 's1' }, { student_id: 's2' }] }]));
   content.fetchEnrollments.mockReturnValue(ok(students));
   content.fetchTopics.mockReturnValue(ok([{ id: 't1', parent_id: null, title: 'אלגברה' }, { id: 't2', parent_id: 't1', title: 'משוואות' }]));
@@ -33,20 +42,51 @@ beforeEach(() => {
 const renderPage = (url = '/teacher/classes/k1') => render(
   <MemoryRouter initialEntries={[url]}><Routes>
     <Route path="/teacher/classes/:classId" element={<TeacherClassBoardPage />} />
+    <Route path="/teacher/classes/:classId/:part" element={<TeacherClassBoardPage />} />
     <Route path="/teacher/classes" element={<div>LIST</div>} />
   </Routes></MemoryRouter>);
 
-describe('Class environment', () => {
-  it('shows the class, a way back to the list, the students, and icon actions with accessible names', async () => {
+describe('Class environment (cards)', () => {
+  it('one page with the four cards in a fixed order, a way back, and icon actions with accessible names', async () => {
     renderPage();
     expect(await screen.findByText('נועה')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'יא׳ 1' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'יא׳ 1', level: 1 })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'כיתות' }).getAttribute('href')).toBe('/teacher/classes');
-    ['הוספת תלמיד לכיתה', 'קישור הצטרפות ורשימה', 'פעולות נוספות'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeTruthy());
+    const cards = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(cards).toEqual(['מטלות', 'לוח', 'התקדמות בחומר', 'תלמידים']);
+    ['קישור הצטרפות ורשימה', 'פעולות נוספות'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeTruthy());
+    ['פתיחת מטלות', 'פתיחת לוח', 'פתיחת התקדמות בחומר', 'פתיחת תלמידים', 'הודעה חדשה', 'הוספת תלמיד לכיתה']
+      .forEach((n) => expect(screen.getByRole('link', { name: n })).toBeTruthy());
+    expect(screen.getByRole('link', { name: 'פתיחת לוח' }).getAttribute('href')).toBe('/teacher/classes/k1/board');
     expect(screen.queryByText('גלי')).toBeNull(); // not a member
   });
-  it('removes a student and adds one through the picker', async () => {
+  it('assignments card: active only, late first, submitted counted among this class only; guided practice shows recipients', async () => {
     renderPage();
+    expect(await screen.findByLabelText('הוגשו 1 מתוך 2')).toBeTruthy();
+    expect(screen.queryByText('ישנה')).toBeNull(); // closed → only on the full screen
+    const titles = screen.getAllByRole('link').map((l) => l.textContent).filter((x) => ['סדרות', 'פיתגורס', 'תרגול'].includes(x));
+    expect(titles[0]).toBe('פיתגורס'); // late on top
+    expect(screen.getByLabelText('עבר המועד')).toBeTruthy();
+    expect(screen.getByLabelText('הוגשו 1 מתוך 2')).toBeTruthy();
+    expect(screen.getByLabelText('הוגשו 0 מתוך 1')).toBeTruthy();
+    expect(screen.getByLabelText('תלמיד אחד')).toBeTruthy();
+  });
+  it('board card shows the post as one plain line; progress card summarises topics', async () => {
+    renderPage();
+    expect(await screen.findByText('מבחן ביום ראשון')).toBeTruthy();
+    expect(screen.getByLabelText('מוצמד')).toBeTruthy();
+    expect(await screen.findByRole('img', { name: /נלמדו 0 מתוך 1 נושאים/ })).toBeTruthy();
+    expect(screen.getByText('משוואות')).toBeTruthy(); // being learned now
+  });
+  it('full screen: assignments with closed ones folded, and a way back to the class', async () => {
+    renderPage('/teacher/classes/k1/assignments');
+    expect(await screen.findByRole('heading', { name: 'מטלות', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'יא׳ 1' }).getAttribute('href')).toBe('/teacher/classes/k1');
+    expect(await screen.findByText('סדרות')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /מטלות שנסגרו/ })).toBeTruthy();
+  });
+  it('full screen: students — remove one and add one through the picker', async () => {
+    renderPage('/teacher/classes/k1/students');
     fireEvent.click(await screen.findByRole('button', { name: 'הסרת נועה מהכיתה' }));
     await waitFor(() => expect(content.setClassMember).toHaveBeenCalledWith('k1', 's1', false));
     fireEvent.click(screen.getByRole('button', { name: 'הוספת תלמיד לכיתה' }));
@@ -54,12 +94,12 @@ describe('Class environment', () => {
     fireEvent.click(screen.getByRole('button', { name: 'הוספה' }));
     await waitFor(() => expect(content.setClassMember).toHaveBeenCalledWith('k1', 's3', true));
   });
-  it('switches to the board and to topics, where the study status of a topic can be changed', async () => {
-    renderPage();
-    await screen.findByText('נועה');
-    fireEvent.click(screen.getByRole('radio', { name: 'לוח' }));
-    expect(screen.getByText('BOARD')).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: 'נושאים' }));
+  it('full screen: board (new post opens the composer) and progress (status can be changed)', async () => {
+    renderPage('/teacher/classes/k1/board?new=1');
+    expect(await screen.findByText('BOARD NEW')).toBeTruthy();
+  });
+  it('full screen: progress', async () => {
+    renderPage('/teacher/classes/k1/progress');
     const sel = await screen.findByLabelText('סטטוס לימוד: משוואות');
     expect(sel.value).toBe('learning');
     fireEvent.change(sel, { target: { value: 'learned' } });
