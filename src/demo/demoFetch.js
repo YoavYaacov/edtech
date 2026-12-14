@@ -188,6 +188,35 @@ function rpc(name, a) {
     case 'ta_preview': return { ok: true, group: 'י', items: [], linked: 12, without_id: 0 };
     case 'my_classes': return db.classes.filter((c) => myClassIds().includes(c.id)).map((c) => ({ class_id: c.id, class_title: c.title, course_id: c.course_id, course_title: courseTitle(c.course_id) }));
     case 'list_class_posts': return a.p_class_id === 'k1' ? db.posts : [];
+    // C3: one post to several classes. Demo: po1 is shared with יב׳ 2; a new multi-class post shows on k1's board.
+    case 'create_class_post_multi': {
+      if (!Array.isArray(a.p_class_ids) || a.p_class_ids.length < 2) return { ok: false, reason: 'bad_classes' };
+      if (a.p_class_ids.includes('k1')) {
+        const lesson = a.p_lesson_id ? db.lessons.find((l) => l.id === a.p_lesson_id) : null;
+        const asg = a.p_assignment_id ? db.assignments.find((x) => x.id === a.p_assignment_id) : null;
+        db.posts.unshift({ id: uid('po'), group_id: uid('gr'), group_classes: a.p_class_ids, body: String(a.p_body).trim(), pinned: Boolean(a.p_pinned),
+          comments_mode: a.p_comments_mode, comment_count: 0, created_at: NOW(), edited_at: null, author_name: 'דנה כהן',
+          lesson: lesson ? { id: lesson.id, title: lesson.title } : null, assignment: asg ? { id: asg.id, title: asg.title } : null });
+      }
+      return { ok: true, group_id: uid('gr'), count: a.p_class_ids.length };
+    }
+    case 'post_group_classes': {
+      const p = db.posts.find((x) => x.id === a.p_post_id);
+      const ids = p?.id === 'po1' ? ['k1', 'k2'] : p?.group_classes;
+      if (!ids) return { group_id: null, classes: [] };
+      return { group_id: p.group_id ?? 'gr-po1', classes: ids.map((id) => ({ class_id: id, title: db.classes.find((c) => c.id === id)?.title, post_id: id === 'k1' ? p.id : uid('po') })) };
+    }
+    case 'update_class_post_group': case 'update_class_post': {
+      const p = a.p_group_id ? db.posts.find((x) => (x.group_id ?? (x.id === 'po1' ? 'gr-po1' : null)) === a.p_group_id) : db.posts.find((x) => x.id === a.p_post_id);
+      if (p) {
+        const body = String(a.p_body).trim();
+        if (body !== p.body) p.edited_at = NOW();
+        Object.assign(p, { body, pinned: Boolean(a.p_pinned), comments_mode: a.p_comments_mode });
+      }
+      return { ok: true, count: 1 };
+    }
+    case 'delete_class_post_group': db.posts = db.posts.filter((x) => (x.group_id ?? (x.id === 'po1' ? 'gr-po1' : null)) !== a.p_group_id); return { ok: true, count: 2 };
+    case 'delete_class_post': db.posts = db.posts.filter((x) => x.id !== a.p_post_id); return null;
     case 'list_class_links': return (db.links[a.p_class_id] ?? []).map((l, i) => ({ ...l, position: i }));
     case 'add_class_link': {
       const list = (db.links[a.p_class_id] ??= []); if (list.length >= 30) return { ok: false, reason: 'limit' };

@@ -66,6 +66,17 @@ export const updatePost = (postId, f) => supabase.rpc('update_class_post', {
   p_post_id: postId, p_body: f.body, p_pinned: f.pinned, p_comments_mode: f.commentsMode,
   p_lesson_id: f.lessonId || null, p_assignment_id: f.assignmentId || null,
 });
+// one post to several classes (C3): one copy per class, linked by a group; edit or delete all copies together
+export const createPostMulti = (classIds, f) => supabase.rpc('create_class_post_multi', {
+  p_class_ids: classIds, p_body: f.body, p_pinned: f.pinned, p_comments_mode: f.commentsMode,
+  p_lesson_id: f.lessonId || null, p_assignment_id: f.assignmentId || null,
+});
+export const updatePostGroup = (groupId, f) => supabase.rpc('update_class_post_group', {
+  p_group_id: groupId, p_body: f.body, p_pinned: f.pinned, p_comments_mode: f.commentsMode,
+  p_lesson_id: f.lessonId || null, p_assignment_id: f.assignmentId || null,
+});
+export const deletePostGroup = (groupId) => supabase.rpc('delete_class_post_group', { p_group_id: groupId });
+export const postGroupClasses = (postId) => supabase.rpc('post_group_classes', { p_post_id: postId });
 export const setPostFlags = (postId, pinned, commentsMode) =>
   supabase.rpc('set_class_post_flags', { p_post_id: postId, p_pinned: pinned, p_comments_mode: commentsMode });
 export const deletePost = (postId) => supabase.rpc('delete_class_post', { p_post_id: postId });

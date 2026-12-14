@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 const api = vi.hoisted(() => ({
   listPosts: vi.fn(), createPost: vi.fn(), updatePost: vi.fn(), setPostFlags: vi.fn(), deletePost: vi.fn(),
   listComments: vi.fn(), addComment: vi.fn(), deleteComment: vi.fn(),
+  createPostMulti: vi.fn(), updatePostGroup: vi.fn(), deletePostGroup: vi.fn(), postGroupClasses: vi.fn(), fetchTeacherClasses: vi.fn(),
 }));
 vi.mock('../classesApi', () => api);
 HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };
@@ -20,6 +21,10 @@ beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
   api.listPosts.mockResolvedValue({ data: [post()], error: null });
   api.listComments.mockResolvedValue({ data: [], error: null });
+  api.postGroupClasses.mockResolvedValue({ data: { group_id: null, classes: [] }, error: null });
+  api.fetchTeacherClasses.mockResolvedValue({ data: [
+    { id: 'k1', title: 'יא׳ 1', course_id: 'c1' }, { id: 'k2', title: 'יב׳ 2', course_id: 'c1' }, { id: 'k3', title: 'תכנות', course_id: 'c2' },
+  ], error: null });
 });
 
 describe('ClassBoard - student view', () => {
@@ -145,13 +150,66 @@ describe('ClassBoard - teacher view', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'פתוחות' }));
     await waitFor(() => expect(api.setPostFlags).toHaveBeenCalledWith('p1', false, 'open'));
     fireEvent.click(screen.getByRole('button', { name: 'עריכה' }));
-    fireEvent.change(screen.getByLabelText('תוכן ההודעה'), { target: { value: 'עודכן' } });
+    fireEvent.change(await screen.findByLabelText('תוכן ההודעה'), { target: { value: 'עודכן' } });
+    expect(screen.queryByRole('radiogroup', { name: 'איפה לשנות' })).toBeNull(); // a single-class post: no scope choice
     fireEvent.click(screen.getByRole('button', { name: 'שמירת שינויים' }));
     await waitFor(() => expect(api.updatePost).toHaveBeenCalledWith('p1', expect.objectContaining({ body: 'עודכן' })));
     fireEvent.click(await screen.findByRole('button', { name: 'מחיקה' }));
     expect(api.deletePost).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'מחיקת ההודעה' }));
+    await waitFor(() => expect(api.deletePost).toHaveBeenCalledWith('p1'));
+  });
+
+  it('publishes one post in several classes; another course is closed once a lesson is linked', async () => {
+    api.createPostMulti.mockResolvedValue({ data: { ok: true, group_id: 'g1', count: 3 }, error: null });
+    mount({ isTeacher: true, linkables });
+    fireEvent.click(await screen.findByRole('button', { name: 'הודעה חדשה' }));
+    fireEvent.change(screen.getByLabelText('תוכן ההודעה'), { target: { value: 'מחר אין שיעור' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'פרסום גם בכיתות נוספות' }));
+    expect(screen.queryByRole('button', { name: 'יא׳ 1' })).toBeNull(); // this class is always included, not offered
+    fireEvent.click(screen.getByRole('button', { name: 'יב׳ 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'תכנות' }));
+    expect(screen.getByRole('button', { name: 'פרסום ב־3 כיתות' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'קישור לשיעורון או למטלה' }));
+    fireEvent.click(screen.getByRole('button', { name: /^קישור לשיעורון(?! או)/ }));
+    fireEvent.click(screen.getByLabelText('רקורסיה'));
+    expect(screen.getByRole('button', { name: 'תכנות' }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'פרסום ב־2 כיתות' }));
+    await waitFor(() => expect(api.createPostMulti).toHaveBeenCalledWith(['k1', 'k2'],
+      { body: 'מחר אין שיעור', pinned: false, commentsMode: 'off', lessonId: 'L1', assignmentId: '' }));
+    expect(api.createPost).not.toHaveBeenCalled();
+  });
+
+  it('a refusal in one of the classes names that class', async () => {
+    api.createPostMulti.mockResolvedValue({ data: { ok: false, reason: 'bad_assignment', class_id: 'k2' }, error: null });
+    mount({ isTeacher: true, linkables });
+    fireEvent.click(await screen.findByRole('button', { name: 'הודעה חדשה' }));
+    fireEvent.change(screen.getByLabelText('תוכן ההודעה'), { target: { value: 'x' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'פרסום גם בכיתות נוספות' }));
+    fireEvent.click(screen.getByRole('button', { name: 'יב׳ 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'פרסום ב־2 כיתות' }));
+    expect(await screen.findByText(/^יב׳ 2: אפשר לקשר רק מטלה/)).toBeTruthy();
+  });
+
+  it('a shared post: edit and delete in all classes by default, or only in this one', async () => {
+    api.postGroupClasses.mockResolvedValue({ data: { group_id: 'g1', classes: [
+      { class_id: 'k1', title: 'יא׳ 1', post_id: 'p1' }, { class_id: 'k2', title: 'יב׳ 2', post_id: 'p7' }] }, error: null });
+    api.updatePostGroup.mockResolvedValue({ data: { ok: true, count: 2 }, error: null });
+    api.deletePost.mockResolvedValue({ data: null, error: null });
+    mount({ isTeacher: true, linkables });
+    await screen.findByText('שלום כיתה');
+    fireEvent.click(screen.getByRole('button', { name: 'עריכה' }));
+    fireEvent.change(await screen.findByLabelText('תוכן ההודעה'), { target: { value: 'לכולם' } });
+    expect(screen.getByText('ההודעה פורסמה גם ב: יא׳ 1, יב׳ 2')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'בכל 2 הכיתות' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'שמירת שינויים' }));
+    await waitFor(() => expect(api.updatePostGroup).toHaveBeenCalledWith('g1', expect.objectContaining({ body: 'לכולם' })));
+    expect(api.updatePost).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'מחיקה' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'רק בכיתה הזו' }));
     fireEvent.click(screen.getByRole('button', { name: 'מחיקת ההודעה' }));
     await waitFor(() => expect(api.deletePost).toHaveBeenCalledWith('p1'));
+    expect(api.deletePostGroup).not.toHaveBeenCalled();
   });
 
   it('teacher can delete any comment', async () => {

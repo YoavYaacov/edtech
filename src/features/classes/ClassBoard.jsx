@@ -3,20 +3,22 @@ import { Link } from 'react-router-dom';
 import Select from '../../components/ui/Select';
 import LessonPicker from './LessonPicker';
 import {
-  BookOpen, ClipboardList, Link2, Lock, MessageCircle, MessageCircleOff, MessagesSquare, Pencil, Pin, PinOff, Plus, Trash2, X,
+  BookOpen, ClipboardList, Copy, Link2, Lock, MessageCircle, MessageCircleOff, MessagesSquare, Pencil, Pin, PinOff, Plus, Trash2, X,
 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
 import Badge from '../../components/ui/Badge';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import SegmentedControl from '../../components/ui/SegmentedControl';
 import MarkdownField from '../../components/markdown/MarkdownField';
 import RichText from '../../components/markdown/RichText';
 import { useTooltip } from '../../components/ui/Tooltip';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
 import {
-  addComment, createPost, deleteComment, deletePost, listComments, listPosts, setPostFlags, updatePost,
+  addComment, createPost, createPostMulti, deleteComment, deletePost, deletePostGroup, fetchTeacherClasses, listComments, listPosts,
+  postGroupClasses, setPostFlags, updatePost, updatePostGroup,
 } from './classesApi';
 import { isNewPost, markSeen, readSeen } from './classOverview';
 import { board as t, errors, formatDate } from '../../i18n/he';
@@ -25,6 +27,38 @@ import styles from '../content/content.module.css';
 const MODES = ['off', 'open', 'locked'];
 const MODE_ICON = { off: MessageCircleOff, open: MessageCircle, locked: Lock };
 const EMPTY = { body: '', pinned: false, commentsMode: 'off', lessonId: '', assignmentId: '' };
+const MAX_CLASSES = 15;
+
+// A refusal that names the class it happened in (multi-class post/edit) says which class.
+function reasonText(data, classes) {
+  const msg = t.errors[data?.reason] ?? errors.generic;
+  const name = data?.class_id && classes?.find((c) => c.id === data.class_id)?.title;
+  return name ? `${name}: ${msg}` : msg;
+}
+
+// The teacher's other classes as toggle chips. A class of another course can't take a lesson/assignment link.
+function ClassChips({ classes, currentCourse, chosen, linked, onToggle }) {
+  if (!classes.length) return <p className={styles.muted}>{t.noOtherClasses}</p>;
+  const full = chosen.length >= MAX_CLASSES - 1;
+  return (
+    <div className={styles.classPick}>
+      <span className={styles.classPickLabel}>{t.alsoIn}</span>
+      <div className={styles.classChips}>
+        {classes.map((c) => {
+          const on = chosen.includes(c.id);
+          const blocked = linked && c.course_id !== currentCourse;
+          return (
+            <button key={c.id} type="button" className={styles.classChip} aria-pressed={on && !blocked}
+              disabled={blocked || (full && !on)} title={blocked ? t.otherCourse : undefined} onClick={() => onToggle(c.id)}>
+              {c.title}
+            </button>
+          );
+        })}
+      </div>
+      {full && <p className={styles.muted}>{t.maxClasses}</p>}
+    </div>
+  );
+}
 
 // Comments mode as ONE icon (its look shows the current mode) that opens a short single-choice menu.
 function ModeMenu({ value, onChange }) {
@@ -34,12 +68,20 @@ function ModeMenu({ value, onChange }) {
   );
 }
 
-function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubmit, onCancel }) {
+// classes: the teacher's OTHER classes (creating only) → the post can go to several classes at once.
+// scope: { count, names, value, onChange } when editing a post that was published to several classes.
+function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubmit, onCancel, classes = null, currentCourse = null, scope = null }) {
   const [f, setF] = useState(initial);
   const [links, setLinks] = useState(Boolean(initial.lessonId || initial.assignmentId));
+  const [multi, setMulti] = useState(false);
+  const [extra, setExtra] = useState([]);
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+  const linked = Boolean(f.lessonId || f.assignmentId);
+  const chosen = multi && classes
+    ? extra.filter((id) => !(linked && classes.find((c) => c.id === id)?.course_id !== currentCourse)) : [];
+  const toggle = (id) => setExtra((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
   return (
-    <form className={styles.postCard} onSubmit={(e) => { e.preventDefault(); onSubmit(f); }}>
+    <form className={styles.postCard} onSubmit={(e) => { e.preventDefault(); onSubmit(f, chosen); }}>
       <MarkdownField variant="compact" autoGrow label={t.body} rows={3} maxLength={4000} value={f.body} onChange={set('body')} />
       {links && (
         <div className={styles.postFormRow}>
@@ -49,13 +91,24 @@ function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubm
             options={(linkables?.assignments ?? []).map((a) => ({ value: a.id, label: a.title }))} />
         </div>
       )}
+      {multi && classes && <ClassChips classes={classes} currentCourse={currentCourse} chosen={chosen} linked={linked} onToggle={toggle} />}
+      {scope && (
+        <div className={styles.classPick}>
+          <p className={styles.muted}>{t.sharedIn(scope.names)}</p>
+          <SegmentedControl label={t.scopeLabel} value={scope.value} onChange={scope.onChange}
+            options={[{ value: 'all', label: t.scopeAll(scope.count) }, { value: 'one', label: t.scopeOne }]} />
+        </div>
+      )}
       {error && <p className={styles.errorNote} role="alert">{error}</p>}
       <div className={styles.postActions}>
-        <Button type="submit" loading={busy} disabled={!f.body.trim()}>{submitLabel}</Button>
+        <Button type="submit" loading={busy} disabled={!f.body.trim()}>{chosen.length ? t.publishIn(chosen.length + 1) : submitLabel}</Button>
         <IconButton icon={f.pinned ? PinOff : Pin} label={f.pinned ? t.unpin : t.pin} aria-pressed={f.pinned}
           variant={f.pinned ? 'secondary' : 'ghost'} onClick={() => setF((p) => ({ ...p, pinned: !p.pinned }))} />
         <ModeMenu value={f.commentsMode} onChange={(m) => setF((p) => ({ ...p, commentsMode: m }))} />
         <IconButton icon={Link2} label={t.attachLinks} aria-pressed={links} variant={links ? 'secondary' : 'ghost'} onClick={() => setLinks((v) => !v)} />
+        {classes && (
+          <IconButton icon={Copy} label={t.moreClasses} aria-pressed={multi} variant={multi ? 'secondary' : 'ghost'} onClick={() => setMulti((v) => !v)} />
+        )}
         {onCancel && <IconButton icon={X} label={t.cancel} onClick={onCancel} className={styles.pushEnd} />}
       </div>
     </form>
@@ -129,13 +182,27 @@ function PostCard({ post, isNew, isTeacher, linkables, lessonHref, assignmentHre
   const [confirmDel, setConfirmDel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [group, setGroup] = useState(null); // { group_id, classes:[{class_id,title}] } when published to several classes
+  const [scope, setScope] = useState('all');
+  const shared = group?.group_id && group.classes.length > 1;
+
+  // Which classes hold a copy of this post: asked only when the teacher edits or deletes it.
+  async function loadGroup() {
+    const { data, error: err } = await postGroupClasses(post.id);
+    const g = err ? null : data;
+    setGroup(g); setScope('all');
+    return g;
+  }
+  async function startEdit() { setBusy(true); await loadGroup(); setBusy(false); setEditing(true); }
+  async function startDelete() { setBusy(true); await loadGroup(); setBusy(false); setConfirmDel(true); }
 
   async function save(f) {
     setBusy(true); setError('');
-    const { data, error: err } = await updatePost(post.id, f);
+    const all = shared && scope === 'all';
+    const { data, error: err } = all ? await updatePostGroup(group.group_id, f) : await updatePost(post.id, f);
     setBusy(false);
     if (err) { setError(errors.generic); return; }
-    if (!data?.ok) { setError(t.errors[data?.reason] ?? errors.generic); return; }
+    if (!data?.ok) { setError(reasonText(data, group?.classes.map((c) => ({ id: c.class_id, title: c.title })))); return; }
     setEditing(false); onChanged();
   }
   async function flags(pinned, mode) {
@@ -144,7 +211,7 @@ function PostCard({ post, isNew, isTeacher, linkables, lessonHref, assignmentHre
   }
   async function remove() {
     setBusy(true);
-    const { error: err } = await deletePost(post.id);
+    const { error: err } = shared && scope === 'all' ? await deletePostGroup(group.group_id) : await deletePost(post.id);
     setBusy(false); setConfirmDel(false);
     if (err) onError(); else onChanged();
   }
@@ -154,7 +221,8 @@ function PostCard({ post, isNew, isTeacher, linkables, lessonHref, assignmentHre
       <li>
         <PostForm initial={{ body: post.body, pinned: post.pinned, commentsMode: post.comments_mode,
           lessonId: post.lesson?.id ?? '', assignmentId: post.assignment?.id ?? '' }}
-        linkables={linkables} submitLabel={t.saveEdit} busy={busy} error={error} onSubmit={save} onCancel={() => setEditing(false)} />
+        linkables={linkables} submitLabel={t.saveEdit} busy={busy} error={error} onSubmit={save} onCancel={() => setEditing(false)}
+        scope={shared ? { count: group.classes.length, names: group.classes.map((c) => c.title).join(', '), value: scope, onChange: setScope } : null} />
       </li>
     );
   }
@@ -172,8 +240,8 @@ function PostCard({ post, isNew, isTeacher, linkables, lessonHref, assignmentHre
           <div className={styles.postTools}>
             <IconButton icon={post.pinned ? PinOff : Pin} label={post.pinned ? t.unpin : t.pin} onClick={() => flags(!post.pinned, post.comments_mode)} />
             <ModeMenu value={post.comments_mode} onChange={(m) => flags(post.pinned, m)} />
-            <IconButton icon={Pencil} label={t.edit} onClick={() => setEditing(true)} />
-            <IconButton icon={Trash2} label={t.remove} onClick={() => setConfirmDel(true)} />
+            <IconButton icon={Pencil} label={t.edit} disabled={busy} onClick={startEdit} />
+            <IconButton icon={Trash2} label={t.remove} disabled={busy} onClick={startDelete} />
           </div>
         )}
       </div>
@@ -186,8 +254,14 @@ function PostCard({ post, isNew, isTeacher, linkables, lessonHref, assignmentHre
         </div>
       )}
       {showComments && <Comments post={post} isTeacher={isTeacher} onCount={onChanged} />}
-      <ConfirmDialog open={confirmDel} danger busy={busy} title={t.deletePostTitle} body={t.deletePostBody}
-        confirmLabel={t.deletePostConfirm} onCancel={() => setConfirmDel(false)} onConfirm={remove} />
+      <ConfirmDialog open={confirmDel} danger busy={busy} title={t.deletePostTitle}
+        body={shared ? t.deleteGroupBody(group.classes.length) : t.deletePostBody}
+        confirmLabel={t.deletePostConfirm} onCancel={() => setConfirmDel(false)} onConfirm={remove}>
+        {shared && (
+          <SegmentedControl label={t.scopeLabel} value={scope} onChange={setScope}
+            options={[{ value: 'all', label: t.scopeAll(group.classes.length) }, { value: 'one', label: t.scopeOne }]} />
+        )}
+      </ConfirmDialog>
     </li>
   );
 }
@@ -200,14 +274,25 @@ export default function ClassBoard({ classId, isTeacher = false, linkables = nul
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [seen] = useState(() => (isTeacher ? null : readSeen(classId)));
+  // the teacher's classes, for "publish in more classes" (loaded once the form opens)
+  const [mine, setMine] = useState(null);
+  useEffect(() => {
+    if (!isTeacher || !creating || mine) return undefined;
+    let live = true;
+    fetchTeacherClasses().then(({ data, error: err }) => { if (live && !err) setMine(data ?? []); });
+    return () => { live = false; };
+  }, [isTeacher, creating, mine]);
+  const currentCourse = mine?.find((c) => c.id === classId)?.course_id ?? null;
+  const others = mine ? mine.filter((c) => c.id !== classId) : null;
   useEffect(() => { if (!isTeacher && posts.status === 'ready') markSeen(classId); }, [isTeacher, classId, posts.status]);
 
-  async function publish(f) {
+  async function publish(f, extra = []) {
     setBusy(true); setError('');
-    const { data, error: err } = await createPost(classId, f);
+    const { data, error: err } = extra.length
+      ? await createPostMulti([classId, ...extra], f) : await createPost(classId, f);
     setBusy(false);
     if (err) { setError(errors.generic); return; }
-    if (!data?.ok) { setError(t.errors[data?.reason] ?? errors.generic); return; }
+    if (!data?.ok) { setError(reasonText(data, mine)); return; }
     setCreating(false); await posts.reload();
   }
 
@@ -218,7 +303,8 @@ export default function ClassBoard({ classId, isTeacher = false, linkables = nul
       {isTeacher && (
         <div className={styles.boardHead}>
           {creating
-            ? <PostForm linkables={linkables} submitLabel={t.publish} busy={busy} error={error} onSubmit={publish} onCancel={() => setCreating(false)} />
+            ? <PostForm linkables={linkables} submitLabel={t.publish} busy={busy} error={error} onSubmit={publish} onCancel={() => setCreating(false)}
+              classes={others} currentCourse={currentCourse} />
             : <IconButton icon={Plus} variant="primary" label={t.newPost} onClick={() => setCreating(true)} />}
         </div>
       )}
