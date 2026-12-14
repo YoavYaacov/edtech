@@ -71,6 +71,8 @@ function addAssignment(fields) {
   return row;
 }
 
+// the demo class k1 starts with an active join link, so the panel shows its full layout
+const joinLinks = () => (db.joinLinks ??= [{ id: 'jl1', class_id: 'k1', token: 'demo-k1-join', expires_at: new Date(Date.now() + 14 * 864e5).toISOString(), max_uses: null, uses: 3, revoked_at: null }]);
 const tables = {
   profiles: () => [{ id: DEMO_USER_ID, role: 'teacher', full_name: 'דנה כהן (הדגמה)' }, ...db.students],
   teacher_students: () => db.students.map((s) => ({ status: 'active', created_at: NOW(), student: s })),
@@ -78,6 +80,7 @@ const tables = {
   topics: () => db.topics,
   classes: () => db.classes.map((c) => ({ ...c, course: { id: c.course_id, title: courseTitle(c.course_id) }, members: membersOf(c.id) })),
   class_students: () => db.class_students,
+  class_join_links: () => joinLinks(),
   course_enrollments: () => db.course_enrollments.map((e) => ({ ...e, student: db.students.find((s) => s.id === e.student_id), course: { ...db.courses.find((c) => c.id === e.course_id) } })),
   assignments: () => db.assignments.map(asgRow),
   assignment_classes: () => db.assignment_classes.map((r) => ({ ...r, assignment: db.assignments.find((a) => a.id === r.assignment_id) ?? null })),
@@ -316,7 +319,20 @@ function rpc(name, a) {
       db.qimages = db.qimages.filter((i) => i !== x); db.qimages.filter((i) => i.question_id === x.question_id && i.position > x.position).forEach((i) => { i.position -= 1; });
       return { ok: true, path: x.path, deletable: !db.aqImages.some((i) => i.path === x.path) };
     }
-    case 'list_join_requests': case 'roster_list': return [];
+    case 'list_join_requests': return [];
+    case 'roster_list': return a.p_class_id === 'k1' ? (db.roster ??= [
+      { id: 'r1', first_name: 'אביתר', last_name: 'משה', needs_id: false, id_masked: '••••••201', claimed: false },
+      { id: 'r2', first_name: 'אילן', last_name: 'בר', needs_id: false, id_masked: '••••••502', claimed: false },
+      { id: 'r3', first_name: 'נועה', last_name: 'לוי', needs_id: false, id_masked: '••••••318', claimed: true },
+    ]) : [];
+    case 'roster_remove': db.roster = (db.roster ?? []).filter((r) => r.id !== a.p_roster_id); return { ok: true };
+    case 'create_join_link': {
+      joinLinks().forEach((l) => { if (l.class_id === a.p_class_id) l.revoked_at = NOW(); });
+      const exp = new Date(Date.now() + (a.p_days ?? 14) * 864e5).toISOString();
+      db.joinLinks.push({ id: uid('jl'), class_id: a.p_class_id, token: uid('demo-join'), expires_at: exp, max_uses: a.p_max_uses ?? null, uses: 0, revoked_at: null });
+      return { ok: true };
+    }
+    case 'revoke_join_link': joinLinks().forEach((l) => { if (l.class_id === a.p_class_id) l.revoked_at = NOW(); }); return { ok: true };
     case 'identity_backup_status': return { ok: false, reason: 'not_available' };
     case 'my_students_auth_status': return [];
     default: return { ok: true };

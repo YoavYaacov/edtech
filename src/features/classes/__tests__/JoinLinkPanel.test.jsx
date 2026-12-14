@@ -41,7 +41,7 @@ describe('JoinLinkPanel', () => {
     fireEvent.change(screen.getByLabelText(/תוקף \(ימים\)/), { target: { value: '120' } });
     expect(screen.getByRole('button', { name: 'יצירת קישור' }).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/תוקף \(ימים\)/), { target: { value: '7' } });
-    fireEvent.change(screen.getByLabelText(/מספר הצטרפויות מרבי/), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText(/הגבלת הצטרפויות/), { target: { value: '25' } });
     fireEvent.click(screen.getByRole('button', { name: 'יצירת קישור' }));
     await waitFor(() => expect(api.createJoinLink).toHaveBeenCalledWith('k1', 7, 25));
   });

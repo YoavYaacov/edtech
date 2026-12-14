@@ -135,6 +135,7 @@
 [dir='ltr'] .treeToggle svg { transform: rotate(-90deg); }
 .treeToggle[aria-expanded='true'] svg { transform: rotate(0); }
 .treeSpacer { flex: none; width: 36px; }
+.handleSpacer { flex: none; width: 44px; }
 .branch { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 180ms ease; }
 .branch[data-open='true'] { grid-template-rows: 1fr; }
 .branchInner { overflow: hidden; min-height: 0; }
@@ -147,11 +148,6 @@
 .orderRow { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--lavender-50); border: 1px solid var(--lavender-200); flex-wrap: wrap; }
 .orderNum { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--surface); color: var(--lavender-700); font-weight: 600; font-size: var(--fs-sm); flex: none; }
 .orderTitle { flex: 1; min-width: 120px; font-weight: 600; }
-.orderBtns { display: inline-flex; gap: var(--space-1); margin-inline-start: auto; }
-.orderBtn { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--lavender-700); cursor: pointer; }
-.orderBtn:hover:not(:disabled) { border-color: var(--lavender-200); background: var(--lavender-50); }
-.orderBtn:disabled { opacity: 0.35; cursor: not-allowed; }
-.orderBtn:focus-visible { outline: 3px solid var(--focus, var(--primary)); outline-offset: 2px; }
 .orderActions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { Upload, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
+import IconButton from '../../components/ui/IconButton';
 import { useAsync } from '../../lib/useAsync';
 import { rosterAdd, rosterList, rosterRemove } from './classesApi';
 import { parseRosterText, rowsToText } from './rosterText';
 import { readRosterFile } from './fileRows';
 import { errors, roster as t } from '../../i18n/he';
-import styles from '../content/content.module.css';
+import styles from './joinPanel.module.css';
 
 // The class roster (teacher): who is expected to join through the link. IDs are only typed in here; afterwards the
 // teacher sees them masked, and students never see them.
@@ -65,34 +66,35 @@ export default function RosterPanel({ classId }) {
 
   const items = list.data ?? [];
   return (
-    <div data-testid={`roster-${classId}`}>
-      <strong>{t.title}</strong>
-      <p className={styles.muted}>{t.explain}</p>
-      {error && <p className={styles.errorNote} role="alert">{error}</p>}
-      <textarea className={styles.inlineInput} style={{ width: '100%', minHeight: 90 }} dir="auto" value={text}
+    <section className={styles.block} data-testid={`roster-${classId}`}>
+      <h3 className={styles.title}>{t.title}</h3>
+      <p className={styles.text}>{t.explain}</p>
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      <textarea className={styles.textarea} dir="auto" value={text}
         aria-label={t.title} placeholder={t.placeholder} onChange={(e) => setText(e.target.value)} />
-      <div className={styles.classHead}>
+      <div className={styles.actions}>
         <Button variant="outline" loading={busy} disabled={!text.trim()} onClick={add}>{busy ? t.adding : t.add}</Button>
         <Button variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}><Upload size={16} aria-hidden="true" /> {t.upload}</Button>
         <input ref={fileRef} type="file" hidden accept=".xlsx,.csv,.tsv,.txt" aria-label={t.upload} onChange={onFile} />
       </div>
       {msgs.map((m, i) => (
-        <p key={i} className={m.kind === 'ok' ? styles.muted : styles.errorNote} role={m.kind === 'ok' ? 'status' : 'alert'}>{m.text}</p>
+        <p key={i} className={m.kind === 'ok' ? styles.text : styles.error} role={m.kind === 'ok' ? 'status' : 'alert'}>{m.text}</p>
       ))}
-      {list.status === 'ready' && items.length === 0 && <p className={styles.muted}>{t.empty}</p>}
+      {list.status === 'ready' && items.length === 0 && <p className={styles.text}>{t.empty}</p>}
       {items.length > 0 && (
-        <ul className={styles.memberList}>
+        <ul className={styles.list}>
           {items.map((r) => (
-            <li key={r.id} className={styles.memberChip}>
-              {r.first_name} {r.last_name} · {r.needs_id ? t.needsId : <span dir="ltr">{r.id_masked}</span>} · {r.claimed ? t.status.claimed : t.status.waiting}
+            <li key={r.id} className={styles.person}>
+              <span className={styles.personText}>
+                {r.first_name} {r.last_name} · {r.needs_id ? t.needsId : <span dir="ltr">{r.id_masked}</span>} · {r.claimed ? t.status.claimed : t.status.waiting}
+              </span>
               {!r.claimed && (
-                <button type="button" className={styles.iconBtn} title={t.remove} aria-label={`${t.remove}: ${r.first_name} ${r.last_name}`}
-                  disabled={busy} onClick={() => remove(r.id)}><X size={14} /></button>
+                <IconButton icon={X} label={`${t.remove}: ${r.first_name} ${r.last_name}`} disabled={busy} onClick={() => remove(r.id)} />
               )}
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 }
