@@ -23,6 +23,7 @@ import { hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAs
 import { errors, formatDateTime, formatTime, languages, questionLabels as L, studentFeedback as sf, verdictLabels, workspace as t } from '../../i18n/he';
 import { VERDICTS } from '../review/VerdictPicker';
 import styles from './workspace.module.css';
+import { scrollToY } from '../../lib/scrollRoot';
 
 const answerState = (a) => (!a ? 'none' : a.status === 'submitted' ? 'submitted' : 'draft');
 
@@ -112,7 +113,7 @@ function WorkspaceView({ data }) {
   // already-accepted behavior on the teacher's ReviewPage.
   const go = (i, opts = {}) => {
     setParams({ q: String(i + 1) }, { replace: false });
-    if (opts.scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (opts.scrollTop) scrollToY(0, 'smooth');
   };
 
   const patchAnswer = (id, patch) => setAnswers((m) => ({ ...m, [id]: { ...(m[id] ?? {}), ...patch } }));

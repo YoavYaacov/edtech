@@ -49,3 +49,20 @@ export function markSeen(classId, iso = new Date().toISOString(), storage = glob
 }
 // First visit (nothing stored) marks nothing: every post would otherwise look new.
 export const isNewPost = (post, seen) => Boolean(seen) && new Date(post.created_at) > new Date(seen);
+
+// ---- student side of the class page ----
+// The student's own assignments in one subject. "Active" = published (not closed). Done = every question submitted.
+// Late = due date passed and not done. Late ones first, then by due date; closed ones newest first.
+export function studentAssignments(list = [], courseId, now = Date.now()) {
+  const due = (a) => (a.due_at ? new Date(a.due_at).getTime() : Infinity);
+  const rows = list.filter((a) => a.course_id === courseId).map((a) => {
+    const done = a.total > 0 && a.submitted === a.total;
+    return { id: a.id, title: a.title, status: a.status, due_at: a.due_at, total: a.total ?? 0, submitted: a.submitted ?? 0, done,
+      late: a.status === 'published' && !done && a.due_at != null && due(a) < now };
+  });
+  return {
+    active: rows.filter((r) => r.status === 'published')
+      .sort((x, y) => Number(y.late) - Number(x.late) || Number(x.done) - Number(y.done) || due(x) - due(y)),
+    closed: rows.filter((r) => r.status === 'closed').sort((x, y) => due(y) - due(x)),
+  };
+}

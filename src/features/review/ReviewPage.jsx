@@ -18,6 +18,7 @@ import { errors, formatDateTime, languages, nav, questionLabels as L, release as
 const STATE_ICON = { none: CircleDashed, in_progress: Pencil, pending: Clock, pending_draft: FilePen, reviewed: CheckCircle2, returned: RotateCcw };
 import styles from './review.module.css';
 import Notice from '../../components/ui/Notice';
+import { scrollToY } from '../../lib/scrollRoot';
 
 const STATE_TONE = { none: 'neutral', in_progress: 'butter', pending: 'peach', pending_draft: 'lavender', reviewed: 'mint', returned: 'sky' };
 
@@ -98,7 +99,7 @@ function ReviewView({ data, reload, flash, setFlash }) {
   // teacher mid/end of the new question instead of its start.
   const go = (sid, index, opts = {}) => {
     setNextMsg(''); setFlash(''); setParams({ student: sid, q: String(index + 1) });
-    if (opts.scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (opts.scrollTop) scrollToY(0, 'smooth');
   };
 
   function goNextPending() {

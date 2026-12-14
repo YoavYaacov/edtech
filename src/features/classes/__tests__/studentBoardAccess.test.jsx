@@ -5,7 +5,19 @@ import { useMyClassInCourse } from '../useMyClassInCourse';
 import StudentBoardPage from '../StudentBoardPage';
 
 let classes = [];
-vi.mock('../classesApi', () => ({ fetchMyClasses: () => Promise.resolve({ data: classes, error: null }) }));
+let posts = [];
+vi.mock('../classesApi', () => ({
+  fetchMyClasses: () => Promise.resolve({ data: classes, error: null }),
+  listPosts: () => Promise.resolve({ data: posts, error: null }),
+}));
+vi.mock('../../workspace/workspaceApi', () => ({ fetchMyAssignments: () => Promise.resolve({ data: [
+  { id: 'a1', title: 'מטלה פתוחה', status: 'published', course_id: 'c1', due_at: null, total: 2, submitted: 1 },
+  { id: 'a2', title: 'מטלה של קורס אחר', status: 'published', course_id: 'c2', due_at: null, total: 1, submitted: 0 },
+], error: null }) }));
+vi.mock('../../student/studentApi', () => ({ fetchSubjectMap: () => Promise.resolve({ data: {
+  topics: [{ id: 't0', parent_id: null, title: 'פרק' }, { id: 't1', parent_id: 't0', title: 'נושא' }, { id: 't2', parent_id: 't0', title: 'עוד' }],
+  statuses: new Map([['t1', 'learned']]),
+}, error: null }) }));
 vi.mock('../ClassBoard', () => ({ default: () => <p data-testid="board">board</p> }));
 vi.mock('../../student/ActiveCourse', () => ({ useActiveCourse: () => ({ active: { id: 'c1' } }) }));
 
@@ -26,9 +38,26 @@ describe('class board access', () => {
     render(<MemoryRouter initialEntries={['/student/board']}><Routes><Route path="/student" element={<p data-testid="home">home</p>} /><Route path="/student/board" element={<StudentBoardPage />} /></Routes></MemoryRouter>);
     expect(await screen.findByTestId('home')).toBeTruthy();
   });
-  it('board page: a student in a class sees the board', async () => {
+  const routes = (path) => (
+    <MemoryRouter initialEntries={[path]}><Routes>
+      <Route path="/student/board" element={<StudentBoardPage />} />
+      <Route path="/student/board/:part" element={<StudentBoardPage />} />
+    </Routes></MemoryRouter>
+  );
+  it('class page: a student in a class sees the cards of their own class, no classmates card', async () => {
     classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }];
-    render(<MemoryRouter initialEntries={['/student/board']}><Routes><Route path="/student/board" element={<StudentBoardPage />} /></Routes></MemoryRouter>);
+    posts = [{ id: 'p1', body: 'שלום **כיתה**', pinned: false, created_at: '2026-12-01T10:00:00Z' }];
+    render(routes('/student/board'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'י1' })).toBeTruthy();
+    expect(await screen.findByText('מטלה פתוחה')).toBeTruthy();
+    expect(screen.queryByText('מטלה של קורס אחר')).toBeNull();
+    expect(await screen.findByText('שלום כיתה')).toBeTruthy();
+    expect(await screen.findByRole('img', { name: 'נלמדו 1 מתוך 2 נושאים, בלימוד 0' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'תלמידים' })).toBeNull();
+  });
+  it('class page: the board opens on its own screen', async () => {
+    classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }];
+    render(routes('/student/board/board'));
     expect(await screen.findByTestId('board')).toBeTruthy();
   });
 });

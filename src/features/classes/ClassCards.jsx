@@ -10,7 +10,7 @@ import styles from './classPage.module.css';
 const PREVIEW = 3;
 
 // One component of the class page. Short preview here; the full component opens on its own screen (✅ Yoav 14.12, 1ב).
-function Card({ icon: Icon, hue, title, count, href, actions, children, loading }) {
+export function Card({ icon: Icon, hue, title, count, href, actions, children, loading }) {
   const id = useId();
   return (
     <section className={`hued ${styles.card}`} style={hue != null ? { '--h': hue } : undefined} aria-labelledby={id}>
@@ -61,11 +61,11 @@ export function BoardCard({ base, posts, loading }) {
   );
 }
 
-export function ProgressCard({ base, progress, loading }) {
+export function ProgressCard({ base, href, progress, loading }) {
   const p = progress;
   const pct = (n) => (p.total ? `${(n / p.total) * 100}%` : '0');
   return (
-    <Card icon={ChartNoAxesColumn} hue={150} title={t.cards.progress} href={`${base}/progress`} loading={loading}>
+    <Card icon={ChartNoAxesColumn} hue={150} title={t.cards.progress} href={href ?? `${base}/progress`} loading={loading}>
       {!p || p.total === 0 ? <p className={styles.quiet}>{t.noTopics}</p> : (
         <>
           <div className={styles.bar} role="img" aria-label={`${t.progressOf(p.learned, p.total)}, ${t.learning} ${p.learning}`}>

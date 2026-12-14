@@ -83,7 +83,7 @@ export default function AppShell({ items, top = null, outlet = null }) {
         </div>
       </header>
 
-      <main className={`hued ${styles.main}`} style={hueStyle(area?.hue)}>
+      <main className={`hued ${styles.main}`} style={hueStyle(area?.hue)} data-scroll-root="">
         {top}
         <div ref={contentRef} className={styles.content}>
           <AreaContext.Provider value={area}>

@@ -59,7 +59,7 @@ export const nav = {
   studentHome: 'בית',
   studentSubjects: 'מקצועות',
   studentLibrary: 'ספריית למידה',
-  studentBoard: 'לוח הכיתה',
+  studentBoard: 'הכיתה שלי',
   courses: 'קורסים',
   classes: 'כיתות',
   questionBank: 'מאגר שאלות',
@@ -2006,6 +2006,13 @@ export const classEnv = {
   andMore: (n) => `+${n}`,
   newPostShort: 'הודעה חדשה',
   pinnedShort: 'מוצמד',
+  // student side of the class page (same cards, the student's own view)
+  noMyAssignments: 'אין מטלות פתוחות.',
+  noMyAssignmentsAtAll: 'אין עדיין מטלות בקורס הזה.',
+  myProgress: (x, y) => `הגשת ${x} מתוך ${y} שאלות`,
+  myDone: 'הכול הוגש',
+  newPosts: (n) => (n === 1 ? 'הודעה חדשה אחת' : `${n} הודעות חדשות`),
+  openMap: 'מפת הנושאים',
 };
 
 // New assignment (demo while M5א-3 is closed)
