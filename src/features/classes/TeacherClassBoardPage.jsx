@@ -15,7 +15,6 @@ import ClassLinks from './ClassLinks';
 import ClassFiles from './ClassFiles';
 import { listClassFiles } from './classFilesApi';
 import { AssignmentsCard, BoardCard, FilesCard, LinksCard, ProgressCard, StudentsCard } from './ClassCards';
-import JoinLinkPanel from './JoinLinkPanel';
 import TaSyncPanel from './TaSyncPanel';
 import TaLinkClass from './TaLinkClass';
 import { fetchClassAssignments, fetchClassInfo, fetchLinkables, listClassLinks, listPosts, taGroups } from './classesApi';
@@ -57,7 +56,7 @@ export default function TeacherClassBoardPage() {
   const fileList = useAsync(() => (!part ? listClassFiles(classId) : none(null)), [classId, part]);
   // TeacherApp bridge: only the TeacherApp owner gets groups back; for everyone else the feature stays hidden
   const ta = useAsync(async () => { const { data, error: err } = await taGroups(); return { data: err || !data?.ok ? null : data.groups, error: null }; }, [classId]);
-  const [panel, setPanel] = useState(params.get('panel') === 'sync' ? 'sync' : null); // null | 'join' | 'sync' | 'talink'
+  const [panel, setPanel] = useState(params.get('panel') === 'sync' ? 'sync' : null); // null | 'sync' | 'talink'
   const [adding, setAdding] = useState(params.get('add') === '1');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,7 +77,6 @@ export default function TeacherClassBoardPage() {
   const nameOf = (id) => students.find((s) => s.id === id)?.full_name;
   const group = (ta.data ?? []).find((g) => g.class_id === classId);
   const freeGroups = (ta.data ?? []).filter((g) => !g.class_id);
-  const toggle = (name) => setPanel((p) => (p === name ? null : name));
   // the members query only starts once the class (and its course) is known: until it answers, counts would read 0 of 0
   const membersLoading = !classes.data && classes.status !== 'error';
 
@@ -105,7 +103,6 @@ export default function TeacherClassBoardPage() {
       <PageHeader title={c.title} subtitle={c.course?.title} back={{ to: '/teacher/classes', label: nav.classes }}
         actions={(
           <>
-            <IconButton icon={Link2} label={t.joinLink} onClick={() => toggle('join')} aria-pressed={panel === 'join'} />
             <ActionMenu label={t.moreActions} items={menu} />
           </>
         )} />
@@ -116,13 +113,12 @@ export default function TeacherClassBoardPage() {
       {header}
       {error && <p role="alert" className={styles.quiet}>{error}</p>}
 
-      {!part && (panel === 'join' || panel === 'sync' || panel === 'talink') && (
+      {!part && (panel === 'sync' || panel === 'talink') && (
         <div className={styles.panel}>
           <div className={styles.panelHead}>
-            <span>{panel === 'join' ? t.joinLink : panel === 'sync' ? t.taSync : t.taLink}</span>
+            <span>{panel === 'sync' ? t.taSync : t.taLink}</span>
             <IconButton icon={X} label={t.close} onClick={() => setPanel(null)} />
           </div>
-          {panel === 'join' && <JoinLinkPanel classId={classId} hideBoardLink />}
           {panel === 'sync' && group && <TaSyncPanel classId={classId} groupName={group.name} onChanged={reloadMembers}
             onUnlinked={async () => { await ta.reload(); await reloadMembers(); setPanel(null); }} />}
           {panel === 'talink' && <TaLinkClass courseId={courseId} classId={classId} groups={freeGroups}

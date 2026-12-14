@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Plus, UserMinus } from 'lucide-react';
+import { Plus, UserMinus, X } from 'lucide-react';
+import JoinLinkPanel from './JoinLinkPanel';
 import IconButton from '../../components/ui/IconButton';
 import Select from '../../components/ui/Select';
 import Notice from '../../components/ui/Notice';
@@ -32,17 +33,23 @@ export default function ClassStudents({ classId, memberIds, students, adding, on
     <div className={styles.stack}>
       {error && <Notice tone="error">{error}</Notice>}
       {adding && (
-        <div className={styles.addRow}>
-          {students.length === 0 ? <p className={styles.quiet}>{t.noEnrolled}</p>
-            : candidates.length === 0 ? <p className={styles.quiet}>{t.noneToAdd}</p> : (
-              <>
+        <div className={styles.panel}>
+          <div className={styles.panelHead}>
+            <span>{t.addStudents}</span>
+            <IconButton icon={X} label={t.close} onClick={onCloseAdd} />
+          </div>
+          <div className={styles.addStack}>
+            {candidates.length > 0 && (
+              <section className={styles.addRow} aria-label={t.fromCourse}>
                 <Select label={t.pickStudent} value={pick} placeholder="" onChange={(e) => setPick(e.target.value)}
                   options={candidates.map((s) => ({ value: s.id, label: s.full_name }))} />
                 <IconButton icon={Plus} label={t.add} variant="primary" disabled={!pick} loading={busy}
-                  onClick={async () => { if (await run(() => setClassMember(classId, pick, true))) { setPick(''); onCloseAdd(); } }} />
-              </>
+                  onClick={async () => { if (await run(() => setClassMember(classId, pick, true))) setPick(''); }} />
+                <p className={styles.hint}>{t.moveNote}</p>
+              </section>
             )}
-          {candidates.length > 0 && <p className={styles.hint}>{t.moveNote}</p>}
+            <JoinLinkPanel classId={classId} />
+          </div>
         </div>
       )}
       {memberIds.length === 0 ? <p className={styles.quiet}>{t.noStudents}</p> : (
