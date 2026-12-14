@@ -191,15 +191,29 @@ function rpc(name, a) {
     // C3: one post to several classes. Demo: po1 is shared with יב׳ 2; a new multi-class post shows on k1's board.
     case 'create_class_post_multi': {
       if (!Array.isArray(a.p_class_ids) || a.p_class_ids.length < 2) return { ok: false, reason: 'bad_classes' };
+      const group = uid('gr');
       if (a.p_class_ids.includes('k1')) {
         const lesson = a.p_lesson_id ? db.lessons.find((l) => l.id === a.p_lesson_id) : null;
         const asg = a.p_assignment_id ? db.assignments.find((x) => x.id === a.p_assignment_id) : null;
-        db.posts.unshift({ id: uid('po'), group_id: uid('gr'), group_classes: a.p_class_ids, body: String(a.p_body).trim(), pinned: Boolean(a.p_pinned),
+        db.posts.unshift({ id: uid('po'), group_id: group, group_classes: a.p_class_ids, body: String(a.p_body).trim(), pinned: Boolean(a.p_pinned),
           comments_mode: a.p_comments_mode, comment_count: 0, created_at: NOW(), edited_at: null, author_name: 'דנה כהן',
           lesson: lesson ? { id: lesson.id, title: lesson.title } : null, assignment: asg ? { id: asg.id, title: asg.title } : null });
       }
-      return { ok: true, group_id: uid('gr'), count: a.p_class_ids.length };
+      return { ok: true, group_id: group, count: a.p_class_ids.length };
     }
+    case 'create_class_post': {
+      if (a.p_class_id !== 'k1') return { ok: true, id: uid('po') };
+      const lesson = a.p_lesson_id ? db.lessons.find((l) => l.id === a.p_lesson_id) : null;
+      const asg = a.p_assignment_id ? db.assignments.find((x) => x.id === a.p_assignment_id) : null;
+      const id = uid('po');
+      db.posts.unshift({ id, body: String(a.p_body).trim(), pinned: Boolean(a.p_pinned), comments_mode: a.p_comments_mode, comment_count: 0,
+        created_at: NOW(), edited_at: null, author_name: 'דנה כהן',
+        lesson: lesson ? { id: lesson.id, title: lesson.title } : null, assignment: asg ? { id: asg.id, title: asg.title } : null });
+      return { ok: true, id };
+    }
+    // C5: the teacher's "notify students"; the student's unread board notifications (marked read through the table)
+    case 'notify_class_post': return { ok: true, sent: 30 };
+    case 'my_board_notifications': return isStudent() ? db.boardNotes.filter((n) => !n.read_at) : [];
     case 'post_group_classes': {
       const p = db.posts.find((x) => x.id === a.p_post_id);
       const ids = p?.id === 'po1' ? ['k1', 'k2'] : p?.group_classes;
@@ -333,6 +347,11 @@ export async function demoFetch(input, init = {}) {
   if (method === 'POST' && table === 'assignments') { // a new assignment is kept for this tab, so the page it opens exists
     const row = addAssignment(Array.isArray(body) ? body[0] : body ?? {});
     return wantObject ? J(row, 201) : J([row], 201);
+  }
+  if (method === 'PATCH' && table === 'board_notifications') { // the student opened a board notification: it leaves the list
+    const ids = (url.searchParams.get('id') ?? '').replace(/^in\.\(|\)$/g, '').split(',');
+    for (const n of db.boardNotes) if (ids.includes(n.id)) n.read_at = NOW();
+    return J([]);
   }
   if (method !== 'GET' && method !== 'HEAD') return J([], method === 'POST' ? 201 : 200); // plain table writes: acknowledged, not stored
   const source = (isStudent() && studentTables[table]) || tables[table] || (() => []);

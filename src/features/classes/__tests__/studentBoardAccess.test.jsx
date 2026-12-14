@@ -21,7 +21,7 @@ vi.mock('../../student/studentApi', () => ({ fetchSubjectMap: () => Promise.reso
   statuses: new Map([['t1', 'learned']]),
 }, error: null }) }));
 vi.mock('../ClassBoard', () => ({ default: () => <p data-testid="board">board</p> }));
-vi.mock('../../student/ActiveCourse', () => ({ useActiveCourse: () => ({ active: { id: 'c1' } }) }));
+vi.mock('../../student/ActiveCourse', () => ({ useActiveCourse: () => ({ active: { id: 'c1' } }), useAdoptCourse: () => {} }));
 
 describe('class board access', () => {
   it('hook: false without a class in the course (private student), true with one', async () => {
