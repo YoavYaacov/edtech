@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, Plus } from 'lucide-react';
+import { ClipboardList, FilePlus2, Plus } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
+import IconButton from '../../components/ui/IconButton';
 import Badge from '../../components/ui/Badge';
 import CourseGroups from '../../components/ui/CourseGroups';
 import Select from '../../components/ui/Select';
@@ -57,7 +58,7 @@ export default function AssignmentsPage() {
       <PageHeader title={t.title} subtitle={t.subtitle}
         actions={!creating && courses.length > 0 && (
           <>
-            {isDemoActive() && <Button variant="secondary" onClick={() => navigate('/teacher/assignments/new')}>{na.entry}</Button>}
+            <IconButton icon={FilePlus2} variant="secondary" label={isDemoActive() ? na.entry : na.liveEntry} onClick={() => navigate('/teacher/assignments/new')} />
             <Button icon={Plus} onClick={() => setCreating(true)}>{t.newAssignment}</Button>
           </>
         )} />

@@ -33,6 +33,20 @@ export function createAssignment(ownerId, { courseId, title, language }) {
     .select('id').single();
 }
 
+// Creates a draft in the new model and sends it to the chosen classes. Questions and publishing follow on the assignment page.
+export async function createNewModelAssignment(ownerId, { courseId, title, instructions, language, columns, classIds }) {
+  const row = { owner_id: ownerId, course_id: courseId, title, instructions_md: instructions, ...columns };
+  if (language) row.programming_language = language;   // omitted = the server defaults it (single-language / primary)
+  if (!row.due_at) delete row.due_at;
+  const { data, error } = await supabase.from('assignments').insert(row).select('id').single();
+  if (error) return { data: null, error };
+  if (classIds.length) {
+    const r = await supabase.rpc('assign_recipients', { p_assignment_id: data.id, p_class_ids: classIds, p_private_ids: [] });
+    if (r.error || r.data?.ok === false) return { data, error: r.error ?? { message: r.data?.reason ?? 'assign_failed' }, partial: true };
+  }
+  return { data, error: null };
+}
+
 export function fetchAssignment(id) {
   return supabase.from('assignments')
     .select('id, title, instructions_md, status, due_at, published_at, closed_at, course_id, programming_language, course:courses(id, title, programming_language, course_languages(programming_language))')

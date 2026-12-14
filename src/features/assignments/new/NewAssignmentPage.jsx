@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Check, ClipboardCheck, Compass, Shuffle } from 'lucide-react';
+import { useTooltip } from '../../../components/ui/Tooltip';
 import PageHeader from '../../../components/ui/PageHeader';
 import Button from '../../../components/ui/Button';
 import Collapsible from '../../../components/ui/Collapsible';
@@ -9,47 +10,83 @@ import TextField from '../../../components/ui/TextField';
 import Notice from '../../../components/ui/Notice';
 import MarkdownField from '../../../components/markdown/MarkdownField';
 import { LoadingState } from '../../../components/ui/States';
-import { fetchCourses } from '../../content/contentApi';
+import { courseLanguageList, fetchCourses } from '../../content/contentApi';
 import { fetchClassesOf } from '../../lessons/lessonsApi';
 import { isDemoActive } from '../../../demo/demoMode';
+import { useAuth } from '../../auth/AuthProvider';
+import { createNewModelAssignment } from '../assignmentsApi';
 import { useAsync } from '../../../lib/useAsync';
-import { newAssignment as t } from '../../../i18n/he';
+import { assignmentLanguage as al, languages as langNames, newAssignment as t } from '../../../i18n/he';
 import { DUE_REQUIRED, KINDS, RESPONSE_MODES, TRACKING, VISIBILITY, applyKind, reconcile, settingsFor, toColumns, validateSettings } from './assignmentModel';
 import styles from './newAssignment.module.css';
 
 const opts = (values, labels) => values.map((v) => ({ value: v, label: labels[v] }));
 
 // The new assignment form: kind (defaults only), multiple recipient classes, instructions and every setting editable.
-// Reachable only in demo mode: the database does not accept these columns yet (M5א-3 stays closed), so nothing is written.
+// Demo mode: nothing is written. Live: saves a draft (the new columns are writable since migration M5א-3, 14.12.2026).
+const KIND_ICONS = { submission: ClipboardCheck, guided: Compass, free: Shuffle };
+
+// One kind choice: icon + name; the explanation is a tooltip (hover, focus, long-press) and stays in the accessible name.
+function KindOption({ kind, checked, onSelect }) {
+  const Icon = KIND_ICONS[kind];
+  const tip = useTooltip(t.kindHelp[kind], { rest: { onClick: onSelect } });   // the tooltip's handlers chain onSelect
+  return (
+    <button type="button" role="radio" aria-checked={checked} className={styles.kind} {...tip.triggerProps}>
+      <Icon size={20} aria-hidden="true" /><strong>{t.kinds[kind]}</strong>
+      <span className="visually-hidden">{t.kindHelp[kind]}</span>
+      {tip.node}
+    </button>
+  );
+}
+
 export default function NewAssignmentPage() {
   const demo = isDemoActive();
-  const courses = useAsync(() => (demo ? fetchCourses() : Promise.resolve({ data: [] })), [demo]);
+  const live = !demo;
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const courses = useAsync(() => fetchCourses(), []);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [title, setTitle] = useState('');
   const [courseId, setCourseId] = useState('');
   const [instructions, setInstructions] = useState('');
   const [s, setS] = useState(settingsFor('submission'));
   const [classIds, setClassIds] = useState([]);
+  const [language, setLanguage] = useState('');
   const [problems, setProblems] = useState([]);
   const [done, setDone] = useState(null);
   const [touched, setTouched] = useState(() => new Set()); // fields the teacher changed by hand: a kind switch never overwrites them
 
   const list = (courses.data ?? []).filter((c) => !c.is_archived);
   const cid = list.some((c) => c.id === courseId) ? courseId : list[0]?.id ?? '';
+  const course = list.find((c) => c.id === cid);
+  const langs = courseLanguageList(course);
+  // Multi-language course: the assignment's one language (the server defaults to the primary one when omitted).
+  const lang = langs.length > 1 ? (langs.includes(language) ? language : course.programming_language) : undefined;
   const classes = useAsync(() => (cid ? fetchClassesOf(cid) : Promise.resolve({ data: [] })), [cid]);
 
-  if (!demo) return <Navigate to="/teacher/assignments" replace />;
-  if (courses.loading) return <LoadingState />;
+  if (courses.status === 'loading') return <LoadingState />;
 
   const set = (patch) => { setProblems([]); setTouched((cur) => new Set([...cur, ...Object.keys(patch)])); setS((cur) => reconcile({ ...cur, ...patch })); };
   const toggleClass = (id) => setClassIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const courseClasses = classes.data ?? [];
   const chosen = classIds.filter((id) => courseClasses.some((c) => c.id === id));
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
-    const errs = [...(title.trim() ? [] : ['title']), ...validateSettings(s)];
+    if (saving) return undefined;
+    const errs = [...(title.trim() ? [] : ['title']), ...(cid ? [] : ['course']), ...validateSettings(s)];
     if (errs.length) return setProblems(errs);
-    setDone({ title: title.trim(), course_id: cid, class_ids: chosen, instructions_md: instructions, ...toColumns(s) });
+    if (!live) {
+      setDone({ title: title.trim(), course_id: cid, ...(lang ? { programming_language: lang } : {}), class_ids: chosen, instructions_md: instructions, ...toColumns(s) });
+      return undefined;
+    }
+    setSaving(true);
+    setSaveError(false);
+    const { data, error } = await createNewModelAssignment(user.id, { courseId: cid, title: title.trim(), instructions, language: lang, columns: toColumns(s), classIds: chosen });
+    setSaving(false);
+    if (data?.id) return navigate(`/teacher/assignments/${data.id}`, { state: error ? { recipientsFailed: true, languageMismatch: error.message === 'recipient_language_mismatch' } : undefined });
+    setSaveError(true);
     return undefined;
   }
 
@@ -69,21 +106,19 @@ export default function NewAssignmentPage() {
   return (
     <>
       <PageHeader title={t.title} />
-      <Notice>{t.demoNote}</Notice>
+      {!live && <Notice>{t.demoNote}</Notice>}
       <form className={styles.form} onSubmit={submit} noValidate>
         <div className={styles.row}>
           <TextField label={t.name} value={title} onChange={(e) => { setProblems([]); setTitle(e.target.value); }} maxLength={200} />
           {list.length > 1 && <Select label={t.course} value={cid} options={list.map((c) => ({ value: c.id, label: c.title }))} onChange={(e) => { setCourseId(e.target.value); setClassIds([]); }} />}
+          {langs.length > 1 && <Select label={al.label} value={lang} hint={al.hint} options={langs.map((l) => ({ value: l, label: langNames[l] ?? l }))} onChange={(e) => setLanguage(e.target.value)} />}
         </div>
 
         <div className={styles.panel} role="radiogroup" aria-label={t.kind}>
           <p className={styles.legend}>{t.kind}</p>
           <div className={styles.kinds}>
             {KINDS.map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={s.kind === k} className={styles.kind}
-                onClick={() => { setProblems([]); setS((cur) => applyKind(cur, k, touched)); }}>
-                <strong>{t.kinds[k]}</strong><small>{t.kindHelp[k]}</small>
-              </button>
+              <KindOption key={k} kind={k} checked={s.kind === k} onSelect={() => { setProblems([]); setS((cur) => applyKind(cur, k, touched)); }} />
             ))}
           </div>
         </div>
@@ -144,7 +179,8 @@ export default function NewAssignmentPage() {
         </Collapsible>
 
         {problems.length > 0 && <p className={styles.error} role="alert">{problems.map((p) => t.errors[p] ?? p).join(' ')}</p>}
-        <div><Button type="submit" icon={Check}>{t.create}</Button></div>
+        {saveError && <p className={styles.error} role="alert">{t.saveFailed}</p>}
+        <div><Button type="submit" icon={Check} disabled={saving} aria-busy={saving}>{t.create}</Button></div>
       </form>
     </>
   );
