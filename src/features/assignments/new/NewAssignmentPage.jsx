@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Check, ClipboardCheck, Compass, Shuffle } from 'lucide-react';
+import { useTooltip } from '../../../components/ui/Tooltip';
 import PageHeader from '../../../components/ui/PageHeader';
 import Button from '../../../components/ui/Button';
 import Collapsible from '../../../components/ui/Collapsible';
@@ -13,7 +14,7 @@ import { courseLanguageList, fetchCourses } from '../../content/contentApi';
 import { fetchClassesOf } from '../../lessons/lessonsApi';
 import { isDemoActive } from '../../../demo/demoMode';
 import { useAuth } from '../../auth/AuthProvider';
-import { canWriteNewModel, createNewModelAssignment } from '../assignmentsApi';
+import { createNewModelAssignment } from '../assignmentsApi';
 import { useAsync } from '../../../lib/useAsync';
 import { assignmentLanguage as al, languages as langNames, newAssignment as t } from '../../../i18n/he';
 import { DUE_REQUIRED, KINDS, RESPONSE_MODES, TRACKING, VISIBILITY, applyKind, reconcile, settingsFor, toColumns, validateSettings } from './assignmentModel';
@@ -22,14 +23,28 @@ import styles from './newAssignment.module.css';
 const opts = (values, labels) => values.map((v) => ({ value: v, label: labels[v] }));
 
 // The new assignment form: kind (defaults only), multiple recipient classes, instructions and every setting editable.
-// Demo mode: nothing is written. Live: only once the database accepts the new columns (migration M5א-3); until then the page redirects.
+// Demo mode: nothing is written. Live: saves a draft (the new columns are writable since migration M5א-3, 14.12.2026).
+const KIND_ICONS = { submission: ClipboardCheck, guided: Compass, free: Shuffle };
+
+// One kind choice: icon + name; the explanation is a tooltip (hover, focus, long-press) and stays in the accessible name.
+function KindOption({ kind, checked, onSelect }) {
+  const Icon = KIND_ICONS[kind];
+  const tip = useTooltip(t.kindHelp[kind], { rest: { onClick: onSelect } });   // the tooltip's handlers chain onSelect
+  return (
+    <button type="button" role="radio" aria-checked={checked} className={styles.kind} {...tip.triggerProps}>
+      <Icon size={20} aria-hidden="true" /><strong>{t.kinds[kind]}</strong>
+      <span className="visually-hidden">{t.kindHelp[kind]}</span>
+      {tip.node}
+    </button>
+  );
+}
+
 export default function NewAssignmentPage() {
   const demo = isDemoActive();
+  const live = !demo;
   const navigate = useNavigate();
   const { user } = useAuth();
-  const writable = useAsync(() => (demo ? Promise.resolve({ data: false }) : canWriteNewModel().then((ok) => ({ data: ok }))), [demo]);
-  const live = !demo && writable.data === true;
-  const courses = useAsync(() => (demo || live ? fetchCourses() : Promise.resolve({ data: [] })), [demo, live]);
+  const courses = useAsync(() => fetchCourses(), []);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [title, setTitle] = useState('');
@@ -50,8 +65,6 @@ export default function NewAssignmentPage() {
   const lang = langs.length > 1 ? (langs.includes(language) ? language : course.programming_language) : undefined;
   const classes = useAsync(() => (cid ? fetchClassesOf(cid) : Promise.resolve({ data: [] })), [cid]);
 
-  if (!demo && writable.status === 'loading') return <LoadingState />;
-  if (!demo && !live) return <Navigate to="/teacher/assignments" replace />;
   if (courses.status === 'loading') return <LoadingState />;
 
   const set = (patch) => { setProblems([]); setTouched((cur) => new Set([...cur, ...Object.keys(patch)])); setS((cur) => reconcile({ ...cur, ...patch })); };
@@ -105,10 +118,7 @@ export default function NewAssignmentPage() {
           <p className={styles.legend}>{t.kind}</p>
           <div className={styles.kinds}>
             {KINDS.map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={s.kind === k} className={styles.kind}
-                onClick={() => { setProblems([]); setS((cur) => applyKind(cur, k, touched)); }}>
-                <strong>{t.kinds[k]}</strong><small>{t.kindHelp[k]}</small>
-              </button>
+              <KindOption key={k} kind={k} checked={s.kind === k} onSelect={() => { setProblems([]); setS((cur) => applyKind(cur, k, touched)); }} />
             ))}
           </div>
         </div>

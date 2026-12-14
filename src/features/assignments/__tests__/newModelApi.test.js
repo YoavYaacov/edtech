@@ -14,30 +14,13 @@ const sb = vi.hoisted(() => {
 });
 vi.mock('../../../lib/supabaseClient', () => ({ supabase: sb.supabase }));
 
-import { canWriteNewModel, createNewModelAssignment, resetNewModelProbe } from '../assignmentsApi';
+import { createNewModelAssignment } from '../assignmentsApi';
 
 beforeEach(() => {
   sb.calls.length = 0;
   sb.state.updateError = null;
   sb.state.insertResult = { data: { id: 'a9' }, error: null };
   sb.state.rpcResult = { data: { ok: true }, error: null };
-  resetNewModelProbe();
-});
-
-describe('new model write probe', () => {
-  it('targets no row, so it changes nothing', async () => {
-    await canWriteNewModel();
-    expect(sb.calls).toEqual([['update', 'assignments', { kind: null }, 'id', '00000000-0000-0000-0000-000000000000']]);
-  });
-  it('is false while the columns are not granted (permission denied)', async () => {
-    sb.state.updateError = { code: '42501', message: 'permission denied for table assignments' };
-    expect(await canWriteNewModel()).toBe(false);
-  });
-  it('is true once the update is accepted, and asks the server once per session', async () => {
-    expect(await canWriteNewModel()).toBe(true);
-    expect(await canWriteNewModel()).toBe(true);
-    expect(sb.calls).toHaveLength(1);
-  });
 });
 
 describe('createNewModelAssignment', () => {

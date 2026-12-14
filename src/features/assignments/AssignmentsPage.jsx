@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, Plus } from 'lucide-react';
+import { ClipboardList, FilePlus2, Plus } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
+import IconButton from '../../components/ui/IconButton';
 import Badge from '../../components/ui/Badge';
 import CourseGroups from '../../components/ui/CourseGroups';
 import Select from '../../components/ui/Select';
 import TextField from '../../components/ui/TextField';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
-import { addRecipient, canWriteNewModel, createAssignment, fetchAssignments } from './assignmentsApi';
+import { addRecipient, createAssignment, fetchAssignments } from './assignmentsApi';
 import { courseLanguageList, fetchCourses } from '../content/contentApi';
 import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
@@ -21,7 +22,6 @@ export const statusTone = { draft: 'butter', published: 'mint', closed: 'neutral
 
 export default function AssignmentsPage() {
   const { user } = useAuth();
-  const newModel = useAsync(() => (isDemoActive() ? Promise.resolve({ data: false }) : canWriteNewModel().then((ok) => ({ data: ok }))), []);
   const navigate = useNavigate();
   const list = useAsync(() => fetchAssignments(), []);
   const coursesQ = useAsync(() => fetchCourses(), []);
@@ -58,7 +58,7 @@ export default function AssignmentsPage() {
       <PageHeader title={t.title} subtitle={t.subtitle}
         actions={!creating && courses.length > 0 && (
           <>
-            {(isDemoActive() || newModel.data === true) && <Button variant="secondary" onClick={() => navigate('/teacher/assignments/new')}>{isDemoActive() ? na.entry : na.liveEntry}</Button>}
+            <IconButton icon={FilePlus2} variant="secondary" label={isDemoActive() ? na.entry : na.liveEntry} onClick={() => navigate('/teacher/assignments/new')} />
             <Button icon={Plus} onClick={() => setCreating(true)}>{t.newAssignment}</Button>
           </>
         )} />

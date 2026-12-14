@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-const m = vi.hoisted(() => ({ writable: true, create: vi.fn(), demo: false, course: null }));
-vi.mock('../../assignmentsApi', () => ({ canWriteNewModel: vi.fn(async () => m.writable), createNewModelAssignment: m.create }));
+const m = vi.hoisted(() => ({ create: vi.fn(), demo: false, course: null }));
+vi.mock('../../assignmentsApi', () => ({ createNewModelAssignment: m.create }));
 vi.mock('../../../content/contentApi', async (orig) => ({
   courseLanguageList: (await orig()).courseLanguageList,
   fetchCourses: vi.fn(async () => ({ data: [m.course ?? { id: 'c1', title: 'מתמטיקה', is_archived: false }], error: null })),
@@ -23,16 +23,9 @@ const renderPage = () => render(
     </Routes>
   </MemoryRouter>);
 
-beforeEach(() => { m.writable = true; m.demo = false; m.course = null; m.create.mockReset(); });
+beforeEach(() => { m.demo = false; m.course = null; m.create.mockReset(); });
 
 describe('NewAssignmentPage outside demo', () => {
-  it('redirects to the assignments list while the database does not accept the new columns', async () => {
-    m.writable = false;
-    renderPage();
-    expect(await screen.findByTestId('loc')).toHaveTextContent('/teacher/assignments');
-    expect(m.create).not.toHaveBeenCalled();
-  });
-
   it('saves the draft for real and opens it, without the demo note', async () => {
     m.create.mockResolvedValue({ data: { id: 'a9' }, error: null });
     renderPage();
@@ -90,5 +83,11 @@ describe('NewAssignmentPage outside demo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'יצירת מטלה' }));
     expect(await screen.findByText('המטלה לא נשמרה. אפשר לנסות שוב.')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: 'יצירת מטלה' })).not.toBeDisabled());
+  });
+
+  it('shows each kind as an icon and name, with the explanation in its accessible name', async () => {
+    renderPage();
+    const guided = await screen.findByRole('radio', { name: /תרגול מודרך.*בלי חובת הגשה, מעקב התקדמות וקשיים/ });
+    expect(guided.querySelector('svg')).not.toBeNull();
   });
 });

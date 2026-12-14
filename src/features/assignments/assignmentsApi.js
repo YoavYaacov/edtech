@@ -33,17 +33,6 @@ export function createAssignment(ownerId, { courseId, title, language }) {
     .select('id').single();
 }
 
-// The new assignment model (kind, visibility, ...) is writable only once migration M5א-3 grants the columns.
-// Probe without changing anything: an update that matches no row still needs the column privilege, so it fails with 42501 until then.
-const NO_ROW = '00000000-0000-0000-0000-000000000000';
-let newModelProbe = null;
-export function canWriteNewModel() {
-  newModelProbe ??= supabase.from('assignments').update({ kind: null }).eq('id', NO_ROW)
-    .then(({ error }) => !error, () => false);
-  return newModelProbe;
-}
-export const resetNewModelProbe = () => { newModelProbe = null; };
-
 // Creates a draft in the new model and sends it to the chosen classes. Questions and publishing follow on the assignment page.
 export async function createNewModelAssignment(ownerId, { courseId, title, instructions, language, columns, classIds }) {
   const row = { owner_id: ownerId, course_id: courseId, title, instructions_md: instructions, ...columns };
