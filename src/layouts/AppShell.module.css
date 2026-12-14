@@ -77,6 +77,9 @@
   .sidebar { position: relative; top: 0; height: auto; min-height: 0; }
   .main {
     --demo-bar-h: 0px;
+    /* relative: absolutely positioned bits inside (screen-reader-only labels, menus) stay in this box instead of
+       stretching the document and bringing back the window's own scrollbar */
+    position: relative;
     min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     direction: ltr; scrollbar-gutter: stable;
   }
