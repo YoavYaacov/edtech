@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronUp, ListChecks, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronUp, ListChecks, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import IconButton from '../../components/ui/IconButton';
@@ -11,15 +11,28 @@ import { fetchPickerPage, PICKER_PAGE } from '../questions/questionsApi';
 import { descendantIds } from '../../lib/topicTree';
 import { useAsync } from '../../lib/useAsync';
 import { summarize } from './pickerSummary';
+import { DIFFICULTY_STARS, unitHue, unitOf } from './topicColors';
 import { questionLabels as QL, questionPicker as t } from '../../i18n/he';
 import styles from './questionPicker.module.css';
 
 const DIFFS = Object.keys(QL.difficulty);
 const EMPTY = { unit: '', subs: [], difficulty: '' };
 
+// The difficulty as stars + its name (the stars are decoration; the name is what is read out).
+function Level({ value }) {
+  const n = DIFFICULTY_STARS[value] ?? 0;
+  return (
+    <span className={styles.levelTag}>
+      {n > 0 && <span className={styles.stars} aria-hidden="true">{'★'.repeat(n)}</span>}
+      {QL.difficulty[value] ?? '—'}
+    </span>
+  );
+}
+
 // M4 question picker. Filter first (unit → sub-topics, difficulty, search), then cards that show the QUESTION itself
 // (Markdown + math) with a clamped height and "show more". A click on a card selects it; the selection lives here and
-// survives every filter change. Results are server-paged. The summary (count, spread, review, order) sits in a narrow
+// survives every filter change. Results are server-paged, easiest first by default (or last updated first).
+// Each unit has its own colour and its sub-topics show in a lighter shade of it; difficulty is a separate, starred row. The summary (count, spread, review, order) sits in a narrow
 // side bar on desktop and a bottom bar on mobile. Nothing is written until "add": then the questions are added in order.
 export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onClose }) {
   const [searchText, setSearchText] = useState(''); const [search, setSearch] = useState('');
@@ -30,6 +43,8 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
   const [open, setOpen] = useState(() => new Set());          // expanded card ids (never changes the selection)
   const [reviewOpen, setReviewOpen] = useState(false);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+  const [sort, setSort] = useState('difficulty');             // difficulty (easiest first) | recent
+  const uid = useId();
   const seq = useRef(0);
 
   useEffect(() => { const h = setTimeout(() => setSearch(searchText), 350); return () => clearTimeout(h); }, [searchText]);
@@ -38,12 +53,13 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
   const topicsById = useMemo(() => new Map((topicsQ.data ?? []).map((x) => [x.id, x])), [topicsQ.data]);
   const units = topics.filter((x) => !x.parent_id);
   const subs = f.unit ? topics.filter((x) => x.parent_id === f.unit) : [];
+  const hueOf = useMemo(() => new Map(units.map((u, i) => [u.id, unitHue(i)])), [units]);
   const topicIds = useMemo(() => {
     const roots = f.subs.length ? f.subs : f.unit ? [f.unit] : [];
     return [...new Set(roots.flatMap((r) => descendantIds(topics, r)))];
   }, [f.unit, f.subs, topics]);
-  const key = `${search}|${f.difficulty}|${topicIds.join(',')}|${usedIds.join(',')}`;
-  const filters = { courseId, topicIds, difficulty: f.difficulty, status: 'active', search, excludeIds: usedIds };
+  const key = `${search}|${f.difficulty}|${sort}|${topicIds.join(',')}|${usedIds.join(',')}`;
+  const filters = { courseId, topicIds, difficulty: f.difficulty, status: 'active', search, excludeIds: usedIds, sort };
 
   async function load(from) {
     const mine = ++seq.current;
@@ -92,7 +108,7 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
       {sum.total > 0 && (
         <>
           <ul className={styles.dist} aria-label={t.difficulty}>
-            {sum.byDifficulty.map((d) => <li key={String(d.key)}><Badge tone="sky">{QL.difficulty[d.key] ?? '—'}</Badge> {d.count}</li>)}
+            {sum.byDifficulty.map((d) => <li key={String(d.key)}><Level value={d.key} /> {d.count}</li>)}
           </ul>
           <ul className={styles.dist}>
             {sum.byTopic.map((d) => <li key={String(d.key)}><span className={styles.distName}>{topicName(d.key)}</span> {d.count}</li>)}
@@ -130,43 +146,77 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
         <div className={styles.main}>
           <div className={styles.filters}>
             <TextField label={t.search} type="search" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
-            <div role="group" aria-label={t.units} className={styles.chips}>
-              <button type="button" className={styles.chip} aria-pressed={!f.unit} onClick={() => setF((v) => ({ ...v, unit: '', subs: [] }))}>{t.all}</button>
-              {units.map((u) => (
-                <button key={u.id} type="button" className={styles.chip} aria-pressed={f.unit === u.id}
-                  onClick={() => setF((v) => ({ ...v, unit: v.unit === u.id ? '' : u.id, subs: [] }))}>{u.title}</button>
-              ))}
+            <div className={styles.group}>
+              <span id={`${uid}-units`} className={styles.groupLabel}>{t.units}</span>
+              <div role="group" aria-labelledby={`${uid}-units`} className={styles.chips}>
+                <button type="button" className={styles.chip} aria-pressed={!f.unit} onClick={() => setF((v) => ({ ...v, unit: '', subs: [] }))}>{t.all}</button>
+                {units.map((u) => {
+                  const on = f.unit === u.id;
+                  return (
+                    <button key={u.id} type="button" className={`${styles.chip} ${styles.unit}`} style={{ '--h': hueOf.get(u.id) }} aria-pressed={on}
+                      onClick={() => setF((v) => ({ ...v, unit: v.unit === u.id ? '' : u.id, subs: [] }))}>
+                      {on && <Check size={14} aria-hidden="true" />}{u.title}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             {subs.length > 0 && (
-              <div role="group" aria-label={t.subTopics} className={`${styles.chips} motion-fade-in`}>
-                {subs.map((s) => (
-                  <button key={s.id} type="button" className={styles.chip} aria-pressed={f.subs.includes(s.id)}
-                    onClick={() => setF((v) => ({ ...v, subs: v.subs.includes(s.id) ? v.subs.filter((x) => x !== s.id) : [...v.subs, s.id] }))}>{s.title}</button>
-                ))}
+              <div className={`${styles.subPanel} motion-fade-in`} style={{ '--h': hueOf.get(f.unit) }}>
+                <span id={`${uid}-subs`} className={styles.groupLabel}>{t.subTopicsOf(topicsById.get(f.unit)?.title ?? '')}</span>
+                <div role="group" aria-labelledby={`${uid}-subs`} className={styles.chips}>
+                  {subs.map((s) => {
+                    const on = f.subs.includes(s.id);
+                    return (
+                      <button key={s.id} type="button" className={`${styles.chip} ${styles.sub}`} aria-pressed={on}
+                        onClick={() => setF((v) => ({ ...v, subs: v.subs.includes(s.id) ? v.subs.filter((x) => x !== s.id) : [...v.subs, s.id] }))}>
+                        {on && <Check size={13} aria-hidden="true" />}{s.title}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
-            <div role="group" aria-label={t.difficulty} className={styles.chips}>
-              <button type="button" className={styles.chip} aria-pressed={!f.difficulty} onClick={() => setF((v) => ({ ...v, difficulty: '' }))}>{t.all}</button>
-              {DIFFS.map((d) => (
-                <button key={d} type="button" className={styles.chip} aria-pressed={f.difficulty === d}
-                  onClick={() => setF((v) => ({ ...v, difficulty: v.difficulty === d ? '' : d }))}>{QL.difficulty[d]}</button>
-              ))}
+            <div className={styles.group}>
+              <span id={`${uid}-diff`} className={styles.groupLabel}>{t.difficulty}</span>
+              <div role="group" aria-labelledby={`${uid}-diff`} className={styles.chips}>
+                <button type="button" className={`${styles.chip} ${styles.level}`} aria-pressed={!f.difficulty} onClick={() => setF((v) => ({ ...v, difficulty: '' }))}>{t.all}</button>
+                {DIFFS.map((d) => (
+                  <button key={d} type="button" className={`${styles.chip} ${styles.level}`} aria-pressed={f.difficulty === d}
+                    onClick={() => setF((v) => ({ ...v, difficulty: v.difficulty === d ? '' : d }))}>
+                    <span className={styles.stars} aria-hidden="true">{'★'.repeat(DIFFICULTY_STARS[d])}</span>{QL.difficulty[d]}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
           {pageState === 'loading' && <LoadingState />}
           {pageState === 'error' && <ErrorState message={t.loadError} onRetry={() => load(0)} />}
           {pageState !== 'loading' && pageState !== 'error' && rows.length === 0 && <p className={styles.muted}>{t.none}</p>}
-          {rows.length > 0 && <p className={styles.muted}>{t.shown(rows.length, total)}</p>}
+          {(rows.length > 0 || !f.difficulty) && pageState !== 'loading' && (
+            <div className={styles.listHead}>
+              {rows.length > 0 ? <p className={styles.muted}>{t.shown(rows.length, total)}</p> : <span />}
+              {!f.difficulty && rows.length > 1 && (
+                <button type="button" className={styles.sortBtn} onClick={() => setSort((x) => (x === 'difficulty' ? 'recent' : 'difficulty'))}
+                  aria-label={`${t.sortLabel}: ${sort === 'difficulty' ? t.sortEasy : t.sortRecent}`}>
+                  <ArrowDownUp size={15} aria-hidden="true" />{sort === 'difficulty' ? t.sortEasy : t.sortRecent}
+                </button>
+              )}
+            </div>
+          )}
           <ul className={styles.cards}>
             {rows.map((q) => {
               const on = sel.has(q.id); const expanded = open.has(q.id);
+              const topicId = q.question_topics?.[0]?.topic_id; const unitId = topicId ? unitOf(topicId, topicsById) : null;
+              const topicTitle = topicId ? topicsById.get(topicId)?.title : null;
               return (
                 <li key={q.id} className={styles.card} data-selected={on || undefined}>
                   <label className={styles.cardLabel}>
                     <input type="checkbox" className={styles.check} checked={on} onChange={() => toggle(q)} aria-label={t.selectCard(q.title)} />
                     <span className={styles.cardTop}>
                       <span className={styles.cardTitle}>{q.title}</span>
-                      <Badge tone="sky">{QL.difficulty[q.difficulty]}</Badge>
+                      {topicTitle && hueOf.has(unitId) && <span className={styles.topicTag} style={{ '--h': hueOf.get(unitId) }}>{topicTitle}</span>}
+                      <Level value={q.difficulty} />
                       {q.status === 'draft' && <Badge tone="butter">{QL.status.draft}</Badge>}
                     </span>
                     <span className={styles.body} data-expanded={expanded || undefined}><Markdown>{q.body_md}</Markdown></span>

@@ -28,15 +28,13 @@ export function fetchQuestions(filters) {
 // Question picker (M4): one PAGE of questions with their body and topic ids, plus the exact total, so the whole bank is
 // never loaded. Same filters as fetchQuestions; `excludeIds` hides questions already in the assignment.
 export const PICKER_PAGE = 20;
-export function fetchPickerPage(filters, from = 0, size = PICKER_PAGE) {
+function pickerQuery(filters, { head = false } = {}) {
   const withTopics = filters.topicIds?.length > 0;
   let q = supabase
     .from('questions')
-    .select(`id, title, body_md, difficulty, source_type, source_year, status, question_type, updated_at, question_topics(topic_id)${
-      withTopics ? ', topic_filter:question_topics!inner(topic_id)' : ''}`, { count: 'exact' })
-    .order('updated_at', { ascending: false })
-    .order('id', { ascending: true })
-    .range(from, from + size - 1);
+    .select(head ? `id${withTopics ? ', topic_filter:question_topics!inner(topic_id)' : ''}`
+      : `id, title, body_md, difficulty, source_type, source_year, status, question_type, updated_at, question_topics(topic_id)${
+        withTopics ? ', topic_filter:question_topics!inner(topic_id)' : ''}`, head ? { count: 'exact', head: true } : { count: 'exact' });
   if (filters.courseId) q = q.eq('course_id', filters.courseId);
   if (withTopics) q = q.in('topic_filter.topic_id', filters.topicIds);
   if (filters.difficulty) q = q.eq('difficulty', filters.difficulty);
@@ -44,6 +42,41 @@ export function fetchPickerPage(filters, from = 0, size = PICKER_PAGE) {
   if (filters.excludeIds?.length) q = q.not('id', 'in', `(${filters.excludeIds.join(',')})`);
   if (filters.search?.trim()) q = q.ilike('title', `%${escapeLike(filters.search.trim())}%`);
   return q;
+}
+const recentFirst = (q) => q.order('updated_at', { ascending: false }).order('id', { ascending: true });
+
+// Easiest first: the order of the difficulty levels, not the alphabet (difficulty is plain text in the database).
+export const DIFFICULTY_ORDER = ['basic', 'intermediate', 'advanced', 'bagrut'];
+
+// Which slices of which difficulty make up the page [from, from + size) when the levels are laid end to end.
+// counts: [{ difficulty, count }] in DIFFICULTY_ORDER → [{ difficulty, from, to }] (inclusive `to`, for .range()).
+export function planDifficultyPage(counts, from, size) {
+  const out = []; let skip = from; let need = size;
+  for (const { difficulty, count } of counts) {
+    if (need <= 0) break;
+    if (skip >= count) { skip -= count; continue; }
+    const take = Math.min(count - skip, need);
+    out.push({ difficulty, from: skip, to: skip + take - 1 });
+    need -= take; skip = 0;
+  }
+  return out;
+}
+
+// sort: 'difficulty' (default: basic → bagrut, newest first inside each level) | 'recent' (last updated first).
+// The difficulty order is built from one count per level plus the slices this page needs, so it stays server-paged
+// and needs no database change.
+export async function fetchPickerPage(filters, from = 0, size = PICKER_PAGE) {
+  if (filters.sort === 'recent' || filters.difficulty) return recentFirst(pickerQuery(filters)).range(from, from + size - 1);
+  const heads = await Promise.all(DIFFICULTY_ORDER.map((d) => pickerQuery({ ...filters, difficulty: d }, { head: true })));
+  const failed = heads.find((r) => r.error);
+  if (failed) return { data: null, error: failed.error, count: null };
+  const counts = DIFFICULTY_ORDER.map((d, i) => ({ difficulty: d, count: heads[i].count ?? 0 }));
+  const total = counts.reduce((a, c) => a + c.count, 0);
+  const slices = planDifficultyPage(counts, from, size);
+  const parts = await Promise.all(slices.map((sl) => recentFirst(pickerQuery({ ...filters, difficulty: sl.difficulty })).range(sl.from, sl.to)));
+  const bad = parts.find((r) => r.error);
+  if (bad) return { data: null, error: bad.error, count: null };
+  return { data: parts.flatMap((r) => r.data ?? []), error: null, count: total };
 }
 
 // R1B-3: does the course already hold code/tracing questions? Used (with the course's own language settings) to decide

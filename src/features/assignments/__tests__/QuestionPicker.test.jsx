@@ -70,6 +70,24 @@ describe('QuestionPicker', () => {
     expect((await screen.findAllByText('נוספו 1 שאלות. 1 לא נוספו ונשארו בבחירה.')).length).toBeGreaterThan(0);
     expect(onClose).not.toHaveBeenCalled(); expect(box(2).checked).toBe(true); expect(box(1).checked).toBe(false);
   });
+  it('sorts easiest first by default; the sort button switches to last updated', async () => {
+    setup(); await screen.findByText('גוף 1');
+    expect(qapi.fetchPickerPage.mock.calls[0][0].sort).toBe('difficulty');
+    await userEvent.click(screen.getByRole('button', { name: 'מיון: מהקל לקשה' }));
+    await waitFor(() => expect(qapi.fetchPickerPage.mock.calls.at(-1)[0].sort).toBe('recent'));
+    expect(screen.getByRole('button', { name: 'מיון: עודכנו לאחרונה' })).toBeTruthy();
+  });
+  it('topic, sub-topic and difficulty are separate labelled groups; each unit has its own colour', async () => {
+    setup(); await screen.findByText('גוף 1');
+    expect(screen.getByRole('group', { name: 'נושאים' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'רמת קושי' })).toBeTruthy();
+    const a = screen.getByRole('button', { name: 'הסתברות' }); const b = screen.getByRole('button', { name: 'סדרות' });
+    expect(a.style.getPropertyValue('--h')).not.toBe(b.style.getPropertyValue('--h'));
+    await userEvent.click(a);
+    expect(await screen.findByRole('group', { name: 'תתי־נושאים: הסתברות' })).toBeTruthy();
+    // the card shows its topic, in its unit's colour, and its level with stars
+    expect(screen.getAllByText('עץ').length).toBeGreaterThan(1);
+  });
   it('already used questions are excluded on the server', async () => {
     setup({ usedIds: ['q7'] }); await screen.findByText('גוף 1');
     expect(qapi.fetchPickerPage.mock.calls[0][0].excludeIds).toEqual(['q7']);
