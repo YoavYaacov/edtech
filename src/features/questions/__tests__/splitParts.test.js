@@ -89,3 +89,19 @@ describe('planSplit', () => {
     expect(planSplit({ body_md: body, hints: many }).notes.hintsLeft).toBe(1);
   });
 });
+
+describe('bold markers with a label', () => {
+  it('splits "**א. label:**" and keeps the label bold', () => {
+    const exp = '**עץ:** גבר $0.4$.\n\n**א. גבר בלי משקפיים:** $0.24$.\n\n**ב. אישה עם משקפיים:** $0.24$.';
+    const r = splitByMarkers(exp);
+    expect(r.pre).toBe('**עץ:** גבר $0.4$.');
+    expect(r.parts).toEqual(['**גבר בלי משקפיים:** $0.24$.', '**אישה עם משקפיים:** $0.24$.']);
+  });
+  it('splits a final answer written as "**ב. i.**"', () => {
+    const r = splitByMarkers('**א.** $12$  **ב. i.** $\\frac{28}{75}$  **ii.** $\\frac23$');
+    expect(r.parts).toEqual(['$12$', '**i.** $\\frac{28}{75}$  **ii.** $\\frac23$']);
+  });
+  it('still splits plain bold markers the same way', () => {
+    expect(splitByMarkers('**א.** x **ב.** y').parts).toEqual(['x', 'y']);
+  });
+});
