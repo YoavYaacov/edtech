@@ -137,6 +137,31 @@ describe('QuestionImagesEditor: paste and drag-and-drop', () => {
   });
 });
 
+describe('QuestionImagesEditor inside a part', () => {
+  const clip = (files) => ({ files, types: ['Files'], getData: () => '' });
+  function Two({ onA, onB }) {
+    const [a, setA] = useState([]); const [b, setB] = useState([]);
+    return (<>
+      <div data-image-scope="pa"><textarea aria-label="סעיף א" /><QuestionImagesEditor compact scope="pa" addLabel="הוספת תמונה לסעיף א" items={a} onChange={(l) => { setA(l); onA(l); }} /></div>
+      <div data-image-scope="pb"><textarea aria-label="סעיף ב" /><QuestionImagesEditor compact scope="pb" addLabel="הוספת תמונה לסעיף ב" items={b} onChange={(l) => { setB(l); onB(l); }} /></div>
+      <textarea aria-label="גוף השאלה" />
+    </>);
+  }
+  it('a pasted image goes only to the part where it was pasted', async () => {
+    let a = [], b = []; render(<Two onA={(l) => { a = l; }} onB={(l) => { b = l; }} />);
+    fireEvent.paste(screen.getByLabelText('סעיף ב'), { clipboardData: clip([file('p.png')]) });
+    await waitFor(() => expect(b.length).toBe(1));
+    expect(a.length).toBe(0);
+    fireEvent.paste(screen.getByLabelText('גוף השאלה'), { clipboardData: clip([file('q.png')]) });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(a.length + b.length).toBe(1);
+  });
+  it('shows a small add-image icon named for the part', () => {
+    render(<Two onA={() => {}} onB={() => {}} />);
+    expect(screen.getByRole('button', { name: 'הוספת תמונה לסעיף א' })).toBeInTheDocument();
+  });
+});
+
 describe('QuestionImages (display)', () => {
   it('signs stored paths, uses the description as alt text, and opens a larger view', async () => {
     const show = vi.fn(); HTMLDialogElement.prototype.showModal = function () { this.open = true; show(); };

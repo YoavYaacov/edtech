@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyPart, partsFromRows, partsInvalid, partsToPayload } from '../PartsEditor';
+import { emptyPart, partImagesDirty, partsFromRows, partsInvalid, partsToPayload, savedAltFor } from '../PartsEditor';
 import { reviewUnits } from '../../review/reviewApi';
 import { deepLinkFor } from '../../notifications/notificationsApi';
 
@@ -51,5 +51,24 @@ describe('student deep link with a part', () => {
   it('adds ?p= only when the item points at a part', () => {
     expect(deepLinkFor('student', { kind: 'student_returned', assignment_id: 'a', position: 2, part: 3 })).toBe('/student/assignments/a?q=2&p=3');
     expect(deepLinkFor('student', { kind: 'student_returned', assignment_id: 'a', position: 2, part: null })).toBe('/student/assignments/a?q=2');
+  });
+});
+
+describe('part images helpers', () => {
+  const saved = [{ key: 'a', images: [{ id: 'i1', key: 'i1', alt_text: 'גרף' }] }, { key: 'b', images: [] }];
+  it('is clean when nothing changed', () => {
+    expect(partImagesDirty(saved.map((p) => ({ ...p, images: [...p.images] })), saved)).toBe(false);
+  });
+  it('notices an added, removed or re-described image', () => {
+    expect(partImagesDirty([saved[0], { key: 'b', images: [{ key: 'n1', alt_text: '' }] }], saved)).toBe(true);
+    expect(partImagesDirty([{ key: 'a', images: [{ ...saved[0].images[0], removed: true }] }, saved[1]], saved)).toBe(true);
+    expect(partImagesDirty([{ key: 'a', images: [{ ...saved[0].images[0], alt_text: 'אחר' }] }, saved[1]], saved)).toBe(true);
+  });
+  it('treats a new part with no images as clean', () => {
+    expect(partImagesDirty([...saved, { key: 'c', images: [] }], saved)).toBe(false);
+  });
+  it('gives the saved descriptions of one part by image id', () => {
+    expect(savedAltFor(saved, 'a')).toEqual({ i1: 'גרף' });
+    expect(savedAltFor(saved, 'zz')).toEqual({});
   });
 });

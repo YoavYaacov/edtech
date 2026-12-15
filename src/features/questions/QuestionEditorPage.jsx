@@ -11,10 +11,10 @@ import CodeEditor from '../../components/code/CodeEditor';
 import MarkdownField from '../../components/markdown/MarkdownField';
 import TopicPicker from './TopicPicker';
 import { courseHasCodeQuestions, fetchQuestion, fetchQuestionParts, probeFinalAnswerField, probeQuestionParts, saveQuestion, saveQuestionParts } from './questionsApi';
-import PartsEditor, { partsFromRows, partsInvalid, partsToPayload } from './PartsEditor';
+import PartsEditor, { partImagesDirty, partsFromRows, partsInvalid, partsToPayload, savedAltFor } from './PartsEditor';
 import VariantsPanel from './VariantsPanel';
 import QuestionImagesEditor from './QuestionImagesEditor';
-import { applyImageChanges, fetchQuestionImages, probeQuestionImages } from './questionImagesApi';
+import { applyImageChanges, fetchQuestionImages, probeQuestionImages, removeUnusedImageFiles } from './questionImagesApi';
 import SourceCard from './SourceCard';
 import { courseLanguageList, fetchCourses, fetchTopics } from '../content/contentApi';
 import { showsProgrammingLanguage } from '../content/courseKind';
@@ -132,8 +132,9 @@ export default function QuestionEditorPage() {
   const imageSig = (list) => JSON.stringify(list.filter((x) => !x.removed).map((x) => [x.key, x.alt_text ?? '']));
   const imagesDirty = imageSig(images) !== imageSig(savedImages);
   const partsDirty = JSON.stringify(partsToPayload(parts)) !== JSON.stringify(partsToPayload(savedParts));
-  const dirty = useMemo(() => values && saved && (JSON.stringify(values) !== JSON.stringify(saved) || imagesDirty || partsDirty),
-    [values, saved, imagesDirty, partsDirty]);
+  const partImgDirty = partImagesDirty(parts, savedParts);
+  const dirty = useMemo(() => values && saved && (JSON.stringify(values) !== JSON.stringify(saved) || imagesDirty || partsDirty || partImgDirty),
+    [values, saved, imagesDirty, partsDirty, partImgDirty]);
 
   const unsavedGuard = useUnsavedGuard(!!dirty);
 
@@ -189,6 +190,7 @@ export default function QuestionEditorPage() {
         return setError(it.partFailed);
       }
     }
+    let partsForImages = parts;
     if (partsDirty) {
       setBusy(true);
       const { data: res, error: perr } = await saveQuestionParts(questionId ?? id, partsToPayload(parts));
@@ -199,9 +201,29 @@ export default function QuestionEditorPage() {
         if (isNew) navigate(`/teacher/questions/${id}`, { replace: true, state: location.state });
         return setError(t.partsSaveError);
       }
+      await removeUnusedImageFiles(res?.removed_images);
       const ids = res?.ids ?? [];
       const withIds = parts.map((p, i) => ({ ...p, id: ids[i] ?? p.id }));
-      setParts(withIds); setSavedParts(withIds);
+      setParts(withIds);
+      // the parts' text is saved; their images (below) are compared against what was saved before
+      setSavedParts(withIds.map((p) => ({ ...p, images: savedParts.find((x) => x.key === p.key)?.images ?? [] })));
+      partsForImages = withIds;
+    }
+    if (partImgDirty) {
+      setBusy(true);
+      let failed = 0;
+      for (const p of partsForImages) {
+        if (!p.id) continue;
+        const r = await applyImageChanges(questionId ?? id, p.images ?? [], savedAltFor(savedParts, p.key), p.id);
+        failed += r.failed;
+      }
+      setBusy(false);
+      if (failed) {
+        setSaved(values); setSavedImages(images);
+        if (isNew) navigate(`/teacher/questions/${id}`, { replace: true, state: location.state });
+        else partsQ.reload();
+        return setError(t.partImagesFailed);
+      }
     }
     // Saving ends the task (decision 22): back to the bank with a success message.
     setSaved(values); setSavedImages(images);
@@ -292,7 +314,8 @@ export default function QuestionEditorPage() {
         <section className={styles.panel} aria-labelledby="sec-parts">
           <h2 id="sec-parts" className={styles.panelTitle}>{t.sectionParts}</h2>
           <p className={styles.muted}>{parts.length > 0 ? t.partsOwnSecrets : t.partsExplain}</p>
-          <PartsEditor parts={parts} onChange={(list) => { setNotice(''); setParts(list); }} hasCode={hasCode} language={lang} />
+          <PartsEditor parts={parts} onChange={(list) => { setNotice(''); setParts(list); }} hasCode={hasCode} language={lang}
+            imagesOn={imagesOnQ.data === true} />
         </section>
       )}
 

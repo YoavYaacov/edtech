@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, RefreshCw, Trash2 } from 'lucide-react';
+import IconButton from '../../components/ui/IconButton';
 import Button from '../../components/ui/Button';
 import TextField from '../../components/ui/TextField';
 import QuestionImages from '../../components/media/QuestionImages';
@@ -22,7 +23,12 @@ const isEditable = (el) => Boolean(el) && (el.isContentEditable || /^(INPUT|TEXT
 // A pasted image goes into the list at once, with its preview. A paste that carries text into a text field stays a
 // text paste (Word and Excel put a picture of the text on the clipboard too).
 // items: [{ key, id?, path?, url?, alt_text, width, height, blob?, type?, removed? }]
-export default function QuestionImagesEditor({ items, onChange }) {
+// scope: set for a part's images. The part's card carries data-image-scope={scope}; a drop onto that card, or a paste
+// while the focus is inside it, goes to the part. Without scope (the question's own images) everything else goes here.
+// compact: no drop zone row, only an icon button (with addLabel as its tooltip) and the list.
+export const imageScopeOf = (el) => el?.closest?.('[data-image-scope]')?.getAttribute('data-image-scope') ?? null;
+
+export default function QuestionImagesEditor({ items, onChange, scope = null, compact = false, addLabel }) {
   const input = useRef(null);
   const [replaceKey, setReplaceKey] = useState(null);
   const [problem, setProblem] = useState('');
@@ -69,8 +75,11 @@ export default function QuestionImagesEditor({ items, onChange }) {
 
   // paste (Ctrl+V / long-press "paste") and dropping a file anywhere on the page while the editor is open
   useEffect(() => {
-    let depth = 0;
+    const mine = (e) => imageScopeOf(e.target) === scope;
+    let shownDrag = false;
+    const showDrag = (v) => { if (v !== shownDrag) { shownDrag = v; setDragging(v); } };
     const onPaste = (e) => {
+      if (!mine(e)) return;
       const files = imageFilesOf(e.clipboardData);
       if (!files.length) return;
       const text = e.clipboardData.getData?.('text/plain') ?? '';
@@ -78,13 +87,18 @@ export default function QuestionImagesEditor({ items, onChange }) {
       e.preventDefault();
       setProblem(''); addFiles(files);
     };
-    const onDragEnter = (e) => { if (!hasFiles(e.dataTransfer)) return; depth += 1; setDragging(true); };
-    const onDragOver = (e) => { if (!hasFiles(e.dataTransfer)) return; e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; };
-    const onDragLeave = (e) => { if (!hasFiles(e.dataTransfer)) return; depth = Math.max(0, depth - 1); if (depth === 0) setDragging(false); };
+    const onDragEnter = (e) => { if (hasFiles(e.dataTransfer)) showDrag(mine(e)); };
+    const onDragOver = (e) => {
+      if (!hasFiles(e.dataTransfer)) return;
+      e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      showDrag(mine(e));
+    };
+    const onDragLeave = (e) => { if (hasFiles(e.dataTransfer) && !e.relatedTarget) showDrag(false); }; // left the window
     const onDrop = (e) => {
       if (!hasFiles(e.dataTransfer)) return;
       e.preventDefault(); // never let the browser open the file instead of the editor
-      depth = 0; setDragging(false);
+      showDrag(false);
+      if (!mine(e)) return;
       const all = [...(e.dataTransfer.files ?? [])];
       if (!all.length) return;
       setProblem(''); addFiles(all);
@@ -101,13 +115,55 @@ export default function QuestionImagesEditor({ items, onChange }) {
       window.removeEventListener('dragleave', onDragLeave);
       window.removeEventListener('drop', onDrop);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scope]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function remove(key) {
     setNote('');
     onChange(items.flatMap((x) => (x.key !== key ? [x] : x.id ? [{ ...x, removed: true }] : [])));
   }
   const setAlt = (key) => (e) => onChange(items.map((x) => (x.key === key ? { ...x, alt_text: e.target.value } : x)));
+
+  const input_ = <input ref={input} type="file" accept={ACCEPT} multiple={!replaceKey} hidden onChange={onFiles} data-testid="question-image-input" />;
+  const list = shown.length > 0 && (
+    <ul className={`${styles.imageList} ${compact ? styles.imageListCompact : ''}`}>
+      {shown.map((x, i) => (
+        <li key={x.key} className={styles.imageRow}>
+          <div className={styles.imageThumb}><QuestionImages items={[x]} /></div>
+          <div className={styles.imageFields}>
+            <TextField label={t.altLabel(i + 1)} hint={compact ? undefined : t.altHint} value={x.alt_text} onChange={setAlt(x.key)} maxLength={500} />
+            <div className={styles.imageActions}>
+              {compact ? (
+                <>
+                  <IconButton icon={RefreshCw} label={t.replaceN(i + 1)} onClick={() => pick(x.key)} />
+                  <IconButton icon={Trash2} variant="danger" label={t.removeN(i + 1)} onClick={() => remove(x.key)} />
+                </>
+              ) : (
+                <>
+                  <Button type="button" variant="ghost" icon={RefreshCw} onClick={() => pick(x.key)}>{t.replace}</Button>
+                  <Button type="button" variant="ghost" icon={Trash2} onClick={() => remove(x.key)}>{t.remove}</Button>
+                </>
+              )}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
+  if (compact) {
+    return (
+      <div className={styles.imagesCompact} data-dragging={(dragging && !full) || undefined} data-testid="part-images">
+        {list}
+        <div className={styles.imagesCompactBar}>
+          <IconButton icon={ImagePlus} label={full ? t.limit(MAX_IMAGES) : (addLabel ?? t.add)} onClick={() => pick()} disabled={full} />
+          {dragging && !full && <span className={styles.muted}>{t.dropNow}</span>}
+        </div>
+        {input_}
+        {problem && <p className={styles.saveError} role="alert">{problem}</p>}
+        <p className="visually-hidden" aria-live="polite">{note}</p>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.imagesBlock}>
@@ -124,25 +180,10 @@ export default function QuestionImagesEditor({ items, onChange }) {
         </span>
         <Button type="button" variant="secondary" onClick={() => pick()} disabled={full}>{t.add}</Button>
       </div>
-      <input ref={input} type="file" accept={ACCEPT} multiple={!replaceKey} hidden onChange={onFiles} data-testid="question-image-input" />
+      {input_}
       {problem && <p className={styles.saveError} role="alert">{problem}</p>}
       <p className="visually-hidden" aria-live="polite">{note}</p>
-      {shown.length > 0 && (
-        <ul className={styles.imageList}>
-          {shown.map((x, i) => (
-            <li key={x.key} className={styles.imageRow}>
-              <div className={styles.imageThumb}><QuestionImages items={[x]} /></div>
-              <div className={styles.imageFields}>
-                <TextField label={t.altLabel(i + 1)} hint={t.altHint} value={x.alt_text} onChange={setAlt(x.key)} maxLength={500} />
-                <div className={styles.imageActions}>
-                  <Button type="button" variant="ghost" icon={RefreshCw} onClick={() => pick(x.key)}>{t.replace}</Button>
-                  <Button type="button" variant="ghost" icon={Trash2} onClick={() => remove(x.key)}>{t.remove}</Button>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      {list}
     </div>
   );
 }

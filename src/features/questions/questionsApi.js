@@ -161,7 +161,7 @@ export async function probeQuestionParts() {
 
 export async function fetchQuestionParts(questionId) {
   const { data, error } = await supabase.from('question_parts')
-    .select('id, position, label, body_md, points, question_part_hints(level, content_md), question_part_solutions(solution_code, explanation_md, final_answer_md)')
+    .select('id, position, label, body_md, points, question_part_hints(level, content_md), question_part_solutions(solution_code, explanation_md, final_answer_md), question_part_images(id, path, alt_text, width, height, position, mime_type)')
     .eq('question_id', questionId)
     .order('position');
   return { data: data ?? [], error };
