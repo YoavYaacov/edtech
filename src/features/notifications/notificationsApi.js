@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabaseClient';
+import { hasParts, structureQuestions, unitLocation } from '../../lib/questionParts';
 
 // Phase 5 — Notification / Action Center.
 //
@@ -137,6 +138,13 @@ export function sortNewestFirst(items) {
 // position). Fetches the full assignment_questions list per referenced
 // assignment (not just the pending/referenced ids) because both groupings
 // need the whole ordered list to find "first pending".
+// parent_id exists only after M8; before it the plain column list is used.
+async function fetchAqRows(assignmentIds) {
+  const run = (extra) => supabase.from('assignment_questions').select(`id, assignment_id, position, title${extra}`).in('assignment_id', assignmentIds);
+  const r = await run(', parent_id');
+  return r.error && (r.error.code === '42703' || /parent_id/i.test(r.error.message ?? '')) ? run('') : r;
+}
+
 async function enrichAndMerge({ pendingRows, eventRows, role }) {
   const assignmentIds = [...new Set([
     ...pendingRows.map((r) => r.assignment_id),
@@ -151,7 +159,7 @@ async function enrichAndMerge({ pendingRows, eventRows, role }) {
 
   const [aq, a, s] = await Promise.all([
     assignmentIds.length
-      ? supabase.from('assignment_questions').select('id, assignment_id, position, title').in('assignment_id', assignmentIds)
+      ? fetchAqRows(assignmentIds)
       : Promise.resolve({ data: [] }),
     assignmentIds.length
       ? supabase.from('assignments').select('id, title, course:courses(title)').in('id', assignmentIds)
@@ -178,7 +186,18 @@ async function enrichAndMerge({ pendingRows, eventRows, role }) {
   }
   function firstPendingPosition(assignmentId, pendingAqIds) {
     const ordered = aqByAssignment.get(assignmentId) ?? [];
-    return ordered.find((x) => pendingAqIds.includes(x.id))?.position ?? null;
+    if (!hasParts(ordered)) return ordered.find((x) => pendingAqIds.includes(x.id))?.position ?? null;
+    // M8: the review screen walks units (parts), so the teacher's q is the unit's number
+    const i = structureQuestions(ordered).units.findIndex((u) => pendingAqIds.includes(u.id));
+    return i >= 0 ? i + 1 : null;
+  }
+  // the student's workspace walks questions, with ?p= for the part
+  function firstPendingPlace(assignmentId, pendingAqIds) {
+    const ordered = aqByAssignment.get(assignmentId) ?? [];
+    if (!hasParts(ordered)) return { position: firstPendingPosition(assignmentId, pendingAqIds), part: null };
+    const u = structureQuestions(ordered).units.find((x) => pendingAqIds.includes(x.id));
+    const loc = u ? unitLocation(ordered, u.id) : null;
+    return { position: loc?.q ?? null, part: loc?.p ?? null };
   }
 
   if (role === 'teacher') {
@@ -211,7 +230,7 @@ async function enrichAndMerge({ pendingRows, eventRows, role }) {
       ...g,
       key: g.assignment_id,
       kind: 'student_returned',
-      position: firstPendingPosition(g.assignment_id, g.pendingAqIds),
+      ...firstPendingPlace(g.assignment_id, g.pendingAqIds),
       pendingCount: g.pendingAqIds.length,
       unread: matched.some((e) => !e.read_at),
       absorbedEventIds: matched.map((e) => e.id),
@@ -332,5 +351,5 @@ export function deepLinkFor(role, row) {
   }
   if (row.kind === 'student_feedback') return `/student/assignments/${row.assignment_id}`;
   if (!row.position) return null;
-  return `/student/assignments/${row.assignment_id}?q=${row.position}`;
+  return `/student/assignments/${row.assignment_id}?q=${row.position}${row.part ? `&p=${row.part}` : ''}`;
 }

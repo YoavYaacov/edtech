@@ -1,5 +1,18 @@
 import { supabase } from '../../lib/supabaseClient';
 import { getCachedAiReview, getInflightAiReview, startAiReview } from './aiReviewClient';
+import { structureQuestions, unitLabel } from '../../lib/questionParts';
+
+// parent_id / part_label / points exist only after M8; before it the plain column list is used.
+const missingPartsColumn = (e) => e && (e.code === '42703' || /parent_id|part_label|points/i.test(e.message ?? ''));
+async function withPartsFallback(run) {
+  const r = await run(', parent_id, part_label, points');
+  return missingPartsColumn(r.error) ? run('') : r;
+}
+// What the teacher reviews one by one: a part, or a question without parts. A part carries its question's stem.
+export function reviewUnits(rows) {
+  return structureQuestions(rows).units.map((u) => ({ ...u, label: unitLabel(u),
+    stem: u.parentRow ? { id: u.parentRow.id, title: u.parentRow.title, body_md: u.parentRow.body_md } : null }));
+}
 
 const one = (x) => (Array.isArray(x) ? x[0] : x) ?? null; // 1:1 embeds
 
@@ -12,14 +25,15 @@ export async function fetchReviewData(assignmentId) {
   if (a.error || !a.data) return { data: null, error: a.error };
 
   const [q, r, tags] = await Promise.all([
-    supabase.from('assignment_questions')
-      .select('id, position, title, body_md, question_type, programming_language, hint_count, has_solution')
-      .eq('assignment_id', assignmentId).order('position', { ascending: true }),
+    withPartsFallback((extra) => supabase.from('assignment_questions')
+      .select(`id, position, title, body_md, question_type, programming_language, hint_count, has_solution${extra}`)
+      .eq('assignment_id', assignmentId).order('position', { ascending: true })),
     supabase.from('assignment_students').select('student_id, student:profiles(id, full_name)').eq('assignment_id', assignmentId),
     supabase.from('mistake_tags').select('id, name, topic_id, is_archived').eq('course_id', a.data.course_id).order('name'),
   ]);
   if (q.error || r.error || tags.error) return { data: null, error: q.error || r.error || tags.error };
-  const aqIds = q.data.map((x) => x.id);
+  const units = reviewUnits(q.data);
+  const aqIds = units.map((x) => x.id);
 
   const [answers, reveals, topics] = await Promise.all([
     aqIds.length ? supabase.from('answers').select('id, assignment_question_id, student_id, status').in('assignment_question_id', aqIds)
@@ -49,7 +63,7 @@ export async function fetchReviewData(assignmentId) {
 
   return {
     data: {
-      assignment: a.data, questions: q.data,
+      assignment: a.data, questions: units,
       students: r.data.map((x) => x.student).filter(Boolean).sort((x, y) => x.full_name.localeCompare(y.full_name, 'he')),
       tags: tags.data, topics: topics.data, answers: answers.data, reveals: reveals.data, submissions,
       notes: notes.data, marks: marks.data,
@@ -110,7 +124,7 @@ export async function fetchReviewQueue() {
   const aIds = [...new Set(rows.map((r) => r.assignment_id))];
   const sIds = [...new Set(rows.map((r) => r.student_id))];
   const [a, p] = await Promise.all([
-    supabase.from('assignments').select('id, title, status, course:courses(title), assignment_questions(id, position)').in('id', aIds),
+    withPartsFallback((extra) => supabase.from('assignments').select(`id, title, status, course:courses(title), assignment_questions(id, position${extra})`).in('id', aIds)),
     supabase.from('profiles').select('id, full_name').in('id', sIds),
   ]);
   if (a.error || p.error) return { data: null, error: a.error || p.error };
@@ -129,7 +143,7 @@ export async function fetchReviewQueue() {
   }
   const data = [...groups.values()].map((g) => {
     const asg = aMap.get(g.assignmentId);
-    const ordered = [...(asg?.assignment_questions ?? [])].sort((x, y) => x.position - y.position);
+    const ordered = structureQuestions(asg?.assignment_questions ?? []).units;
     return {
       ...g,
       studentName: pMap.get(g.studentId) ?? '',

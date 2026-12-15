@@ -10,7 +10,8 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import MarkdownField from '../../components/markdown/MarkdownField';
 import TopicPicker from './TopicPicker';
-import { courseHasCodeQuestions, fetchQuestion, probeFinalAnswerField, saveQuestion } from './questionsApi';
+import { courseHasCodeQuestions, fetchQuestion, fetchQuestionParts, probeFinalAnswerField, probeQuestionParts, saveQuestion, saveQuestionParts } from './questionsApi';
+import PartsEditor, { partsFromRows, partsInvalid, partsToPayload } from './PartsEditor';
 import VariantsPanel from './VariantsPanel';
 import QuestionImagesEditor from './QuestionImagesEditor';
 import { applyImageChanges, fetchQuestionImages, probeQuestionImages } from './questionImagesApi';
@@ -87,6 +88,17 @@ export default function QuestionEditorPage() {
     const list = (imagesQ.data ?? []).map((x) => ({ ...x, key: x.id }));
     setImages(list); setSavedImages(list);
   }, [imagesQ.status, imagesQ.data]);
+  // multi-part questions (M8): shown only when the database has them
+  const partsOnQ = useAsync(() => probeQuestionParts(), []);
+  const partsQ = useAsync(() => (isNew || partsOnQ.data !== true ? Promise.resolve({ data: [], error: null }) : fetchQuestionParts(questionId)),
+    [questionId, partsOnQ.data]);
+  const [parts, setParts] = useState([]);
+  const [savedParts, setSavedParts] = useState([]);
+  useEffect(() => {
+    if (partsQ.status !== 'ready') return;
+    const list = partsFromRows(partsQ.data);
+    setParts(list); setSavedParts(list);
+  }, [partsQ.status, partsQ.data]);
   const questionQ = useAsync(
     () => (isNew ? Promise.resolve({ data: null, error: null }) : fetchQuestion(questionId)), [questionId]);
 
@@ -119,7 +131,9 @@ export default function QuestionEditorPage() {
 
   const imageSig = (list) => JSON.stringify(list.filter((x) => !x.removed).map((x) => [x.key, x.alt_text ?? '']));
   const imagesDirty = imageSig(images) !== imageSig(savedImages);
-  const dirty = useMemo(() => values && saved && (JSON.stringify(values) !== JSON.stringify(saved) || imagesDirty), [values, saved, imagesDirty]);
+  const partsDirty = JSON.stringify(partsToPayload(parts)) !== JSON.stringify(partsToPayload(savedParts));
+  const dirty = useMemo(() => values && saved && (JSON.stringify(values) !== JSON.stringify(saved) || imagesDirty || partsDirty),
+    [values, saved, imagesDirty, partsDirty]);
 
   const unsavedGuard = useUnsavedGuard(!!dirty);
 
@@ -155,6 +169,7 @@ export default function QuestionEditorPage() {
     if (!values.course_id) return setError(t.courseRequired);
     const year = values.source_year ? Number(values.source_year) : null;
     if (year !== null && !(Number.isInteger(year) && year >= 1990 && year <= 2100)) return setError(t.yearInvalid);
+    if (partsInvalid(parts)) return setError(t.partPointsInvalid);
 
     setBusy(true); setError('');
     const { data: id, error: err } = await saveQuestion(toPayload(questionId, values, finalAnswerQ.data === true));
@@ -174,6 +189,20 @@ export default function QuestionEditorPage() {
         return setError(it.partFailed);
       }
     }
+    if (partsDirty) {
+      setBusy(true);
+      const { data: res, error: perr } = await saveQuestionParts(questionId ?? id, partsToPayload(parts));
+      setBusy(false);
+      if (perr) {
+        // the question is saved; the parts stay on screen as typed so nothing is lost
+        setSaved(values); setSavedImages(images);
+        if (isNew) navigate(`/teacher/questions/${id}`, { replace: true, state: location.state });
+        return setError(t.partsSaveError);
+      }
+      const ids = res?.ids ?? [];
+      const withIds = parts.map((p, i) => ({ ...p, id: ids[i] ?? p.id }));
+      setParts(withIds); setSavedParts(withIds);
+    }
     // Saving ends the task (decision 22): back to the bank with a success message.
     setSaved(values); setSavedImages(images);
     navigate(bankPath, { replace: true, state: { flash: isNew ? flash.questionCreated : flash.questionUpdated } });
@@ -183,6 +212,8 @@ export default function QuestionEditorPage() {
     .filter((c) => !c.is_archived || c.id === values.course_id)
     .map((c) => ({ value: c.id, label: c.title }));
   const hasCode = values.question_type !== 'text';
+  // A question with parts keeps its hints and solution per part (publish ignores the question-level ones); they stay saved, just not shown.
+  const withParts = parts.length > 0;
   const course = coursesQ.data.find((c) => c.id === values.course_id);
   const courseLangs = courseLanguageList(course);
   const multi = courseLangs.length > 1;
@@ -257,6 +288,14 @@ export default function QuestionEditorPage() {
         )}
       </section>
 
+      {partsOnQ.data === true && partsQ.status === 'ready' && (
+        <section className={styles.panel} aria-labelledby="sec-parts">
+          <h2 id="sec-parts" className={styles.panelTitle}>{t.sectionParts}</h2>
+          <p className={styles.muted}>{parts.length > 0 ? t.partsOwnSecrets : t.partsExplain}</p>
+          <PartsEditor parts={parts} onChange={(list) => { setNotice(''); setParts(list); }} hasCode={hasCode} language={lang} />
+        </section>
+      )}
+
       <section className={styles.panel} aria-labelledby="sec-topics">
         <h2 id="sec-topics" className={styles.panelTitle}>{t.sectionTopics}</h2>
         <p className={styles.muted}>{t.topicsExplain}</p>
@@ -267,6 +306,7 @@ export default function QuestionEditorPage() {
         )}
       </section>
 
+      {!withParts && (<>
       <section className={`${styles.panel} ${styles.secret}`} aria-labelledby="sec-hints">
         <h2 id="sec-hints" className={styles.panelTitle}><Lock size={18} aria-hidden="true" />{t.sectionHints}</h2>
         <p className={styles.muted}>{t.hintsExplain}</p>
@@ -295,6 +335,7 @@ export default function QuestionEditorPage() {
           <MarkdownField previewFirst variant="full" autoGrow maxRows={16} label={t.finalAnswer} rows={2} value={values.final_answer_md} onChange={set('final_answer_md')} />
         </section>
       )}
+      </>)}
 
       <section className={`${styles.panel} ${styles.private}`} aria-labelledby="sec-notes">
         <h2 id="sec-notes" className={styles.panelTitle}><EyeOff size={18} aria-hidden="true" />{t.sectionNotes}</h2>

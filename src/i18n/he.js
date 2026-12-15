@@ -659,6 +659,23 @@ export const questionEditor = {
   unsaved: 'יש שינויים שלא נשמרו',
   saveError: 'השמירה נכשלה. השינויים עדיין כאן, אפשר לנסות שוב.',
   courseChangeNote: 'החלפת קורס מנקה את שיוך הנושאים.',
+  sectionParts: 'סעיפים',
+  partsExplain: 'כל סעיף נפתר בנפרד, עם רמזים, תשובה סופית ופתרון משלו. נוסח השאלה למעלה משותף לכל הסעיפים.',
+  partsOwnSecrets: 'לשאלה עם סעיפים, הרמזים, התשובה והפתרון נכתבים בכל סעיף.',
+  addPart: 'הוספת סעיף',
+  partN: (name) => `סעיף ${name}`,
+  partLabel: 'שם הסעיף',
+  partPoints: 'ניקוד',
+  partPointsInvalid: 'בין 0 ל-1000',
+  partBody: 'נוסח הסעיף',
+  partSecrets: 'רמזים, תשובה ופתרון',
+  partSecretsFilled: 'יש תוכן',
+  partHintN: (n) => `רמז ${n}`,
+  removePart: (name) => `מחיקת סעיף ${name}`,
+  partRemoved: (name) => `סעיף ${name} הוסר`,
+  partAdded: (name) => `נוסף סעיף ${name}`,
+  partMoved: (pos, total) => `הסעיף הועבר למקום ${pos} מתוך ${total}`,
+  partsSaveError: 'השאלה נשמרה, אבל שמירת הסעיפים נכשלה. השינויים עדיין כאן, אפשר לנסות שוב.',
 };
 
 // ---------------------------------------------------------------------
@@ -768,6 +785,7 @@ export const assignmentLabels = {
 };
 
 export const assignments = {
+  partsCount: (n) => `${n} סעיפים`,
   title: 'מטלות',
   subtitle: 'מטלות שנותנים לתלמידים מתוך מאגר השאלות',
   newAssignment: 'מטלה חדשה',

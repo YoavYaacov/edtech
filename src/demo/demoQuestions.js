@@ -21,3 +21,16 @@ export const DEMO_QUESTIONS = [
   Q(12, 'שטח בין גרפים — בגרות', 'חשבו את השטח הכלוא בין $y = x^2$ לבין $y = 2x$.', 'bagrut', 'p4t3'),
   Q(13, 'סדרות — שאלת בגרות', 'בסדרה חשבונית סכום 10 האיברים הראשונים הוא $155$ והאיבר העשירי הוא $29$. מצאו את $a_1$ ואת $d$.', 'bagrut', 'p1t3'),
 ];
+
+// the parts of dq11 (M8), in the shape the editor reads them (hints and solution embedded)
+const part = (id, position, body_md, points, hints, final_answer_md, explanation_md) => ({
+  id, question_id: 'dq11', position, label: '', body_md, points,
+  question_part_hints: hints.map((content_md, i) => ({ level: i + 1, content_md })),
+  question_part_solutions: { solution_code: '', explanation_md, final_answer_md },
+});
+export const DEMO_PARTS = [
+  part('dqp1', 0, 'מצאו את תחום ההגדרה של הפונקציה.', 5, ['זו פונקציה פולינומית.'], 'כל $x$ ממשי', 'לפולינום אין הגבלות על $x$.'),
+  part('dqp2', 1, 'מצאו את נקודות הקיצון של הפונקציה וקבעו את סוגן.', 10, ['גזרו והשוו את הנגזרת ל-0.', 'בדקו את סימן הנגזרת משני צדי כל נקודה.'],
+    'מקסימום ב-$(0, 0)$, מינימום ב-$(2, -4)$', '$f\'(x) = 3x^2 - 6x = 3x(x-2)$, ולכן $x=0$ או $x=2$.'),
+  part('dqp3', 2, 'מצאו את תחומי העלייה והירידה של הפונקציה.', 10, [], 'עולה ב-$x<0$ וב-$x>2$, יורדת ב-$0<x<2$', ''),
+];

@@ -13,7 +13,7 @@ import { AssignmentQuestionImages } from '../../components/media/QuestionImages'
 import FeedbackForm, { isReady } from './FeedbackForm';
 import { fetchReference, fetchReviewData, sendFeedbackToStudent } from './reviewApi';
 import { useAsync } from '../../lib/useAsync';
-import { errors, formatDateTime, languages, nav, questionLabels as L, release as rl, review as t } from '../../i18n/he';
+import { errors, formatDateTime, languages, nav, questionLabels as L, release as rl, review as t, workspace as wt } from '../../i18n/he';
 
 const STATE_ICON = { none: CircleDashed, in_progress: Pencil, pending: Clock, pending_draft: FilePen, reviewed: CheckCircle2, returned: RotateCcw };
 import styles from './review.module.css';
@@ -198,9 +198,9 @@ function ReviewView({ data, reload, flash, setFlash }) {
             return (
               <button key={x.id} type="button" onClick={() => go(student.id, i)} title={`${x.title} – ${t.states[st]}`}
                 className={`${styles.qChip} ${i === qi ? styles.qChipOn : ''}`} data-state={st} aria-current={i === qi ? 'step' : undefined}
-                aria-label={`${t.questionN(i + 1)}: ${t.states[st]}`}>
+                aria-label={`${t.questionN(x.label ?? i + 1)}: ${t.states[st]}`}>
                 {(() => { const Icon = STATE_ICON[st]; return <Icon size={14} aria-hidden="true" />; })()}
-                <span>{t.questionN(i + 1)}</span>
+                <span>{t.questionN(x.label ?? i + 1)}</span>
               </button>
             );
           })}
@@ -272,10 +272,29 @@ function QuestionPanel({ aq }) {
   return (
     <section className={styles.card} aria-labelledby="q-title">
       <details open className={styles.details}>
-        <summary><span id="q-title" className={styles.cardTitle}>{t.question}: {aq.title}</span></summary>
+        <summary><span id="q-title" className={styles.cardTitle}>{t.question}: {aq.stem?.title ?? aq.title}</span></summary>
         <div className={styles.badges}><Badge tone="sky">{L.questionType[aq.question_type]}</Badge>{aq.question_type !== 'text' && aq.programming_language && <Badge tone="lavender"><span dir="ltr">{languages[aq.programming_language] ?? aq.programming_language}</span></Badge>}</div>
-        <Markdown>{aq.body_md}</Markdown>
-        <AssignmentQuestionImages aqId={aq.id} />
+        {aq.stem && (
+          <>
+            <Markdown>{aq.stem.body_md}</Markdown>
+            <AssignmentQuestionImages aqId={aq.stem.id} />
+          </>
+        )}
+        {aq.stem ? (
+          <div className={styles.partBox}>
+            <p className={styles.partHead}>
+              <span>{wt.partN(aq.partName)}</span>
+              {aq.points != null && <span className={styles.muted}>{wt.points(aq.points)}</span>}
+            </p>
+            <Markdown>{aq.body_md}</Markdown>
+            <AssignmentQuestionImages aqId={aq.id} />
+          </div>
+        ) : (
+          <>
+            <Markdown>{aq.body_md}</Markdown>
+            <AssignmentQuestionImages aqId={aq.id} />
+          </>
+        )}
       </details>
       <details className={styles.details} onToggle={(e) => setRefOpen(e.currentTarget.open)}>
         <summary><span className={styles.cardSubTitle}>{t.reference}</span></summary>
