@@ -4,11 +4,15 @@ import { supabase } from '../../lib/supabaseClient';
 // Round 6, section I.1: newest first — ordered by created_at (when the
 // assignment was created), not updated_at, so editing an old assignment
 // (e.g. its due date) never reshuffles it above assignments created later.
-export function fetchAssignments() {
-  return supabase
+// The question count leaves out part rows (M8: a question with parts counts once); before M8 there is no parent_id to filter on.
+export async function fetchAssignments() {
+  const sel = () => supabase
     .from('assignments')
     .select('id, title, status, due_at, created_at, programming_language, course:courses(id, title, programming_language, course_languages(programming_language)), assignment_students(count), assignment_questions(count)')
     .order('created_at', { ascending: false });
+  const r = await sel().is('assignment_questions.parent_id', null);
+  if (r.error && (r.error.code === '42703' || r.error.code === 'PGRST100' || /parent_id/i.test(r.error.message ?? ''))) return sel();
+  return r;
 }
 
 // Round 6 Production fix (section 7): a brand-new assignment starts with a
@@ -61,12 +65,16 @@ export function deleteAssignment(id) {
   return supabase.from('assignments').delete().eq('id', id).select('id');
 }
 
-export function fetchAssignmentQuestions(assignmentId) {
-  return supabase.from('assignment_questions')
-    .select(`id, question_id, position, hint_policy, solution_policy, title, question_type, hint_count, has_solution, snapshot_at,
+// parent_id / part_label / points exist only after M8; before it the old column list is used unchanged.
+export async function fetchAssignmentQuestions(assignmentId) {
+  const sel = (extra) => supabase.from('assignment_questions')
+    .select(`id, question_id, position, hint_policy, solution_policy, title, question_type, hint_count, has_solution, snapshot_at${extra},
              question:questions(id, title, status, updated_at, question_type, question_hints(count))`)
     .eq('assignment_id', assignmentId)
     .order('position', { ascending: true });
+  const r = await sel(', parent_id, part_label, points');
+  if (r.error && (r.error.code === '42703' || /parent_id|part_label|points/i.test(r.error.message ?? ''))) return sel('');
+  return r;
 }
 
 export function addAssignmentQuestion(assignmentId, questionId, position) {

@@ -75,7 +75,7 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
           <thead>
             <tr>
               <th scope="col">{t.student}</th>
-              {questions.map((x, i) => <th key={x.id} scope="col" title={x.title}>{rv.questionN(i + 1)}</th>)}
+              {questions.map((x, i) => <th key={x.id} scope="col" title={x.title}>{rv.questionN(x.label ?? i + 1)}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -111,7 +111,7 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
                       {canReview ? (
                         <button type="button" className={styles.cell} data-state={st}
                           onClick={() => navigate(`/teacher/assignments/${assignmentId}/review?student=${s.id}&q=${i + 1}`)}
-                          aria-label={`${rv.reviewThis}: ${s.full_name}, ${rv.questionN(i + 1)}`}>
+                          aria-label={`${rv.reviewThis}: ${s.full_name}, ${rv.questionN(x.label ?? i + 1)}`}>
                           {content}
                         </button>
                       ) : (

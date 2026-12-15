@@ -659,6 +659,23 @@ export const questionEditor = {
   unsaved: 'יש שינויים שלא נשמרו',
   saveError: 'השמירה נכשלה. השינויים עדיין כאן, אפשר לנסות שוב.',
   courseChangeNote: 'החלפת קורס מנקה את שיוך הנושאים.',
+  sectionParts: 'סעיפים',
+  partsExplain: 'כל סעיף נפתר בנפרד, עם רמזים, תשובה סופית ופתרון משלו. נוסח השאלה למעלה משותף לכל הסעיפים.',
+  partsOwnSecrets: 'לשאלה עם סעיפים, הרמזים, התשובה והפתרון נכתבים בכל סעיף.',
+  addPart: 'הוספת סעיף',
+  partN: (name) => `סעיף ${name}`,
+  partLabel: 'שם הסעיף',
+  partPoints: 'ניקוד',
+  partPointsInvalid: 'בין 0 ל-1000',
+  partBody: 'נוסח הסעיף',
+  partSecrets: 'רמזים, תשובה ופתרון',
+  partSecretsFilled: 'יש תוכן',
+  partHintN: (n) => `רמז ${n}`,
+  removePart: (name) => `מחיקת סעיף ${name}`,
+  partRemoved: (name) => `סעיף ${name} הוסר`,
+  partAdded: (name) => `נוסף סעיף ${name}`,
+  partMoved: (pos, total) => `הסעיף הועבר למקום ${pos} מתוך ${total}`,
+  partsSaveError: 'השאלה נשמרה, אבל שמירת הסעיפים נכשלה. השינויים עדיין כאן, אפשר לנסות שוב.',
 };
 
 // ---------------------------------------------------------------------
@@ -768,6 +785,7 @@ export const assignmentLabels = {
 };
 
 export const assignments = {
+  partsCount: (n) => `${n} סעיפים`,
   title: 'מטלות',
   subtitle: 'מטלות שנותנים לתלמידים מתוך מאגר השאלות',
   newAssignment: 'מטלה חדשה',
@@ -917,6 +935,13 @@ export const workspace = {
   // the box itself is now always shown (never absent) — see the two strings
   // below for its other two states.
   submitAssignmentReadiness: (ready, total) => `${ready} מתוך ${total} שאלות מוכנות להגשה`,
+  // M8: assignments with multi-part questions count parts and questions together
+  submitAssignmentReadinessParts: (ready, total) => `מוכנים להגשה: ${ready} מתוך ${total}`,
+  partsLabel: 'סעיפי השאלה',
+  partN: (name) => `סעיף ${name}`,
+  partsCount: (n) => `${n} סעיפים`,
+  points: (p) => `${Number(p)} נק׳`,
+  partStates: { none: 'טרם התחלת', draft: 'בעבודה', submitted: 'נשלח', reviewed: 'יש משוב' },
   submitAssignmentNeedAll: 'כדי לשלוח לבדיקה, יש לענות על כל שאלות המטלה.',
   submitAssignmentAllSent: 'כל שאלות המטלה נשלחו לבדיקה.',
   submitAssignmentTitle: 'לשלוח את המטלה לבדיקה?',
@@ -971,6 +996,8 @@ export const workspace = {
   explanation: 'הסבר',
   prev: 'השאלה הקודמת',
   next: 'השאלה הבאה',
+  prevPart: 'הסעיף הקודם',
+  nextPart: 'הסעיף הבא',
   prevShort: 'הקודמת',
   nextShort: 'הבאה',
   dockLabel: 'ניווט בין השאלות והגשה',

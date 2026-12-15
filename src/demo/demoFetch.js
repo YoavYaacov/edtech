@@ -1,7 +1,7 @@
 import { DEMO_STUDENT_ID, DEMO_USER_ID, demoPersona, demoUserId } from './demoMode';
 import { makeDb } from './demoData';
 import { DEMO_AQ_IMAGES, DEMO_IMAGE_FILES } from './demoImages';
-import { DEMO_QUESTIONS } from './demoQuestions';
+import { DEMO_PARTS, DEMO_QUESTIONS } from './demoQuestions';
 
 // An in-memory PostgREST/GoTrue look-alike. Changes live only until the page is reloaded.
 const db = makeDb();
@@ -15,7 +15,7 @@ db.classFiles = { k1: [
   { id: 'cf1', title: 'דף נוסחאות לבגרות', path: 'k1/demo/f1.pdf', mime_type: 'application/pdf', size_bytes: 248000, created_at: '2026-12-11T09:00:00Z' },
   { id: 'cf2', title: 'שרטוט פרבולה מהשיעור', path: 'k1/demo/f2.png', mime_type: 'image/png', size_bytes: 61000, created_at: '2026-12-13T12:00:00Z' },
 ] };
-db.questions = [...DEMO_QUESTIONS]; db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
+db.questions = [...DEMO_QUESTIONS]; db.qparts = DEMO_PARTS.map((x) => ({ ...x })); db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
 export const demoImageUrl = (path) => files.get(path) ?? null;
 // class files (C2): two made-up files on class k1; their contents are made only when one is opened
 const DEMO_PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
@@ -100,6 +100,7 @@ const tables = {
   answer_submissions: () => db.answer_submissions.map((x) => ({ ...x, feedback: x.feedback ? { id: `fb-${x.id}`, returned_at: null, ...x.feedback } : null })),
   questions: () => db.questions,
   question_images: () => db.qimages,
+  question_parts: () => db.qparts,
   assignment_question_images: () => db.aqImages,
 };
 const NOW = () => new Date().toISOString();
@@ -151,7 +152,7 @@ const studentTables = {
   class_students: () => db.class_students.filter((m) => m.student_id === ME),
   classes: () => db.classes.filter((c) => myClassIds().includes(c.id)).map((c) => ({ ...c, course: { id: c.course_id, title: courseTitle(c.course_id) } })),
   assignments: () => myAssignments().map((a) => ({ ...a, course: { id: a.course_id, title: courseTitle(a.course_id) },
-    assignment_questions: db.assignment_questions.filter((q) => q.assignment_id === a.id).map((q) => ({ id: q.id })) })),
+    assignment_questions: db.assignment_questions.filter((q) => q.assignment_id === a.id).map((q) => ({ id: q.id, parent_id: q.parent_id ?? null })) })),
   assignment_questions: () => db.assignment_questions.filter((q) => myAqIds().includes(q.id)),
   answers: () => db.answers.filter((a) => a.student_id === ME),
   answer_submissions: () => db.answer_submissions,
@@ -312,6 +313,13 @@ function rpc(name, a) {
       return { ok: true, assignment_id: copy.id };
     }
     case 'save_question': return a.p?.id ?? uid('q');
+    case 'save_question_parts': {
+      const keep = db.qparts.filter((x) => x.question_id !== a.p_question_id);
+      const saved = (a.p_parts ?? []).map((pt, i) => ({ id: pt.id || uid('qp'), question_id: a.p_question_id, position: i, label: pt.label ?? '', body_md: pt.body_md ?? '',
+        points: pt.points ?? null, question_part_hints: pt.hints ?? [], question_part_solutions: pt.solution ?? null }));
+      db.qparts = [...keep, ...saved];
+      return { ok: true, ids: saved.map((x) => x.id), removed_images: [] };
+    }
     case 'add_question_image': {
       const m = fileMeta.get(a.p_path); if (!m) return { ok: false, reason: 'not_uploaded' };
       const mine = db.qimages.filter((x) => x.question_id === a.p_question_id); if (mine.length >= 3) return { ok: false, reason: 'limit' };

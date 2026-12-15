@@ -26,6 +26,7 @@ import {
 import { courseLanguageList, fetchEnrollments } from '../content/contentApi';
 import { BlockersPanel, LanguagePanel } from './LanguagePanels';
 import { useAsync } from '../../lib/useAsync';
+import { structureQuestions, unitLabel } from '../../lib/questionParts';
 import { assignmentLabels as AL, assignments as t, common, errors, languages as langNames, nav } from '../../i18n/he';
 import styles from './assignments.module.css';
 import Notice from '../../components/ui/Notice';
@@ -168,7 +169,8 @@ export default function AssignmentPage() {
           how the students are doing — so progress comes first, above the form,
           instead of below the details, questions and the whole roster. */}
       {!isDraft && qQ.status === 'ready' && rQ.status === 'ready' && (
-        <ProgressPanel questions={qQ.data.map((x) => ({ ...x, title: x.title ?? x.question?.title }))} students={students} assignmentId={a.id} assignment={a} />
+        <ProgressPanel questions={structureQuestions(qQ.data).units.map((x) => ({ ...x, title: x.title ?? x.question?.title, label: unitLabel(x) }))}
+          students={students} assignmentId={a.id} assignment={a} />
       )}
 
       <DetailsPanel assignment={a} onSaved={aQ.reload} />
@@ -184,7 +186,7 @@ export default function AssignmentPage() {
           reason. Gating on data keeps it mounted across a reload; the panel only disappears
           before the very first load, exactly as before. */}
       {qQ.data && (
-        <QuestionsPanel assignment={a} items={qQ.data} onChanged={qQ.reload} />
+        <QuestionsPanel assignment={a} items={structureQuestions(qQ.data).questions} onChanged={qQ.reload} />
       )}
       {qQ.status === 'error' && <ErrorState message={errors.generic} onRetry={qQ.reload} />}
 
@@ -297,7 +299,17 @@ function QuestionsPanel({ assignment, items, onChanged }) {
       <ol className={styles.qList}>
         {shown.map((x, i) => {
           const title = isDraft ? x.question?.title : x.title;
-          const hintCount = isDraft ? x.question?.question_hints?.[0]?.count ?? 0 : x.hint_count;
+          const parts = x.parts ?? [];
+          const hintCount = isDraft ? x.question?.question_hints?.[0]?.count ?? 0
+            : parts.length ? parts.reduce((n, p) => n + (p.hint_count ?? 0), 0) : x.hint_count;
+          // a published question with parts: its policies were copied to every part, so a change goes to all of them
+          const setPolicy = (patch) => run(async () => {
+            for (const id of [x.id, ...parts.map((p) => p.id)]) {
+              const r = await updateAssignmentQuestion(id, patch);
+              if (r.error) return r;
+            }
+            return { error: null };
+          });
           const bankChanged = !isDraft && x.question && x.snapshot_at && new Date(x.question.updated_at) > new Date(x.snapshot_at);
           return (
             <li key={x.id} className={styles.qItem} {...sort.item('', i)}>
@@ -305,6 +317,7 @@ function QuestionsPanel({ assignment, items, onChanged }) {
                 {isDraft && shown.length > 1 && <DragHandle sort={sort} index={i} count={shown.length} label={title} disabled={busy} />}
                 <span className={styles.qNum}>{i + 1}</span>
                 <span className={styles.qTitle}>{title}</span>
+                {parts.length > 0 && <Badge tone="lavender">{t.partsCount(parts.length)}</Badge>}
                 {isDraft && x.question?.status === 'draft' && <Badge tone="butter">{t.bankDraftWarning}</Badge>}
                 {isDraft && (
                   <span className={styles.qActions}>
@@ -317,9 +330,9 @@ function QuestionsPanel({ assignment, items, onChanged }) {
               {bankChanged && <p className={styles.note}>{t.bankChanged}</p>}
               <div className={styles.policies}>
                 <Select label={`${t.hints} (${t.hintsCount(hintCount)})`} value={x.hint_policy} options={toOptions(AL.hintPolicy)}
-                  disabled={busy || hintCount === 0} onChange={(e) => run(() => updateAssignmentQuestion(x.id, { hint_policy: e.target.value }))} />
+                  disabled={busy || hintCount === 0} onChange={(e) => setPolicy({ hint_policy: e.target.value })} />
                 <Select label={t.solution} value={x.solution_policy} options={toOptions(AL.solutionPolicy)} disabled={busy}
-                  onChange={(e) => run(() => updateAssignmentQuestion(x.id, { solution_policy: e.target.value }))} />
+                  onChange={(e) => setPolicy({ solution_policy: e.target.value })} />
               </div>
             </li>
           );

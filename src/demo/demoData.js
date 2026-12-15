@@ -69,6 +69,17 @@ export function makeDb() {
     starter_code: o.type === 'code' ? 'public static int f(int[] a) {\n  // כתבו כאן\n}\n' : null, hint_count: 2, has_solution: true, has_final_answer: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
   const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5),
     ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'] }), ...mkNew('a8', 6)];
+  // multi-part question (M8): a6q3 holds only the shared stem; each part is its own row (parent_id), with its own hints and answers
+  const PARTS = [
+    { label: null, points: 10, body_md: 'מצאו את נקודות הקיצון של הפונקציה וקבעו את סוגן.' },
+    { label: null, points: 10, body_md: 'מצאו את תחומי העלייה והירידה של הפונקציה.' },
+    { label: null, points: 5, body_md: 'שרטטו סקיצה של גרף הפונקציה.' },
+  ];
+  const stem = assignment_questions.find((q) => q.id === 'a6q3');
+  Object.assign(stem, { title: 'חקירת פונקציה', body_md: 'נתונה הפונקציה $f(x) = x^3 - 3x^2$.', hint_count: 0, has_solution: false, has_final_answer: false });
+  PARTS.forEach((pt, i) => assignment_questions.push({ ...stem, id: `a6q3p${i + 1}`, parent_id: 'a6q3', part_id: `dp${i + 1}`, position: i,
+    part_label: pt.label, points: pt.points, body_md: pt.body_md, hint_count: 2, has_solution: true, has_final_answer: true }));
+  const isStem = (q) => q.id === 'a6q3';
   // class-wide self-reports for the teacher view: questions 4 and 7 are clearly harder; some students tried fewer
   const demoProgress = () => {
     const out = [{ aq: 'a6q1', student_id: 's1', state: 'solved' }, { aq: 'a6q2', student_id: 's1', state: 'struggling' }];
@@ -76,19 +87,22 @@ export function makeDb() {
       if ((st * 3 + q) % 5 === 0) continue;                                  // not tried
       const hard = q === 4 || q === 7;
       const r = (st * 7 + q * 3) % 10;
-      out.push({ aq: `a6q${q}`, student_id: `s${st}`, state: hard ? (r < 5 ? 'struggling' : r < 7 ? 'gave_up' : 'solved') : (r < 7 ? 'solved' : r < 9 ? 'struggling' : 'gave_up') });
+      const state = hard ? (r < 5 ? 'struggling' : r < 7 ? 'gave_up' : 'solved') : (r < 7 ? 'solved' : r < 9 ? 'struggling' : 'gave_up');
+      if (q === 3) [1, 2, 3].forEach((p) => out.push({ aq: `a6q3p${p}`, student_id: `s${st}`, state: p === 3 && state === 'solved' && st % 2 ? 'struggling' : state }));
+      else out.push({ aq: `a6q${q}`, student_id: `s${st}`, state });
     }
     return out;
   };
-  const finals = assignment_questions.filter((q) => q.has_final_answer).map((q, i) => ({ assignment_question_id: q.id, content_md: q.assignment_id === 'a7' ? 'פלט צפוי: 15' : `התשובה הסופית: $${i + 2}x$` }));
+  const PART_FINAL = { a6q3p1: 'מקסימום ב-$(0, 0)$, מינימום ב-$(2, -4)$', a6q3p2: 'עולה ב-$x<0$ וב-$x>2$, יורדת ב-$0<x<2$', a6q3p3: 'גרף עם מקסימום ב-$(0,0)$ ומינימום ב-$(2,-4)$' };
+  const finals = assignment_questions.filter((q) => q.has_final_answer).map((q, i) => ({ assignment_question_id: q.id, content_md: PART_FINAL[q.id] ?? (q.assignment_id === 'a7' ? 'פלט צפוי: 15' : `התשובה הסופית: $${i + 2}x$`) }));
   const ans = (aq, status, content) => ({ id: `an-${aq}`, assignment_question_id: aq, student_id: 's1', content, status, draft_saved_at: day(-1), submitted_at: status === 'submitted' ? day(-1) : null, created_at: NOW });
   const answers = [ans('a1q1', 'submitted', 'a_n = 4n − 1'), ans('a1q2', 'submitted', 'S = 20·(3+79)/2 = 820'), ans('a1q3', 'draft', 'הפרשים 4, 5 — לא קבוע'),
     ...Array.from({ length: 6 }, (_, i) => ans(`a4q${i + 1}`, 'submitted', 'פתרון מלא'))];
   const answer_submissions = answers.filter((x) => x.status === 'submitted').map((x, i) => ({ id: `sub-${x.id}`, answer_id: x.id, attempt_number: 1, content: x.content,
     submitted_at: x.submitted_at, feedback: x.assignment_question_id === 'a1q2' ? null : { verdict: i % 3 === 0 ? 'correct' : i % 3 === 1 ? 'partial' : 'correct',
       message_md: i % 3 === 1 ? 'כיוון נכון. שימו לב לחישוב האיבר האחרון.' : 'כל הכבוד.', released_at: day(-1), return_for_revision: false } }));
-  const hints = assignment_questions.flatMap((q) => [1, 2].map((level) => ({ assignment_question_id: q.id, level, content_md: level === 1 ? 'התחילו מחישוב ההפרש בין איברים עוקבים.' : 'השתמשו בנוסחת האיבר הכללי.' })));
-  const solutions = assignment_questions.map((q) => ({ assignment_question_id: q.id, solution_code: null, explanation_md: 'פתרון לדוגמה עם הסבר שלב אחר שלב.' }));
+  const hints = assignment_questions.filter((q) => !isStem(q)).flatMap((q) => [1, 2].map((level) => ({ assignment_question_id: q.id, level, content_md: level === 1 ? 'התחילו מחישוב ההפרש בין איברים עוקבים.' : 'השתמשו בנוסחת האיבר הכללי.' })));
+  const solutions = assignment_questions.filter((q) => !isStem(q)).map((q) => ({ assignment_question_id: q.id, solution_code: null, explanation_md: 'פתרון לדוגמה עם הסבר שלב אחר שלב.' }));
   const posts = [
     { id: 'po1', body: 'שלום כיתה! השבוע ממשיכים בסדרות חשבוניות. התרגול נפתח במטלה החדשה.', pinned: true, comments_mode: 'open', comment_count: 1, created_at: day(-2), edited_at: null, author_name: 'דנה כהן', lesson: null, assignment: { id: 'a1', title: 'סדרות חשבוניות — תרגול' } },
     { id: 'po2', body: 'שיעורון חדש על פונקציות ריבועיות זמין. מומלץ לעבור עליו לפני המבחן.', pinned: false, comments_mode: 'locked', comment_count: 0, created_at: day(-5), edited_at: null, author_name: 'דנה כהן', lesson: { id: 'l1', title: 'פונקציות ריבועיות' }, assignment: null },

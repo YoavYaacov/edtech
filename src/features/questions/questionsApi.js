@@ -151,3 +151,26 @@ export async function recordAiVariantAction(runId, action) {
   if (!runId) return;
   try { await supabase.rpc('set_ai_variant_run_action', { p_run_id: runId, p_action: action }); } catch { /* audit only */ }
 }
+
+// ---- multi-part questions (M8) ----
+// Is question_parts in this database yet? (false until M8 is applied; the parts section stays hidden)
+export async function probeQuestionParts() {
+  const { error } = await supabase.from('question_parts').select('id').limit(0);
+  return { data: !error, error: null };
+}
+
+export async function fetchQuestionParts(questionId) {
+  const { data, error } = await supabase.from('question_parts')
+    .select('id, position, label, body_md, points, question_part_hints(level, content_md), question_part_solutions(solution_code, explanation_md, final_answer_md)')
+    .eq('question_id', questionId)
+    .order('position');
+  return { data: data ?? [], error };
+}
+
+// Saves the whole list in one call: parts missing from the list are removed, the order is the list's order.
+export async function saveQuestionParts(questionId, parts) {
+  const { data, error } = await supabase.rpc('save_question_parts', { p_question_id: questionId, p_parts: parts });
+  if (error) return { data: null, error };
+  if (!data?.ok) return { data: null, error: { message: data?.reason ?? 'save_failed' } };
+  return { data, error: null };
+}
