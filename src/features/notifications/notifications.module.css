@@ -153,3 +153,4 @@
   .itemText { flex: 1; }
   .itemTitle, .itemMeta { overflow-wrap: anywhere; }
 }
+.bellButton:hover { text-decoration: none; }

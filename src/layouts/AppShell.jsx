@@ -8,6 +8,8 @@ import symbolUrl from '../assets/brand/hevanti-symbol-tight.svg';
 import IconButton from '../components/ui/IconButton';
 import NotificationBell from '../features/notifications/NotificationBell';
 import { useNotificationCenter } from '../features/notifications/useNotificationCenter';
+import ChatButton from '../features/chat/ChatButton';
+import { useChatUnread } from '../features/chat/useChatUnread';
 import { useAuth } from '../features/auth/AuthProvider';
 import { nav, roles } from '../i18n/he';
 import MenuNav, { hueStyle, useActiveTo } from './MenuNav';
@@ -39,6 +41,7 @@ export default function AppShell({ items, top = null, outlet = null }) {
   // sidebar and the mobile topbar below always mount — only one is
   // CSS-hidden per viewport — so fetching per-bell would double every request.
   const notif = useNotificationCenter(profile.role);
+  const chatUnread = useChatUnread();
   const activeItem = items.find((i) => i.to === activeTo) ?? null;
   const area = activeItem ? { icon: activeItem.icon, hue: activeItem.hue } : null;
   const bellProps = { role: profile.role, items: notif.items,
@@ -51,7 +54,7 @@ export default function AppShell({ items, top = null, outlet = null }) {
           <div className={styles.brand}><Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}>
             {collapsed ? <img src={symbolUrl} alt="" aria-hidden="true" className={styles.miniLogo} draggable="false" /> : <Logo size="sm" />}
           </Link></div>
-          <div className={styles.brandActions}><DisplaySettings /><NotificationBell {...bellProps} /></div>
+          <div className={styles.brandActions}><DisplaySettings /><ChatButton role={profile.role} count={chatUnread} /><NotificationBell {...bellProps} /></div>
         </div>
         <MenuNav items={items} activeTo={activeTo} press={press} variant="side" collapsed={collapsed} label={nav.mainNav} itemClass={styles.navItem} activeClass={styles.active} />
         <div className={styles.user}>
@@ -75,6 +78,7 @@ export default function AppShell({ items, top = null, outlet = null }) {
         <Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}><Logo size="sm" /></Link>
         <div className={styles.topbarActions}>
           <DisplaySettings className={styles.touchTrigger} />
+          <ChatButton role={profile.role} count={chatUnread} />
           <NotificationBell {...bellProps} />
           <button type="button" className={styles.iconButton} onClick={signOut}
             aria-label={nav.signOut} title={nav.signOut}>

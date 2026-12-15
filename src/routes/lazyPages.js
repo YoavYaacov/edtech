@@ -20,6 +20,7 @@ export const pages = {
   WorkspacePage: () => import('../features/workspace/WorkspacePage'),
   ReviewPage: () => import('../features/review/ReviewPage'),
   ReviewQueuePage: () => import('../features/review/ReviewQueuePage'),
+  ChatPage: () => import('../features/chat/ChatPage'),
 };
 
 const byPath = {

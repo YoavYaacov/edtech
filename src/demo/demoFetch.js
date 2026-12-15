@@ -2,6 +2,7 @@ import { DEMO_STUDENT_ID, DEMO_USER_ID, demoPersona, demoUserId } from './demoMo
 import { makeDb } from './demoData';
 import { DEMO_AQ_IMAGES, DEMO_IMAGE_FILES } from './demoImages';
 import { DEMO_PARTS, DEMO_QUESTIONS } from './demoQuestions';
+import { makeChatDemo } from './demoChat';
 
 // An in-memory PostgREST/GoTrue look-alike. Changes live only until the page is reloaded.
 const db = makeDb();
@@ -167,7 +168,12 @@ const studentTables = {
   assignment_question_images: () => db.aqImages.filter((x) => myAqIds().includes(x.assignment_question_id)),
 };
 
+// chat (M11): its own small module
+const chatDemo = makeChatDemo({ db, isStudent, me: ME, teacherId: DEMO_USER_ID, teacherName: TEACHER.full_name, courseTitle });
+
 function rpc(name, a) {
+  const fromChat = chatDemo(name, a);
+  if (fromChat !== undefined) return fromChat;
   switch (name) {
     case 'create_class': { const id = uid('k'); db.classes.push({ id, title: a.p_title, course_id: a.p_course_id, kind: 'class', personal_student_id: null, owner_id: 'me', created_at: NOW(), join_requires_approval: false }); return id; }
     // M12 (demo mirror; the real rules are in the migration and its tests): find or make a private student's personal page
@@ -412,7 +418,10 @@ export async function demoFetch(input, init = {}) {
     return J({ Key: `${upload[1]}/${path}`, Id: uid('o') });
   }
   if (url.pathname.startsWith('/storage/')) return J([]);
-  if (url.pathname.startsWith('/rest/v1/rpc/')) return J(rpc(url.pathname.split('/').pop(), body ?? {}));
+  if (url.pathname.startsWith('/rest/v1/rpc/')) {
+    const out = rpc(url.pathname.split('/').pop(), body ?? {});
+    return out?.__error ? J({ code: 'P0002', message: 'not found', details: '', hint: '' }, 400) : J(out);
+  }
   const table = url.pathname.replace('/rest/v1/', '');
   if (method === 'POST' && table === 'assignments') { // a new assignment is kept for this tab, so the page it opens exists
     const row = addAssignment(Array.isArray(body) ? body[0] : body ?? {});

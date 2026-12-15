@@ -1,0 +1,69 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Search, UsersRound } from 'lucide-react';
+import HueAvatar from '../../components/ui/HueAvatar';
+import { ErrorState, LoadingState } from '../../components/ui/States';
+import { chat as t, formatTime } from '../../i18n/he';
+import { chatKey, visibleChats } from './chatModel';
+import styles from './chat.module.css';
+
+const shortWhen = (iso) => {
+  const d = new Date(iso); const now = new Date();
+  if (d.toDateString() === now.toDateString()) return formatTime(iso);
+  return new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric' }).format(d);
+};
+
+// The conversations: class chats (a people icon in the class's colour) and personal chats (the person's initials).
+export default function ChatList({ chats, error, onRetry, role, base, activeId }) {
+  const [query, setQuery] = useState('');
+  const rows = useMemo(() => visibleChats(chats ?? [], query), [chats, query]);
+  const many = (chats?.length ?? 0) > 6;
+
+  return (
+    <nav className={styles.list} aria-label={t.listLabel}>
+      <h1 className={styles.listTitle}>{t.title}</h1>
+      {(role === 'teacher' || many || query) && (
+        <label className={styles.search}>
+          <Search size={16} aria-hidden="true" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.search} aria-label={t.search} />
+        </label>
+      )}
+      {chats === null && !error && <LoadingState />}
+      {chats === null && error && <ErrorState message={t.failed} onRetry={onRetry} />}
+      {chats !== null && (
+        rows.length === 0
+          ? <p className={styles.listEmpty}>{query ? t.noMatch : role === 'teacher' ? t.noChats : t.noChatsStudent}</p>
+          : (
+            <ul className={styles.rows}>
+              {rows.map((c) => {
+                const to = c.thread_id ? `${base}/${c.thread_id}` : `${base}?${c.kind === 'class' ? 'class' : 'person'}=${c.class_id ?? c.person_id}`;
+                const active = activeId && c.thread_id === activeId;
+                return (
+                  <li key={chatKey(c)}>
+                    <Link to={to} className={`${styles.row} ${active ? styles.rowActive : ''}`} aria-current={active ? 'page' : undefined}>
+                      {c.kind === 'class'
+                        ? <HueAvatar seed={c.class_id} icon={UsersRound} shape="tile" size={38} />
+                        : <HueAvatar seed={c.person_id} name={c.title} size={38} />}
+                      <span className={styles.rowText}>
+                        <span className={styles.rowTop}>
+                          <span className={styles.rowTitle}>{c.title}</span>
+                          {c.last_at && <span className={styles.rowWhen}>{shortWhen(c.last_at)}</span>}
+                        </span>
+                        <span className={styles.rowBottom}>
+                          <span className={styles.rowPreview}>
+                            {c.last_body ? c.last_body.replace(/\s+/g, ' ') : c.kind === 'class' ? `${t.classChat}${c.course_title ? ` · ${c.course_title}` : ''}` : t.personalChat}
+                          </span>
+                          {c.unread > 0 && <span className={styles.unread} aria-label={t.unread(c.unread)}>{c.unread > 99 ? '99+' : c.unread}</span>}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+      )}
+      {chats !== null && role === 'teacher' && !query && rows.length < (chats?.length ?? 0) && <p className={styles.listHint}>{t.searchHintTeacher}</p>}
+    </nav>
+  );
+}
