@@ -199,3 +199,9 @@
 .imageListCompact .imageRow { grid-template-columns: minmax(100px, 180px) 1fr; padding: var(--space-2); }
 .imageListCompact .imageThumb img { max-height: 120px; }
 .partCard:has(.imagesCompact[data-dragging]) { outline: 2px dashed var(--lavender-700); outline-offset: 2px; }
+
+/* Offer to split a question written as "א. … ב. …" into parts, and its preview */
+.splitOffer { margin-block-end: var(--space-3); }
+.splitPreview { margin: 0 0 var(--space-3); padding-inline-start: 0; list-style: none; display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.splitPreview li { line-height: 1.5; }
+.splitMeta { color: var(--text-muted); font-size: var(--fs-sm); }
