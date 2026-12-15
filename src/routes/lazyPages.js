@@ -14,6 +14,7 @@ export const pages = {
   LessonDetailPage: () => import('../features/lessons/LessonDetailPage'),
   StudentLessonPage: () => import('../features/lessons/StudentLessonPage'),
   TeacherClassBoardPage: () => import('../features/classes/TeacherClassBoardPage'),
+  PrivateStudentPage: () => import('../features/private/PrivateStudentPage'),
   TeacherClassesPage: () => import('../features/classes/TeacherClassesPage'),
   StudentBoardPage: () => import('../features/classes/StudentBoardPage'),
   WorkspacePage: () => import('../features/workspace/WorkspacePage'),

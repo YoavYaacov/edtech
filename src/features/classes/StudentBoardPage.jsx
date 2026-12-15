@@ -51,12 +51,14 @@ function ClassPage({ cls }) {
   const [seen] = useState(() => readSeen(cls.class_id)); // read once; the board itself marks the visit
 
   if (rawPart && !part) return <Navigate to={BASE} replace />;
+  // a private student's personal page (M12) is titled for the student, not with the class's name (which is the student's own)
+  const pageTitle = cls.kind === 'personal' ? t.personalTitle : cls.class_title;
   const rows = studentAssignments(asg.data ?? [], courseId);
 
   if (part) {
     return (
       <>
-        <PageHeader title={t.cards[part]} subtitle={cls.course_title} back={{ to: BASE, label: cls.class_title }} />
+        <PageHeader title={t.cards[part]} subtitle={cls.course_title} back={{ to: BASE, label: pageTitle }} />
         <div className="motion-fade-in">
           {part === 'assignments' && (asg.status === 'loading' ? <LoadingState />
             : asg.status === 'error' ? <ErrorState message={errors.generic} onRetry={asg.reload} />
@@ -75,7 +77,7 @@ function ClassPage({ cls }) {
   const progress = map.data ? topicProgress(map.data.topics ?? [], map.data.statuses ?? new Map()) : null;
   return (
     <>
-      <PageHeader title={cls.class_title} subtitle={cls.course_title} />
+      <PageHeader title={pageTitle} subtitle={cls.course_title} />
       <div className={page.grid}>
         {orderCards(layout.data?.layout, CARDS).map((key) => {
           switch (key) {

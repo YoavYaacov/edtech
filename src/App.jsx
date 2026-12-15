@@ -38,6 +38,7 @@ const LessonsPage = lazy(pages.LessonsPage);
 const LessonDetailPage = lazy(pages.LessonDetailPage);
 const StudentLessonPage = lazy(pages.StudentLessonPage);
 const TeacherClassBoardPage = lazy(pages.TeacherClassBoardPage);
+const PrivateStudentPage = lazy(pages.PrivateStudentPage);
 const TeacherClassesPage = lazy(pages.TeacherClassesPage);
 const StudentBoardPage = lazy(pages.StudentBoardPage);
 const WorkspacePage = lazy(pages.WorkspacePage);
@@ -67,6 +68,7 @@ export default function App() {
             <Route path="classes" element={<TeacherClassesPage />} />
             <Route path="classes/:classId" element={<TeacherClassBoardPage />} />
             <Route path="classes/:classId/:part" element={<TeacherClassBoardPage />} />
+            <Route path="private/:studentId" element={<PrivateStudentPage />} />
             <Route path="questions" element={<QuestionBankPage />} />
             <Route path="questions/import" element={<ImportsListPage />} />
             <Route path="questions/import/new" element={<NewImportPage />} />

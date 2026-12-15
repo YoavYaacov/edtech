@@ -52,13 +52,17 @@ export const joinUrl = (token, origin = typeof window !== 'undefined' ? window.l
 
 // ---- class board ----
 export const fetchClassInfo = (classId) => supabase.from('classes')
-  .select('id, title, course_id, join_requires_approval, layout, course:courses(title)').eq('id', classId).maybeSingle();
+  .select('id, title, course_id, kind, personal_student_id, join_requires_approval, layout, course:courses(title)').eq('id', classId).maybeSingle();
 // order of the class page cards (C4): the owner and the class's students can read it; only the owner writes it
 export const fetchClassLayout = (classId) => supabase.from('classes').select('layout').eq('id', classId).maybeSingle();
 export const setClassLayout = (classId, layout) => supabase.rpc('set_class_layout', { p_class_id: classId, p_layout: layout });
 export const fetchTeacherClasses = () => supabase.from('classes')
-  .select('id, title, course_id, course:courses(title), members:class_students(student_id)')
+  .select('id, title, course_id, kind, course:courses(title), members:class_students(student_id)')
   .order('created_at', { ascending: true });
+// M12: the hidden personal class of a private student in one course; made on first open, then reused.
+// {ok:true, class_id} or {ok:false, reason: 'in_class' | 'not_enrolled' | 'not_my_student'}
+export const ensurePersonalClass = (courseId, studentId) =>
+  supabase.rpc('ensure_personal_class', { p_course_id: courseId, p_student_id: studentId });
 export const fetchMyClasses = () => supabase.rpc('my_classes');
 export const listPosts = (classId) => supabase.rpc('list_class_posts', { p_class_id: classId, p_limit: 50 });
 export const createPost = (classId, f) => supabase.rpc('create_class_post', {
@@ -102,6 +106,15 @@ export const fetchClassAssignments = async (classId) => {
     .in('assignment_id', assignments.map((a) => a.id));
   if (rec.error) return { data: null, error: rec.error };
   return { data: { assignments, recipients: rec.data ?? [] }, error: null };
+};
+// personal class (M12): the private student's assignments in that course, however they were given
+export const fetchPersonalAssignments = async (studentId, courseId) => {
+  const rec = await supabase.from('assignment_students')
+    .select('assignment_id, student_id, submitted_at, assignment:assignments(id, title, status, due_at, published_at, closed_at, kind, submission_required, course_id)')
+    .eq('student_id', studentId);
+  if (rec.error) return { data: null, error: rec.error };
+  const rows = (rec.data ?? []).filter((r) => r.assignment && r.assignment.course_id === courseId);
+  return { data: { assignments: rows.map((r) => r.assignment), recipients: rows.map(({ assignment_id, student_id, submitted_at }) => ({ assignment_id, student_id, submitted_at })) }, error: null };
 };
 
 // lessons / assignments of a subject, for linking from a post (teacher; RLS limits to their own)

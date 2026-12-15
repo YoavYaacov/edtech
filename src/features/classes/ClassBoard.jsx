@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Select from '../../components/ui/Select';
 import LessonPicker from './LessonPicker';
-import {
-  Bell, BellOff, BookOpen, ClipboardList, Copy, Link2, Lock, MessageCircle, MessageCircleOff, MessagesSquare, Pencil, Pin, PinOff, Plus, Trash2, X,
-} from 'lucide-react';
+import { Bell, BellOff, BookOpen, ClipboardList, Copy, Link2, Lock, MessageCircle, MessageCircleOff, MessagesSquare, Pencil, Pin, PinOff, Plus, Trash2, UserRound, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -49,8 +47,8 @@ function ClassChips({ classes, currentCourse, chosen, linked, onToggle }) {
           const blocked = linked && c.course_id !== currentCourse;
           return (
             <button key={c.id} type="button" className={styles.classChip} aria-pressed={on && !blocked}
-              disabled={blocked || (full && !on)} title={blocked ? t.otherCourse : undefined} onClick={() => onToggle(c.id)}>
-              {c.title}
+              disabled={blocked || (full && !on)} title={blocked ? t.otherCourse : c.kind === 'personal' ? t.privateStudent : undefined} onClick={() => onToggle(c.id)}>
+              {c.kind === 'personal' && <UserRound size={13} aria-hidden="true" />}{c.title}
             </button>
           );
         })}

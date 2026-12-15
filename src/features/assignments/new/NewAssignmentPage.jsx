@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, ClipboardCheck, Compass, Shuffle } from 'lucide-react';
 import { useTooltip } from '../../../components/ui/Tooltip';
 import PageHeader from '../../../components/ui/PageHeader';
@@ -10,7 +10,7 @@ import TextField from '../../../components/ui/TextField';
 import Notice from '../../../components/ui/Notice';
 import MarkdownField from '../../../components/markdown/MarkdownField';
 import { LoadingState } from '../../../components/ui/States';
-import { courseLanguageList, fetchCourses } from '../../content/contentApi';
+import { courseLanguageList, fetchCourses, fetchEnrollments } from '../../content/contentApi';
 import { fetchClassesOf } from '../../lessons/lessonsApi';
 import { isDemoActive } from '../../../demo/demoMode';
 import { useAuth } from '../../auth/AuthProvider';
@@ -43,15 +43,17 @@ export default function NewAssignmentPage() {
   const demo = isDemoActive();
   const live = !demo;
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { user } = useAuth();
   const courses = useAsync(() => fetchCourses(), []);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [title, setTitle] = useState('');
-  const [courseId, setCourseId] = useState('');
+  const [courseId, setCourseId] = useState(params.get('course') ?? ''); // prefilled from a class or a private student's page
   const [instructions, setInstructions] = useState('');
   const [s, setS] = useState(settingsFor('submission'));
   const [classIds, setClassIds] = useState([]);
+  const [privateIds, setPrivateIds] = useState(() => (params.get('student') ? [params.get('student')] : []));
   const [language, setLanguage] = useState('');
   const [problems, setProblems] = useState([]);
   const [done, setDone] = useState(null);
@@ -64,13 +66,20 @@ export default function NewAssignmentPage() {
   // Multi-language course: the assignment's one language (the server defaults to the primary one when omitted).
   const lang = langs.length > 1 ? (langs.includes(language) ? language : course.programming_language) : undefined;
   const classes = useAsync(() => (cid ? fetchClassesOf(cid) : Promise.resolve({ data: [] })), [cid]);
+  const enrolled = useAsync(() => (cid ? fetchEnrollments(cid) : Promise.resolve({ data: [] })), [cid]);
 
   if (courses.status === 'loading') return <LoadingState />;
 
   const set = (patch) => { setProblems([]); setTouched((cur) => new Set([...cur, ...Object.keys(patch)])); setS((cur) => reconcile({ ...cur, ...patch })); };
   const toggleClass = (id) => setClassIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
-  const courseClasses = classes.data ?? [];
+  const togglePrivate = (id) => setPrivateIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const courseClasses = (classes.data ?? []).filter((c) => (c.kind ?? 'class') === 'class');
   const chosen = classIds.filter((id) => courseClasses.some((c) => c.id === id));
+  // private students of this course (M12): enrolled and in no regular class of it
+  const inClass = new Set(courseClasses.flatMap((c) => (c.members ?? []).map((m) => m.student_id)));
+  const privates = (enrolled.data ?? []).map((e) => e.student).filter((x) => x && !inClass.has(x.id))
+    .sort((a, b) => (a.full_name ?? '').localeCompare(b.full_name ?? '', 'he'));
+  const chosenPrivate = privateIds.filter((id) => privates.some((x) => x.id === id));
 
   async function submit(e) {
     e.preventDefault();
@@ -78,12 +87,12 @@ export default function NewAssignmentPage() {
     const errs = [...(title.trim() ? [] : ['title']), ...(cid ? [] : ['course']), ...validateSettings(s)];
     if (errs.length) return setProblems(errs);
     if (!live) {
-      setDone({ title: title.trim(), course_id: cid, ...(lang ? { programming_language: lang } : {}), class_ids: chosen, instructions_md: instructions, ...toColumns(s) });
+      setDone({ title: title.trim(), course_id: cid, ...(lang ? { programming_language: lang } : {}), class_ids: chosen, private_ids: chosenPrivate, instructions_md: instructions, ...toColumns(s) });
       return undefined;
     }
     setSaving(true);
     setSaveError(false);
-    const { data, error } = await createNewModelAssignment(user.id, { courseId: cid, title: title.trim(), instructions, language: lang, columns: toColumns(s), classIds: chosen });
+    const { data, error } = await createNewModelAssignment(user.id, { courseId: cid, title: title.trim(), instructions, language: lang, columns: toColumns(s), classIds: chosen, privateIds: chosenPrivate });
     setSaving(false);
     if (data?.id) return navigate(`/teacher/assignments/${data.id}`, { state: error ? { recipientsFailed: true, languageMismatch: error.message === 'recipient_language_mismatch' } : undefined });
     setSaveError(true);
@@ -97,7 +106,7 @@ export default function NewAssignmentPage() {
         <div className={styles.panel}>
           <p className={styles.muted}>{t.doneBody}</p>
           <ul className={styles.summary}>{Object.entries(done).filter(([k]) => k !== 'instructions_md').map(([k, v]) => <li key={k}>{k}: {JSON.stringify(v)}</li>)}</ul>
-          <div><Button variant="secondary" onClick={() => { setDone(null); setTitle(''); setInstructions(''); setClassIds([]); setS(settingsFor('submission')); setTouched(new Set()); }}>{t.again}</Button></div>
+          <div><Button variant="secondary" onClick={() => { setDone(null); setTitle(''); setInstructions(''); setClassIds([]); setPrivateIds([]); setS(settingsFor('submission')); setTouched(new Set()); }}>{t.again}</Button></div>
         </div>
       </>
     );
@@ -110,7 +119,7 @@ export default function NewAssignmentPage() {
       <form className={styles.form} onSubmit={submit} noValidate>
         <div className={styles.row}>
           <TextField label={t.name} value={title} onChange={(e) => { setProblems([]); setTitle(e.target.value); }} maxLength={200} />
-          {list.length > 1 && <Select label={t.course} value={cid} options={list.map((c) => ({ value: c.id, label: c.title }))} onChange={(e) => { setCourseId(e.target.value); setClassIds([]); }} />}
+          {list.length > 1 && <Select label={t.course} value={cid} options={list.map((c) => ({ value: c.id, label: c.title }))} onChange={(e) => { setCourseId(e.target.value); setClassIds([]); setPrivateIds([]); }} />}
           {langs.length > 1 && <Select label={al.label} value={lang} hint={al.hint} options={langs.map((l) => ({ value: l, label: langNames[l] ?? l }))} onChange={(e) => setLanguage(e.target.value)} />}
         </div>
 
@@ -125,16 +134,32 @@ export default function NewAssignmentPage() {
 
         <div className={styles.panel} role="group" aria-label={t.recipients}>
           <p className={styles.legend}>{t.recipients}</p>
-          {courseClasses.length === 0 ? <p className={styles.muted}>{t.recipientsNone}</p> : (
-            <div className={styles.checks}>
-              {courseClasses.map((c) => (
-                <label key={c.id} className={styles.check}>
-                  <input type="checkbox" checked={chosen.includes(c.id)} onChange={() => toggleClass(c.id)} />{c.title}
-                </label>
-              ))}
+          {courseClasses.length === 0 && privates.length === 0 && <p className={styles.muted}>{t.recipientsNone}</p>}
+          {courseClasses.length > 0 && (
+            <div className={styles.recipientGroup} role="group" aria-label={t.recipientClasses}>
+              {privates.length > 0 && <p className={styles.subLegend}>{t.recipientClasses}</p>}
+              <div className={styles.checks}>
+                {courseClasses.map((c) => (
+                  <label key={c.id} className={styles.check}>
+                    <input type="checkbox" checked={chosen.includes(c.id)} onChange={() => toggleClass(c.id)} />{c.title}
+                  </label>
+                ))}
+              </div>
             </div>
           )}
-          {chosen.length > 0 && <p className={styles.muted} role="status">{t.recipientsCount(chosen.length)}</p>}
+          {privates.length > 0 && (
+            <div className={styles.recipientGroup} role="group" aria-label={t.recipientPrivate}>
+              <p className={styles.subLegend}>{t.recipientPrivate}</p>
+              <div className={styles.checks}>
+                {privates.map((x) => (
+                  <label key={x.id} className={styles.check}>
+                    <input type="checkbox" checked={chosenPrivate.includes(x.id)} onChange={() => togglePrivate(x.id)} />{x.full_name}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+          {(chosen.length > 0 || chosenPrivate.length > 0) && <p className={styles.muted} role="status">{t.recipientsChosen(chosen.length, chosenPrivate.length)}</p>}
         </div>
 
         <MarkdownField previewFirst variant="compact" autoGrow label={t.instructions} rows={2} maxRows={16} value={instructions} onChange={(e) => setInstructions(e.target.value)} />

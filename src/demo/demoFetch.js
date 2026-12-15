@@ -10,11 +10,11 @@ db.links = { k1: [
   { id: 'ln1', title: 'אתר הספר', url: 'https://www.example.com/book' },
   { id: 'ln2', title: 'דף נוסחאות', url: 'https://www.example.com/formulas.pdf' },
   { id: 'ln3', title: 'התיקייה המשותפת של הכיתה', url: 'https://drive.example.com/class-11-1' },
-] };
+], kp48: [{ id: 'ln4', title: 'סרטון: סדרות חשבוניות', url: 'https://www.example.com/video/series' }] };
 db.classFiles = { k1: [
   { id: 'cf1', title: 'דף נוסחאות לבגרות', path: 'k1/demo/f1.pdf', mime_type: 'application/pdf', size_bytes: 248000, created_at: '2026-12-11T09:00:00Z' },
   { id: 'cf2', title: 'שרטוט פרבולה מהשיעור', path: 'k1/demo/f2.png', mime_type: 'image/png', size_bytes: 61000, created_at: '2026-12-13T12:00:00Z' },
-] };
+], kp48: [{ id: 'cf3', title: 'דף נוסחאות — סדרות', path: 'k1/demo/f1.pdf', mime_type: 'application/pdf', size_bytes: 248000, created_at: '2026-12-14T10:00:00Z' }] };
 db.questions = [...DEMO_QUESTIONS]; db.qparts = DEMO_PARTS.map((x) => ({ ...x })); db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
 export const demoImageUrl = (path) => files.get(path) ?? null;
 // class files (C2): two made-up files on class k1; their contents are made only when one is opened
@@ -169,7 +169,20 @@ const studentTables = {
 
 function rpc(name, a) {
   switch (name) {
-    case 'create_class': { const id = uid('k'); db.classes.push({ id, title: a.p_title, course_id: a.p_course_id, owner_id: 'me', created_at: NOW(), join_requires_approval: false }); return id; }
+    case 'create_class': { const id = uid('k'); db.classes.push({ id, title: a.p_title, course_id: a.p_course_id, kind: 'class', personal_student_id: null, owner_id: 'me', created_at: NOW(), join_requires_approval: false }); return id; }
+    // M12 (demo mirror; the real rules are in the migration and its tests): find or make a private student's personal page
+    case 'ensure_personal_class': {
+      const { p_course_id: course, p_student_id: sid } = a;
+      if (!db.course_enrollments.some((e) => e.course_id === course && e.student_id === sid)) return { ok: false, reason: 'not_enrolled' };
+      const regular = db.classes.find((c) => c.kind !== 'personal' && c.course_id === course && db.class_students.some((m) => m.class_id === c.id && m.student_id === sid));
+      if (regular) return { ok: false, reason: 'in_class', class_id: regular.id };
+      const have = db.classes.find((c) => c.kind === 'personal' && c.course_id === course && c.personal_student_id === sid);
+      if (have) return { ok: true, class_id: have.id };
+      const id = uid('kp');
+      db.classes.push({ id, title: db.students.find((x) => x.id === sid)?.full_name ?? 'תלמיד פרטי', course_id: course, kind: 'personal', personal_student_id: sid, owner_id: 'me', created_at: NOW(), join_requires_approval: true });
+      db.class_students.push({ class_id: id, course_id: course, student_id: sid });
+      return { ok: true, class_id: id };
+    }
     case 'delete_class': db.classes = db.classes.filter((c) => c.id !== a.p_class_id); db.class_students = db.class_students.filter((m) => m.class_id !== a.p_class_id); return null;
     case 'set_class_member': {
       db.class_students = db.class_students.filter((m) => m.student_id !== a.p_student_id || m.class_id !== a.p_class_id);
@@ -196,8 +209,8 @@ function rpc(name, a) {
       c.layout = a.p_layout?.length ? [...a.p_layout] : null;
       return { ok: true, layout: c.layout };
     }
-    case 'my_classes': return db.classes.filter((c) => myClassIds().includes(c.id)).map((c) => ({ class_id: c.id, class_title: c.title, course_id: c.course_id, course_title: courseTitle(c.course_id) }));
-    case 'list_class_posts': return a.p_class_id === 'k1' ? db.posts : [];
+    case 'my_classes': return db.classes.filter((c) => myClassIds().includes(c.id)).map((c) => ({ class_id: c.id, class_title: c.title, kind: c.kind ?? 'class', course_id: c.course_id, course_title: courseTitle(c.course_id) }));
+    case 'list_class_posts': return a.p_class_id === 'k1' ? db.posts : (db.personalPosts[a.p_class_id] ?? []);
     // C3: one post to several classes. Demo: po1 is shared with יב׳ 2; a new multi-class post shows on k1's board.
     case 'create_class_post_multi': {
       if (!Array.isArray(a.p_class_ids) || a.p_class_ids.length < 2) return { ok: false, reason: 'bad_classes' };
@@ -212,6 +225,12 @@ function rpc(name, a) {
       return { ok: true, group_id: group, count: a.p_class_ids.length };
     }
     case 'create_class_post': {
+      if (a.p_class_id !== 'k1' && db.classes.find((c) => c.id === a.p_class_id)?.kind === 'personal') {
+        const id = uid('pp');
+        (db.personalPosts[a.p_class_id] ??= []).unshift({ id, body: String(a.p_body).trim(), pinned: Boolean(a.p_pinned), comments_mode: a.p_comments_mode, comment_count: 0,
+          created_at: NOW(), edited_at: null, author_name: 'דנה כהן', lesson: null, assignment: null });
+        return { ok: true, id };
+      }
       if (a.p_class_id !== 'k1') return { ok: true, id: uid('po') };
       const lesson = a.p_lesson_id ? db.lessons.find((l) => l.id === a.p_lesson_id) : null;
       const asg = a.p_assignment_id ? db.assignments.find((x) => x.id === a.p_assignment_id) : null;
@@ -223,7 +242,7 @@ function rpc(name, a) {
     }
     // C5: the teacher's "notify students"; the student's unread board notifications (marked read through the table)
     case 'notify_class_post': return { ok: true, sent: 30 };
-    case 'my_board_notifications': return isStudent() ? db.boardNotes.filter((n) => !n.read_at) : [];
+    case 'my_board_notifications': return isStudent() ? db.boardNotes.filter((n) => !n.read_at && myClassIds().includes(n.class_id)) : [];
     case 'post_group_classes': {
       const p = db.posts.find((x) => x.id === a.p_post_id);
       const ids = p?.id === 'po1' ? ['k1', 'k2'] : p?.group_classes;

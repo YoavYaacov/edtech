@@ -4,7 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const ok = (data) => Promise.resolve({ data, error: null });
 const cls = vi.hoisted(() => ({ fetchClassInfo: vi.fn(), fetchLinkables: vi.fn(), taGroups: vi.fn(), taPreview: vi.fn(), taLinkGroup: vi.fn(), taApply: vi.fn(), taUnlink: vi.fn(),
-  fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn(), listClassLinks: vi.fn(), setClassLayout: vi.fn() }));
+  fetchActiveJoinLink: vi.fn(), listJoinRequests: vi.fn(), listPosts: vi.fn(), fetchClassAssignments: vi.fn(), fetchPersonalAssignments: vi.fn(), listClassLinks: vi.fn(), setClassLayout: vi.fn() }));
+const studentsApi = vi.hoisted(() => ({ fetchStudentCourses: vi.fn() }));
+vi.mock('../../students/studentsApi', () => studentsApi);
 const content = vi.hoisted(() => ({ fetchClasses: vi.fn(), fetchEnrollments: vi.fn(), fetchTopics: vi.fn(), fetchTopicStatuses: vi.fn(), setClassMember: vi.fn(), setTopicStatus: vi.fn(), deleteClass: vi.fn() }));
 vi.mock('../classesApi', () => ({ ...cls, joinUrl: (t) => t }));
 vi.mock('../classFilesApi', async (orig) => ({ ...(await orig()), listClassFiles: () => Promise.resolve({ data: [], error: null }), uploadClassFile: (...a) => upload(...a) }));
@@ -47,6 +49,7 @@ const renderPage = (url = '/teacher/classes/k1') => render(
     <Route path="/teacher/classes/:classId" element={<TeacherClassBoardPage />} />
     <Route path="/teacher/classes/:classId/:part" element={<TeacherClassBoardPage />} />
     <Route path="/teacher/classes" element={<div>LIST</div>} />
+    <Route path="/teacher" element={<div>HOME</div>} />
   </Routes></MemoryRouter>);
 
 describe('Class environment (cards)', () => {
@@ -193,5 +196,37 @@ describe('Class environment (cards)', () => {
     cls.taPreview.mockReturnValue(ok({ ok: true, group: 'י', items: [], linked: 3, without_id: 0 }));
     renderPage('/teacher/classes/k1?panel=sync');
     expect(await screen.findByText('הכיתה מעודכנת.')).toBeTruthy();
+  });
+});
+
+describe('A private student\'s own page (M12 personal class)', () => {
+  beforeEach(() => {
+    cls.fetchClassInfo.mockReturnValue(ok({ id: 'kp1', title: 'גלי', course_id: 'c1', kind: 'personal', personal_student_id: 's3', course: { title: 'מתמטיקה' } }));
+    content.fetchClasses.mockReturnValue(ok([{ id: 'kp1', kind: 'personal', members: [{ student_id: 's3' }] }]));
+    cls.fetchPersonalAssignments.mockReturnValue(ok({ assignments: [{ id: 'a9', title: 'שברים', status: 'published', due_at: null }],
+      recipients: [{ assignment_id: 'a9', student_id: 's3', submitted_at: null }] }));
+    studentsApi.fetchStudentCourses.mockReturnValue(ok([{ student_id: 's3', course: { id: 'c1', title: 'מתמטיקה', is_archived: false } },
+      { student_id: 's3', course: { id: 'c2', title: 'מדעי המחשב', is_archived: false } }]));
+  });
+  it('is titled with the student, has no students card, join link or TeacherApp, and switches between the student\'s courses', async () => {
+    renderPage('/teacher/classes/kp1');
+    expect(await screen.findByText('שברים')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'גלי', level: 1 })).toBeTruthy();
+    expect(screen.getByText('תלמיד פרטי · מתמטיקה')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'לוח בקרה' }).getAttribute('href')).toBe('/teacher');
+    const cards = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(cards).toEqual(['מטלות', 'לוח', 'התקדמות בחומר', 'קישורים', 'קבצים']);
+    expect(screen.queryByRole('button', { name: 'פעולות נוספות' })).toBeNull(); // no TeacherApp, no delete
+    expect(cls.taGroups).not.toHaveBeenCalled();
+    expect(cls.fetchClassAssignments).not.toHaveBeenCalled(); // every assignment given to the student, however given
+    expect(cls.fetchPersonalAssignments).toHaveBeenCalledWith('s3', 'c1');
+    expect(screen.getByRole('link', { name: 'מטלה חדשה לתלמיד' }).getAttribute('href')).toBe('/teacher/assignments/new?course=c1&student=s3');
+    const courses = screen.getByRole('list', { name: 'הקורסים של התלמיד' });
+    expect(courses).toHaveTextContent('מתמטיקה');
+    expect(screen.getByRole('link', { name: 'מדעי המחשב' }).getAttribute('href')).toBe('/teacher/private/s3?course=c2');
+  });
+  it('the students screen does not exist for a personal page', async () => {
+    renderPage('/teacher/classes/kp1/students');
+    expect(await screen.findByRole('heading', { name: 'גלי', level: 1 })).toBeTruthy();
   });
 });

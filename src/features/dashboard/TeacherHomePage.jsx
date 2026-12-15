@@ -11,6 +11,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
 import { fetchMyStudents, fetchStudentCourses, fetchStudentOpenAssignments } from '../students/studentsApi';
 import { fetchTeacherClasses } from '../classes/classesApi';
+import { isRegularClass } from '../classes/classKind';
 import { common, teacherHome as t } from '../../i18n/he';
 import styles from './dashboard.module.css';
 
@@ -27,7 +28,9 @@ export default function TeacherHomePage() {
   const studentsQ = useAsync(() => fetchMyStudents(user.id), [user.id]);
   const classesQ = useAsync(() => fetchTeacherClasses(), []);
 
-  const inClass = new Set((classesQ.data ?? []).flatMap((c) => c.members.map((m) => m.student_id)));
+  // a private student is one in no regular class; the student's hidden personal class (M12) does not count as a class
+  const regular = (classesQ.data ?? []).filter(isRegularClass);
+  const inClass = new Set(regular.flatMap((c) => c.members.map((m) => m.student_id)));
   const privateStudents = (studentsQ.data ?? [])
     .filter((r) => r.status === 'active' && !inClass.has(r.student.id))
     .map((r) => r.student);
@@ -38,7 +41,7 @@ export default function TeacherHomePage() {
   const coursesOf = (id) => (coursesQ.data ?? []).filter((r) => r.student_id === id && r.course && !r.course.is_archived).map((r) => r.course);
   const openOf = (id) => (openQ.data ?? []).filter((r) => r.student_id === id && r.assignment);
 
-  const classes = classesQ.data ?? [];
+  const classes = regular;
   const firstRun = studentsQ.status === 'ready' && classesQ.status === 'ready'
     && classes.length === 0 && (studentsQ.data ?? []).filter((r) => r.status === 'active').length === 0;
 
@@ -91,7 +94,7 @@ export default function TeacherHomePage() {
                     const open = openOf(s.id);
                     return (
                       <li key={s.id} className={styles.itemRow}>
-                        <Link to="/teacher/students" className={styles.row}>
+                        <Link to={`/teacher/private/${s.id}`} className={styles.row}>
                           <HueAvatar seed={s.id} name={s.full_name} />
                           <span className={styles.rowMain}>
                             <span className={styles.rowTitle}>{s.full_name}</span>
@@ -102,7 +105,7 @@ export default function TeacherHomePage() {
                           </span>
                           <ChevronLeft size={16} aria-hidden="true" className={styles.chevron} />
                         </Link>
-                        <IconButton icon={ClipboardPlus} to={`/teacher/assignments?new=1&student=${s.id}${courses[0] ? `&course=${courses[0].id}` : ''}`}
+                        <IconButton icon={ClipboardPlus} to={`/teacher/assignments/new?student=${s.id}${courses[0] ? `&course=${courses[0].id}` : ''}`}
                           label={`${t.newAssignment} — ${s.full_name}`} />
                       </li>
                     );

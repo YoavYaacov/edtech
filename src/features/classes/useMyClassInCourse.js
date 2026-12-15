@@ -8,3 +8,11 @@ export function useMyClassInCourse(courseId) {
   if (mine.status !== 'ready') return false;
   return (mine.data ?? []).some((c) => !courseId || c.course_id === courseId);
 }
+
+// 'personal' when the student's page in that course is a private student's personal page (M12), else 'class'
+export function useMyClassKind(courseId) {
+  const mine = useAsync(() => fetchMyClasses(), []);
+  if (mine.status !== 'ready') return null;
+  const c = (mine.data ?? []).find((x) => !courseId || x.course_id === courseId);
+  return c ? (c.kind ?? 'class') : null;
+}

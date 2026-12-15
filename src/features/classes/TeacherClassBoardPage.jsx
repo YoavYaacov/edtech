@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowUpDown, Link2, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowUpDown, ClipboardPlus, Link2, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -19,10 +19,11 @@ import { listClassFiles } from './classFilesApi';
 import { AssignmentsCard, BoardCard, FilesCard, LinksCard, ProgressCard, StudentsCard } from './ClassCards';
 import TaSyncPanel from './TaSyncPanel';
 import TaLinkClass from './TaLinkClass';
-import { fetchClassAssignments, fetchClassInfo, fetchLinkables, listClassLinks, listPosts, setClassLayout, taGroups } from './classesApi';
+import { fetchClassAssignments, fetchClassInfo, fetchLinkables, fetchPersonalAssignments, listClassLinks, listPosts, setClassLayout, taGroups } from './classesApi';
+import { fetchStudentCourses } from '../students/studentsApi';
 import { boardPreview, classAssignments, topicProgress } from './classOverview';
 import { deleteClass, fetchClasses, fetchEnrollments, fetchTopicStatuses, fetchTopics } from '../content/contentApi';
-import { classEnv as t, classes as ct, errors, nav } from '../../i18n/he';
+import { classEnv as t, classes as ct, errors, nav, privateStudent as pt } from '../../i18n/he';
 import styles from './classEnv.module.css';
 import page from './classPage.module.css';
 
@@ -33,9 +34,12 @@ const none = (data) => Promise.resolve({ data, error: null });
 
 // The environment of ONE class: one page of short cards; each card opens its component on its own screen
 // (/teacher/classes/:classId/:part). Rare/administrative things (TeacherApp, delete) stay in the "more actions" menu.
+// A private student's personal class (M12, kind 'personal') uses the same page: titled with the student's name, no
+// students card, no join link or TeacherApp, and the student's other courses as chips to switch between.
+const PERSONAL_PARTS = PARTS.filter((k) => k !== 'students');
+
 export default function TeacherClassBoardPage() {
   const { classId, part: rawPart } = useParams();
-  const part = PARTS.includes(rawPart) ? rawPart : null;
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const location = useLocation();
@@ -48,17 +52,23 @@ export default function TeacherClassBoardPage() {
   }, [location, navigate]);
   const cls = useAsync(() => fetchClassInfo(classId), [classId]);
   const courseId = cls.data?.course_id;
-  const classes = useAsync(() => (courseId ? fetchClasses(courseId) : none(null)), [courseId]);
+  const personalId = cls.data?.kind === 'personal' ? cls.data.personal_student_id : null;
+  const parts = personalId ? PERSONAL_PARTS : PARTS;
+  const part = parts.includes(rawPart) ? rawPart : null;
+  const classes = useAsync(() => (courseId ? fetchClasses(courseId, { includePersonal: true }) : none(null)), [courseId]);
   const enrolled = useAsync(() => (courseId ? fetchEnrollments(courseId) : none([])), [courseId]);
   const topics = useAsync(() => (courseId ? fetchTopics(courseId) : none([])), [courseId]);
   const statuses = useAsync(() => (courseId ? fetchTopicStatuses(courseId) : none([])), [courseId]);
   const links = useAsync(() => (courseId && part === 'board' ? fetchLinkables(courseId) : none(null)), [courseId, part]);
-  const asg = useAsync(() => (!part || part === 'assignments' ? fetchClassAssignments(classId) : none(null)), [classId, part]);
+  // a private student's assignments: every assignment given to the student in this course, however it was given
+  const asg = useAsync(() => (!cls.data || !(!part || part === 'assignments') ? none(null)
+    : personalId ? fetchPersonalAssignments(personalId, courseId) : fetchClassAssignments(classId)), [classId, part, personalId, courseId, cls.data]);
+  const studentCourses = useAsync(() => (personalId ? fetchStudentCourses([personalId]) : none([])), [personalId]);
   const posts = useAsync(() => (!part ? listPosts(classId) : none(null)), [classId, part]);
   const linkList = useAsync(() => (!part ? listClassLinks(classId) : none(null)), [classId, part]);
   const fileList = useAsync(() => (!part ? listClassFiles(classId) : none(null)), [classId, part]);
   // TeacherApp bridge: only the TeacherApp owner gets groups back; for everyone else the feature stays hidden
-  const ta = useAsync(async () => { const { data, error: err } = await taGroups(); return { data: err || !data?.ok ? null : data.groups, error: null }; }, [classId]);
+  const ta = useAsync(async () => { if (personalId !== null || !cls.data) return { data: null, error: null }; const { data, error: err } = await taGroups(); return { data: err || !data?.ok ? null : data.groups, error: null }; }, [classId, personalId, cls.data]);
   const [panel, setPanel] = useState(params.get('panel') === 'sync' ? 'sync' : null); // null | 'sync' | 'talink' | 'arrange'
   const [layout, setLayout] = useState(undefined); // undefined = as loaded with the class; null = default order
   const [saving, setSaving] = useState(false);
@@ -87,9 +97,10 @@ export default function TeacherClassBoardPage() {
   const toggle = (name) => setPanel((p) => (p === name ? null : name));
 
   const menu = [];
-  if (group) menu.push({ label: t.taSync, icon: RefreshCw, onSelect: () => setPanel('sync') });
+  if (personalId) { /* a personal class has no TeacherApp group and is not deleted from here */ } else if (group) menu.push({ label: t.taSync, icon: RefreshCw, onSelect: () => setPanel('sync') });
   else if (freeGroups.length) menu.push({ label: t.taLink, icon: Link2, onSelect: () => setPanel('talink') });
-  menu.push({ label: ct.deleteClass, icon: Trash2, danger: true, onSelect: () => setConfirmDelete(true) });
+  if (!personalId) menu.push({ label: ct.deleteClass, icon: Trash2, danger: true, onSelect: () => setConfirmDelete(true) });
+  const otherCourses = personalId ? (studentCourses.data ?? []).map((r) => r.course).filter((x) => x && !x.is_archived) : [];
 
   async function remove() {
     setBusy(true); setError('');
@@ -100,7 +111,7 @@ export default function TeacherClassBoardPage() {
   }
   const reloadMembers = async () => { await classes.reload(); };
 
-  const order = orderCards(layout === undefined ? c.layout : layout);
+  const order = orderCards(layout === undefined ? c.layout : layout, parts);
   async function saveOrder(next) {
     const before = layout === undefined ? (c.layout ?? null) : layout;
     setLayout(next); setSaving(true); setError('');
@@ -115,11 +126,13 @@ export default function TeacherClassBoardPage() {
         actions={part === 'students' ? <IconButton icon={UserPlus} label={t.addStudent} aria-pressed={adding} onClick={() => setAdding((a) => !a)} /> : null} />
     )
     : (
-      <PageHeader title={c.title} subtitle={c.course?.title} back={{ to: '/teacher/classes', label: nav.classes }}
+      <PageHeader title={c.title} subtitle={personalId ? `${pt.badge} · ${c.course?.title ?? ''}` : c.course?.title}
+        back={personalId ? { to: '/teacher', label: nav.teacherHome } : { to: '/teacher/classes', label: nav.classes }}
         actions={(
           <>
+            {personalId && <IconButton icon={ClipboardPlus} label={pt.newAssignment} to={`/teacher/assignments/new?course=${courseId}&student=${personalId}`} />}
             <IconButton icon={ArrowUpDown} label={t.arrange} onClick={() => toggle('arrange')} aria-pressed={panel === 'arrange'} />
-            <ActionMenu label={t.moreActions} items={menu} />
+            {menu.length > 0 && <ActionMenu label={t.moreActions} items={menu} />}
           </>
         )} />
     );
@@ -128,6 +141,16 @@ export default function TeacherClassBoardPage() {
     <>
       {header}
       {error && <p role="alert" className={styles.quiet}>{error}</p>}
+      {!part && otherCourses.length > 1 && (
+        <ul className={`${page.chips} ${page.courseChips}`} aria-label={pt.courses}>
+          {otherCourses.map((x) => (
+            <li key={x.id}>
+              {x.id === courseId ? <span className={page.chip} aria-current="page">{x.title}</span>
+                : <Link className={`${page.chip} ${page.linkChip}`} to={`/teacher/private/${personalId}?course=${x.id}`}>{x.title}</Link>}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {!part && panel && (
         <div className={`${styles.panel} ${panel === 'arrange' ? page.panelNarrow : ''}`}>

@@ -60,6 +60,7 @@ export const nav = {
   studentSubjects: 'מקצועות',
   studentLibrary: 'ספריית למידה',
   studentBoard: 'הכיתה שלי',
+  studentPersonal: 'הדף שלי',
   courses: 'קורסים',
   classes: 'כיתות',
   questionBank: 'מאגר שאלות',
@@ -386,6 +387,23 @@ export const teacherHome = {
   inviteFirst: 'הזמנת תלמיד',
   loadFailed: 'לא הצלחנו לטעון.',
   retry: 'ניסיון חוזר',
+};
+
+// the private student's own page (M12): the hidden personal class of one student in one course
+export const privateStudent = {
+  badge: 'תלמיד פרטי',
+  opening: 'פותחים את הדף של התלמיד…',
+  noCourse: 'התלמיד עוד לא רשום לאף קורס. אפשר לרשום אותו בדף התלמידים.',
+  toStudents: 'לדף התלמידים',
+  inClass: (course) => `בקורס ${course} התלמיד לומד בכיתה, ולכן אין לו שם דף פרטי.`,
+  toClass: 'לדף הכיתה',
+  notMine: 'התלמיד לא נמצא ברשימת התלמידים הפעילים שלך.',
+  notEnrolled: 'התלמיד לא רשום לקורס הזה.',
+  failed: 'לא הצלחנו לפתוח את הדף. אפשר לנסות שוב.',
+  retry: 'ניסיון חוזר',
+  courses: 'הקורסים של התלמיד',
+  newAssignment: 'מטלה חדשה לתלמיד',
+  backHome: 'לוח בקרה',
 };
 
 export const studentHome = {
@@ -1894,6 +1912,7 @@ export const board = {
   thisClass: 'הכיתה הזו',
   otherCourse: 'מקצוע אחר: אפשר רק בלי קישור לשיעורון או למטלה',
   noOtherClasses: 'אין לכם כיתות נוספות.',
+  privateStudent: 'תלמיד פרטי',
   publishIn: (n) => `פרסום ב־${n} כיתות`,
   maxClasses: 'אפשר לפרסם עד 15 כיתות בבת אחת.',
   scopeLabel: 'איפה לשנות',
@@ -2025,6 +2044,7 @@ export const identityBackup = {
 
 // M8א — class environment (icon-first: most actions have no visible text, the text is the tooltip / accessible name)
 export const classEnv = {
+  personalTitle: 'הדף האישי שלי',
   views: 'תצוגת הכיתה',
   students: 'תלמידים',
   board: 'לוח',
@@ -2158,8 +2178,12 @@ export const newAssignment = {
     free: 'בלי חובת הגשה, מעקב מינימלי, הכול פתוח.',
   },
   recipients: 'נמענים',
-  recipientsNone: 'אין עדיין כיתות בקורס הזה.',
+  recipientsNone: 'אין עדיין בקורס הזה כיתות או תלמידים פרטיים.',
   recipientsCount: (n) => (n === 1 ? 'כיתה אחת נבחרה' : `${n} כיתות נבחרו`),
+  recipientClasses: 'כיתות',
+  recipientPrivate: 'תלמידים פרטיים',
+  recipientsChosen: (classes, privates) => `נבחרו: ${[classes ? (classes === 1 ? 'כיתה אחת' : `${classes} כיתות`) : null,
+    privates ? (privates === 1 ? 'תלמיד פרטי אחד' : `${privates} תלמידים פרטיים`) : null].filter(Boolean).join(' ו־')}`,
   instructions: 'הוראות לתלמידים',
   settings: 'הגדרות מתקדמות',
   responseMode: 'מה התלמיד מתעד',

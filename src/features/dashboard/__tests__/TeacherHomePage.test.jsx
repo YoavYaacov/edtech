@@ -51,7 +51,8 @@ describe('TeacherHomePage', () => {
     expect(within(region).queryByText('ארכיון')).toBeNull();   // archived
     expect(within(region).getByText('מתמטיקה · מטלה פתוחה אחת')).toBeTruthy();
     expect(api.fetchStudentCourses).toHaveBeenCalledWith(['s3']);
-    expect(within(region).getAllByRole('link').map((a) => a.getAttribute('href'))).toContain('/teacher/assignments?new=1&student=s3&course=c1');
+    expect(within(region).getAllByRole('link').map((a) => a.getAttribute('href'))).toContain('/teacher/assignments/new?student=s3&course=c1');
+    expect(within(region).getAllByRole('link').map((a) => a.getAttribute('href'))).toContain('/teacher/private/s3'); // the student's own page (M12)
   });
   it('says so plainly when there are no private students', async () => {
     api.fetchMyStudents.mockReturnValue(ok([stu('s1', 'נועה')]));

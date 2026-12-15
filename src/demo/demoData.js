@@ -124,13 +124,22 @@ export function makeDb() {
     students,
     courses: [{ id: 'c1', title: 'מתמטיקה 5 יח״ל', code: null, description: 'אלגברה, גאומטריה, הסתברות וחדו״א', programming_language: 'java', is_archived: false, created_at: NOW, sort_order: 1 },
       { id: 'c2', title: 'מדעי המחשב', code: null, description: null, programming_language: 'java', is_archived: false, created_at: NOW, sort_order: 2 }],
-    classes: [{ id: 'k1', title: 'יא׳ 1', course_id: 'c1' }, { id: 'k2', title: 'יב׳ 2', course_id: 'c1' }, { id: 'k3', title: 'קבוצת תכנות', course_id: 'c2' }, { id: 'k4', title: 'כיתה חדשה (ריקה)', course_id: 'c1' }]
-      .map((c, i) => ({ ...c, owner_id: 'me', created_at: day(-30 + i), join_requires_approval: false })),
-    class_students, course_enrollments, topics, topic_study_status, assignments, assignment_students, assignment_classes, teacherSubmitted, lessons, lesson_versions,
+    classes: [{ id: 'k1', title: 'יא׳ 1', course_id: 'c1' }, { id: 'k2', title: 'יב׳ 2', course_id: 'c1' }, { id: 'k3', title: 'קבוצת תכנות', course_id: 'c2' }, { id: 'k4', title: 'כיתה חדשה (ריקה)', course_id: 'c1' },
+      // M12: the private student s48's personal page in math (opened once already); other private students' pages open on first visit
+      { id: 'kp48', title: students[47].full_name, course_id: 'c1', kind: 'personal', personal_student_id: 's48', join_requires_approval: true }]
+      .map((c, i) => ({ kind: 'class', personal_student_id: null, ...c, owner_id: 'me', created_at: day(-30 + i), join_requires_approval: c.join_requires_approval ?? false })),
+    class_students: [...class_students, { class_id: 'kp48', course_id: 'c1', student_id: 's48' }],
+    personalPosts: { kp48: [{ id: 'pp1', body: 'היי! העליתי לך דף נוסחאות וקישור לסרטון על סדרות. נתחיל מהמטלה החדשה ונדבר בשיעור הבא.', pinned: true, comments_mode: 'open', comment_count: 0, created_at: day(-1), edited_at: null, author_name: 'דנה כהן', lesson: null, assignment: { id: 'a1', title: 'סדרות חשבוניות — תרגול' } }] },
+    course_enrollments, topics,
+    topic_study_status: [...topic_study_status, ...topics.filter((t) => t.parent_id && t.course_id === 'c1').slice(0, 4)
+      .map((t, j) => ({ class_id: 'kp48', course_id: 'c1', topic_id: t.id, status: j < 2 ? 'learned' : j === 2 ? 'learning' : 'not_learned' }))],
+    assignments, assignment_students, assignment_classes: [...assignment_classes, { assignment_id: 'a1', class_id: 'kp48', created_at: NOW }], teacherSubmitted, lessons, lesson_versions,
     assignment_questions, answers, answer_submissions, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml,
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
     // C5: the demo student's unread "new post on the board" notification (for the first post of יא׳ 1)
     boardNotes: [{ id: 'bn1', post_id: posts[0]?.id, class_id: 'k1', class_title: 'יא׳ 1', course_id: 'c1',
-      excerpt: posts[0]?.body ?? '', created_at: NOW, read_at: null }],
+      excerpt: posts[0]?.body ?? '', created_at: NOW, read_at: null },
+    { id: 'bn2', post_id: 'pp1', class_id: 'kp48', class_title: students[47].full_name, kind: 'personal', course_id: 'c1',
+      excerpt: 'היי! העליתי לך דף נוסחאות וקישור לסרטון על סדרות.', created_at: NOW, read_at: null }],
   };
 }
