@@ -38,7 +38,7 @@ describe('NewAssignmentPage outside demo', () => {
     expect(priv).toHaveTextContent('אורי');
     expect(priv).not.toHaveTextContent('נועה'); // in a class: not private
     expect(screen.getByLabelText('אורי')).toBeChecked(); // came from the student's page
-    expect(screen.getByText('תלמיד פרטי אחד נבחרו')).toBeTruthy();
+    expect(screen.getByText('נבחרו: תלמיד פרטי אחד')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('שם המטלה'), { target: { value: 'x' } });
     fireEvent.click(screen.getByRole('radio', { name: /תרגול מודרך/ }));
     fireEvent.click(screen.getByLabelText('י׳1'));
