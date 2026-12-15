@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowUpDown, ClipboardPlus, Link2, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
+import { ArrowUpDown, ClipboardPlus, Link2, MessageCircle, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -23,7 +23,7 @@ import { fetchClassAssignments, fetchClassInfo, fetchLinkables, fetchPersonalAss
 import { fetchStudentCourses } from '../students/studentsApi';
 import { boardPreview, classAssignments, topicProgress } from './classOverview';
 import { deleteClass, fetchClasses, fetchEnrollments, fetchTopicStatuses, fetchTopics } from '../content/contentApi';
-import { classEnv as t, classes as ct, errors, nav, privateStudent as pt } from '../../i18n/he';
+import { chat as chatT, classEnv as t, classes as ct, errors, nav, privateStudent as pt } from '../../i18n/he';
 import styles from './classEnv.module.css';
 import page from './classPage.module.css';
 
@@ -131,6 +131,8 @@ export default function TeacherClassBoardPage() {
         actions={(
           <>
             {personalId && <IconButton icon={ClipboardPlus} label={pt.newAssignment} to={`/teacher/assignments/new?course=${courseId}&student=${personalId}`} />}
+            <IconButton icon={MessageCircle} label={personalId ? chatT.personalWith(c.title) : chatT.classChat}
+              to={personalId ? `/teacher/chat?person=${personalId}` : `/teacher/chat?class=${classId}`} />
             <IconButton icon={ArrowUpDown} label={t.arrange} onClick={() => toggle('arrange')} aria-pressed={panel === 'arrange'} />
             {menu.length > 0 && <ActionMenu label={t.moreActions} items={menu} />}
           </>

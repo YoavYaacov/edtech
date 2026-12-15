@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { MessageCircle } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
+import IconButton from '../../components/ui/IconButton';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
 import ClassBoard from './ClassBoard';
@@ -15,7 +17,7 @@ import { orderCards } from './classLayout';
 import { boardPreview, readSeen, studentAssignments, topicProgress } from './classOverview';
 import { fetchMyAssignments } from '../workspace/workspaceApi';
 import { fetchSubjectMap } from '../student/studentApi';
-import { classEnv as t, errors } from '../../i18n/he';
+import { chat as chatT, classEnv as t, errors } from '../../i18n/he';
 import page from './classPage.module.css';
 
 // The student's class page: the same cards as the teacher's, in the order the teacher set for the class (C4, D26;
@@ -77,7 +79,9 @@ function ClassPage({ cls }) {
   const progress = map.data ? topicProgress(map.data.topics ?? [], map.data.statuses ?? new Map()) : null;
   return (
     <>
-      <PageHeader title={pageTitle} subtitle={cls.course_title} />
+      <PageHeader title={pageTitle} subtitle={cls.course_title}
+        actions={<IconButton icon={MessageCircle} label={cls.kind === 'personal' ? chatT.withTeacher : chatT.classChat}
+          to={cls.kind === 'personal' ? '/student/chat' : `/student/chat?class=${cls.class_id}`} />} />
       <div className={page.grid}>
         {orderCards(layout.data?.layout, CARDS).map((key) => {
           switch (key) {

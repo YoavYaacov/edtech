@@ -44,6 +44,7 @@ const StudentBoardPage = lazy(pages.StudentBoardPage);
 const WorkspacePage = lazy(pages.WorkspacePage);
 const ReviewPage = lazy(pages.ReviewPage);
 const ReviewQueuePage = lazy(pages.ReviewQueuePage);
+const ChatPage = lazy(pages.ChatPage);
 import NotFoundPage from './pages/NotFoundPage';
 
 export default function App() {
@@ -83,6 +84,8 @@ export default function App() {
             <Route path="assignments/:assignmentId" element={<AssignmentPage />} />
             <Route path="assignments/:assignmentId/review" element={<ReviewPage />} />
             <Route path="review" element={<ReviewQueuePage />} />
+            <Route path="chat" element={<ChatPage />} />
+            <Route path="chat/:threadId" element={<ChatPage />} />
           </Route>
 
           <Route path="/student" element={<RequireRole role="student"><StudentLayout /></RequireRole>}>
@@ -94,6 +97,8 @@ export default function App() {
             <Route path="board/:part" element={<StudentBoardPage />} />
             <Route path="lessons/:lessonId" element={<StudentLessonPage />} />
             <Route path="assignments/:assignmentId" element={<WorkspacePage />} />
+            <Route path="chat" element={<ChatPage />} />
+            <Route path="chat/:threadId" element={<ChatPage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />

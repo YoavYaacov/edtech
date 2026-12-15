@@ -6,6 +6,7 @@ import { Home } from 'lucide-react';
 vi.mock('../../features/auth/AuthProvider', () => ({ useAuth: () => ({ profile: { role: 'teacher', full_name: 'דנה' }, signOut: vi.fn() }) }));
 vi.mock('../../features/notifications/useNotificationCenter', () => ({ useNotificationCenter: () => ({ items: [], loading: false, error: null, reload: vi.fn(), markRead: vi.fn() }) }));
 vi.mock('../../features/notifications/NotificationBell', () => ({ default: () => null }));
+vi.mock('../../features/chat/useChatUnread', () => ({ useChatUnread: () => 0 }));
 
 import AppShell from '../AppShell';
 

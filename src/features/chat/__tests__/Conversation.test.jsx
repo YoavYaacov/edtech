@@ -1,0 +1,64 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+const api = vi.hoisted(() => ({
+  fetchThreadInfo: vi.fn(), fetchFeed: vi.fn(), markRead: vi.fn(() => Promise.resolve({ data: null, error: null })),
+  sendMessage: vi.fn(), purgeExpired: vi.fn(() => Promise.resolve({ data: { ok: true }, error: null })),
+  deleteMessage: vi.fn(), setPinned: vi.fn(), setMuted: vi.fn(), setWriteBlock: vi.fn(), reportMessage: vi.fn(),
+  dismissReports: vi.fn(), setRetention: vi.fn(),
+}));
+vi.mock('../chatApi', () => api);
+vi.mock('../../../components/markdown/Markdown', () => ({ default: ({ children }) => <p>{children}</p> }));
+
+import Conversation from '../Conversation';
+
+const msg = (id, body, extra = {}) => ({ id, body, deleted: false, author_name: 'נועה כהן', author_id: 's1', mine: false, from_teacher: false,
+  pinned: false, created_at: '2026-12-15T10:00:00Z', updated_at: '2026-12-15T10:00:00Z', reports: 0, reported: false, ...extra });
+const feed = (messages, extra = {}) => ({ data: { ok: true, messages, pinned: [], can_write: true, muted: false, blocked: false, has_more: false, now: '2026-12-15T10:05:00Z', ...extra }, error: null });
+
+function show(role = 'teacher') {
+  return render(<MemoryRouter><Conversation threadId="t1" role={role} base={`/${role}/chat`} /></MemoryRouter>);
+}
+
+describe('Conversation', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+
+  it('shows the class chat with its messages and marks it read', async () => {
+    api.fetchThreadInfo.mockResolvedValue({ data: { ok: true, kind: 'class', role: 'teacher', title: 'יא׳ 1', course_title: 'מתמטיקה', members: 30, class_id: 'k1', blocked: [], retention_months: 12 }, error: null });
+    api.fetchFeed.mockResolvedValue(feed([msg('m1', 'שלום לכולם'), msg('m2', 'יש שאלה', { reports: 2 })]));
+    show();
+    expect(await screen.findByText('שלום לכולם')).toBeTruthy();
+    expect(screen.getByText('יא׳ 1')).toBeTruthy();
+    expect(screen.getByText('מתמטיקה · 30 תלמידים והמורה')).toBeTruthy();
+    expect(screen.getByText('2 דיווחים')).toBeTruthy();
+    await waitFor(() => expect(api.markRead).toHaveBeenCalledWith('t1'));
+  });
+
+  it('sends the text and clears the box; a muted class chat tells the student it is closed', async () => {
+    api.fetchThreadInfo.mockResolvedValue({ data: { ok: true, kind: 'direct', role: 'student', title: 'דנה לוי', person_id: 'a1' }, error: null });
+    api.fetchFeed.mockResolvedValue(feed([]));
+    api.sendMessage.mockResolvedValue({ data: { ok: true, id: 'x' }, error: null });
+    show('student');
+    const box = await screen.findByRole('textbox', { name: 'כתיבת הודעה' });
+    fireEvent.change(box, { target: { value: '  היי  ' } });
+    await act(async () => { fireEvent.submit(box.closest('form')); });
+    expect(api.sendMessage).toHaveBeenCalledWith('t1', 'היי');
+    expect(box.value).toBe('');
+  });
+
+  it('a student cannot write when the class chat is closed', async () => {
+    api.fetchThreadInfo.mockResolvedValue({ data: { ok: true, kind: 'class', role: 'student', title: 'יא׳ 1', members: 3, class_id: 'k1' }, error: null });
+    api.fetchFeed.mockResolvedValue(feed([msg('m1', 'א')], { can_write: false, muted: true }));
+    show('student');
+    expect(await screen.findByText('הכתיבה בצ׳אט סגורה כרגע. אפשר לקרוא.')).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'כתיבת הודעה' })).toBeNull();
+  });
+
+  it('a conversation the user may not open says so', async () => {
+    api.fetchThreadInfo.mockResolvedValue({ data: null, error: { code: 'P0002' } });
+    api.fetchFeed.mockResolvedValue({ data: null, error: { code: 'P0002' } });
+    show('student');
+    expect(await screen.findByText('השיחה לא נמצאה, או שאין לך גישה אליה.')).toBeTruthy();
+  });
+});

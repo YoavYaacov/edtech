@@ -1,0 +1,129 @@
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { MessagesSquare } from 'lucide-react';
+import { ErrorState, LoadingState, EmptyState } from '../../components/ui/States';
+import { useAuth } from '../auth/AuthProvider';
+import { chat as t } from '../../i18n/he';
+import { useActiveCourse } from '../student/ActiveCourse';
+import { fetchMyChats, openChat } from './chatApi';
+import { inCourse } from './chatModel';
+import { useCourseClasses } from './useCourseClasses';
+import ChatList from './ChatList';
+import Conversation from './Conversation';
+import styles from './chat.module.css';
+
+// /teacher/chat[/:threadId] and /student/chat[/:threadId]. ?class=<id> or ?person=<id> finds or starts that conversation
+// (links from the class page and the private student's page) and replaces the address with the conversation's own.
+// Desktop: the list and the open conversation side by side. Phone: the list, or the conversation with a way back.
+const LIST_EVERY_MS = 15_000;
+const FROM_KEY = 'hevanti.chatFrom';
+const PHONE = '(max-width: 800px)';
+
+export default function ChatPage() {
+  const { profile } = useAuth();
+  const role = profile.role === 'teacher' ? 'teacher' : 'student';
+  const base = `/${role}/chat`;
+  const { threadId } = useParams();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [chats, setChats] = useState(null); // null = first load
+  const [listError, setListError] = useState(false);
+  const [opening, setOpening] = useState(null); // null | 'busy' | 'failed'
+  const busy = useRef(false);
+  // A student sees only the current course's class chats (and the personal chat with the teacher, in every course).
+  const { active } = useActiveCourse();
+  const classIds = useCourseClasses(role === 'student' ? active?.id : null);
+  const shown = chats && classIds !== undefined ? inCourse(chats, classIds) : null;
+
+  // On a phone the chat opens over the screen it was called from, like a pop-up that fills the screen; the red X
+  // goes back there. The chat icon passes that screen along; it is kept for the session, since moving between
+  // conversations inside the chat does not carry it.
+  const location = useLocation();
+  useEffect(() => {
+    const from = location.state?.chatFrom;
+    if (from && !from.startsWith(base)) { try { sessionStorage.setItem(FROM_KEY, from); } catch { /* ignore */ } }
+  }, [location.state, base]);
+  const close = useCallback(() => {
+    let from = null; try { from = sessionStorage.getItem(FROM_KEY); } catch { /* ignore */ }
+    navigate(from && from.startsWith(`/${role}`) && !from.startsWith(base) ? from : `/${role}`);
+  }, [navigate, role, base]);
+
+  const loadList = useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const { data, error } = await fetchMyChats();
+      if (error) setListError(true); else { setChats(Array.isArray(data) ? data : []); setListError(false); }
+    } catch { setListError(true); } finally { busy.current = false; }
+  }, []);
+
+  useEffect(() => {
+    loadList();
+    const tick = () => { if (document.visibilityState === 'visible') loadList(); };
+    const timer = setInterval(tick, LIST_EVERY_MS);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
+  }, [loadList]);
+
+  // ?class= / ?person= → the conversation's own address
+  const wantClass = params.get('class');
+  const wantPerson = params.get('person');
+  useEffect(() => {
+    if (!wantClass && !wantPerson) return undefined;
+    let live = true;
+    setOpening('busy');
+    openChat(wantClass ? 'class' : 'direct', wantClass ?? wantPerson).then(({ data, error }) => {
+      if (!live) return;
+      if (error || !data?.ok) { setOpening('failed'); return; }
+      setOpening(null);
+      navigate(`${base}/${data.thread_id}`, { replace: true });
+      loadList();
+    }, () => { if (live) setOpening('failed'); });
+    return () => { live = false; };
+  }, [wantClass, wantPerson, base, navigate, loadList]);
+
+  const open = opening === 'busy' ? <LoadingState label={t.opening} />
+    : opening === 'failed' ? <EmptyState icon={MessagesSquare} title={t.title} body={t.notFound} />
+      : threadId ? <Guard key={threadId}><Conversation threadId={threadId} role={role} base={base} onActivity={loadList} onClose={close} /></Guard>
+        : <div className={styles.pickOne}><EmptyState icon={MessagesSquare} title={t.title} body={t.pickOne} tone="sky" /></div>;
+
+  // The page fills what is left of the window below its own top (banner, top bar and course tabs differ by role and
+  // screen) and above the phone's tab bar, so only the message list scrolls. Measured, not guessed.
+  const pageRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = pageRef.current; if (!el) return undefined;
+    const fit = () => {
+      const root = el.closest('[data-scroll-root]');
+      const top = el.getBoundingClientRect().top + (root?.scrollTop ?? 0) + window.scrollY;
+      const bar = document.querySelector('[data-tabbar]');
+      const below = bar && bar.offsetParent ? bar.getBoundingClientRect().height : 0;
+      const gap = parseFloat(getComputedStyle(el).getPropertyValue('--chat-gap')) || 24;
+      el.style.setProperty('--chat-h', `${Math.max(0, Math.floor(window.innerHeight - top - below - gap))}px`);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    // On a phone the chat covers the screen: the page underneath does not scroll meanwhile.
+    const root = document.documentElement; const before = root.style.overflow;
+    const phone = window.matchMedia?.(PHONE);
+    const lock = () => { root.style.overflow = phone?.matches ? 'hidden' : before; };
+    lock(); phone?.addEventListener?.('change', lock);
+    return () => { window.removeEventListener('resize', fit); phone?.removeEventListener?.('change', lock); root.style.overflow = before; };
+  }, []);
+
+  return (
+    <div ref={pageRef} className={styles.page} data-open={threadId || opening ? 'conversation' : 'list'}>
+      <ChatList chats={listError ? chats : shown} error={listError} onRetry={loadList} role={role} base={base} activeId={threadId ?? null} onClose={close} />
+      <section className={styles.pane} aria-label={t.title}>{open}</section>
+    </div>
+  );
+}
+
+// If something in one conversation fails to draw, only that pane shows an error (with a retry), not a blank app.
+class Guard extends Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error) { console.error(error); } // eslint-disable-line no-console
+  render() {
+    return this.state.failed ? <ErrorState message={t.failed} onRetry={() => this.setState({ failed: false })} /> : this.props.children;
+  }
+}
