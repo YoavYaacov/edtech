@@ -55,12 +55,15 @@ export async function signImageUrls(paths) {
 }
 
 // Upload one prepared file and register it. On a refused registration the uploaded file is removed again.
-export async function addQuestionImage(ownerId, questionId, { blob, type, width, height, alt, position = null }) {
+// partId: the image belongs to that part of the question (M8); the file still lives under the question's folder.
+export async function addQuestionImage(ownerId, questionId, { blob, type, width, height, alt, position = null }, partId = null) {
   const path = `${ownerId}/${questionId}/${newId()}.${EXT[type]}`;
   const up = await supabase.storage.from(IMAGES_BUCKET).upload(path, blob, { contentType: type, upsert: false });
   if (up.error) return { data: null, error: up.error };
-  const { data, error } = await supabase.rpc('add_question_image', {
-    p_question_id: questionId, p_path: path, p_alt: alt ?? '', p_width: width ?? null, p_height: height ?? null, p_position: position });
+  const common = { p_path: path, p_alt: alt ?? '', p_width: width ?? null, p_height: height ?? null, p_position: position };
+  const { data, error } = partId
+    ? await supabase.rpc('add_part_image', { p_part_id: partId, ...common })
+    : await supabase.rpc('add_question_image', { p_question_id: questionId, ...common });
   if (error || !data?.ok) {
     await supabase.storage.from(IMAGES_BUCKET).remove([path]);
     return { data: null, error: error ?? { message: data?.reason ?? 'refused', reason: data?.reason } };
@@ -68,13 +71,13 @@ export async function addQuestionImage(ownerId, questionId, { blob, type, width,
   return { data: { ...data, path }, error: null };
 }
 
-export function updateQuestionImageAlt(id, alt) {
-  return supabase.rpc('update_question_image', { p_id: id, p_alt: alt ?? '' });
+export function updateQuestionImageAlt(id, alt, part = false) {
+  return supabase.rpc(part ? 'update_part_image' : 'update_question_image', { p_id: id, p_alt: alt ?? '' });
 }
 
 // Removes the image from the question. The file itself is deleted only when no published assignment still shows it.
-export async function removeQuestionImage(id) {
-  const { data, error } = await supabase.rpc('remove_question_image', { p_id: id });
+export async function removeQuestionImage(id, part = false) {
+  const { data, error } = await supabase.rpc(part ? 'remove_part_image' : 'remove_question_image', { p_id: id });
   if (error) return { data: null, error };
   if (data?.deletable && data.path) await supabase.storage.from(IMAGES_BUCKET).remove([data.path]); // best effort
   return { data, error: null };
@@ -84,23 +87,31 @@ export async function removeQuestionImage(id) {
 // items: the list as shown (kept server images and new ones, in order) plus removed server images ({ removed: true }).
 // Order is kept: removals first (the server closes the gaps), then each new image is inserted at its place.
 // → { failed: number }
-export async function applyImageChanges(questionId, items, savedAlt = {}) {
+// partId: the list is one part's images (M8).
+export async function applyImageChanges(questionId, items, savedAlt = {}, partId = null) {
   let failed = 0;
   const { data: auth } = await supabase.auth.getUser();
   const ownerId = auth?.user?.id;
   if (!ownerId) return { failed: items.filter((i) => i.removed || !i.id).length || 1 };
   for (const x of items.filter((i) => i.id && i.removed)) {
-    const { error } = await removeQuestionImage(x.id); if (error) failed += 1;
+    const { error } = await removeQuestionImage(x.id, Boolean(partId)); if (error) failed += 1;
   }
   const shown = items.filter((i) => !i.removed);
   for (let i = 0; i < shown.length; i += 1) {
     const x = shown[i];
     if (x.id) {
-      if ((x.alt_text ?? '') !== (savedAlt[x.id] ?? '')) { const { error } = await updateQuestionImageAlt(x.id, x.alt_text); if (error) failed += 1; }
+      if ((x.alt_text ?? '') !== (savedAlt[x.id] ?? '')) { const { error } = await updateQuestionImageAlt(x.id, x.alt_text, Boolean(partId)); if (error) failed += 1; }
     } else if (x.blob) {
-      const { error } = await addQuestionImage(ownerId, questionId, { blob: x.blob, type: x.type, width: x.width, height: x.height, alt: x.alt_text, position: i });
+      const { error } = await addQuestionImage(ownerId, questionId, { blob: x.blob, type: x.type, width: x.width, height: x.height, alt: x.alt_text, position: i }, partId);
       if (error) failed += 1;
     }
   }
   return { failed };
+}
+
+// Files of images that went away with a removed part (save_question_parts → removed_images). Only files that no
+// published assignment and no other question still shows are deleted; a failure here only leaves an unused file.
+export async function removeUnusedImageFiles(removed) {
+  const paths = (removed ?? []).filter((x) => x?.deletable && x.path).map((x) => x.path);
+  if (paths.length) await supabase.storage.from(IMAGES_BUCKET).remove(paths);
 }

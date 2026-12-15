@@ -675,6 +675,8 @@ export const questionEditor = {
   partRemoved: (name) => `סעיף ${name} הוסר`,
   partAdded: (name) => `נוסף סעיף ${name}`,
   partMoved: (pos, total) => `הסעיף הועבר למקום ${pos} מתוך ${total}`,
+  partImagesAdd: (name) => `הוספת תמונה ל${name}. אפשר גם לגרור לכאן או להדביק`,
+  partImagesFailed: 'השאלה והסעיפים נשמרו, אבל חלק מתמונות הסעיפים לא נשמרו. אפשר לנסות שוב.',
   partsSaveError: 'השאלה נשמרה, אבל שמירת הסעיפים נכשלה. השינויים עדיין כאן, אפשר לנסות שוב.',
 };
 
@@ -2191,6 +2193,8 @@ export const questionImages = {
   altHint: 'מוקרא לתלמידים שמשתמשים בקורא מסך.',
   replace: 'החלפה',
   remove: 'הסרה',
+  replaceN: (i) => `החלפת תמונה ${i}`,
+  removeN: (i) => `הסרת תמונה ${i}`,
   noAlt: (i, n) => (n > 1 ? `תמונה ${i} מתוך ${n}` : 'תמונה בשאלה'),
   galleryLabel: (n) => (n > 1 ? `${n} תמונות בשאלה` : 'תמונה בשאלה'),
   enlarge: (label) => `הגדלה: ${label}`,

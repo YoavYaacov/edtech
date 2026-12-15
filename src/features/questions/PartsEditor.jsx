@@ -6,6 +6,7 @@ import Collapsible from '../../components/ui/Collapsible';
 import TextField from '../../components/ui/TextField';
 import MarkdownField from '../../components/markdown/MarkdownField';
 import CodeEditor from '../../components/code/CodeEditor';
+import QuestionImagesEditor from './QuestionImagesEditor';
 import { DragHandle, arrayMove, useDragSort } from '../../components/ui/DragSort';
 import { partLetter } from '../../lib/questionParts';
 import { questionEditor as t } from '../../i18n/he';
@@ -20,7 +21,7 @@ const one = (x) => (Array.isArray(x) ? x[0] : x) ?? null;
 
 export function emptyPart() {
   return { key: newKey(), id: null, label: '', points: '', body_md: '', hints: ['', '', ''],
-    final_answer_md: '', explanation_md: '', solution_code: '' };
+    final_answer_md: '', explanation_md: '', solution_code: '', images: [] };
 }
 
 export function partsFromRows(rows) {
@@ -32,6 +33,7 @@ export function partsFromRows(rows) {
       key: p.id, id: p.id, label: p.label ?? '', points: p.points == null ? '' : String(Number(p.points)),
       body_md: p.body_md ?? '', hints,
       final_answer_md: sol?.final_answer_md ?? '', explanation_md: sol?.explanation_md ?? '', solution_code: sol?.solution_code ?? '',
+      images: (p.question_part_images ?? []).slice().sort((a, b) => a.position - b.position).map((x) => ({ ...x, key: x.id, alt_text: x.alt_text ?? '' })),
     };
   });
 }
@@ -46,6 +48,15 @@ export function partsToPayload(parts) {
   }));
 }
 
+// A part's images are saved apart from the rest of the part (upload + one call per image), so they have their own check.
+const imageSig = (list) => JSON.stringify((list ?? []).filter((x) => !x.removed).map((x) => [x.key, x.alt_text ?? '']));
+export function partImagesDirty(parts, savedParts) {
+  const before = new Map(savedParts.map((p) => [p.key, imageSig(p.images)]));
+  return parts.some((p) => imageSig(p.images) !== (before.get(p.key) ?? '[]'));
+}
+export const savedAltFor = (savedParts, key) => Object.fromEntries(
+  (savedParts.find((p) => p.key === key)?.images ?? []).filter((x) => x.id).map((x) => [x.id, x.alt_text ?? '']));
+
 export function partsInvalid(parts) {
   return parts.some((p) => p.points !== '' && !(Number(p.points) >= 0 && Number(p.points) <= 1000));
 }
@@ -54,7 +65,7 @@ const hasSecrets = (p) => p.hints.some((h) => h.trim()) || p.final_answer_md.tri
 
 // The parts of one question (UX_DECISIONS §1.16): each part is solved on its own, with its own hints, final answer and
 // solution. The question's text above stays the shared stem. Order: drag by the three-bar handle only.
-export default function PartsEditor({ parts, onChange, hasCode, language }) {
+export default function PartsEditor({ parts, onChange, hasCode, language, imagesOn = false }) {
   const [said, setSaid] = useState('');
   const sort = useDragSort((_, from, to) => {
     onChange(arrayMove(parts, from, to));
@@ -72,7 +83,8 @@ export default function PartsEditor({ parts, onChange, hasCode, language }) {
             const it = sort.item('', i);
             const pointsBad = p.points !== '' && !(Number(p.points) >= 0 && Number(p.points) <= 1000);
             return (
-              <li key={p.key} ref={it.ref} data-sort={it['data-sort']} style={it.style} className={styles.partCard}>
+              <li key={p.key} ref={it.ref} data-sort={it['data-sort']} style={it.style} className={styles.partCard}
+                data-image-scope={imagesOn ? p.key : undefined}>
                 <div className={styles.partTop}>
                   <DragHandle sort={sort} index={i} count={parts.length} label={t.partN(name)} />
                   <span className={styles.partChip}>{t.partN(name)}</span>
@@ -86,6 +98,10 @@ export default function PartsEditor({ parts, onChange, hasCode, language }) {
                 </div>
                 <MarkdownField previewFirst autoGrow maxRows={20} label={t.partBody} rows={2}
                   value={p.body_md} onChange={(v) => update(i, { body_md: v })} />
+                {imagesOn && (
+                  <QuestionImagesEditor compact scope={p.key} items={p.images ?? []} addLabel={t.partImagesAdd(t.partN(name))}
+                    onChange={(list) => update(i, { images: list })} />
+                )}
                 <Collapsible variant="plain" defaultOpen={false}
                   title={<><Lock size={15} aria-hidden="true" /> {t.partSecrets}</>}
                   meta={hasSecrets(p) ? t.partSecretsFilled : undefined}>

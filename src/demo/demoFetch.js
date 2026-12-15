@@ -315,10 +315,31 @@ function rpc(name, a) {
     case 'save_question': return a.p?.id ?? uid('q');
     case 'save_question_parts': {
       const keep = db.qparts.filter((x) => x.question_id !== a.p_question_id);
+      const before = db.qparts.filter((x) => x.question_id === a.p_question_id);
       const saved = (a.p_parts ?? []).map((pt, i) => ({ id: pt.id || uid('qp'), question_id: a.p_question_id, position: i, label: pt.label ?? '', body_md: pt.body_md ?? '',
-        points: pt.points ?? null, question_part_hints: pt.hints ?? [], question_part_solutions: pt.solution ?? null }));
+        points: pt.points ?? null, question_part_hints: pt.hints ?? [], question_part_solutions: pt.solution ?? null,
+        question_part_images: before.find((x) => x.id === pt.id)?.question_part_images ?? [] }));
+      const gone = before.filter((x) => !saved.some((y) => y.id === x.id)).flatMap((x) => x.question_part_images ?? []);
       db.qparts = [...keep, ...saved];
-      return { ok: true, ids: saved.map((x) => x.id), removed_images: [] };
+      return { ok: true, ids: saved.map((x) => x.id), removed_images: gone.map((x) => ({ path: x.path, deletable: !db.aqImages.some((i) => i.path === x.path) })) };
+    }
+    case 'add_part_image': {
+      const part = db.qparts.find((x) => x.id === a.p_part_id); if (!part) return { ok: false, reason: 'not_found' };
+      const m = fileMeta.get(a.p_path); if (!m) return { ok: false, reason: 'not_uploaded' };
+      const mine = (part.question_part_images ??= []); if (mine.length >= 3) return { ok: false, reason: 'limit' };
+      let pos = mine.length; if (a.p_position != null && a.p_position < pos) { mine.filter((x) => x.position >= a.p_position).forEach((x) => { x.position += 1; }); pos = a.p_position; }
+      const id = uid('pimg'); mine.push({ id, path: a.p_path, alt_text: a.p_alt ?? '', width: a.p_width, height: a.p_height, position: pos, mime_type: m.type });
+      return { ok: true, id, position: pos };
+    }
+    case 'update_part_image': {
+      const x = db.qparts.flatMap((pt) => pt.question_part_images ?? []).find((i) => i.id === a.p_id); if (x) x.alt_text = a.p_alt ?? ''; return { ok: true };
+    }
+    case 'remove_part_image': {
+      const part = db.qparts.find((pt) => (pt.question_part_images ?? []).some((i) => i.id === a.p_id)); if (!part) return { ok: false };
+      const x = part.question_part_images.find((i) => i.id === a.p_id);
+      part.question_part_images = part.question_part_images.filter((i) => i !== x);
+      part.question_part_images.filter((i) => i.position > x.position).forEach((i) => { i.position -= 1; });
+      return { ok: true, path: x.path, deletable: !db.aqImages.some((i) => i.path === x.path) };
     }
     case 'add_question_image': {
       const m = fileMeta.get(a.p_path); if (!m) return { ok: false, reason: 'not_uploaded' };
