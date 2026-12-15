@@ -3,6 +3,9 @@ import { requestAiVariant } from './aiVariantClient';
 
 export const LIST_LIMIT = 200;
 
+// M8: how many parts a listed question has (0 for an ordinary question), from the embedded question_parts(count).
+export const partCountOf = (q) => q?.question_parts?.[0]?.count ?? 0;
+
 const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 // filters: { courseId, topicIds[], difficulty, sourceType, status ('active' | value | ''), search }
@@ -10,7 +13,7 @@ export function fetchQuestions(filters) {
   const withTopics = filters.topicIds?.length > 0;
   let q = supabase
     .from('questions')
-    .select(`id, title, course_id, difficulty, source_type, source_year, source_exam, status, question_type, updated_at, programming_language, is_language_neutral, question_variants(programming_language)${
+    .select(`id, title, course_id, difficulty, source_type, source_year, source_exam, status, question_type, updated_at, programming_language, is_language_neutral, question_variants(programming_language), question_parts(count)${
       withTopics ? ', question_topics!inner(topic_id)' : ''}`)
     .order('updated_at', { ascending: false })
     .limit(LIST_LIMIT);
@@ -33,7 +36,7 @@ function pickerQuery(filters, { head = false } = {}) {
   let q = supabase
     .from('questions')
     .select(head ? `id${withTopics ? ', topic_filter:question_topics!inner(topic_id)' : ''}`
-      : `id, title, body_md, difficulty, source_type, source_year, status, question_type, updated_at, question_topics(topic_id)${
+      : `id, title, body_md, difficulty, source_type, source_year, status, question_type, updated_at, question_topics(topic_id), question_parts(count)${
         withTopics ? ', topic_filter:question_topics!inner(topic_id)' : ''}`, head ? { count: 'exact', head: true } : { count: 'exact' });
   if (filters.courseId) q = q.eq('course_id', filters.courseId);
   if (withTopics) q = q.in('topic_filter.topic_id', filters.topicIds);

@@ -98,7 +98,7 @@ const tables = {
   // review screen (feedback box demo): the made-up student's answers and attempts, with the feedback row id the screen keys on
   answers: () => db.answers.map(({ id, assignment_question_id, student_id, status }) => ({ id, assignment_question_id, student_id, status })),
   answer_submissions: () => db.answer_submissions.map((x) => ({ ...x, feedback: x.feedback ? { id: `fb-${x.id}`, returned_at: null, ...x.feedback } : null })),
-  questions: () => db.questions,
+  questions: () => db.questions.map((q) => ({ ...q, question_parts: [{ count: db.qparts.filter((x) => x.question_id === q.id).length }] })),
   question_images: () => db.qimages,
   question_parts: () => db.qparts,
   assignment_question_images: () => db.aqImages,

@@ -10,12 +10,12 @@ import TextField from '../../components/ui/TextField';
 import Markdown from '../../components/markdown/Markdown';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { fetchTopics } from '../content/contentApi';
-import { fetchPickerPage, PICKER_PAGE } from '../questions/questionsApi';
+import { fetchPickerPage, partCountOf, PICKER_PAGE } from '../questions/questionsApi';
 import { descendantIds } from '../../lib/topicTree';
 import { useAsync } from '../../lib/useAsync';
 import { summarize } from './pickerSummary';
 import { DIFFICULTY_STARS, unitHue, unitOf } from '../../lib/topicColors';
-import { questionLabels as QL, questionPicker as t } from '../../i18n/he';
+import { assignments as aT, questionLabels as QL, questionPicker as t } from '../../i18n/he';
 import styles from './questionPicker.module.css';
 
 const DIFFS = Object.keys(QL.difficulty);
@@ -209,6 +209,7 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
                       <span className={styles.cardTitle}>{q.title}</span>
                       {topicTitle && hueOf.has(unitId) && <span className={styles.topicTag} style={{ '--h': hueOf.get(unitId) }}>{topicTitle}</span>}
                       <DifficultyTag value={q.difficulty} />
+                      {partCountOf(q) > 0 && <Badge tone="lavender">{aT.partsCount(partCountOf(q))}</Badge>}
                       {q.status === 'draft' && <Badge tone="butter">{QL.status.draft}</Badge>}
                     </span>
                     <span className={styles.body} data-expanded={expanded || undefined}><Markdown>{q.body_md}</Markdown></span>
