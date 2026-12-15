@@ -188,6 +188,24 @@ const mount = (path) => render(<MemoryRouter initialEntries={[path]}><Routes>
   <Route path="/teacher/questions/:questionId" element={<QuestionEditorPage />} />
   <Route path="/teacher/questions" element={<p>בנק</p>} /></Routes></MemoryRouter>);
 
+describe('QuestionEditorPage hints', () => {
+  it('shows a saved third hint and sends all three back on save', async () => {
+    const qa = await import('../questionsApi');
+    const base = (await qa.fetchQuestion('q1')).data;
+    qa.fetchQuestion.mockResolvedValueOnce({ data: { ...base, question_hints: [
+      { level: 1, content_md: 'ר1' }, { level: 2, content_md: 'ר2' }, { level: 3, content_md: 'ר3' }] }, error: null });
+    qa.saveQuestion.mockClear();
+    mount('/teacher/questions/q1');
+    await screen.findByDisplayValue('שאלה');
+    expect(screen.getByText('רמז שלישי')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('כותרת'), { target: { value: 'שאלה 2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'שמירת שאלה' }));
+    await screen.findByText('בנק');
+    expect(qa.saveQuestion.mock.calls[0][0].hints).toEqual([
+      { level: 1, content_md: 'ר1' }, { level: 2, content_md: 'ר2' }, { level: 3, content_md: 'ר3' }]);
+  });
+});
+
 describe('QuestionEditorPage with images', () => {
   it('hides the images block until the database supports it', async () => {
     st.probe = false; mount('/teacher/questions/q1');

@@ -643,6 +643,7 @@ export const questionEditor = {
   topicsNone: 'לקורס הזה עדיין אין נושאים.',
   hint1: 'רמז',
   hint2: 'רמז נוסף',
+  hint3: 'רמז שלישי',
   hintsExplain: 'רמזים נשמרים בנפרד מהשאלה, ויוצגו לתלמיד רק אחרי שתפתחו אותם.',
   solutionCode: 'קוד הפתרון',
   explanation: 'הסבר',
