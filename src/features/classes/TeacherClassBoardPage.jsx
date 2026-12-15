@@ -142,7 +142,7 @@ export default function TeacherClassBoardPage() {
       {header}
       {error && <p role="alert" className={styles.quiet}>{error}</p>}
       {!part && otherCourses.length > 1 && (
-        <ul className={page.chips} aria-label={pt.courses}>
+        <ul className={`${page.chips} ${page.courseChips}`} aria-label={pt.courses}>
           {otherCourses.map((x) => (
             <li key={x.id}>
               {x.id === courseId ? <span className={page.chip} aria-current="page">{x.title}</span>
