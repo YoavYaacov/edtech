@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MessagesSquare } from 'lucide-react';
 import { ErrorState, LoadingState, EmptyState } from '../../components/ui/States';
 import { useAuth } from '../auth/AuthProvider';
@@ -13,6 +13,8 @@ import styles from './chat.module.css';
 // (links from the class page and the private student's page) and replaces the address with the conversation's own.
 // Desktop: the list and the open conversation side by side. Phone: the list, or the conversation with a way back.
 const LIST_EVERY_MS = 15_000;
+const FROM_KEY = 'hevanti.chatFrom';
+const PHONE = '(max-width: 800px)';
 
 export default function ChatPage() {
   const { profile } = useAuth();
@@ -25,6 +27,19 @@ export default function ChatPage() {
   const [listError, setListError] = useState(false);
   const [opening, setOpening] = useState(null); // null | 'busy' | 'failed'
   const busy = useRef(false);
+
+  // On a phone the chat opens over the screen it was called from, like a pop-up that fills the screen; the red X
+  // goes back there. The chat icon passes that screen along; it is kept for the session, since moving between
+  // conversations inside the chat does not carry it.
+  const location = useLocation();
+  useEffect(() => {
+    const from = location.state?.chatFrom;
+    if (from && !from.startsWith(base)) { try { sessionStorage.setItem(FROM_KEY, from); } catch { /* ignore */ } }
+  }, [location.state, base]);
+  const close = useCallback(() => {
+    let from = null; try { from = sessionStorage.getItem(FROM_KEY); } catch { /* ignore */ }
+    navigate(from && from.startsWith(`/${role}`) && !from.startsWith(base) ? from : `/${role}`);
+  }, [navigate, role, base]);
 
   const loadList = useCallback(async () => {
     if (busy.current) return;
@@ -62,7 +77,7 @@ export default function ChatPage() {
 
   const open = opening === 'busy' ? <LoadingState label={t.opening} />
     : opening === 'failed' ? <EmptyState icon={MessagesSquare} title={t.title} body={t.notFound} />
-      : threadId ? <Guard key={threadId}><Conversation threadId={threadId} role={role} base={base} onActivity={loadList} /></Guard>
+      : threadId ? <Guard key={threadId}><Conversation threadId={threadId} role={role} base={base} onActivity={loadList} onClose={close} /></Guard>
         : <div className={styles.pickOne}><EmptyState icon={MessagesSquare} title={t.title} body={t.pickOne} tone="sky" /></div>;
 
   // The page fills what is left of the window below its own top (banner, top bar and course tabs differ by role and
@@ -80,12 +95,17 @@ export default function ChatPage() {
     };
     fit();
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    // On a phone the chat covers the screen: the page underneath does not scroll meanwhile.
+    const root = document.documentElement; const before = root.style.overflow;
+    const phone = window.matchMedia?.(PHONE);
+    const lock = () => { root.style.overflow = phone?.matches ? 'hidden' : before; };
+    lock(); phone?.addEventListener?.('change', lock);
+    return () => { window.removeEventListener('resize', fit); phone?.removeEventListener?.('change', lock); root.style.overflow = before; };
   }, []);
 
   return (
     <div ref={pageRef} className={styles.page} data-open={threadId || opening ? 'conversation' : 'list'}>
-      <ChatList chats={chats} error={listError} onRetry={loadList} role={role} base={base} activeId={threadId ?? null} />
+      <ChatList chats={chats} error={listError} onRetry={loadList} role={role} base={base} activeId={threadId ?? null} onClose={close} />
       <section className={styles.pane} aria-label={t.title}>{open}</section>
     </div>
   );

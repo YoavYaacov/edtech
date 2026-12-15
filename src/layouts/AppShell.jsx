@@ -18,7 +18,8 @@ import { preloadMenuScreens } from '../routes/lazyPages';
 import styles from './AppShell.module.css';
 
 // items: [{ to, label, icon, end? }]
-export default function AppShell({ items, top = null, outlet = null }) {
+// chat: whether the chat icon shows (a student sees it only once a course is picked: before that the chat can't open).
+export default function AppShell({ items, top = null, outlet = null, chat = true }) {
   const { profile, signOut } = useAuth();
   const { pathname } = useLocation();
   const { activeTo, press } = useActiveTo(items);
@@ -54,7 +55,7 @@ export default function AppShell({ items, top = null, outlet = null }) {
           <div className={styles.brand}><Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}>
             {collapsed ? <img src={symbolUrl} alt="" aria-hidden="true" className={styles.miniLogo} draggable="false" /> : <Logo size="sm" />}
           </Link></div>
-          <div className={styles.brandActions}><DisplaySettings /><ChatButton role={profile.role} count={chatUnread} /><NotificationBell {...bellProps} /></div>
+          <div className={styles.brandActions}><DisplaySettings />{chat && <ChatButton role={profile.role} count={chatUnread} />}<NotificationBell {...bellProps} /></div>
         </div>
         <MenuNav items={items} activeTo={activeTo} press={press} variant="side" collapsed={collapsed} label={nav.mainNav} itemClass={styles.navItem} activeClass={styles.active} />
         <div className={styles.user}>
@@ -78,7 +79,7 @@ export default function AppShell({ items, top = null, outlet = null }) {
         <Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}><Logo size="sm" /></Link>
         <div className={styles.topbarActions}>
           <DisplaySettings className={styles.touchTrigger} />
-          <ChatButton role={profile.role} count={chatUnread} />
+          {chat && <ChatButton role={profile.role} count={chatUnread} />}
           <NotificationBell {...bellProps} />
           <button type="button" className={styles.iconButton} onClick={signOut}
             aria-label={nav.signOut} title={nav.signOut}>

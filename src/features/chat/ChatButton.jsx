@@ -12,7 +12,7 @@ export default function ChatButton({ role, count }) {
   const tip = useTooltip(t.open, {});
   const here = pathname.startsWith(to);
   return (
-    <Link to={to} className={styles.bellButton} aria-label={label} aria-current={here ? 'page' : undefined} {...tip.triggerProps}>
+    <Link to={to} state={here ? undefined : { chatFrom: pathname }} className={styles.bellButton} aria-label={label} aria-current={here ? 'page' : undefined} {...tip.triggerProps}>
       <MessageCircle size={20} aria-hidden="true" />
       {count > 0 && <span className={styles.badge} aria-hidden="true">{count > 99 ? '99+' : count}</span>}
       {tip.node}

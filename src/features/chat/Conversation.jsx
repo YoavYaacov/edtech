@@ -14,6 +14,7 @@ import { chat as t, common, formatRelativeDay, formatTime } from '../../i18n/he'
 import * as api from './chatApi';
 import { announceChatRead } from './useChatUnread';
 import { MAX_BODY, canSend, mergeMessages, messageRows, sinceFor } from './chatModel';
+import CloseChat from './CloseChat';
 import styles from './chat.module.css';
 
 // One open conversation. No Realtime here: while the tab is visible it asks every few seconds for what changed
@@ -25,7 +26,7 @@ const RETENTION_CHOICES = [3, 6, 12, 18, 24, 36];
 const plain = (md) => String(md ?? '').replace(/\*\*|__|`/g, '').replace(/\s+/g, ' ').trim();
 const coarse = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
-export default function Conversation({ threadId, role, base, onActivity }) {
+export default function Conversation({ threadId, role, base, onActivity, onClose }) {
   const [info, setInfo] = useState(null);
   const [feed, setFeed] = useState(null); // { messages, pinned, canWrite, muted, blocked, hasMore, now }
   const [failed, setFailed] = useState(null); // null | 'gone' | 'error'
@@ -197,6 +198,7 @@ export default function Conversation({ threadId, role, base, onActivity }) {
           <p className={styles.convSub}>{subtitle}</p>
         </div>
         {chatMenu.length > 0 && <ActionMenu label={t.chatMenu} items={chatMenu} />}
+        <CloseChat onClose={onClose} />
       </header>
 
       {showRetention && <RetentionPanel current={info.retention_months} onClose={() => setShowRetention(false)} onSaved={reloadInfo} />}

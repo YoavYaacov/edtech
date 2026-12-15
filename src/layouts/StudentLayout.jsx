@@ -12,13 +12,14 @@ const items = [
   { to: '/student/board', hue: 24, label: nav.studentBoard, icon: School },
 ];
 
+// The chat icon shows only once a course is active: until the student picks one, the chat has nothing to open.
 // The class board only exists for a student who is in a class of the active course; a private student has no board.
 function StudentShell() {
   const { active } = useActiveCourse();
   const kind = useMyClassKind(active?.id); // null: no class page in this course
   const visible = useMemo(() => items.filter((i) => i.to !== '/student/board' || kind)
     .map((i) => (i.to === '/student/board' && kind === 'personal' ? { ...i, label: nav.studentPersonal } : i)), [kind]);
-  return <AppShell items={visible} top={<CourseTabs />} outlet={<CourseGate />} />;
+  return <AppShell items={visible} top={<CourseTabs />} outlet={<CourseGate />} chat={Boolean(active)} />;
 }
 
 // The active course is the context of the whole student environment: the tabs sit above every page.

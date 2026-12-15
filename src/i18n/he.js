@@ -2301,6 +2301,7 @@ export const chat = {
   retentionSave: 'שמירה',
   retentionSaved: 'נשמר.',
   back: 'חזרה לשיחות',
+  close: 'סגירת הצ׳אט',
   failed: 'לא הצלחנו לטעון את הצ׳אט.',
   notFound: 'השיחה לא נמצאה, או שאין לך גישה אליה.',
   opening: 'פותח את השיחה…',

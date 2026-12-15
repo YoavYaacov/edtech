@@ -138,13 +138,19 @@
     max-height: none;
     border-radius: 0;
     border: none;
+    /* over everything, the demo banner (100) included, so its header and the X are never hidden */
+    z-index: 200;
     /* keep the header and the last row clear of the notch / home indicator */
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   /* Mobile QA: comfortable touch targets (44px) and a readable badge. */
   .bellButton { width: 44px; height: 44px; }
-  .closeBtn { width: 44px; height: 44px; }
+  /* the same red X as the chat: plainly a way out of a screen that fills the phone */
+  .closeBtn { width: 44px; height: 44px; border-radius: 999px; background: var(--danger-tint, var(--rose-50)); color: var(--danger); }
+  .closeBtn:hover { background: var(--danger); color: var(--on-danger, #fff); }
+  .closeBtn svg { width: 22px; height: 22px; stroke-width: 2.5; }
+  .panelHeader { min-height: 60px; padding: var(--space-2) var(--space-3); }
   .badge { min-width: 18px; height: 18px; top: 3px; font-size: 0.75rem; }
   /* Scroll stays inside the list (no chaining to the page behind), and a long
      unbroken word (e.g. an English assignment name) wraps instead of pushing

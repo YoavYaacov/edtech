@@ -5,6 +5,7 @@ import HueAvatar from '../../components/ui/HueAvatar';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { chat as t, formatTime } from '../../i18n/he';
 import { chatKey, visibleChats } from './chatModel';
+import CloseChat from './CloseChat';
 import styles from './chat.module.css';
 
 const shortWhen = (iso) => {
@@ -14,14 +15,14 @@ const shortWhen = (iso) => {
 };
 
 // The conversations: class chats (a people icon in the class's colour) and personal chats (the person's initials).
-export default function ChatList({ chats, error, onRetry, role, base, activeId }) {
+export default function ChatList({ chats, error, onRetry, role, base, activeId, onClose }) {
   const [query, setQuery] = useState('');
   const rows = useMemo(() => visibleChats(chats ?? [], query), [chats, query]);
   const many = (chats?.length ?? 0) > 6;
 
   return (
     <nav className={styles.list} aria-label={t.listLabel}>
-      <h1 className={styles.listTitle}>{t.title}</h1>
+      <div className={styles.listHead}><h1 className={styles.listTitle}>{t.title}</h1><CloseChat onClose={onClose} /></div>
       {(role === 'teacher' || many || query) && (
         <label className={styles.search}>
           <Search size={16} aria-hidden="true" />
