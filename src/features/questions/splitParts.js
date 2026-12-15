@@ -7,22 +7,24 @@ export const LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט', '�
 const nl = (s) => (s ?? '').replace(/\r\n?/g, '\n');
 const tidy = (s) => s.replace(/^[\s ]+|[\s ]+$/g, '');
 
-// A marker is "**א.**" (bold, anywhere unless lineStart is set) or "א." at the start of a line.
+// A marker is "**א.**" (bold, anywhere unless lineStart is set), "**א. label**", or "א." at the start of a line.
 // Only the run א, ב, ג … in order counts, so a stray "ב." inside a sentence doesn't break the text.
 function findMarkers(text, { lineStart }) {
-  const re = /\*\*\s*([א-י])\s*[.)]\s*\*\*|(^|\n)[ \t]*([א-י])[.)][ \t]/g;
+  // The bold form may carry a label inside the same bold, as "**א. גבר בלי משקפיים:**" or "**ב. i.**".
+  const re = /\*\*\s*([א-י])\s*[.)]\s*(\*\*)?|(^|\n)[ \t]*([א-י])[.)][ \t]/g;
   const found = [];
   let m;
   while ((m = re.exec(text))) {
     const bold = m[1] != null;
-    const letter = bold ? m[1] : m[3];
+    const letter = bold ? m[1] : m[4];
     let start = m.index;
-    if (!bold && m[2]) start += m[2].length;
+    if (!bold && m[3]) start += m[3].length;
     if (bold && lineStart) {
       const before = text.slice(0, start);
       if (before.length && !/\n[ \t]*$/.test(before)) continue;
     }
-    found.push({ letter, start, end: m.index + m[0].length });
+    // open: the bold goes on after the letter, so the part's text has to reopen it
+    found.push({ letter, start, end: m.index + m[0].length, open: bold && m[2] == null });
   }
   const run = [];
   for (const f of found) if (f.letter === LETTERS[run.length]) run.push(f);
@@ -36,7 +38,10 @@ export function splitByMarkers(text, { lineStart = false } = {}) {
   if (marks.length < 2) return null;
   return {
     pre: tidy(src.slice(0, marks[0].start)),
-    parts: marks.map((mk, i) => tidy(src.slice(mk.end, i + 1 < marks.length ? marks[i + 1].start : src.length))),
+    parts: marks.map((mk, i) => {
+      const text = tidy(src.slice(mk.end, i + 1 < marks.length ? marks[i + 1].start : src.length));
+      return mk.open && text ? `**${text}` : text;
+    }),
   };
 }
 
