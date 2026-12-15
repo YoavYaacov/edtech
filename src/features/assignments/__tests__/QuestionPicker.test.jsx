@@ -5,7 +5,7 @@ import QuestionPicker from '../QuestionPicker';
 import { summarize } from '../pickerSummary';
 import * as qapi from '../../questions/questionsApi';
 
-vi.mock('../../questions/questionsApi', () => ({ PICKER_PAGE: 20, fetchPickerPage: vi.fn() }));
+vi.mock('../../questions/questionsApi', () => ({ PICKER_PAGE: 20, fetchPickerPage: vi.fn(), partCountOf: (q) => q?.question_parts?.[0]?.count ?? 0 }));
 vi.mock('../../content/contentApi', () => ({
   fetchTopics: () => Promise.resolve({ error: null, data: [
     { id: 'u1', parent_id: null, title: 'הסתברות', position: 1, is_archived: false },
@@ -26,6 +26,11 @@ const setup = (props = {}) => {
 const box = (n) => screen.getByRole('checkbox', { name: `בחירת השאלה: שאלה ${n}` });
 
 describe('QuestionPicker', () => {
+  it('shows how many parts a multi-part question has', async () => {
+    qapi.fetchPickerPage.mockImplementation(() => page([Q(1, { question_parts: [{ count: 3 }] }), Q(2, { question_parts: [{ count: 0 }] })]));
+    setup(); await screen.findByText('גוף 1');
+    expect(screen.getAllByText('3 סעיפים').length).toBe(1);
+  });
   it('shows the question body and the total', async () => {
     setup(); expect(await screen.findByText('גוף 1')).toBeTruthy(); expect(screen.getByText('מוצגות 3 מתוך 3')).toBeTruthy();
   });

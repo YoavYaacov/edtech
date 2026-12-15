@@ -72,3 +72,12 @@ describe('part images helpers', () => {
     expect(savedAltFor(saved, 'zz')).toEqual({});
   });
 });
+
+describe('part count in lists', () => {
+  it('reads the embedded count and treats a missing one as no parts', async () => {
+    const { partCountOf } = await import('../questionsApi');
+    expect(partCountOf({ question_parts: [{ count: 3 }] })).toBe(3);
+    expect(partCountOf({ question_parts: [] })).toBe(0);
+    expect(partCountOf({})).toBe(0);
+  });
+});

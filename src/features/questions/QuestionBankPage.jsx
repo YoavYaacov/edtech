@@ -8,12 +8,12 @@ import Select from '../../components/ui/Select';
 import Button from '../../components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { courseLanguageList, fetchCourses, fetchTopics } from '../content/contentApi';
-import { fetchQuestions, LIST_LIMIT } from './questionsApi';
+import { fetchQuestions, LIST_LIMIT, partCountOf } from './questionsApi';
 import { useAsync } from '../../lib/useAsync';
 import { buildTree, descendantIds, flattenTree } from '../../lib/topicTree';
 import { statusTone } from './questionTones';
 import DifficultyTag from '../../components/ui/DifficultyTag';
-import { common, errors, flash, formatDate, imports as importT, questionLabels as L, questions as t, languages as langNames, variants as vt } from '../../i18n/he';
+import { common, errors, flash, formatDate, imports as importT, questionLabels as L, assignments as aT, questions as t, languages as langNames, variants as vt } from '../../i18n/he';
 import styles from './questions.module.css';
 
 const toOptions = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
@@ -175,6 +175,7 @@ export default function QuestionBankPage() {
                       <span className={styles.qTitle}>{q.title}</span>
                       <span className={styles.qMeta}>
                         <DifficultyTag value={q.difficulty} />
+                        {partCountOf(q) > 0 && <Badge tone="lavender">{aT.partsCount(partCountOf(q))}</Badge>}
                         <Badge tone="neutral">
                           {L.sourceType[q.source_type]}{q.source_year ? ` ${q.source_year}` : ''}
                         </Badge>
