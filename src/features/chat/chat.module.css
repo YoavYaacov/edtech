@@ -122,3 +122,15 @@
 .retention { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); background: var(--sky-50); flex: none; }
 .retentionText { margin: 0 0 var(--space-2); font-size: var(--fs-sm); }
 .retentionRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* the two scrolling boxes get the same quiet scrollbar as the content area: thin, rounded, no arrows */
+.scroller::-webkit-scrollbar, .rows::-webkit-scrollbar { width: 8px; }
+.scroller::-webkit-scrollbar-track, .rows::-webkit-scrollbar-track { background: transparent; }
+.scroller::-webkit-scrollbar-button, .rows::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.scroller::-webkit-scrollbar-thumb, .rows::-webkit-scrollbar-thumb {
+  background-color: var(--border); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; min-height: 40px;
+}
+.scroller:hover::-webkit-scrollbar-thumb, .rows:hover::-webkit-scrollbar-thumb { background-color: var(--border-strong, var(--text-muted)); }
+@supports not selector(::-webkit-scrollbar) {
+  .scroller, .rows { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+}

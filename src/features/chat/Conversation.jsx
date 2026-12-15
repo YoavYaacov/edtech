@@ -21,6 +21,8 @@ import styles from './chat.module.css';
 // screen, mark it read.
 const POLL_MS = 3000;
 const RETENTION_CHOICES = [3, 6, 12, 18, 24, 36];
+// the pinned bar is one line of plain text: the marks of bold, italics and code are left out
+const plain = (md) => String(md ?? '').replace(/\*\*|__|`/g, '').replace(/\s+/g, ' ').trim();
 const coarse = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
 export default function Conversation({ threadId, role, base, onActivity }) {
@@ -203,7 +205,7 @@ export default function Conversation({ threadId, role, base, onActivity }) {
         <div className={styles.pinnedBar} role="region" aria-label={t.pinned}>
           <Pin size={16} aria-hidden="true" className={styles.pinIcon} />
           <ul className={styles.pinnedList}>
-            {feed.pinned.slice(-3).map((m) => <li key={m.id} className={styles.pinnedItem}><strong>{m.author_name}:</strong> {m.body}</li>)}
+            {feed.pinned.slice(-3).map((m) => <li key={m.id} className={styles.pinnedItem}><strong>{m.author_name}:</strong> {plain(m.body)}</li>)}
           </ul>
         </div>
       )}
