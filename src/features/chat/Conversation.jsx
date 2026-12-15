@@ -46,17 +46,23 @@ export default function Conversation({ threadId, role, base, onActivity, onClose
     api.markRead(threadId).then(() => { announceChatRead(); onActivity?.(); }, () => {});
   }, [threadId, onActivity]);
 
-  const load = useCallback(async () => {
+  // A first failed load is tried once more after a moment (a passing network hiccup, or the page still signing in)
+  // before the error with its retry button is shown.
+  const load = useCallback(async (again = true) => {
     setFailed(null);
+    const fail = (kind) => {
+      if (kind === 'error' && again) { setTimeout(() => load(false), 800); return; }
+      setFailed(kind);
+    };
     try {
       const [i, f] = await Promise.all([api.fetchThreadInfo(threadId), api.fetchFeed(threadId)]);
-      if (i.error || f.error) { setFailed(i.error?.code === 'P0002' || f.error?.code === 'P0002' ? 'gone' : 'error'); return; }
+      if (i.error || f.error) { fail(i.error?.code === 'P0002' || f.error?.code === 'P0002' ? 'gone' : 'error'); return; }
       setInfo(i.data);
       setFeed({ messages: f.data.messages ?? [], pinned: f.data.pinned ?? [], canWrite: f.data.can_write, muted: f.data.muted,
         blocked: f.data.blocked, hasMore: f.data.has_more, now: f.data.now });
       nearBottom.current = true;
       markSeen();
-    } catch { setFailed('error'); }
+    } catch { fail('error'); }
   }, [threadId, markSeen]);
 
   useEffect(() => { load(); }, [load]);
@@ -147,7 +153,7 @@ export default function Conversation({ threadId, role, base, onActivity, onClose
   }
   const reloadInfo = () => api.fetchThreadInfo(threadId).then(({ data }) => { if (data) setInfo(data); }, () => {});
 
-  if (failed) return failed === 'gone' ? <ErrorState message={t.notFound} /> : <ErrorState message={t.failed} onRetry={load} />;
+  if (failed) return failed === 'gone' ? <ErrorState message={t.notFound} /> : <ErrorState message={t.failed} onRetry={() => load(false)} />;
   if (!info || !feed) return <LoadingState />;
 
   const isTeacher = role === 'teacher';
