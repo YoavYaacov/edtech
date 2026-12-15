@@ -1,17 +1,16 @@
 /* Chat (M11). The page fills the content area's height: the conversations list on one side, the open conversation on
    the other. Only the message list scrolls; the header and the writing box stay put. On a phone one of the two shows. */
 .page {
-  /* desktop: the content area is the window minus the demo banner (if any); it has --space-5 above, and the page
-     pulls the larger bottom padding (--space-7) in to the same --space-5 */
-  --chat-h: calc(100dvh - var(--shell-demo-h, 0px) - 2 * var(--space-5));
+  /* --chat-h is set by the page itself (ChatPage): the window's height below the page's top, minus the phone's tab
+     bar and --chat-gap; the fallback is for the first paint. The larger bottom padding is pulled in to --chat-gap. */
+  --chat-gap: 24px;
+  --chat-h: calc(100dvh - 160px);
   display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: var(--space-4);
-  height: var(--chat-h); min-height: 420px;
-  margin-bottom: calc(var(--space-5) - var(--space-7));
+  height: var(--chat-h); min-height: 360px;
+  margin-bottom: calc(var(--chat-gap) - var(--space-7));
 }
 @media (max-width: 800px) {
-  /* phone: below the top bar (57px) and above the tab bar (64px) */
-  .page { --chat-h: calc(100dvh - var(--demo-bar-h, 0px) - 57px - 64px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px) - 2 * var(--space-5));
-    grid-template-columns: minmax(0, 1fr); min-height: 360px; }
+  .page { grid-template-columns: minmax(0, 1fr); --chat-gap: 16px; }
   .page[data-open='conversation'] .list { display: none; }
   .page[data-open='list'] .pane { display: none; }
 }

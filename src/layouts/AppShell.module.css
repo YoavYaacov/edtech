@@ -81,8 +81,7 @@
    edge). An RTL scroll box puts its bar on the left, so the box itself is LTR (bar on the right, by the sidebar) and its
    content is RTL again. Inside it, sticky elements are measured from its own top, so the demo bar's offset is 0 here. */
 @media (min-width: 801px) {
-  .shell { --shell-demo-h: var(--demo-bar-h, 0px); /* the banner's height, for full-height pages inside .main (which resets --demo-bar-h) */
-    height: calc(100dvh - var(--demo-bar-h, 0px)); min-height: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); }
+  .shell { height: calc(100dvh - var(--demo-bar-h, 0px)); min-height: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); }
   .sidebar { position: relative; top: 0; height: auto; min-height: 0; }
   .main {
     --demo-bar-h: 0px;

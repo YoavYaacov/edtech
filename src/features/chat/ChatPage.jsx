@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MessagesSquare } from 'lucide-react';
 import { ErrorState, LoadingState, EmptyState } from '../../components/ui/States';
@@ -65,8 +65,26 @@ export default function ChatPage() {
       : threadId ? <Guard key={threadId}><Conversation threadId={threadId} role={role} base={base} onActivity={loadList} /></Guard>
         : <div className={styles.pickOne}><EmptyState icon={MessagesSquare} title={t.title} body={t.pickOne} tone="sky" /></div>;
 
+  // The page fills what is left of the window below its own top (banner, top bar and course tabs differ by role and
+  // screen) and above the phone's tab bar, so only the message list scrolls. Measured, not guessed.
+  const pageRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = pageRef.current; if (!el) return undefined;
+    const fit = () => {
+      const root = el.closest('[data-scroll-root]');
+      const top = el.getBoundingClientRect().top + (root?.scrollTop ?? 0) + window.scrollY;
+      const bar = document.querySelector('[data-tabbar]');
+      const below = bar && bar.offsetParent ? bar.getBoundingClientRect().height : 0;
+      const gap = parseFloat(getComputedStyle(el).getPropertyValue('--chat-gap')) || 24;
+      el.style.setProperty('--chat-h', `${Math.max(0, Math.floor(window.innerHeight - top - below - gap))}px`);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
+
   return (
-    <div className={styles.page} data-open={threadId || opening ? 'conversation' : 'list'}>
+    <div ref={pageRef} className={styles.page} data-open={threadId || opening ? 'conversation' : 'list'}>
       <ChatList chats={chats} error={listError} onRetry={loadList} role={role} base={base} activeId={threadId ?? null} />
       <section className={styles.pane} aria-label={t.title}>{open}</section>
     </div>
