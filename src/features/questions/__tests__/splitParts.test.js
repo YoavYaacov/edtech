@@ -35,6 +35,8 @@ describe('hintParts', () => {
   it('reads the parts a hint names', () => {
     expect(hintParts('סעיף ב: בייס.', 3)).toEqual([1]);
     expect(hintParts('ב ו-ג: בינומי.', 3)).toEqual([1, 2]);
+    expect(hintParts('ב ו־ג: השתמשו בתשובת סעיף ב.', 3)).toEqual([1, 2]);
+    expect(hintParts('סעיפים א ו־ג.', 3)).toEqual([0, 2]);
     expect(hintParts('סעיפים ב, ג: משלים.', 3)).toEqual([1, 2]);
     expect(hintParts('בנות פי 1.5 מבנים.', 3)).toEqual([]);
     expect(hintParts('כל סעיף בודד נפתר לבד.', 3)).toEqual([]);

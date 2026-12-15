@@ -204,4 +204,5 @@
 .splitOffer { margin-block-end: var(--space-3); }
 .splitPreview { margin: 0 0 var(--space-3); padding-inline-start: 0; list-style: none; display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
 .splitPreview li { line-height: 1.5; }
+.splitPreview li div, .splitPreview li p { display: inline; margin: 0; }
 .splitMeta { color: var(--text-muted); font-size: var(--fs-sm); }

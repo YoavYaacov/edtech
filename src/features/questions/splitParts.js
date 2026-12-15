@@ -49,11 +49,11 @@ export function hintParts(hint, count) {
   const s = nl(hint);
   const letters = new Set();
   const take = (l) => { const i = LETTERS.indexOf(l); if (i >= 0 && i < count) letters.add(i); };
-  for (const m of s.matchAll(/(?:סעיף|סעיפים)\s+[א-י](?![א-ת])(?:\s*(?:,|ו-?|ו־)\s*[א-י](?![א-ת]))*/g)) {
-    m[0].replace(/^(?:סעיף|סעיפים)\s+/, '').split(/\s*(?:,|ו-?|ו־)\s*/).forEach(take);
+  for (const m of s.matchAll(/(?:סעיף|סעיפים)\s+[א-י](?![א-ת])(?:\s*(?:,|ו[-־]?)\s*[א-י](?![א-ת]))*/g)) {
+    m[0].replace(/^(?:סעיף|סעיפים)\s+/, '').split(/\s*(?:,|ו[-־]?)\s*/).forEach(take);
   }
-  const lead = s.match(/^\s*(?:\*\*)?[א-י](?:\s*(?:,|ו-?|ו־)\s*[א-י])*(?:\*\*)?\s*[:.]/);
-  if (lead) lead[0].replace(/[*:.\s]/g, ' ').trim().split(/\s*(?:,|ו-?|ו־|\s)\s*/).forEach(take);
+  const lead = s.match(/^\s*(?:\*\*)?[א-י](?:\s*(?:,|ו[-־]?)\s*[א-י])*(?:\*\*)?\s*[:.]/);
+  if (lead) lead[0].replace(/[*:.\s]/g, ' ').trim().split(/\s*(?:,|ו[-־]?|\s)\s*/).forEach(take);
   return [...letters].sort((a, b) => a - b);
 }
 

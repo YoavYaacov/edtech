@@ -3,13 +3,23 @@ import { Scissors } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Notice from '../../components/ui/Notice';
+import Markdown from '../../components/markdown/Markdown';
 import { questionEditor as t } from '../../i18n/he';
 import { LETTERS, planSplit } from './splitParts';
 import styles from './questions.module.css';
 
-const short = (s, n = 90) => {
+// A short one-line preview that never cuts inside $…$, so the math still renders.
+export const short = (s, n = 90) => {
   const one = s.replace(/\s+/g, ' ').trim();
-  return one.length > n ? `${one.slice(0, n)}…` : one;
+  if (one.length <= n) return one;
+  let cut = n;
+  const open = (one.slice(0, cut).match(/(?<!\\)\$/g) || []).length % 2 === 1;
+  if (open) {
+    const close = one.indexOf('$', cut);
+    cut = close < 0 ? one.lastIndexOf('$', cut - 1) : close + 1;
+  }
+  const head = one.slice(0, cut).trim();
+  return head.length < one.length ? `${head} …` : head;
 };
 
 function notesLine(notes) {
@@ -44,10 +54,10 @@ export default function SplitPartsOffer({ values, onSplit }) {
         onCancel={() => setOpen(false)}
         onConfirm={() => { setOpen(false); onSplit(plan); }}>
         <ul className={styles.splitPreview}>
-          <li><strong>{t.splitStem}:</strong> {plan.stem ? short(plan.stem) : t.splitStemEmpty}</li>
+          <li><strong>{t.splitStem}:</strong> {plan.stem ? <Markdown>{short(plan.stem)}</Markdown> : t.splitStemEmpty}</li>
           {plan.parts.map((p, i) => (
             <li key={p.key}>
-              <strong>{LETTERS[i]}.</strong> {short(p.body_md)}
+              <strong>{LETTERS[i]}.</strong> <Markdown>{short(p.body_md)}</Markdown>
               <span className={styles.splitMeta}> · {t.splitHintsN(p.hints.filter((h) => h.trim()).length)}</span>
             </li>
           ))}
