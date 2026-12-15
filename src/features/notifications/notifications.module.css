@@ -138,8 +138,8 @@
     max-height: none;
     border-radius: 0;
     border: none;
-    /* over everything, the demo banner (100) included, so its header and the X are never hidden */
-    z-index: 200;
+    /* in the demo the banner stays on top of the page, so the panel starts below it: its header and X stay visible */
+    top: var(--demo-bar-h, 0px);
     /* keep the header and the last row clear of the notch / home indicator */
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
