@@ -996,6 +996,8 @@ export const workspace = {
   explanation: 'הסבר',
   prev: 'השאלה הקודמת',
   next: 'השאלה הבאה',
+  prevPart: 'הסעיף הקודם',
+  nextPart: 'הסעיף הבא',
   prevShort: 'הקודמת',
   nextShort: 'הבאה',
   dockLabel: 'ניווט בין השאלות והגשה',

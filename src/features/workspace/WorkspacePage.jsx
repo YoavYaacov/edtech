@@ -124,6 +124,8 @@ function WorkspaceView({ data }) {
     if (opts.scrollTop) scrollToY(0, 'smooth');
   };
   // the dock arrows walk through units: the next part, then the next question
+  // the arrows say "part" when they stay inside the same question
+  const samePart = (u) => Boolean(u?.parentRow && aq?.parentRow && u.parentRow.id === aq.parentRow.id);
   const goUnit = (ui) => {
     const u = questions[ui]; if (!u) return;
     go(u.number - 1, { part: u.parentRow ? u.partIndex : null, scrollTop: true });
@@ -312,10 +314,10 @@ function WorkspaceView({ data }) {
       {aq && (
         <div className={styles.dock} role="region" aria-label={t.dockLabel}>
           <div className={styles.dockNav}>
-            <IconButton variant="secondary" icon={ChevronRight} label={t.prev} disabled={unitIndex <= 0}
+            <IconButton variant="secondary" icon={ChevronRight} label={samePart(questions[unitIndex - 1]) ? t.prevPart : t.prev} disabled={unitIndex <= 0}
               onClick={() => goUnit(unitIndex - 1)} />
             <span className={styles.dockCount}>{t.questionOf(index + 1, n)}{aq?.parentRow ? ` · ${t.partN(aq.partName)}` : ''}</span>
-            <IconButton variant="secondary" icon={ChevronLeft} label={t.next} disabled={unitIndex >= questions.length - 1}
+            <IconButton variant="secondary" icon={ChevronLeft} label={samePart(questions[unitIndex + 1]) ? t.nextPart : t.next} disabled={unitIndex >= questions.length - 1}
               onClick={() => goUnit(unitIndex + 1)} />
           </div>
 
@@ -381,7 +383,7 @@ function PartTabs({ parts, current, stateOf, onPick }) {
         return (
           <button key={p.id} type="button" role="tab" aria-selected={j === current} aria-controls="part-body"
             data-state={st} className={`${styles.partTab} ${j === current ? styles.partTabCurrent : ''}`}
-            title={`${t.partN(p.partName)} – ${t.partStates[st]}`} onClick={() => onPick(j)}>
+            title={`${t.partN(p.partName)} – ${t.partStates[st]}`} aria-label={`${t.partN(p.partName)}: ${t.partStates[st]}`} onClick={() => onPick(j)}>
             <span>{p.partName}</span>
             <Icon size={13} aria-hidden="true" />
           </button>
