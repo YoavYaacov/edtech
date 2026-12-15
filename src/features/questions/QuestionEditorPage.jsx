@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { EyeOff, Lock, Save } from 'lucide-react';
+import { EyeOff, Lock, Save, Undo2 } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import TextField from '../../components/ui/TextField';
@@ -16,6 +16,7 @@ import VariantsPanel from './VariantsPanel';
 import QuestionImagesEditor from './QuestionImagesEditor';
 import { applyImageChanges, fetchQuestionImages, probeQuestionImages, removeUnusedImageFiles } from './questionImagesApi';
 import SourceCard from './SourceCard';
+import SplitPartsOffer from './SplitPartsOffer';
 import { courseLanguageList, fetchCourses, fetchTopics } from '../content/contentApi';
 import { showsProgrammingLanguage } from '../content/courseKind';
 import { useUnsavedGuard } from '../../lib/useUnsavedGuard';
@@ -109,6 +110,7 @@ export default function QuestionEditorPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [splitUndo, setSplitUndo] = useState(null); // the text before a split, until Save
 
   // Initialize the form once data is ready.
   useEffect(() => {
@@ -316,6 +318,22 @@ export default function QuestionEditorPage() {
         <section className={styles.panel} aria-labelledby="sec-parts">
           <h2 id="sec-parts" className={styles.panelTitle}>{t.sectionParts}</h2>
           <p className={styles.muted}>{parts.length > 0 ? t.partsOwnSecrets : t.partsExplain}</p>
+          {parts.length === 0 && (
+            <SplitPartsOffer values={values} onSplit={(plan) => {
+              setSplitUndo(values.body_md);
+              setValues((v) => ({ ...v, body_md: plan.stem }));
+              setParts(plan.parts);
+              setNotice(t.splitDone(plan.parts.length));
+            }} />
+          )}
+          {splitUndo !== null && parts.length > 0 && (
+            <div>
+              <Button type="button" variant="ghost" icon={Undo2} onClick={() => {
+                setValues((v) => ({ ...v, body_md: splitUndo }));
+                setParts([]); setSplitUndo(null); setNotice('');
+              }}>{t.splitUndo}</Button>
+            </div>
+          )}
           <PartsEditor parts={parts} onChange={(list) => { setNotice(''); setParts(list); }} hasCode={hasCode} language={lang}
             imagesOn={imagesOnQ.data === true} />
         </section>
