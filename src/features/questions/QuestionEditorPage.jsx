@@ -29,7 +29,7 @@ const one = (x) => (Array.isArray(x) ? x[0] : x) ?? null; // 1:1 embeds may come
 const EMPTY = {
   title: '', course_id: '', question_type: 'code', programming_language: '', is_language_neutral: false, difficulty: 'intermediate',
   status: 'draft', source_type: 'original', source_year: '', source_exam: '', tags: '',
-  body_md: '', starter_code: '', topic_ids: [], hint1: '', hint2: '',
+  body_md: '', starter_code: '', topic_ids: [], hint1: '', hint2: '', hint3: '',
   solution_code: '', explanation_md: '', final_answer_md: '', teacher_notes: '',
 };
 
@@ -44,6 +44,7 @@ function fromRow(q) {
     topic_ids: (q.question_topics ?? []).map((x) => x.topic_id),
     hint1: hints.find((h) => h.level === 1)?.content_md ?? '',
     hint2: hints.find((h) => h.level === 2)?.content_md ?? '',
+    hint3: hints.find((h) => h.level === 3)?.content_md ?? '',
     solution_code: sol?.solution_code ?? '', explanation_md: sol?.explanation_md ?? '', final_answer_md: sol?.final_answer_md ?? '',
     teacher_notes: one(q.question_teacher_notes)?.notes_md ?? '',
   };
@@ -59,7 +60,8 @@ function toPayload(id, v, withFinalAnswer = false) {
     source_year: v.source_year ? Number(v.source_year) : null, source_exam: v.source_exam.trim(),
     tags: v.tags.split(',').map((x) => x.trim()).filter(Boolean),
     topic_ids: v.topic_ids,
-    hints: [{ level: 1, content_md: v.hint1 }, { level: 2, content_md: v.hint2 }],
+    // all three levels go back, so a third hint (259 questions have one) is never dropped by a save
+    hints: [{ level: 1, content_md: v.hint1 }, { level: 2, content_md: v.hint2 }, { level: 3, content_md: v.hint3 ?? '' }],
     // the key is sent only when the field exists in this database (and was shown), so an old backend is never given something it ignores silently
     solution: { solution_code: v.solution_code, explanation_md: v.explanation_md, ...(withFinalAnswer ? { final_answer_md: v.final_answer_md } : {}) },
     teacher_notes: v.teacher_notes,
@@ -337,6 +339,9 @@ export default function QuestionEditorPage() {
           <MarkdownField previewFirst variant="compact" autoGrow maxRows={12} label={t.hint1} rows={2} value={values.hint1} onChange={set('hint1')} />
           <MarkdownField previewFirst variant="compact" autoGrow maxRows={12} label={t.hint2} rows={2} value={values.hint2} onChange={set('hint2')} />
         </div>
+        {(values.hint2.trim() || values.hint3.trim()) && (
+          <MarkdownField previewFirst variant="compact" autoGrow maxRows={12} label={t.hint3} rows={2} value={values.hint3} onChange={set('hint3')} />
+        )}
       </section>
 
       <section className={`${styles.panel} ${styles.secret}`} aria-labelledby="sec-solution">
