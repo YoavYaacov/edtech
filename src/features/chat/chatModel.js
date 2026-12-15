@@ -49,6 +49,11 @@ export function visibleChats(chats, query) {
   return chats.filter((c) => c.last_at || c.kind === 'class');
 }
 
+// A student sees, in each course, only that course's class chats; the personal chat with the teacher is in every
+// course. classIds: a Set of the course's class ids, or null for no filter (a teacher, or the classes could not load).
+export const inCourse = (chats, classIds) => (classIds ? chats.filter((c) => c.kind !== 'class' || classIds.has(c.class_id)) : chats);
+export const unreadIn = (chats, classIds) => inCourse(chats, classIds).reduce((n, c) => n + (Number(c.unread) || 0), 0);
+
 export const chatKey = (c) => c.thread_id ?? `${c.kind}:${c.class_id ?? c.person_id}`;
 
 // A message is at most 2000 characters (the database refuses longer); blank text is not sent.

@@ -19,7 +19,7 @@ import styles from './AppShell.module.css';
 
 // items: [{ to, label, icon, end? }]
 // chat: whether the chat icon shows (a student sees it only once a course is picked: before that the chat can't open).
-export default function AppShell({ items, top = null, outlet = null, chat = true }) {
+export default function AppShell({ items, top = null, outlet = null, chat = true, chatClasses = null }) {
   const { profile, signOut } = useAuth();
   const { pathname } = useLocation();
   const { activeTo, press } = useActiveTo(items);
@@ -42,7 +42,7 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
   // sidebar and the mobile topbar below always mount — only one is
   // CSS-hidden per viewport — so fetching per-bell would double every request.
   const notif = useNotificationCenter(profile.role);
-  const chatUnread = useChatUnread();
+  const chatUnread = useChatUnread(chatClasses);
   const activeItem = items.find((i) => i.to === activeTo) ?? null;
   const area = activeItem ? { icon: activeItem.icon, hue: activeItem.hue } : null;
   const bellProps = { role: profile.role, items: notif.items,

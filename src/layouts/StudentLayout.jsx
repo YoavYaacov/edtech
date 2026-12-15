@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Home, BookOpen, Library, School } from 'lucide-react';
 import AppShell from './AppShell';
+import { useCourseClasses } from '../features/chat/useCourseClasses';
 import { ActiveCourseProvider, CourseGate, CourseTabs, useActiveCourse } from '../features/student/ActiveCourse';
 import { useMyClassKind } from '../features/classes/useMyClassInCourse';
 import { nav } from '../i18n/he';
@@ -13,13 +14,15 @@ const items = [
 ];
 
 // The chat icon shows only once a course is active: until the student picks one, the chat has nothing to open.
+// The chat list and its number show this course's class chats only, plus the personal chat with the teacher.
 // The class board only exists for a student who is in a class of the active course; a private student has no board.
 function StudentShell() {
   const { active } = useActiveCourse();
   const kind = useMyClassKind(active?.id); // null: no class page in this course
+  const chatClasses = useCourseClasses(active?.id); // the chat number counts only this course's chats
   const visible = useMemo(() => items.filter((i) => i.to !== '/student/board' || kind)
     .map((i) => (i.to === '/student/board' && kind === 'personal' ? { ...i, label: nav.studentPersonal } : i)), [kind]);
-  return <AppShell items={visible} top={<CourseTabs />} outlet={<CourseGate />} chat={Boolean(active)} />;
+  return <AppShell items={visible} top={<CourseTabs />} outlet={<CourseGate />} chat={Boolean(active)} chatClasses={chatClasses} />;
 }
 
 // The active course is the context of the whole student environment: the tabs sit above every page.

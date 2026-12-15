@@ -4,6 +4,8 @@ import { supabase } from '../../lib/supabaseClient';
 // a personal chat needs an active teacher-student link, a class chat needs the class owner or a current member.
 export const fetchMyChats = () => supabase.rpc('my_chats');
 export const fetchUnreadCount = () => supabase.rpc('my_chat_unread');
+// A student's own class memberships (RLS: only their own rows), to show each course only its own class chats.
+export const fetchMyClassCourses = () => supabase.from('class_students').select('class_id, course_id');
 // kind 'direct' + the other person's id, or kind 'class' + a regular class id. Finds the conversation or starts it.
 export const openChat = (kind, target) => supabase.rpc('open_chat', { p_kind: kind, p_target: target });
 export const fetchThreadInfo = (threadId) => supabase.rpc('chat_thread_info', { p_thread_id: threadId });

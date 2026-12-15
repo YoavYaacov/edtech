@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POLL_OVERLAP_MS, canSend, mergeMessages, messageRows, sinceFor, visibleChats } from '../chatModel';
+import { POLL_OVERLAP_MS, canSend, mergeMessages, messageRows, sinceFor, visibleChats, inCourse, unreadIn } from '../chatModel';
 
 const m = (id, created, extra = {}) => ({ id, created_at: created, updated_at: created, author_name: 'נועה', mine: false, ...extra });
 
@@ -48,5 +48,22 @@ describe('chat model', () => {
     expect(canSend('שלום')).toBe(true);
     expect(canSend('x'.repeat(2000))).toBe(true);
     expect(canSend('x'.repeat(2001))).toBe(false);
+  });
+});
+
+describe('inCourse / unreadIn', () => {
+  const chats = [
+    { kind: 'class', class_id: 'k1', unread: 2 },
+    { kind: 'class', class_id: 'k3', unread: 5 },
+    { kind: 'direct', person_id: 't1', unread: 1 },
+  ];
+  it('keeps only the course class chats and every personal chat', () => {
+    expect(inCourse(chats, new Set(['k1'])).map((c) => c.class_id ?? c.person_id)).toEqual(['k1', 't1']);
+    expect(inCourse(chats, new Set()).map((c) => c.kind)).toEqual(['direct']);
+  });
+  it('shows everything with no filter', () => { expect(inCourse(chats, null)).toHaveLength(3); });
+  it('counts unread only in what is shown', () => {
+    expect(unreadIn(chats, new Set(['k1']))).toBe(3);
+    expect(unreadIn(chats, null)).toBe(8);
   });
 });

@@ -4,7 +4,10 @@ import { MessagesSquare } from 'lucide-react';
 import { ErrorState, LoadingState, EmptyState } from '../../components/ui/States';
 import { useAuth } from '../auth/AuthProvider';
 import { chat as t } from '../../i18n/he';
+import { useActiveCourse } from '../student/ActiveCourse';
 import { fetchMyChats, openChat } from './chatApi';
+import { inCourse } from './chatModel';
+import { useCourseClasses } from './useCourseClasses';
 import ChatList from './ChatList';
 import Conversation from './Conversation';
 import styles from './chat.module.css';
@@ -27,6 +30,10 @@ export default function ChatPage() {
   const [listError, setListError] = useState(false);
   const [opening, setOpening] = useState(null); // null | 'busy' | 'failed'
   const busy = useRef(false);
+  // A student sees only the current course's class chats (and the personal chat with the teacher, in every course).
+  const { active } = useActiveCourse();
+  const classIds = useCourseClasses(role === 'student' ? active?.id : null);
+  const shown = chats && classIds !== undefined ? inCourse(chats, classIds) : null;
 
   // On a phone the chat opens over the screen it was called from, like a pop-up that fills the screen; the red X
   // goes back there. The chat icon passes that screen along; it is kept for the session, since moving between
@@ -105,7 +112,7 @@ export default function ChatPage() {
 
   return (
     <div ref={pageRef} className={styles.page} data-open={threadId || opening ? 'conversation' : 'list'}>
-      <ChatList chats={chats} error={listError} onRetry={loadList} role={role} base={base} activeId={threadId ?? null} onClose={close} />
+      <ChatList chats={listError ? chats : shown} error={listError} onRetry={loadList} role={role} base={base} activeId={threadId ?? null} onClose={close} />
       <section className={styles.pane} aria-label={t.title}>{open}</section>
     </div>
   );
