@@ -152,10 +152,13 @@ export function reorderCourses(orderedIds) {
 }
 
 // Teacher: classes (a group inside one subject) and study status per (class, topic).
-export function fetchClasses(courseId) {
-  return supabase.from('classes')
-    .select('id, title, created_at, join_requires_approval, members:class_students(student_id)')
-    .eq('course_id', courseId).order('created_at', { ascending: true });
+// regular classes of a course; a private student's personal class (M12) only when asked for
+export function fetchClasses(courseId, { includePersonal = false } = {}) {
+  let q = supabase.from('classes')
+    .select('id, title, kind, created_at, join_requires_approval, members:class_students(student_id)')
+    .eq('course_id', courseId);
+  if (!includePersonal) q = q.eq('kind', 'class');
+  return q.order('created_at', { ascending: true });
 }
 export const createClass = (courseId, title) => supabase.rpc('create_class', { p_course_id: courseId, p_title: title });
 export const deleteClass = (classId) => supabase.rpc('delete_class', { p_class_id: classId });

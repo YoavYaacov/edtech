@@ -289,7 +289,7 @@ async function fetchBoardItems() {
     kind: 'student_board',
     class_id: n.class_id,
     course_id: n.course_id,
-    classTitle: n.class_title ?? '',
+    classTitle: n.kind === 'personal' ? '' : (n.class_title ?? ''), // a personal page (M12) carries the student's own name
     excerpt: plainExcerpt(n.excerpt),
     oldest: n.created_at,
     latest: n.created_at,

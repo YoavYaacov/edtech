@@ -16,10 +16,11 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States
 import TopicPicker from '../questions/TopicPicker';
 import LessonFrame from './LessonFrame';
 import { archiveLesson, fetchBundle, fetchClassesOf, fetchLesson, restoreVersion, setEarlyAccess, setLessonTopics, unpublishLesson } from './lessonsApi';
+import { classLabel } from '../classes/classKind';
 import { fetchTopics } from '../content/contentApi';
 import { showToast } from '../../components/ui/Toast';
 import { useAsync } from '../../lib/useAsync';
-import { errors, formatDate, lessons as t, lessonsUx as u } from '../../i18n/he';
+import { errors, formatDate, lessons as t, lessonsUx as u, privateStudent as ps } from '../../i18n/he';
 import styles from './lessons.module.css';
 
 // Full-width viewer of one version: the lesson gets the screen, with a one-line bar and a way back.
@@ -145,7 +146,7 @@ export default function LessonDetailPage() {
           {classesQ.status === 'ready' && (classesQ.data.length === 0 ? <p className={styles.muted}>{t.noClasses}</p> : classesQ.data.map((c) => (
             <label key={c.id} className={styles.check}>
               <input type="checkbox" checked={early.includes(c.id)} disabled={busy}
-                onChange={(e) => act(() => setEarlyAccess(lesson.id, c.id, e.target.checked))} /> {c.title}
+                onChange={(e) => act(() => setEarlyAccess(lesson.id, c.id, e.target.checked))} /> {classLabel(c, ps.badge)}
             </label>
           )))}
         </div>

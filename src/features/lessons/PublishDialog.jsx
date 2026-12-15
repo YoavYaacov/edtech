@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Badge from '../../components/ui/Badge';
 import { fetchAvailabilityContext, publishVersion, setEarlyAccess } from './lessonsApi';
+import { classLabel } from '../classes/classKind';
 import { availableClassIds, classStates, distinctStudents } from './availability';
-import { errors, lessons as t, lessonsUx as u } from '../../i18n/he';
+import { errors, lessons as t, lessonsUx as u, privateStudent as ps } from '../../i18n/he';
 import styles from './lessons.module.css';
 
 // One publish flow for the quick publish and the lesson page. Publishing a version never changes who can see it
@@ -86,14 +87,14 @@ export default function PublishDialog({ open, lesson, versionId, onClose, onPubl
                   <li key={c.id} className={styles.pubRow}>
                     {s === 'none' ? (
                       <label className={styles.check}>
-                        <input type="checkbox" aria-label={`${u.pub.giveEarly}: ${c.title}`} checked={picked.has(c.id)} disabled={busy || published}
+                        <input type="checkbox" aria-label={`${u.pub.giveEarly}: ${classLabel(c, ps.badge)}`} checked={picked.has(c.id)} disabled={busy || published}
                           onChange={(e) => setPicked((p) => { const x = new Set(p); if (e.target.checked) x.add(c.id); else x.delete(c.id); return x; })} />
-                        <span className={styles.pubName}>{c.title}</span>
+                        <span className={styles.pubName}>{classLabel(c, ps.badge)}</span>
                         <span className={styles.pubCount}>{u.pub.students(n)}</span>
                       </label>
                     ) : (
                       <>
-                        <span className={styles.pubName}>{c.title} <span className={styles.pubCount}>{u.pub.students(n)}</span></span>
+                        <span className={styles.pubName}>{classLabel(c, ps.badge)} <span className={styles.pubCount}>{u.pub.students(n)}</span></span>
                         <Badge tone={s === 'open' ? 'mint' : 'lavender'}>{s === 'open' ? u.pub.stateOpen : u.pub.stateEarly}</Badge>
                       </>
                     )}

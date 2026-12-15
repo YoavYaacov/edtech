@@ -12,6 +12,7 @@ import Section from '../../components/ui/Section';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
 import { fetchTeacherClasses } from './classesApi';
+import { isRegularClass } from './classKind';
 import { useTaChanges } from './TaChangesBanner';
 import TaOpenClasses from './TaOpenClasses';
 import IdentityBackupCard from './IdentityBackupCard';
@@ -55,7 +56,7 @@ function NewClass({ onClose }) {
 }
 
 export default function TeacherClassesPage() {
-  const q = useAsync(() => fetchTeacherClasses(), []);
+  const q = useAsync(async () => { const r = await fetchTeacherClasses(); return { ...r, data: r.data?.filter(isRegularClass) ?? r.data }; }, []);
   const [creating, setCreating] = useState(false);
   const taItems = useTaChanges();
   const pendingOf = (classId) => taItems.find((i) => i.key === classId);

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, renderHook, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { useMyClassInCourse } from '../useMyClassInCourse';
+import { useMyClassInCourse, useMyClassKind } from '../useMyClassInCourse';
 import StudentBoardPage from '../StudentBoardPage';
 
 let classes = [];
@@ -58,6 +58,20 @@ describe('class board access', () => {
     expect(await screen.findByText('שלום כיתה')).toBeTruthy();
     expect(await screen.findByRole('img', { name: 'נלמדו 1 מתוך 2 נושאים, בלימוד 0' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'תלמידים' })).toBeNull();
+  });
+  it('private student (M12): the personal page is titled for the student, not with the student\'s own name', async () => {
+    classes = [{ class_id: 'kp1', course_id: 'c1', course_title: 'מ', class_title: 'נועה כהן', kind: 'personal' }];
+    render(routes('/student/board'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'הדף האישי שלי' })).toBeTruthy();
+    expect(screen.queryByText('נועה כהן')).toBeNull();
+    const k = renderHook(() => useMyClassKind('c1'));
+    await waitFor(() => expect(k.result.current).toBe('personal'));
+    classes = [{ class_id: 'k1', course_id: 'c1' }];
+    const r = renderHook(() => useMyClassKind('c1'));
+    await waitFor(() => expect(r.result.current).toBe('class'));
+    classes = [];
+    const n = renderHook(() => useMyClassKind('c1'));
+    await new Promise((res) => setTimeout(res, 20)); expect(n.result.current).toBe(null);
   });
   it('class page: the student sees the cards in the order the teacher set; a teacher-only card is skipped', async () => {
     classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }];

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Home, BookOpen, Library, School } from 'lucide-react';
 import AppShell from './AppShell';
 import { ActiveCourseProvider, CourseGate, CourseTabs, useActiveCourse } from '../features/student/ActiveCourse';
-import { useMyClassInCourse } from '../features/classes/useMyClassInCourse';
+import { useMyClassKind } from '../features/classes/useMyClassInCourse';
 import { nav } from '../i18n/he';
 
 const items = [
@@ -15,8 +15,9 @@ const items = [
 // The class board only exists for a student who is in a class of the active course; a private student has no board.
 function StudentShell() {
   const { active } = useActiveCourse();
-  const hasClass = useMyClassInCourse(active?.id);
-  const visible = useMemo(() => items.filter((i) => i.to !== '/student/board' || hasClass), [hasClass]);
+  const kind = useMyClassKind(active?.id); // null: no class page in this course
+  const visible = useMemo(() => items.filter((i) => i.to !== '/student/board' || kind)
+    .map((i) => (i.to === '/student/board' && kind === 'personal' ? { ...i, label: nav.studentPersonal } : i)), [kind]);
   return <AppShell items={visible} top={<CourseTabs />} outlet={<CourseGate />} />;
 }
 

@@ -2,30 +2,51 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-const m = vi.hoisted(() => ({ create: vi.fn(), demo: false, course: null }));
+const m = vi.hoisted(() => ({ create: vi.fn(), demo: false, course: null, enrolled: [] }));
 vi.mock('../../assignmentsApi', () => ({ createNewModelAssignment: m.create }));
 vi.mock('../../../content/contentApi', async (orig) => ({
   courseLanguageList: (await orig()).courseLanguageList,
   fetchCourses: vi.fn(async () => ({ data: [m.course ?? { id: 'c1', title: 'מתמטיקה', is_archived: false }], error: null })),
+  fetchEnrollments: vi.fn(async () => ({ data: m.enrolled, error: null })),
 }));
-vi.mock('../../../lessons/lessonsApi', () => ({ fetchClassesOf: vi.fn(async () => ({ data: [{ id: 'k1', title: 'י׳1' }], error: null })) }));
+vi.mock('../../../lessons/lessonsApi', () => ({ fetchClassesOf: vi.fn(async () => ({ data: [{ id: 'k1', title: 'י׳1', kind: 'class', members: [{ student_id: 's1' }] },
+  { id: 'kp2', title: 'אורי', kind: 'personal', members: [{ student_id: 's2' }] }], error: null })) }));
 vi.mock('../../../auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: 't1' } }) }));
 vi.mock('../../../../demo/demoMode', () => ({ isDemoActive: () => m.demo }));
 
 import NewAssignmentPage from '../NewAssignmentPage';
 
 function Where() { const l = useLocation(); return <div data-testid="loc">{l.pathname}{l.state?.recipientsFailed ? ' failed' : ''}{l.state?.languageMismatch ? ' language' : ''}</div>; }
-const renderPage = () => render(
-  <MemoryRouter initialEntries={['/teacher/assignments/new']}>
+const renderPage = (url = '/teacher/assignments/new') => render(
+  <MemoryRouter initialEntries={[url]}>
     <Routes>
       <Route path="/teacher/assignments/new" element={<NewAssignmentPage />} />
       <Route path="*" element={<Where />} />
     </Routes>
   </MemoryRouter>);
 
-beforeEach(() => { m.demo = false; m.course = null; m.create.mockReset(); });
+beforeEach(() => { m.demo = false; m.course = null; m.enrolled = []; m.create.mockReset(); });
 
 describe('NewAssignmentPage outside demo', () => {
+  it('recipients: classes and private students in two groups; a personal page is not offered as a class (M12)', async () => {
+    m.create.mockResolvedValue({ data: { id: 'a9' }, error: null });
+    m.enrolled = [{ student: { id: 's1', full_name: 'נועה' } }, { student: { id: 's2', full_name: 'אורי' } }];
+    renderPage('/teacher/assignments/new?course=c1&student=s2');
+    const priv = await screen.findByRole('group', { name: 'תלמידים פרטיים' });
+    expect(screen.getByRole('group', { name: 'כיתות' })).toHaveTextContent('י׳1');
+    expect(screen.getByRole('group', { name: 'כיתות' })).not.toHaveTextContent('אורי');
+    expect(priv).toHaveTextContent('אורי');
+    expect(priv).not.toHaveTextContent('נועה'); // in a class: not private
+    expect(screen.getByLabelText('אורי')).toBeChecked(); // came from the student's page
+    expect(screen.getByText('תלמיד פרטי אחד נבחרו')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('שם המטלה'), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('radio', { name: /תרגול מודרך/ }));
+    fireEvent.click(screen.getByLabelText('י׳1'));
+    fireEvent.click(screen.getByRole('button', { name: 'יצירת מטלה' }));
+    await screen.findByTestId('loc');
+    expect(m.create.mock.calls[0][1]).toMatchObject({ classIds: ['k1'], privateIds: ['s2'] });
+  });
+
   it('saves the draft for real and opens it, without the demo note', async () => {
     m.create.mockResolvedValue({ data: { id: 'a9' }, error: null });
     renderPage();

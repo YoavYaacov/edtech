@@ -47,7 +47,7 @@ export const setLessonTopics = (lessonId, topicIds) => supabase.rpc('set_lesson_
 export const setEarlyAccess = (lessonId, classId, enabled) =>
   supabase.rpc('set_lesson_early_access', { p_lesson_id: lessonId, p_class_id: classId, p_enabled: enabled });
 export const archiveLesson = (lessonId, archived) => supabase.rpc('archive_lesson', { p_lesson_id: lessonId, p_archived: archived });
-export const fetchClassesOf = (courseId) => supabase.from('classes').select('id, title').eq('course_id', courseId).order('created_at', { ascending: true });
+export const fetchClassesOf = (courseId) => supabase.from('classes').select('id, title, kind, personal_student_id, members:class_students(student_id)').eq('course_id', courseId).order('created_at', { ascending: true });
 
 // Student side. RLS returns only lessons that are published AND available to the caller's class.
 export const fetchStudentLessons = () => supabase.from('lessons')
@@ -67,7 +67,7 @@ export async function fetchStudentLesson(lessonId) {
 // Teacher: everything needed to show a lesson's real availability (list status, publish dialog). Reads only, RLS-scoped.
 export async function fetchAvailabilityContext() {
   const [cl, tp, st, ea] = await Promise.all([
-    supabase.from('classes').select('id, title, course_id, members:class_students(student_id)'),
+    supabase.from('classes').select('id, title, kind, course_id, members:class_students(student_id)'),
     supabase.from('topics').select('id, course_id, parent_id, is_archived'),
     supabase.from('topic_study_status').select('class_id, topic_id, status'),
     supabase.from('lesson_early_access').select('lesson_id, class_id'),
