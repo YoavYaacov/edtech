@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Component, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MessagesSquare } from 'lucide-react';
-import { LoadingState, EmptyState } from '../../components/ui/States';
+import { ErrorState, LoadingState, EmptyState } from '../../components/ui/States';
 import { useAuth } from '../auth/AuthProvider';
 import { chat as t } from '../../i18n/he';
 import { fetchMyChats, openChat } from './chatApi';
@@ -62,7 +62,7 @@ export default function ChatPage() {
 
   const open = opening === 'busy' ? <LoadingState label={t.opening} />
     : opening === 'failed' ? <EmptyState icon={MessagesSquare} title={t.title} body={t.notFound} />
-      : threadId ? <Conversation key={threadId} threadId={threadId} role={role} base={base} onActivity={loadList} />
+      : threadId ? <Guard key={threadId}><Conversation threadId={threadId} role={role} base={base} onActivity={loadList} /></Guard>
         : <div className={styles.pickOne}><EmptyState icon={MessagesSquare} title={t.title} body={t.pickOne} tone="sky" /></div>;
 
   return (
@@ -71,4 +71,14 @@ export default function ChatPage() {
       <section className={styles.pane} aria-label={t.title}>{open}</section>
     </div>
   );
+}
+
+// If something in one conversation fails to draw, only that pane shows an error (with a retry), not a blank app.
+class Guard extends Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error) { console.error(error); } // eslint-disable-line no-console
+  render() {
+    return this.state.failed ? <ErrorState message={t.failed} onRetry={() => this.setState({ failed: false })} /> : this.props.children;
+  }
 }

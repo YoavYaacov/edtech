@@ -225,7 +225,7 @@ export default function Conversation({ threadId, role, base, onActivity }) {
         <form className={styles.composer} onSubmit={(e) => { e.preventDefault(); send(); }}>
           <textarea className={styles.input} value={text} rows={1} dir="auto" aria-label={t.write} placeholder={t.write}
             onChange={(e) => { setText(e.target.value); setSendError(null); }} onKeyDown={onKeyDown}
-            ref={(el) => { if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; } }} />
+            ref={(el) => { if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; el.style.overflowY = el.scrollHeight > 160 ? 'auto' : 'hidden'; } }} />
           <IconButton type="submit" icon={SendHorizontal} label={t.send} variant="primary" disabled={!canSend(text)} loading={sending} />
         </form>
       )}

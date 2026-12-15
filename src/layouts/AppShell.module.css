@@ -24,6 +24,14 @@
    the sidebar — no separate desktop top bar is added just for it. */
 .brandRow { display: flex; align-items: center; justify-content: space-between; }
 .brandActions { display: flex; align-items: center; flex: 0 0 auto; }
+/* Three icon buttons (display, chat, bell) share the row with the logo, so in
+   the sidebar they are a little smaller and the row may use the padding on
+   the far side; otherwise they would sit on top of the logo at 220px. */
+.sidebar .brand { padding-inline: var(--space-1) 0; }
+.sidebar .brandRow { margin-inline-end: calc(-1 * var(--space-2)); }
+.sidebar .brandActions > :is(a, button),
+.sidebar .brandActions > div > button:first-child { width: 30px; height: 30px; }
+.sidebarCollapsed .brandRow { margin-inline-end: 0; }
 .nav { position: relative; display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; }
 /* the sliding marker behind the active item; the items sit above it */
 .marker { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius-md); background: var(--hue-50, var(--surface-sunken)); box-shadow: inset 0 0 0 1px var(--hue-200, transparent); pointer-events: none; will-change: transform; }
@@ -73,7 +81,8 @@
    edge). An RTL scroll box puts its bar on the left, so the box itself is LTR (bar on the right, by the sidebar) and its
    content is RTL again. Inside it, sticky elements are measured from its own top, so the demo bar's offset is 0 here. */
 @media (min-width: 801px) {
-  .shell { height: calc(100dvh - var(--demo-bar-h, 0px)); min-height: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); }
+  .shell { --shell-demo-h: var(--demo-bar-h, 0px); /* the banner's height, for full-height pages inside .main (which resets --demo-bar-h) */
+    height: calc(100dvh - var(--demo-bar-h, 0px)); min-height: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); }
   .sidebar { position: relative; top: 0; height: auto; min-height: 0; }
   .main {
     --demo-bar-h: 0px;
