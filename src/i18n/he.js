@@ -917,6 +917,13 @@ export const workspace = {
   // the box itself is now always shown (never absent) — see the two strings
   // below for its other two states.
   submitAssignmentReadiness: (ready, total) => `${ready} מתוך ${total} שאלות מוכנות להגשה`,
+  // M8: assignments with multi-part questions count parts and questions together
+  submitAssignmentReadinessParts: (ready, total) => `מוכנים להגשה: ${ready} מתוך ${total}`,
+  partsLabel: 'סעיפי השאלה',
+  partN: (name) => `סעיף ${name}`,
+  partsCount: (n) => `${n} סעיפים`,
+  points: (p) => `${Number(p)} נק׳`,
+  partStates: { none: 'טרם התחלת', draft: 'בעבודה', submitted: 'נשלח', reviewed: 'יש משוב' },
   submitAssignmentNeedAll: 'כדי לשלוח לבדיקה, יש לענות על כל שאלות המטלה.',
   submitAssignmentAllSent: 'כל שאלות המטלה נשלחו לבדיקה.',
   submitAssignmentTitle: 'לשלוח את המטלה לבדיקה?',

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAdoptCourse } from '../student/ActiveCourse';
 import BackLink from '../../components/ui/BackLink';
@@ -24,6 +24,7 @@ import { errors, formatDateTime, formatTime, languages, questionLabels as L, stu
 import { VERDICTS } from '../review/VerdictPicker';
 import styles from './workspace.module.css';
 import { scrollToY } from '../../lib/scrollRoot';
+import { structureQuestions } from '../../lib/questionParts';
 
 const answerState = (a) => (!a ? 'none' : a.status === 'submitted' ? 'submitted' : 'draft');
 
@@ -97,23 +98,48 @@ function WorkspaceView({ data }) {
     return m;
   });
 
-  const { assignment, questions } = data;
-  const n = questions.length;
+  const { assignment } = data;
+  // M8: a question with parts is one step; each part is answered on its own (units). Without parts, unit = question.
+  const { questions: tops, units: questions } = useMemo(() => structureQuestions(data.questions), [data.questions]);
+  const n = tops.length;
   const index = Math.min(Math.max(Number(params.get('q') || 1), 1), Math.max(n, 1)) - 1;
-  const aq = questions[index];
+  const top = tops[index];
+  const partIndex = top?.parts.length ? Math.min(Math.max(Number(params.get('p') || 1), 1), top.parts.length) - 1 : null;
+  const aq = top?.parts.length ? top.parts[partIndex] : top;
+  const unitIndex = aq ? questions.findIndex((u) => u.id === aq.id) : -1;
+  const withParts = tops.some((q) => q.parts.length > 0);
   const newModel = isNewModel(assignment);
   const answerBox = hasAnswerBox(assignment);
   const assignmentSubmit = usesAssignmentSubmit(assignment);
   const closed = assignment.status === 'closed' || (assignmentSubmit && !!mySubmittedAt);
   const stats = progressStats(questions, progress);
+  const unitTotal = questions.length;
   const submittedCount = questions.filter((q) => answers[q.id]?.status === 'submitted').length;
   // Round 6 Production fix (section 5): the two prev/next buttons below (only
   // those two — the stepper's own question buttons keep their scroll
   // position) scroll back to the top after navigating, matching the
   // already-accepted behavior on the teacher's ReviewPage.
   const go = (i, opts = {}) => {
-    setParams({ q: String(i + 1) }, { replace: false });
+    setParams(opts.part != null ? { q: String(i + 1), p: String(opts.part + 1) } : { q: String(i + 1) }, { replace: false });
     if (opts.scrollTop) scrollToY(0, 'smooth');
+  };
+  // the dock arrows walk through units: the next part, then the next question
+  const goUnit = (ui) => {
+    const u = questions[ui]; if (!u) return;
+    go(u.number - 1, { part: u.parentRow ? u.partIndex : null, scrollTop: true });
+  };
+  // state of one unit on the stepper, and of a question with parts (all parts together)
+  const unitStep = (u) => {
+    const base = answerBox ? answerState(answers[u.id]) : (progress[u.id] ? 'submitted' : 'none');
+    return answerBox ? (base === 'submitted' && reviews[u.id]?.feedback ? 'reviewed' : base)
+      : ({ solved: 'reviewed', struggling: 'draft', gave_up: 'draft' }[progress[u.id]] ?? 'none');
+  };
+  const stepOf = (q) => {
+    if (!q.parts.length) return unitStep(q);
+    const st = q.parts.map(unitStep);
+    if (st.every((x) => x === 'reviewed')) return 'reviewed';
+    if (st.every((x) => x === 'reviewed' || x === 'submitted')) return 'submitted';
+    return st.some((x) => x !== 'none') ? 'draft' : 'none';
   };
 
   const patchAnswer = (id, patch) => setAnswers((m) => ({ ...m, [id]: { ...(m[id] ?? {}), ...patch } }));
@@ -185,9 +211,9 @@ function WorkspaceView({ data }) {
             {assignment.due_at && <> · {formatDateTime(assignment.due_at)}</>}
           </p>
         </div>
-        <div className={styles.progressBox} aria-label={t.progress(submittedCount, n)}>
-          <span className={styles.progressText}>{answerBox ? t.progress(submittedCount, n) : t.progressStats(stats.tried, stats.solved, stats.total)}</span>
-          <span className={styles.progressTrack}><span className={`${styles.progressFill} motion-fill`} style={{ width: `${n ? ((answerBox ? submittedCount : stats.solved) / n) * 100 : 0}%` }} /></span>
+        <div className={styles.progressBox} aria-label={t.progress(submittedCount, unitTotal)}>
+          <span className={styles.progressText}>{answerBox ? t.progress(submittedCount, unitTotal) : t.progressStats(stats.tried, stats.solved, stats.total)}</span>
+          <span className={styles.progressTrack}><span className={`${styles.progressFill} motion-fill`} style={{ width: `${unitTotal ? ((answerBox ? submittedCount : stats.solved) / unitTotal) * 100 : 0}%` }} /></span>
         </div>
       </header>
 
@@ -201,15 +227,14 @@ function WorkspaceView({ data }) {
       )}
 
       <nav className={styles.stepper} aria-label={t.questionOf(index + 1, n)}>
-        {questions.map((q, i) => {
+        {tops.map((q, i) => {
           // Feedback now arrives Student × Assignment, not per question (Step 5),
           // so within the assignment the student needs a clear per-question signal
           // of which ones already have feedback to look at (decision 6) — a plain
           // 'submitted' no longer implies "nothing more to see here".
-          const base = answerBox ? answerState(answers[q.id]) : (progress[q.id] ? 'submitted' : 'none');
-          const st = answerBox ? (base === 'submitted' && reviews[q.id]?.feedback ? 'reviewed' : base)
-            : ({ solved: 'reviewed', struggling: 'draft', gave_up: 'draft' }[progress[q.id]] ?? 'none');
-          const Icon = !answerBox ? ({ solved: CheckCircle2, struggling: CircleHelp, gave_up: Flag }[progress[q.id]] ?? CircleDashed)
+          // M8: a question with parts shows the state of all its parts together.
+          const st = stepOf(q);
+          const Icon = !answerBox && !q.parts.length ? ({ solved: CheckCircle2, struggling: CircleHelp, gave_up: Flag }[progress[q.id]] ?? CircleDashed)
             : st === 'reviewed' ? CheckCircle2 : st === 'submitted' ? Clock : st === 'draft' ? Pencil : CircleDashed;
           return (
             <button key={q.id} type="button" onClick={() => go(i)} data-state={st}
@@ -217,7 +242,7 @@ function WorkspaceView({ data }) {
               aria-current={i === index ? 'step' : undefined} title={q.title}>
               <span className={styles.stepNum}>{i + 1}</span>
               <Icon size={14} aria-hidden="true" />
-              <span className="visually-hidden">{q.title}{answerBox && st === 'reviewed' ? ` – ${t.stepReviewed}` : ''}{!answerBox && progress[q.id] ? ` – ${t.progressStates[progress[q.id]]}` : ''}</span>
+              <span className="visually-hidden">{q.title}{q.parts.length ? ` – ${t.partsCount(q.parts.length)}` : ''}{answerBox && st === 'reviewed' ? ` – ${t.stepReviewed}` : ''}{!answerBox && !q.parts.length && progress[q.id] ? ` – ${t.progressStates[progress[q.id]]}` : ''}</span>
             </button>
           );
         })}
@@ -228,10 +253,24 @@ function WorkspaceView({ data }) {
           <main className={styles.mainCol}>
             <section className={styles.card} aria-labelledby="q-title">
               <p className={styles.eyebrow}>{t.questionOf(index + 1, n)}</p>
-              <h2 id="q-title" className={styles.qTitle}>{aq.title}</h2>
-              <div className={styles.badges}><Badge tone="sky">{L.questionType[aq.question_type]}</Badge>{aq.question_type !== 'text' && aq.programming_language && <Badge tone="lavender"><span dir="ltr">{languages[aq.programming_language] ?? aq.programming_language}</span></Badge>}</div>
-              <Markdown>{aq.body_md}</Markdown>
-              <AssignmentQuestionImages aqId={aq.id} />
+              <h2 id="q-title" className={styles.qTitle}>{top.title}</h2>
+              <div className={styles.badges}><Badge tone="sky">{L.questionType[top.question_type]}</Badge>{top.question_type !== 'text' && top.programming_language && <Badge tone="lavender"><span dir="ltr">{languages[top.programming_language] ?? top.programming_language}</span></Badge>}</div>
+              <Markdown>{top.body_md}</Markdown>
+              <AssignmentQuestionImages aqId={top.id} />
+              {top.parts.length > 0 && (
+                <PartTabs parts={top.parts} current={partIndex} stateOf={unitStep}
+                  onPick={(j) => go(index, { part: j })} />
+              )}
+              {top.parts.length > 0 && (
+                <div className={styles.partBody} id="part-body" role="tabpanel" aria-label={t.partN(aq.partName)}>
+                  <p className={styles.partHead}>
+                    <span className={styles.partName}>{t.partN(aq.partName)}</span>
+                    {aq.points != null && <span className={styles.muted}>{t.points(aq.points)}</span>}
+                  </p>
+                  <Markdown>{aq.body_md}</Markdown>
+                  <AssignmentQuestionImages aqId={aq.id} />
+                </div>
+              )}
             </section>
 
             {answerBox ? <AnswerEditor key={aq.id} aq={aq} course={assignment.course} answer={answers[aq.id]} closed={closed} review={reviews[aq.id]}
@@ -273,11 +312,11 @@ function WorkspaceView({ data }) {
       {aq && (
         <div className={styles.dock} role="region" aria-label={t.dockLabel}>
           <div className={styles.dockNav}>
-            <IconButton variant="secondary" icon={ChevronRight} label={t.prev} disabled={index === 0}
-              onClick={() => go(index - 1, { scrollTop: true })} />
-            <span className={styles.dockCount}>{t.questionOf(index + 1, n)}</span>
-            <IconButton variant="secondary" icon={ChevronLeft} label={t.next} disabled={index >= n - 1}
-              onClick={() => go(index + 1, { scrollTop: true })} />
+            <IconButton variant="secondary" icon={ChevronRight} label={t.prev} disabled={unitIndex <= 0}
+              onClick={() => goUnit(unitIndex - 1)} />
+            <span className={styles.dockCount}>{t.questionOf(index + 1, n)}{aq?.parentRow ? ` · ${t.partN(aq.partName)}` : ''}</span>
+            <IconButton variant="secondary" icon={ChevronLeft} label={t.next} disabled={unitIndex >= questions.length - 1}
+              onClick={() => goUnit(unitIndex + 1)} />
           </div>
 
           {!closed && answerBox && !assignmentSubmit && (
@@ -291,7 +330,7 @@ function WorkspaceView({ data }) {
                 <>
                   <span className={allAnswered ? styles.readyOk : styles.readyNo} role="status">
                     {allAnswered ? <CheckCircle2 size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
-                    <span className={styles.readyLong}>{t.submitAssignmentReadiness(answeredRemaining.length, remainingQuestions.length)}</span>
+                    <span className={styles.readyLong}>{withParts ? t.submitAssignmentReadinessParts(answeredRemaining.length, remainingQuestions.length) : t.submitAssignmentReadiness(answeredRemaining.length, remainingQuestions.length)}</span>
                     <span className={styles.readyShort} aria-hidden="true">{answeredRemaining.length}/{remainingQuestions.length}</span>
                   </span>
                   {!allAnswered && <span id="submit-need-all" className="visually-hidden">{t.submitAssignmentNeedAll}</span>}
@@ -327,6 +366,27 @@ function WorkspaceView({ data }) {
         <ConfirmDialog open title={t.submitAssignmentTitle} body={submitState.error} confirmLabel={null}
           onCancel={() => setSubmitState(null)} />
       )}
+    </div>
+  );
+}
+
+// M8: the parts of one question, as a row of small tabs (א, ב, ג …) with each part's own state icon
+function PartTabs({ parts, current, stateOf, onPick }) {
+  const ICON = { reviewed: CheckCircle2, submitted: Clock, draft: Pencil, none: CircleDashed };
+  return (
+    <div className={styles.partTabs} role="tablist" aria-label={t.partsLabel}>
+      {parts.map((p, j) => {
+        const st = stateOf(p);
+        const Icon = ICON[st] ?? CircleDashed;
+        return (
+          <button key={p.id} type="button" role="tab" aria-selected={j === current} aria-controls="part-body"
+            data-state={st} className={`${styles.partTab} ${j === current ? styles.partTabCurrent : ''}`}
+            title={`${t.partN(p.partName)} – ${t.partStates[st]}`} onClick={() => onPick(j)}>
+            <span>{p.partName}</span>
+            <Icon size={13} aria-hidden="true" />
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -1,20 +1,20 @@
 import { teacherFirstName } from './aids';
 import { supabase } from '../../lib/supabaseClient';
+import { leafRows } from '../../lib/questionParts';
 
 // Student side. RLS returns only published/closed assignments assigned to
 // the caller, and only hints/solutions that were revealed to the caller.
 
+const MY_A = (aq) => `id, title, status, due_at, published_at, course_id, course:courses(title), assignment_questions(${aq})`;
 export async function fetchMyAssignments() {
-  const [a, ans] = await Promise.all([
-    supabase.from('assignments')
-      .select('id, title, status, due_at, published_at, course_id, course:courses(title), assignment_questions(id)')
-      .order('published_at', { ascending: false }),
-    supabase.from('answers').select('assignment_question_id, status'),
-  ]);
+  const list = (cols) => supabase.from('assignments').select(MY_A(cols)).order('published_at', { ascending: false });
+  const [first, ans] = await Promise.all([list('id, parent_id'), supabase.from('answers').select('assignment_question_id, status')]);
+  // parent_id exists only after M8; before it every row is a plain question
+  const a = missingColumn(first.error) ? await list('id') : first;
   if (a.error || ans.error) return { data: null, error: a.error || ans.error };
   const status = new Map((ans.data ?? []).map((x) => [x.assignment_question_id, x.status]));
   const data = (a.data ?? []).map((x) => {
-    const ids = x.assignment_questions.map((q) => q.id);
+    const ids = leafRows(x.assignment_questions).map((q) => q.id); // a question with parts counts its parts, not its stem
     return {
       ...x,
       total: ids.length,
@@ -31,14 +31,17 @@ const A_OLD = 'id, title, instructions_md, status, due_at, course_id, course:cou
 const A_NEW = `${A_OLD}, kind, response_mode, submission_required, hints_enabled, hints_staged, answer_visibility, answer_reveal_at, solution_visibility, solution_reveal_at, tracking_level, allow_late_submission`;
 const Q_OLD = 'id, position, title, body_md, question_type, programming_language, starter_code, hint_count, has_solution, hint_policy, solution_policy';
 const Q_NEW = `${Q_OLD}, has_final_answer`;
+const Q_PARTS = `${Q_NEW}, parent_id, part_label, points`; // M8
 const missingColumn = (e) => e && (e.code === '42703' || /column .* does not exist/i.test(e.message ?? ''));
 
 export async function fetchWorkspace(assignmentId) {
   let a = await supabase.from('assignments').select(A_NEW).eq('id', assignmentId).maybeSingle();
   if (missingColumn(a.error)) a = await supabase.from('assignments').select(A_OLD).eq('id', assignmentId).maybeSingle();
   if (a.error || !a.data) return { data: null, error: a.error };
-  let q = await supabase.from('assignment_questions').select(Q_NEW).eq('assignment_id', assignmentId).order('position', { ascending: true });
-  if (missingColumn(q.error)) q = await supabase.from('assignment_questions').select(Q_OLD).eq('assignment_id', assignmentId).order('position', { ascending: true });
+  const qs = (cols) => supabase.from('assignment_questions').select(cols).eq('assignment_id', assignmentId).order('position', { ascending: true });
+  let q = await qs(Q_PARTS);
+  if (missingColumn(q.error)) q = await qs(Q_NEW);
+  if (missingColumn(q.error)) q = await qs(Q_OLD);
   if (q.error) return { data: null, error: q.error };
   const ids = q.data.map((x) => x.id);
   // new tables: absent before M13 → treated as empty, never an error for the student

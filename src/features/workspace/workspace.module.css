@@ -41,6 +41,26 @@
 .stepCurrent { outline: 3px solid var(--lavender-200); border-color: var(--primary); }
 .stepNum { font-variant-numeric: tabular-nums; }
 
+/* M8: parts of one question — small tabs under the stem, same state colors as the stepper */
+.partTabs { display: flex; flex-wrap: wrap; gap: 6px; padding-top: var(--space-2); border-top: 1px dashed var(--border); }
+.partTab {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 34px; min-width: 44px; justify-content: center; padding-inline: var(--space-2);
+  border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface);
+  color: var(--text-muted); cursor: pointer; font-weight: 700;
+}
+.partTab[data-state='draft'] { background: var(--butter-50); border-color: var(--butter-200); color: var(--butter-700); }
+.partTab[data-state='submitted'] { background: var(--peach-50); border-color: var(--peach-200); color: var(--peach-700); }
+.partTab[data-state='reviewed'] { background: var(--mint-50); border-color: var(--mint-200); color: var(--mint-700); }
+.partTabCurrent { outline: 3px solid var(--lavender-200); border-color: var(--primary); }
+.partBody {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md, 12px);
+  background: var(--lavender-50); border: 1px solid var(--lavender-200);
+}
+.partHead { display: flex; align-items: baseline; gap: var(--space-2); }
+.partName { font-weight: 700; color: var(--lavender-700); }
+
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-4); align-items: start; }
 .mainCol, .sideCol { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .sideCol { position: sticky; top: calc(var(--demo-bar-h, 0px) + var(--space-4)); }
