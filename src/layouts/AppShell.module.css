@@ -1,5 +1,5 @@
 .shell {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--demo-bar-h, 0px)); /* the demo banner sits above the shell */
   display: grid;
   grid-template-columns: var(--nav-width) 1fr;
   transition: grid-template-columns var(--dur) var(--ease-out);
@@ -200,3 +200,6 @@
 }
 .homeLink { display: inline-flex; color: inherit; }
 .homeLink:hover { text-decoration: none; }
+
+/* A student lesson in "interactive TV" mode fills the screen: less empty space around it, so the step gets the room. */
+.content:has([data-lesson-page] iframe[data-stage]) { padding-top: var(--space-3); padding-bottom: var(--space-3); }
