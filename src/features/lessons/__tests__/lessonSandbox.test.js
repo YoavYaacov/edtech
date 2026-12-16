@@ -56,3 +56,32 @@ describe('local progress is per user + lesson + published version', () => {
     expect(readProgress(v1)).toEqual({ step: 3 });
   });
 });
+
+describe('fonts inside the sandbox', () => {
+  const plain = '<!DOCTYPE html><html lang="he" dir="rtl"><head><style>body{font-family:"Rubik",sans-serif}</style></head><body><h1>שלום</h1><button>הבא</button><code>x=1</code></body></html>';
+  it('every lesson (opted in or not) gets the app\'s own Rubik as data: fonts, before the lesson\'s own styles', () => {
+    const doc = new DOMParser().parseFromString(buildSrcdoc(plain, init), 'text/html');
+    const st = doc.getElementById('hv-fonts');
+    expect(st).not.toBeNull();
+    const css = st.textContent;
+    expect(css.match(/@font-face\{font-family:"Rubik"/g)).toHaveLength(2);
+    expect(css).toContain('font-weight:300 900');
+    expect(css).toMatch(/url\("data:font\/woff2;base64,[A-Za-z0-9+/=]{1000,}"\)/);
+    expect(css).toContain('U+0590-05FF'); // Hebrew
+    expect(css).not.toMatch(/url\((?!"data:)/); // no network font source
+    const styles = [...doc.head.querySelectorAll('style')];
+    expect(styles.indexOf(st)).toBeLessThan(styles.findIndex((s) => s.textContent.includes('body{font-family')));
+  });
+  it('defaults: Rubik for text, headings and buttons; a dedicated monospace for code; zero specificity', () => {
+    const css = new DOMParser().parseFromString(buildSrcdoc(plain, init), 'text/html').getElementById('hv-fonts').textContent;
+    expect(css).toMatch(/--hv-font:"Rubik"/);
+    expect(css).toMatch(/--hv-font-code:[^;}]*monospace/);
+    expect(css).toContain(':where(html){font-family:var(--hv-font)}');
+    expect(css).toContain(':where(button,input,select,textarea,optgroup){font-family:inherit}');
+    expect(css).toContain(':where(code,pre,kbd,samp){font-family:var(--hv-font-code)}');
+  });
+  it('the CSP is unchanged: fonts from data: only', () => {
+    expect(CSP).toContain('font-src data:');
+    expect(CSP).not.toMatch(/font-src[^;]*(self|https?:|\*)/);
+  });
+});
