@@ -87,6 +87,7 @@ export default function ChatPage() {
     return () => { live = false; };
   }, [wantClass, wantPerson, base, navigate, loadList]);
 
+  const unreadAll = (shown ?? []).reduce((n, c) => n + (Number(c.unread) || 0), 0);
   // The header: the open conversation's own details once it has them, until then its row in the list.
   const [convHead, setConvHead] = useState(null);
   const [slot, setSlot] = useState(null);
@@ -94,7 +95,7 @@ export default function ChatPage() {
   const row = threadId ? (chats ?? []).find((c) => c.thread_id === threadId) : null;
   const head = threadId
     ? (convHead?.threadId === threadId ? convHead : row ? headFromRow(row) : { mode: 'conv', title: t.title })
-    : { mode: 'list', title: t.title, sub: opening === 'busy' ? t.opening : shown ? t.chatsCount(shown.length) : null };
+    : { mode: 'list', title: t.title, sub: opening === 'busy' ? t.opening : unreadAll > 0 ? t.unread(unreadAll) : null };
 
   const open = opening === 'busy' ? <ConversationSkeleton />
     : opening === 'failed' ? <EmptyState icon={MessagesSquare} title={t.title} body={t.notFound} />
