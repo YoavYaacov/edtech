@@ -96,7 +96,15 @@ export default function LessonFrame({ html, storageKey = null, title, fill = fal
     measure();
     window.addEventListener('resize', later);
     window.visualViewport?.addEventListener('resize', later);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', later); window.visualViewport?.removeEventListener('resize', later); };
+    // the page above the frame (tabs, breadcrumb, banners) can still be settling: re-measure when it changes size
+    const root = ref.current?.closest('[data-scroll-root]');
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(later) : null;
+    if (ro) [root, root?.firstElementChild, document.body].forEach((el) => el && ro.observe(el));
+    const timers = [250, 1000].map((ms) => setTimeout(later, ms));
+    return () => {
+      cancelAnimationFrame(raf); ro?.disconnect(); timers.forEach(clearTimeout);
+      window.removeEventListener('resize', later); window.visualViewport?.removeEventListener('resize', later);
+    };
   }, [stage, fill]);
   const displayKey = JSON.stringify(display);
   useEffect(() => {

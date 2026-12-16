@@ -31,6 +31,8 @@
 
   var CSS = [
     'html[data-hv-stage],html[data-hv-stage] body{height:100%;margin:0;overflow:hidden!important}',
+    /* the app's own background shows around the step (no second box around the lesson card) */
+    'html[data-hv-stage],html[data-hv-stage] body{background:transparent!important}',
     /* only the steps and the bar are shown: anything else in the page stays out of the screen and out of the tab order */
     'html[data-hv-stage] body{visibility:hidden}',
     'html[data-hv-stage] .hv-step{visibility:visible;position:fixed!important;box-sizing:border-box;margin:0!important;overflow:hidden;max-width:none!important;max-height:none!important}',
