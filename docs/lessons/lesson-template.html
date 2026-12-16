@@ -10,7 +10,8 @@
 </script>
 <style>
   /* כל הצבעים והגדלים דרך משתני --hv-*; גדלים ב-rem/em בלבד (לא px) כדי שגודל הגופן יעבוד */
-  body { margin: 0; font-family: "Rubik", system-ui, sans-serif; font-size: 1rem; }
+  /* גופן: האפליקציה טוענת Rubik מקומי בכל שיעורון. לא להטמיע גופן ולא לקשר ל-Google Fonts. קוד: var(--hv-font-code) */
+  body { margin: 0; font-family: var(--hv-font, "Rubik", "Segoe UI", Arial, sans-serif); font-size: 1rem; }
   main { max-width: 46rem; margin-inline: auto; padding: 1.5rem 1rem 3rem; }
   h1 { font-size: 1.6rem; margin: 0 0 1rem; }
   h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
