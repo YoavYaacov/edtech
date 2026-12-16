@@ -19,6 +19,8 @@ import styles from './AppShell.module.css';
 
 // items: [{ to, label, icon, end? }]
 // chat: whether the chat icon shows (a student sees it only once a course is picked: before that the chat can't open).
+const CHAT_PATH = /^\/(teacher|student)\/chat(\/|$)/;
+
 export default function AppShell({ items, top = null, outlet = null, chat = true, chatClasses = null }) {
   const { profile, signOut } = useAuth();
   const { pathname } = useLocation();
@@ -29,9 +31,14 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
   useEffect(() => { preloadMenuScreens(); }, []);
   // A short, subtle entry for the new screen (opacity/transform only, 150ms). It never hides the content: it starts almost
   // opaque, runs on the live element (no remount, no fade-out first) and is skipped under reduced motion.
-  const contentRef = useRef(null); const first = useRef(true);
+  // Not into, out of or within the chat: on a phone the chat is a fixed full-screen layer inside this content, and a
+  // transform on an ancestor makes it position against the content box for those 150ms, so the whole chat would drop
+  // below the top bar (and the demo banner) and jump back. The chat has its own entry and slides.
+  const contentRef = useRef(null); const first = useRef(true); const prevPath = useRef(pathname);
   useLayoutEffect(() => {
+    const was = prevPath.current; prevPath.current = pathname;
     if (first.current) { first.current = false; return; }
+    if (CHAT_PATH.test(pathname) || CHAT_PATH.test(was)) return;
     const el = contentRef.current;
     const reduce = document.documentElement.dataset.motion === 'reduce' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduce || !el?.animate) return;
