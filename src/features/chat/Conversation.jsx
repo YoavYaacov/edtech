@@ -114,6 +114,14 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
     if (nearBottom.current) el.scrollTop = el.scrollHeight;
   }, [feed?.messages]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // When the box gets shorter (the phone's keyboard opens) the newest message stays in view, as in WhatsApp
+  useEffect(() => {
+    const el = scroller.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => { if (nearBottom.current) el.scrollTop = el.scrollHeight; });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [!!feed]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function onScroll() {
     const el = scroller.current; if (!el) return;
     nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
