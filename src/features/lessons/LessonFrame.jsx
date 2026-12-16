@@ -91,28 +91,7 @@ export default function LessonFrame({ html, storageKey = null, title, fill = fal
   useLayoutEffect(() => {
     if (!stage) return undefined;
     let raf = 0;
-    // fill: whatever the estimate misses (margins, the inline frame's baseline gap, sticky bars) shows up as the page
-    // still scrolling. That overflow is added to a correction kept for this frame, so the height settles on an exact
-    // fit instead of flipping between the estimate and the fix.
-    let corr = 0;
-    const overflow = () => {
-      const frame = ref.current;
-      const rootEl = frame?.closest('[data-scroll-root]');
-      const sc = rootEl && /(auto|scroll)/.test(getComputedStyle(rootEl).overflowY) ? rootEl : document.scrollingElement;
-      return sc ? Math.max(0, sc.scrollHeight - sc.clientHeight) : 0;
-    };
-    const measure = () => {
-      raf = 0;
-      if (!ref.current) return;
-      const base = stageHeight(ref.current, fill);
-      if (fill) {
-        // the overflow was measured with the frame at its current height: what it would be at the new height
-        const over = overflow();
-        const extra = over > 0 ? over + (base - corr) - ref.current.offsetHeight : 0;
-        if (extra > 1) corr = Math.min(240, corr + extra);
-      }
-      setStageH(Math.max(MIN_STAGE, base - corr));
-    };
+    const measure = () => { raf = 0; if (ref.current) setStageH(stageHeight(ref.current, fill)); };
     const later = () => { if (!raf) raf = requestAnimationFrame(measure); };
     measure();
     window.addEventListener('resize', later);

@@ -1,5 +1,5 @@
 .shell {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--demo-bar-h, 0px)); /* the demo banner sits above the shell */
   display: grid;
   grid-template-columns: var(--nav-width) 1fr;
   transition: grid-template-columns var(--dur) var(--ease-out);
