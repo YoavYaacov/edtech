@@ -1,4 +1,5 @@
 import { FONT_CSS } from './lessonFonts';
+import STAGE_JS from './stage/hv-stage.js?raw';
 
 // Isolation of lesson code. Three independent layers:
 //  1. <iframe sandbox="allow-scripts"> WITHOUT allow-same-origin => opaque origin: no access to the app's DOM,
@@ -47,6 +48,15 @@ export function displayAttrs(v) {
   return a;
 }
 export const supportsDisplay = (doc) => !!doc.head.querySelector('meta[name="hevanti-display"]');
+// "Interactive TV" lessons: one screen per step, fixed arrows, no scrolling (stage/hv-stage.js). The app sizes the frame to
+// the screen instead of to the content.
+export const supportsStage = (doc) => !!doc.head.querySelector('meta[name="hevanti-stage"][content="1"]');
+export function isStageLesson(html) {
+  return supportsStage(new DOMParser().parseFromString(String(html ?? ''), 'text/html'));
+}
+export { STAGE_JS };
+// Script text inside <script>: "</script" (any case) would end the element early.
+const scriptSafe = (code) => String(code).replace(/<\/(script)/gi, '<\\/$1');
 
 // Tokens a lesson can use as var(--hv-*). Figures (graphs, diagrams, drawings) sit on --hv-figure-bg, which stays light in
 // every mode, and use --hv-c1..c6 (colorblind-safe, identical in every mode) so colors keep their pedagogical meaning.
@@ -76,12 +86,16 @@ export const MAX_PROGRESS_BYTES = 64 * 1024;
 export const MIN_FRAME_HEIGHT = 200;
 export const MAX_FRAME_HEIGHT = 40000;
 
-// Runs inside the lesson. Exposes window.Hevanti = { progress.get/set, scrollTo(elOrY), viewportHeight }.
+// Runs inside the lesson. Exposes window.Hevanti = { progress.get/set, scrollTo(elOrY), viewportHeight, display, stageProgress }.
+// Stage lessons (<meta name="hevanti-stage" content="1">) keep the current step next to the lesson's own value:
+// stored { __hvStage: 1, s: {step, seen}, v: <lesson value> }; Hevanti.progress still reads and writes only <lesson value>.
 // --hv-vh (CSS var) = visible height available to the lesson: use it instead of 100vh (avoids height feedback loops).
 const BRIDGE = `(function(){
-var INIT=__INIT__,P=window.parent,progress=INIT.progress;
+var INIT=__INIT__,P=window.parent,STG=INIT.stage===true,raw=INIT.progress,progress=raw,sp=null;
+if(STG&&raw&&typeof raw==='object'&&raw.__hvStage===1){progress=raw.v===undefined?null:raw.v;sp=raw.s===undefined?null:raw.s;}
 function post(m){m.hevanti=1;m.token=INIT.token;P.postMessage(m,'*');}
 function clone(v){return v===undefined?null:JSON.parse(JSON.stringify(v));}
+function saveP(){post({type:'progress',value:STG?{__hvStage:1,s:sp,v:progress}:progress});}
 function setVh(v){document.documentElement.style.setProperty('--hv-vh',v+'px');}
 setVh(INIT.vh);
 var FS={1:1,2:1.125,3:1.25,4:1.5},cur=null,subs=[];
@@ -90,7 +104,8 @@ function setA(r,n,on,val){if(on)r.setAttribute(n,val);else r.removeAttribute(n);
 function applyDisplay(v){var d=norm(v),r=document.documentElement;cur=d;r.setAttribute('data-hv-theme',d.theme);r.setAttribute('data-hv-font',String(d.font));setA(r,'data-hv-contrast',d.contrast,'high');setA(r,'data-hv-soft',d.soft,'on');setA(r,'data-hv-reading',d.reading,'relaxed');setA(r,'data-hv-motion',d.motion,'reduce');r.style.setProperty('--hv-font-scale',String(FS[d.font]));subs.forEach(function(f){try{f(clone(d));}catch(e){}});}
 if(INIT.display)applyDisplay(INIT.display);
 window.Hevanti=Object.freeze({version:1,
-progress:Object.freeze({get:function(){return clone(progress);},set:function(v){progress=clone(v);post({type:'progress',value:progress});}}),
+progress:Object.freeze({get:function(){return clone(progress);},set:function(v){progress=clone(v);saveP();}}),
+stageProgress:STG?Object.freeze({get:function(){return clone(sp);},set:function(v){sp=clone(v);saveP();}}):null,
 scrollTo:function(t){var y=typeof t==='number'?t:(t&&t.getBoundingClientRect?t.getBoundingClientRect().top+window.pageYOffset:0);post({type:'scroll',y:y});},
 viewportHeight:function(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hv-vh'))||INIT.vh;},\ndisplay:Object.freeze({get:function(){return clone(cur);},onChange:function(f){if(typeof f==='function')subs.push(f);}})});
 window.addEventListener('message',function(e){var d=e.data;if(!(e.source===P&&d&&d.hevanti===1&&d.token===INIT.token))return;if(d.type==='viewport'&&typeof d.vh==='number')setVh(d.vh);else if(d.type==='display'&&INIT.display)applyDisplay(d.value);});
@@ -115,13 +130,14 @@ export function buildSrcdoc(bundleHtml, init) {
   const parsed = new DOMParser().parseFromString(String(bundleHtml), 'text/html'); // inert: nothing runs here
   parsed.head.querySelectorAll('meta[http-equiv], base').forEach((n) => n.remove());
   const optIn = supportsDisplay(parsed);
+  const stage = supportsStage(parsed);
   const own = Array.from(parsed.documentElement.attributes).filter((a) => !a.name.startsWith('data-hv-'));
   const shown = optIn ? displayAttrs(init.display) : {};
   const attrs = [...own.map((a) => [a.name, a.value]), ...Object.entries(shown)]
     .map(([n, v]) => ` ${n}="${esc(v)}"`).join('');
   const base = optIn ? `<style id="hv-display">${DISPLAY_CSS}</style>` : '';
   // Every lesson gets the app's Rubik and code font (lessonFonts.js), whether or not it opted in to display settings.
-  const inject = `<meta http-equiv="Content-Security-Policy" content="${esc(CSP)}"><script>${BRIDGE.replace('__INIT__', safeJson({ ...init, display: optIn ? normalizeDisplay(init.display) : null }))}</script><style id="hv-fonts">${FONT_CSS}</style>${base}`;
+  const inject = `<meta http-equiv="Content-Security-Policy" content="${esc(CSP)}"><script>${BRIDGE.replace('__INIT__', safeJson({ ...init, stage, display: optIn ? normalizeDisplay(init.display) : null }))}</script>${stage ? `<script>${scriptSafe(STAGE_JS)}</script>` : ''}<style id="hv-fonts">${FONT_CSS}</style>${base}`;
   return `<!DOCTYPE html><html${attrs}><head>${inject}${parsed.head.innerHTML}</head>${parsed.body.outerHTML}</html>`;
 }
 

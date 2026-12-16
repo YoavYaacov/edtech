@@ -3,48 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- חובה: מצהיר שהשיעורון תומך בהגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, מרווחי קריאה, מרוכך, הפחתת אנימציות) -->
+<!-- חובה: הגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, מרווחי קריאה, מרוכך, הפחתת אנימציות) -->
 <meta name="hevanti-display" content="1">
+<!-- חובה: "טלוויזיה אינטראקטיבית". כל <section class="hv-step"> הוא מסך אחד; האפליקציה מציגה שלב אחד בכל פעם,
+     עם חיצים קבועים למטה ובלי גלילה. עד 7 שלבים. כל התוכן בתוך השלבים: מחוץ להם לא מוצג דבר. -->
+<meta name="hevanti-stage" content="1">
 <script type="application/json" id="hevanti-manifest">
-{ "format": 1, "lessonId": "template-example", "title": "שם השיעורון", "subject": "מתמטיקה", "contentVersion": "1.0" }
+{ "format": 1, "lessonId": "template-example", "title": "שיפוע של ישר", "subject": "מתמטיקה", "contentVersion": "2.0" }
 </script>
 <style>
-  /* כל הצבעים והגדלים דרך משתני --hv-*; גדלים ב-rem/em בלבד (לא px) כדי שגודל הגופן יעבוד */
-  /* גופן: האפליקציה טוענת Rubik מקומי בכל שיעורון. לא להטמיע גופן ולא לקשר ל-Google Fonts. קוד: var(--hv-font-code) */
-  body { margin: 0; font-family: var(--hv-font, "Rubik", "Segoe UI", Arial, sans-serif); font-size: 1rem; }
-  main { max-width: 46rem; margin-inline: auto; padding: 1.5rem 1rem 3rem; }
-  h1 { font-size: 1.6rem; margin: 0 0 1rem; }
-  h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
-  .card { background: var(--hv-surface); border: 1px solid var(--hv-border); border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
+  /* צבעים: רק var(--hv-*). גדלים: rem/em (לא px), כדי שגודל הגופן של התלמיד יעבוד. אין 100vh.
+     גובה המסך של שלב: var(--hv-stage-h). שרטוט לא גבוה מחצי ממנו. */
+  body { margin: 0; font-family: var(--hv-font, "Rubik", "Segoe UI", Arial, sans-serif); font-size: 1rem; line-height: 1.6; color: var(--hv-text); }
+  .hv-step { background: var(--hv-surface); border: 1px solid var(--hv-border); border-radius: 1.25rem; padding: 1.25rem 1.5rem; }
+  h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 .5rem; }
+  h2 { font-size: 1.35rem; line-height: 1.3; margin: 0 0 .75rem; }
+  p { margin: 0 0 .75rem; }
   .muted { color: var(--hv-muted); }
-  button { font: inherit; min-height: 2.75rem; padding-inline: 1rem; border-radius: .5rem; border: 1px solid transparent; background: var(--hv-primary); color: var(--hv-on-primary); cursor: pointer; }
-  /* שרטוטים, גרפים ותרשימים: על רקע בהיר קבוע, ובצבעי --hv-c1..c6 (זהים בכל מצב, כדי שהמשמעות הפדגוגית לא תשתנה) */
-  figure { margin: 1rem 0; padding: 1rem; background: var(--hv-figure-bg); color: var(--hv-figure-ink); border-radius: .75rem; border: 1px solid var(--hv-border); }
-  figure svg { max-width: 100%; height: auto; }
-  .reveal { transition: opacity .3s ease; }   /* אנימציות: הן מצומצמות אוטומטית כשהמשתמש הפעיל "הפחתת אנימציות" */
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; margin: 1rem 0 0; padding: 0; }
+  .chips li { padding: .2rem .75rem; border-radius: 999px; font-size: .875rem; background: color-mix(in srgb, var(--hv-c1) 12%, var(--hv-surface)); }
+  .key { margin: 1rem 0 0; padding: .75rem 1rem; border-radius: .75rem; background: color-mix(in srgb, var(--hv-primary) 10%, var(--hv-surface)); }
+  .key strong { display: block; color: var(--hv-primary); }
+  /* מעבדה: שרטוט + בקרים זה לצד זה במסך רחב, אחד מעל השני בטלפון */
+  .split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem; align-items: center; }
+  @media (max-width: 40rem) { .split { grid-template-columns: 1fr; } }
+  figure { margin: 0; padding: .5rem; background: var(--hv-figure-bg); color: var(--hv-figure-ink); border-radius: .75rem; border: 1px solid var(--hv-border); }
+  figure svg { display: block; width: 100%; height: auto; max-height: calc(var(--hv-stage-h, 30rem) * .5); }
+  label { display: flex; justify-content: space-between; font-weight: 500; }
+  input[type=range] { width: 100%; min-height: 2.75rem; accent-color: var(--hv-primary); }
+  output { font-variant-numeric: tabular-nums; color: var(--hv-primary); font-weight: 600; direction: ltr; }
+  .readout { margin: .5rem 0 0; padding: .5rem .75rem; border-radius: .5rem; background: var(--hv-sunken); }
+  details { margin-top: 1rem; border-radius: .75rem; background: color-mix(in srgb, var(--hv-c5) 12%, var(--hv-surface)); padding: 0 1rem; }
+  summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
+  details > p { padding-bottom: .75rem; margin: 0; }
+  ul.points { margin: 0; padding-inline-start: 1.25rem; } ul.points li { margin-bottom: .5rem; }
+  .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
 </style>
 </head>
 <body>
-<main>
-  <h1>שם השיעורון</h1>
-  <p class="muted">מבוא קצר.</p>
 
-  <figure aria-labelledby="fig1">
-    <svg viewBox="0 0 300 160" role="img" aria-label="גרף: שתי פונקציות">
-      <line x1="20" y1="140" x2="290" y2="140" stroke="currentColor"/><line x1="20" y1="10" x2="20" y2="140" stroke="currentColor"/>
-      <polyline points="20,130 100,90 180,60 280,20" fill="none" stroke="var(--hv-c1)" stroke-width="3"/>
-      <polyline points="20,40 100,70 180,100 280,125" fill="none" stroke="var(--hv-c2)" stroke-width="3"/>
-    </svg>
-    <figcaption id="fig1">כחול: פונקציה עולה. כתום: פונקציה יורדת. (הצבעים זהים בכל מצב תצוגה.)</figcaption>
-  </figure>
+<section class="hv-step" data-title="פתיחה">
+  <h1>שיפוע של ישר</h1>
+  <p class="muted">בסוף השיעורון תדעו לזהות לפי המספר a אם ישר עולה, יורד או שטוח.</p>
+  <ul class="chips" aria-label="מטרות">
+    <li>מה זה שיפוע</li><li>עולה, יורד, שטוח</li><li>לחקור בעצמכם</li>
+  </ul>
+</section>
 
-  <div class="card"><button id="b">בדקו את עצמכם</button> <span id="r" class="reveal muted" aria-live="polite"></span></div>
-</main>
+<section class="hv-step" data-title="הרעיון">
+  <h2>שיפוע = כמה עולים בכל צעד ימינה</h2>
+  <p>בישר <span class="ltr">y = a·x</span>, כל פעם ש־x גדל ב־1, ה־y משתנה ב־a.</p>
+  <div class="key"><strong>לזכור</strong>a חיובי: עולה. a שלילי: יורד. a = 0: ישר אופקי.</div>
+</section>
+
+<section class="hv-step" data-title="נסו בעצמכם">
+  <h2>הזיזו את a וראו מה קורה</h2>
+  <div class="split">
+    <figure>
+      <svg id="lab" viewBox="0 0 300 200" role="img" aria-label="גרף של ישר דרך הראשית">
+        <line x1="10" y1="100" x2="290" y2="100" stroke="currentColor" stroke-opacity=".35"/>
+        <line x1="150" y1="5" x2="150" y2="195" stroke="currentColor" stroke-opacity=".35"/>
+        <line id="lab-line" x1="20" y1="100" x2="280" y2="100" stroke="var(--hv-c1)" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </figure>
+    <div>
+      <label for="a">שיפוע <output id="a-out">1</output></label>
+      <input id="a" type="range" min="-3" max="3" step="0.5" value="1">
+      <p class="readout" id="read" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section class="hv-step" data-title="חשבו רגע">
+  <h2>לפני שבודקים</h2>
+  <p>לישר אחד a = 2 ולשני a = 3. איזה מהם תלול יותר?</p>
+  <details><summary>בדקו את עצמכם</summary><p>הישר עם a = 3: בכל צעד ימינה הוא עולה יותר.</p></details>
+</section>
+
+<section class="hv-step" data-title="סיכום">
+  <h2>מה למדנו</h2>
+  <ul class="points">
+    <li>השיפוע a אומר כמה y משתנה כש־x גדל ב־1.</li>
+    <li>הסימן של a קובע: עולה, יורד או שטוח.</li>
+    <li>ככל ש־a רחוק יותר מ־0, הישר תלול יותר.</li>
+  </ul>
+</section>
+
 <script>
-  // התקדמות נשמרת דרך Hevanti.progress (מקומית במכשיר). אין localStorage / רשת.
-  var r = document.getElementById('r');
-  document.getElementById('b').addEventListener('click', function () { r.textContent = 'כל הכבוד!'; });
-  // אופציונלי: תגובה לשינוי מצב תצוגה (למשל ציור מחדש של קנבס): Hevanti.display.onChange(function (d) { /* d.theme, d.font … */ });
+  // התקדמות נשמרת דרך Hevanti.progress (במכשיר). אין localStorage ואין רשת.
+  // מעבר בין שלבים: האפליקציה מטפלת בו. לתגובה למעבר: HevantiStage.onChange(function (i, step) { ... }).
+  (function () {
+    var H = window.Hevanti, saved = (H && H.progress.get()) || {};
+    var input = document.getElementById('a'), out = document.getElementById('a-out');
+    var line = document.getElementById('lab-line'), read = document.getElementById('read');
+    if (typeof saved.a === 'number') input.value = saved.a;
+    function draw() {
+      var a = Number(input.value);
+      out.textContent = a;
+      // ראשית ב־(150, 100), אותה יחידה בשני הצירים, ו־y של SVG פונה למטה: הקצוות ב־x = ±130
+      line.setAttribute('y1', 100 + a * 130); line.setAttribute('y2', 100 - a * 130);
+      read.textContent = a === 0 ? 'a = 0: ישר אופקי' : (a > 0 ? 'a חיובי: הישר עולה' : 'a שלילי: הישר יורד');
+    }
+    input.addEventListener('input', function () { draw(); if (H) H.progress.set({ a: Number(input.value) }); });
+    draw();
+  })();
 </script>
 </body>
 </html>

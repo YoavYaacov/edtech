@@ -27,9 +27,9 @@ export default function StudentLessonPage() {
         {lesson.course && <><Link to={`/student/subjects/${lesson.course.id}`}>{lesson.course.title}</Link><ChevronLeft size={14} aria-hidden="true" /></>}
         <span aria-current="page">{lesson.title}</span>
       </nav>
-      <div className={styles.lessonWrap}>
+      <div className={styles.lessonWrap} data-lesson-page="">
         <LessonFrame key={lesson.published_version_id} html={html} title={t.frameTitle(lesson.title)}
-          storageKey={progressKey(user.id, lesson.id, lesson.published_version_id)} />
+          storageKey={progressKey(user.id, lesson.id, lesson.published_version_id)} fill />
       </div>
     </>
   );
