@@ -18,6 +18,13 @@ export const PART_HINTS = 3;
 let seq = 0;
 const newKey = () => `new-${Date.now()}-${(seq += 1)}`;
 const one = (x) => (Array.isArray(x) ? x[0] : x) ?? null;
+// MarkdownField and TextField report an event-like { target: { value } }; CodeEditor reports the string itself.
+// Only the string may go into a part: an event object in the state crashed the whole editor (white screen) on the
+// first keystroke or paste, because the dirty check serialises the parts.
+const text = (eOrValue) => {
+  const v = eOrValue?.target ? eOrValue.target.value : eOrValue;
+  return typeof v === 'string' ? v : String(v ?? '');
+};
 
 export function emptyPart() {
   return { key: newKey(), id: null, label: '', points: '', body_md: '', hints: ['', '', ''],
@@ -97,7 +104,7 @@ export default function PartsEditor({ parts, onChange, hasCode, language, images
                     onClick={() => { onChange(parts.filter((_, j) => j !== i)); setSaid(t.partRemoved(name)); }} />
                 </div>
                 <MarkdownField previewFirst autoGrow maxRows={20} label={t.partBody} rows={2}
-                  value={p.body_md} onChange={(v) => update(i, { body_md: v })} />
+                  value={p.body_md} onChange={(e) => update(i, { body_md: text(e) })} />
                 {imagesOn && (
                   <QuestionImagesEditor compact scope={p.key} items={p.images ?? []} addLabel={t.partImagesAdd(t.partN(name))}
                     onChange={(list) => update(i, { images: list })} />
@@ -109,20 +116,20 @@ export default function PartsEditor({ parts, onChange, hasCode, language, images
                     <div className={styles.grid3}>
                       {p.hints.map((h, k) => (
                         <MarkdownField key={k} previewFirst variant="compact" autoGrow maxRows={10} rows={2}
-                          label={t.partHintN(k + 1)} value={h} onChange={(v) => setHint(i, k, v)} />
+                          label={t.partHintN(k + 1)} value={h} onChange={(e) => setHint(i, k, text(e))} />
                       ))}
                     </div>
                     <MarkdownField previewFirst variant="full" autoGrow maxRows={12} rows={2} label={t.finalAnswer}
-                      value={p.final_answer_md} onChange={(v) => update(i, { final_answer_md: v })} />
+                      value={p.final_answer_md} onChange={(e) => update(i, { final_answer_md: text(e) })} />
                     {hasCode && (
                       <div className={styles.codeField}>
                         <span className={styles.fieldLabel}>{t.solutionCode}</span>
-                        <CodeEditor value={p.solution_code} onChange={(v) => update(i, { solution_code: v })}
+                        <CodeEditor value={p.solution_code} onChange={(v) => update(i, { solution_code: text(v) })}
                           language={language} label={`${t.solutionCode} · ${t.partN(name)}`} minHeight="100px" />
                       </div>
                     )}
                     <MarkdownField previewFirst autoGrow maxRows={20} rows={2} label={t.explanation}
-                      value={p.explanation_md} onChange={(v) => update(i, { explanation_md: v })} />
+                      value={p.explanation_md} onChange={(e) => update(i, { explanation_md: text(e) })} />
                   </div>
                 </Collapsible>
               </li>

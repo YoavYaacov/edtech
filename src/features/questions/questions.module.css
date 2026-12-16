@@ -206,3 +206,6 @@
 .splitPreview li { line-height: 1.5; }
 .splitPreview li div, .splitPreview li p { display: inline; margin: 0; }
 .splitMeta { color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* local draft offer (unsaved work found in this browser) */
+.draftActions { display: inline-flex; gap: var(--space-2, 8px); flex-wrap: wrap; }

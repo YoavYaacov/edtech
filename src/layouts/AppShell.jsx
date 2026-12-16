@@ -6,6 +6,7 @@ import { ToastHost } from '../components/ui/Toast';
 import Logo from '../components/brand/Logo';
 import symbolUrl from '../assets/brand/hevanti-symbol-tight.svg';
 import IconButton from '../components/ui/IconButton';
+import ErrorBoundary from '../components/ui/ErrorBoundary';
 import NotificationBell from '../features/notifications/NotificationBell';
 import { useNotificationCenter } from '../features/notifications/useNotificationCenter';
 import ChatButton from '../features/chat/ChatButton';
@@ -99,7 +100,9 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
         {top}
         <div ref={contentRef} className={styles.content}>
           <AreaContext.Provider value={area}>
-            <Suspense fallback={<div className={styles.pending} aria-busy="true" />}>{outlet ?? <Outlet />}</Suspense>
+            <ErrorBoundary resetKey={pathname}>
+              <Suspense fallback={<div className={styles.pending} aria-busy="true" />}>{outlet ?? <Outlet />}</Suspense>
+            </ErrorBoundary>
           </AreaContext.Provider>
         </div>
       </main>
