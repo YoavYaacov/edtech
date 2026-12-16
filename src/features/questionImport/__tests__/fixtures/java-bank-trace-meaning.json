@@ -1,0 +1,1707 @@
+{
+ "format": "hevanti-questions",
+ "version": 1,
+ "course": "מדעי המחשב - יסודות",
+ "course_id": "33b11d30-4864-4023-b979-f738d0fe0730",
+ "batch": "java-bank-trace-meaning",
+ "source": {
+  "type": "practice",
+  "name": "מאגר יסודות Java: מעקב ומשמעות פעולה"
+ },
+ "questions": [
+  {
+   "ref": "trace-01",
+   "title": "הנחה בקופה",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "if",
+    "Math",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int price, int coupon)\n{\n    int result = price;\n    if (coupon > 0)\n    {\n        result = Math.max(0, price - coupon);\n    }\n    return result;\n}\n```\n\nהזימון: `f(18, 25)`\n\nנקודות המעקב: שורה 7 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `price`, `coupon`, `result`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "בדקו את תנאי ה־if ואז את Math.max."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 7.",
+     "solution": {
+      "final_answer_md": "`price=18, coupon=25, result=0`",
+      "explanation_md": "```text\nשורה  price  coupon  result\n7     18     25      0\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`0`",
+      "explanation_md": "מטרת הפעולה: מחזירה מחיר אחרי הנחה, בלי לרדת מתחת לאפס."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f(18, 5)`?",
+     "solution": {
+      "final_answer_md": "13"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-02",
+   "title": "בדיקת טווח",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "if",
+    "boolean",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static boolean f(int x, int a, int b)\n{\n    boolean inside = x >= a && x <= b;\n    return inside;\n}\n```\n\nהזימון: `f(9, 2, 8)`\n\nנקודות המעקב: שורה 3 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `x`, `a`, `b`, `inside`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "שני התנאים חייבים להיות true."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 3.",
+     "solution": {
+      "final_answer_md": "`x=9, a=2, b=8, inside=false`",
+      "explanation_md": "```text\nשורה  x  a  b  inside\n3     9  2  8  false\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`false`",
+      "explanation_md": "מטרת הפעולה: בודקת האם x נמצא בטווח הסגור a עד b."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f(8, 2, 8)`?",
+     "solution": {
+      "final_answer_md": "true"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-03",
+   "title": "מבחן התווים",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "char",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static char f(char c)\n{\n    if (c >= 'a' && c <= 'z')\n    {\n        c = (char)(c - 'a' + 'A');\n    }\n    return c;\n}\n```\n\nהזימון: `f('d')`\n\nנקודות המעקב: שורה 6 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `c`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "חשבו את ההפרש בין d ל־a ואז הוסיפו אותו ל־A."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 6.",
+     "solution": {
+      "final_answer_md": "`c=D`",
+      "explanation_md": "```text\nשורה  c\n6     D\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`D`",
+      "explanation_md": "מטרת הפעולה: ממירה אות אנגלית קטנה לגדולה; תו אחר נשאר ללא שינוי."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f('Q')`?",
+     "solution": {
+      "final_answer_md": "Q"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-04",
+   "title": "סכום בדילוגים",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "for",
+    "אופרטורים",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    int sum = 0;\n    for (int i = 2; i <= n; i += 2)\n    {\n        sum += i;\n        System.out.println(sum);\n    }\n    return sum;\n}\n```\n\nהזימון: `f(9)`\n\nנקודות המעקב: שורה 7 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `sum`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "שימו לב שקידום i הוא ב־2."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 7.",
+     "solution": {
+      "final_answer_md": "`i=2, sum=2` · `i=4, sum=6` · `i=6, sum=12` · `i=8, sum=20`",
+      "explanation_md": "```text\nשורה  i  sum\n7     2  2\n7     4  6\n7     6  12\n7     8  20\n```"
+     }
+    },
+    {
+     "body_md": "מה יודפס?",
+     "solution": {
+      "final_answer_md": "`2 6 12 20`",
+      "explanation_md": "```java\n2\n6\n12\n20\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`20`",
+      "explanation_md": "מטרת הפעולה: מחזירה את סכום המספרים הזוגיים החיוביים עד n."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f(4)`?",
+     "solution": {
+      "final_answer_md": "6"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-05",
+   "title": "מונה וצובר",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "for",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    int c = 0;\n    int s = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        if (i % 3 == 0)\n        {\n            c++;\n            s += i;\n        }\n    }\n    return s - c;\n}\n```\n\nהזימון: `f(7)`\n\nנקודות המעקב: שורה 11 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `c`, `s`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "רק בכפולה של 3 משתנים c ו־s."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 11.",
+     "solution": {
+      "final_answer_md": "`i=1, c=0, s=0` · `i=2, c=0, s=0` · `i=3, c=1, s=3` · `i=4, c=1, s=3` · `i=5, c=1, s=3` · `i=6, c=2, s=9` · `i=7, c=2, s=9`",
+      "explanation_md": "```text\nשורה  i  c  s\n11    1  0  0\n11    2  0  0\n11    3  1  3\n11    4  1  3\n11    5  1  3\n11    6  2  9\n11    7  2  9\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`7`",
+      "explanation_md": "מטרת הפעולה: מחזירה את סכום כפולות 3 החיוביות עד n פחות מספרן."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f(3)`?",
+     "solution": {
+      "final_answer_md": "2"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-06",
+   "title": "החילוק המדויק",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "for",
+    "if",
+    "Math",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    int best = 0;\n    for (int i = 1; i < n; i++)\n    {\n        if (n % i == 0)\n        {\n            best = Math.max(best, i);\n        }\n    }\n    return best;\n}\n```\n\nהזימון: `f(8)`\n\nנקודות המעקב: שורה 9 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `best`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "בדקו שארית בכל איטרציה; best אינו מתאפס."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 9.",
+     "solution": {
+      "final_answer_md": "`i=1, best=1` · `i=2, best=2` · `i=3, best=2` · `i=4, best=4` · `i=5, best=4` · `i=6, best=4` · `i=7, best=4`",
+      "explanation_md": "```text\nשורה  i  best\n9     1  1\n9     2  2\n9     3  2\n9     4  4\n9     5  4\n9     6  4\n9     7  4\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`4`",
+      "explanation_md": "מטרת הפעולה: מחזירה את המחלק החיובי הגדול ביותר הקטן מ־n (או 0 אם אין)."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f(7)`?",
+     "solution": {
+      "final_answer_md": "1"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-07",
+   "title": "שינוי כפול",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "for",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    int x = 2;\n    int y = 1;\n    for (int i = 1; i <= n; i++)\n    {\n        if (i % 2 == 0)\n        {\n            x += y;\n        }\n        else\n        {\n            y += x;\n        }\n    }\n    return x + y;\n}\n```\n\nהזימון: `f(5)`\n\nנקודות המעקב: שורה 14 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `x`, `y`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "משתמשים בערך העדכני מהאיטרציה הקודמת."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 14.",
+     "solution": {
+      "final_answer_md": "`i=1, x=2, y=3` · `i=2, x=5, y=3` · `i=3, x=5, y=8` · `i=4, x=13, y=8` · `i=5, x=13, y=21`",
+      "explanation_md": "```text\nשורה  i  x   y\n14    1  2   3\n14    2  5   3\n14    3  5   8\n14    4  13  8\n14    5  13  21\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`34`",
+      "explanation_md": "מטרת הפעולה: מייצרת סדרה של עדכונים לסירוגין ומחזירה את סכום שני המשתנים."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f(0)`?",
+     "solution": {
+      "final_answer_md": "3"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-08",
+   "title": "ספירת ספרות",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "while",
+    "אופרטורים",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    int count = 0;\n    while (n > 0)\n    {\n        n /= 10;\n        count++;\n    }\n    return count;\n}\n```\n\nהזימון: `f(5072)`\n\nנקודות המעקב: שורה 7 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `n`, `count`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "חילוק שלם ב־10 מסיר את ספרת האחדות."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 7.",
+     "solution": {
+      "final_answer_md": "`n=507, count=1` · `n=50, count=2` · `n=5, count=3` · `n=0, count=4`",
+      "explanation_md": "```text\nשורה  n    count\n7     507  1\n7     50   2\n7     5    3\n7     0    4\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`4`",
+      "explanation_md": "מטרת הפעולה: סופרת את ספרותיו של מספר שלם חיובי."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f(100)`?",
+     "solution": {
+      "final_answer_md": "3"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-09",
+   "title": "הפרש בין ספרות",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "while",
+    "if",
+    "Math",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    int x = 0;\n    int y = 0;\n    while (n > 0)\n    {\n        int d = n % 10;\n        if (d % 2 == 0)\n        {\n            x += d;\n        }\n        else\n        {\n            y += d;\n        }\n        n /= 10;\n    }\n    return Math.abs(x - y);\n}\n```\n\nהזימון: `f(5824)`\n\nנקודות המעקב: שורה 16 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `d`, `n`, `x`, `y`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "הספרות נקראות מימין לשמאל."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 16.",
+     "solution": {
+      "final_answer_md": "`d=4, n=582, x=4, y=0` · `d=2, n=58, x=6, y=0` · `d=8, n=5, x=14, y=0` · `d=5, n=0, x=14, y=5`",
+      "explanation_md": "```text\nשורה  d  n    x   y\n16    4  582  4   0\n16    2  58   6   0\n16    8  5    14  0\n16    5  0    14  5\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`9`",
+      "explanation_md": "מטרת הפעולה: מחזירה את הערך המוחלט של ההפרש בין סכום הספרות הזוגיות לסכום האי־זוגיות."
+     }
+    },
+    {
+     "body_md": "תנו מספר חיובי שעבורו התוצאה 0.",
+     "solution": {
+      "final_answer_md": "לדוגמה 112 (1+1=2)."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-10",
+   "title": "היפוך מספר",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "while",
+    "אופרטורים",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    int rev = 0;\n    while (n > 0)\n    {\n        int d = n % 10;\n        rev = rev * 10 + d;\n        System.out.println(rev);\n        n /= 10;\n    }\n    return rev;\n}\n```\n\nהזימון: `f(1204)`\n\nנקודות המעקב: שורה 9 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `d`, `rev`, `n`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "כפל ב־10 מזיז את הספרות שמאלה."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 9.",
+     "solution": {
+      "final_answer_md": "`d=4, rev=4, n=120` · `d=0, rev=40, n=12` · `d=2, rev=402, n=1` · `d=1, rev=4021, n=0`",
+      "explanation_md": "```text\nשורה  d  rev   n\n9     4  4     120\n9     0  40    12\n9     2  402   1\n9     1  4021  0\n```"
+     }
+    },
+    {
+     "body_md": "מה יודפס?",
+     "solution": {
+      "final_answer_md": "`4 40 402 4021`",
+      "explanation_md": "```java\n4\n40\n402\n4021\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`4021`",
+      "explanation_md": "מטרת הפעולה: בונה מספר שבו סדר הספרות הפוך. אפסים מובילים בתוצאה אינם נשמרים."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f(120)`?",
+     "solution": {
+      "final_answer_md": "21"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-11",
+   "title": "עצירה עם דגל",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "while",
+    "boolean",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static boolean f(int n)\n{\n    boolean found = false;\n    while (n > 0 && !found)\n    {\n        int d = n % 10;\n        if (d == 7)\n        {\n            found = true;\n        }\n        n /= 10;\n    }\n    return found;\n}\n```\n\nהזימון: `f(4732)`\n\nנקודות המעקב: שורה 11 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `d`, `n`, `found`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "בדקו את שני חלקי תנאי ה־while לפני כל סיבוב."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 11.",
+     "solution": {
+      "final_answer_md": "`d=2, n=473, found=false` · `d=3, n=47, found=false` · `d=7, n=4, found=true`",
+      "explanation_md": "```text\nשורה  d  n    found\n11    2  473  false\n11    3  47   false\n11    7  4    true\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`true`",
+      "explanation_md": "מטרת הפעולה: בודקת אם המספר החיובי מכיל ספרה 7, ועוצרת ברגע שמצאה אותה."
+     }
+    },
+    {
+     "body_md": "כמה איטרציות יהיו עבור `f(777)`?",
+     "solution": {
+      "final_answer_md": "1"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-12",
+   "title": "משולש חישובים",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "לולאות",
+     "לולאות מקוננות"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "for",
+    "לולאות מקוננות",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    int sum = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        for (int j = 1; j <= i; j++)\n        {\n            sum += j;\n        }\n    }\n    return sum;\n}\n```\n\nהזימון: `f(3)`\n\nנקודות המעקב: שורה 8 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `j`, `sum`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "j מתחיל מחדש ב־1 בכל איטרציה חיצונית."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 8.",
+     "solution": {
+      "final_answer_md": "`i=1, j=1, sum=1` · `i=2, j=1, sum=2` · `i=2, j=2, sum=4` · `i=3, j=1, sum=5` · `i=3, j=2, sum=7` · `i=3, j=3, sum=10`",
+      "explanation_md": "```text\nשורה  i  j  sum\n8     1  1  1\n8     2  1  2\n8     2  2  4\n8     3  1  5\n8     3  2  7\n8     3  3  10\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`10`",
+      "explanation_md": "מטרת הפעולה: מחזירה את סכום הסכומים 1, 1+2, ... , 1+...+n."
+     }
+    },
+    {
+     "body_md": "כמה פעמים יבוצע sum += j עבור `f(4)`?",
+     "solution": {
+      "final_answer_md": "10"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-13",
+   "title": "זוגות אפשריים",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "לולאות",
+     "לולאות מקוננות"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "for",
+    "if",
+    "לולאות מקוננות",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    int c = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        for (int j = i + 1; j <= n; j++)\n        {\n            if ((i + j) % 2 == 0)\n            {\n                c++;\n            }\n        }\n    }\n    return c;\n}\n```\n\nהזימון: `f(4)`\n\nנקודות המעקב: שורה 11 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `j`, `c`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "הגבול התחתון של j תלוי ב־i."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 11.",
+     "solution": {
+      "final_answer_md": "`i=1, j=2, c=0` · `i=1, j=3, c=1` · `i=1, j=4, c=1` · `i=2, j=3, c=1` · `i=2, j=4, c=2` · `i=3, j=4, c=2`",
+      "explanation_md": "```text\nשורה  i  j  c\n11    1  2  0\n11    1  3  1\n11    1  4  1\n11    2  3  1\n11    2  4  2\n11    3  4  2\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`2`",
+      "explanation_md": "מטרת הפעולה: סופרת זוגות שונים 1≤i<j≤n שסכומם זוגי."
+     }
+    },
+    {
+     "body_md": "אילו זוגות נספרים ב־`f(4)`?",
+     "solution": {
+      "final_answer_md": "(1,3), (2,4)"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-14",
+   "title": "מחלקים קטנים",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "לולאות",
+     "לולאות מקוננות"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "for",
+    "while",
+    "לולאות מקוננות",
+    "פעולות"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    int count = 0;\n    for (int i = 2; i <= n; i++)\n    {\n        int x = i;\n        while (x % 2 == 0)\n        {\n            x /= 2;\n            count++;\n        }\n    }\n    return count;\n}\n```\n\nהזימון: `f(6)`\n\nנקודות המעקב: שורה 10 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `x`, `count`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "למספר אי־זוגי אין שורת מעקב, כי גוף while לא מתבצע."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 10.",
+     "solution": {
+      "final_answer_md": "`i=2, x=1, count=1` · `i=4, x=2, count=2` · `i=4, x=1, count=3` · `i=6, x=3, count=4`",
+      "explanation_md": "```text\nשורה  i  x  count\n10    2  1  1\n10    4  2  2\n10    4  1  3\n10    6  3  4\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`4`",
+      "explanation_md": "מטרת הפעולה: סופרת את כלל חלוקות ה־2 האפשריות ברצף בכל מספר מ־2 עד n."
+     }
+    },
+    {
+     "body_md": "כמה חלוקות תוסיף האיטרציה i=8?",
+     "solution": {
+      "final_answer_md": "3"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-15",
+   "title": "זימון פעולה: ניקוד",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "פעולות",
+    "if",
+    "Math",
+    "for"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int g(int a, int b)\n{\n    return Math.abs(a - b);\n}\n\npublic static int f(int n)\n{\n    int sum = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        int value = g(i, n - i);\n        sum += value;\n    }\n    return sum;\n}\n```\n\nהזימון: `f(4)`\n\nנקודות המעקב: שורה 12 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `value`, `sum`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "חשבו את ערך g בכל זימון לפני עדכון sum."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 12.",
+     "solution": {
+      "final_answer_md": "`i=1, value=2, sum=2` · `i=2, value=0, sum=2` · `i=3, value=2, sum=4` · `i=4, value=4, sum=8`",
+      "explanation_md": "```text\nשורה  i  value  sum\n12    1  2      2\n12    2  0      2\n12    3  2      4\n12    4  4      8\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`8`",
+      "explanation_md": "מטרת הפעולה: מחברת את ההפרשים המוחלטים בין i ל־n-i עבור i מ־1 עד n."
+     }
+    },
+    {
+     "body_md": "מה מחזירה `g(2, 7)`?",
+     "solution": {
+      "final_answer_md": "5"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-16",
+   "title": "פעולת עזר בוליאנית",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "פעולות",
+    "boolean",
+    "for",
+    "if"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static boolean g(int x)\n{\n    return x % 3 == 1;\n}\n\npublic static int f(int n)\n{\n    int sum = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        boolean ok = g(i);\n        if (ok)\n        {\n            sum += i;\n        }\n    }\n    return sum;\n}\n```\n\nהזימון: `f(7)`\n\nנקודות המעקב: שורה 15 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `ok`, `sum`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "תוצאת g היא תנאי, לא ערך מספרי לצבירה."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 15.",
+     "solution": {
+      "final_answer_md": "`i=1, ok=true, sum=1` · `i=2, ok=false, sum=1` · `i=3, ok=false, sum=1` · `i=4, ok=true, sum=5` · `i=5, ok=false, sum=5` · `i=6, ok=false, sum=5` · `i=7, ok=true, sum=12`",
+      "explanation_md": "```text\nשורה  i  ok     sum\n15    1  true   1\n15    2  false  1\n15    3  false  1\n15    4  true   5\n15    5  false  5\n15    6  false  5\n15    7  true   12\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`12`",
+      "explanation_md": "מטרת הפעולה: מחברת מספרים חיוביים עד n ששארית חלוקתם ב־3 היא 1."
+     }
+    },
+    {
+     "body_md": "מה מחזירה `f(3)`?",
+     "solution": {
+      "final_answer_md": "1"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-17",
+   "title": "שינוי פרמטרים",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "פעולות",
+    "for",
+    "אופרטורים"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int g(int x)\n{\n    x += 2;\n    return x * x;\n}\n\npublic static int f(int n)\n{\n    int sum = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        int v = g(i);\n        sum += v;\n    }\n    return sum;\n}\n```\n\nהזימון: `f(3)`\n\nנקודות המעקב: שורה 13 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `v`, `sum`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "שינוי x בפעולת העזר אינו משנה את i בפעולה הקוראת."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 13.",
+     "solution": {
+      "final_answer_md": "`i=1, v=9, sum=9` · `i=2, v=16, sum=25` · `i=3, v=25, sum=50`",
+      "explanation_md": "```text\nשורה  i  v   sum\n13    1  9   9\n13    2  16  25\n13    3  25  50\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`50`",
+      "explanation_md": "מטרת הפעולה: מחברת את הריבועים של המספרים i+2, כאשר i מ־1 עד n."
+     }
+    },
+    {
+     "body_md": "מה מחזירה `g(0)`?",
+     "solution": {
+      "final_answer_md": "4"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-18",
+   "title": "קריאה בתוך while",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "פעולות",
+    "while",
+    "Math"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int g(int n)\n{\n    return Math.max(n / 10, n % 10);\n}\n\npublic static int f(int n)\n{\n    int sum = 0;\n    while (n > 0)\n    {\n        int v = g(n % 100);\n        sum += v;\n        n /= 100;\n    }\n    return sum;\n}\n```\n\nהזימון: `f(58243)`\n\nנקודות המעקב: שורה 13 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `v`, `n`, `sum`.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "%100 מחלץ שתי ספרות, /100 מסיר אותן."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 13.",
+     "solution": {
+      "final_answer_md": "`v=4, n=582, sum=4` · `v=8, n=5, sum=12` · `v=5, n=0, sum=17`",
+      "explanation_md": "```text\nשורה  v  n    sum\n13    4  582  4\n13    8  5    12\n13    5  0    17\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`17`",
+      "explanation_md": "מטרת הפעולה: מחלקת את המספר לזוגות ספרות מימין, ומחברת את הספרה הגדולה בכל זוג; ספרה בודדת נספרת כזוג עם 0."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f(1234)`?",
+     "solution": {
+      "final_answer_md": "6"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-19",
+   "title": "הגרלת קוביות",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "Random",
+    "for",
+    "Math",
+    "if"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int n)\n{\n    Random rnd = new Random();\n    int sum = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        int a = rnd.nextInt(6) + 1;\n        int b = rnd.nextInt(6) + 1;\n        int d = Math.abs(a - b);\n        if (d == 0)\n        {\n            sum += 10;\n        }\n        else\n        {\n            sum += d;\n        }\n    }\n    return sum;\n}\n```\n\nהזימון: `f(3)`\n\nנקודות המעקב: שורה 17 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `i`, `a`, `b`, `d`, `sum`.\n\nהערכים ש־`nextInt` מחזירה, לפי הסדר: 2, 2, 0, 5, 4, 2.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "הערכים הנתונים הם מה ש־nextInt מחזירה לפני +1."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 17.",
+     "solution": {
+      "final_answer_md": "`i=1, a=3, b=3, d=0, sum=10` · `i=2, a=1, b=6, d=5, sum=15` · `i=3, a=5, b=3, d=2, sum=17`",
+      "explanation_md": "```text\nשורה  i  a  b  d  sum\n17    1  3  3  0  10\n17    2  1  6  5  15\n17    3  5  3  2  17\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`17`",
+      "explanation_md": "מטרת הפעולה: מחזירה ניקוד מצטבר: 10 לקוביות שוות, אחרת ההפרש ביניהן."
+     }
+    },
+    {
+     "body_md": "כמה נקודות מקבלים כשהקוביות הן 2 ו־6?",
+     "solution": {
+      "final_answer_md": "4"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "trace-20",
+   "title": "מירוץ לניקוד",
+   "question_type": "tracing",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "לולאות",
+     "מעקב אחר לולאות"
+    ]
+   ],
+   "tags": [
+    "Random",
+    "while",
+    "Math",
+    "if"
+   ],
+   "body_md": "בצעו מעקב אחר הזימון הנתון. מלאו את ערכי המשתנים בנקודות המעקב המסומנות בקוד ואת ערך ההחזרה. לאחר מכן ענו על שאלת ההבנה.\n\n```java\npublic static int f(int target)\n{\n    Random rnd = new Random();\n    int sum = 0;\n    int count = 0;\n    while (sum < target)\n    {\n        int x = rnd.nextInt(9) + 1;\n        sum += Math.max(3, x);\n        count++;\n    }\n    return count;\n}\n```\n\nהזימון: `f(15)`\n\nנקודות המעקב: שורה 10 (השורות נספרות מתחילת הקוד). עמודות הטבלה: `x`, `sum`, `count`.\n\nהערכים ש־`nextInt` מחזירה, לפי הסדר: 0, 5, 1, 3.",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "עוצרים גם אם הסכום עבר את היעד."
+    }
+   ],
+   "parts": [
+    {
+     "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 10.",
+     "solution": {
+      "final_answer_md": "`x=1, sum=3, count=1` · `x=6, sum=9, count=2` · `x=2, sum=12, count=3` · `x=4, sum=16, count=4`",
+      "explanation_md": "```text\nשורה  x  sum  count\n10    1  3    1\n10    6  9    2\n10    2  12   3\n10    4  16   4\n```"
+     }
+    },
+    {
+     "body_md": "מה ערך ההחזרה של הזימון?",
+     "solution": {
+      "final_answer_md": "`4`",
+      "explanation_md": "מטרת הפעולה: סופרת סיבובי הגרלה עד שהניקוד מגיע ליעד; בכל סיבוב צוברים לפחות 3 נקודות."
+     }
+    },
+    {
+     "body_md": "האם עבור target=0 תתבצע הגרלה?",
+     "solution": {
+      "final_answer_md": "לא"
+     }
+    }
+   ]
+  },
+  {
+   "ref": "meaning-01",
+   "title": "מסתתרת ספרה",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ]
+   ],
+   "tags": [
+    "while",
+    "boolean",
+    "if"
+   ],
+   "body_md": "הסבירו במשפט אחד מה מטרת הפעולה עבור כל קלט בתחום הנתון. חשבו גם את ערך ההחזרה עבור הזימון וענו על שאלת ההמשך.\n\n```java\npublic static boolean f(int n)\n{\n    while (n > 0)\n    {\n        if (n % 10 == 0)\n        {\n            return true;\n        }\n        n /= 10;\n    }\n    return false;\n}\n```",
+   "parts": [
+    {
+     "body_md": "מה מטרת הפעולה?",
+     "solution": {
+      "final_answer_md": "בודקת האם במספר חיובי מופיעה הספרה 0.",
+      "explanation_md": "מחלצים בכל פעם ספרת אחדות, ועוצרים עם מציאת 0."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור הזימון `f(405)`?",
+     "solution": {
+      "final_answer_md": "`true`"
+     }
+    },
+    {
+     "body_md": "תנו מספר חיובי שבו התשובה false.",
+     "solution": {
+      "final_answer_md": "123 למשל."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "meaning-02",
+   "title": "מרחק על ציר",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "double",
+    "פעולות"
+   ],
+   "body_md": "הסבירו במשפט אחד מה מטרת הפעולה עבור כל קלט בתחום הנתון. חשבו גם את ערך ההחזרה עבור הזימון וענו על שאלת ההמשך.\n\n```java\npublic static double f(double a, double b)\n{\n    return Math.abs(a-b);\n}\n```",
+   "parts": [
+    {
+     "body_md": "מה מטרת הפעולה?",
+     "solution": {
+      "final_answer_md": "מחזירה את המרחק בין שני מספרים על ציר המספרים.",
+      "explanation_md": "הערך המוחלט מבטיח מרחק שאינו שלילי."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור הזימון `f(-2.5, 4.0)`?",
+     "solution": {
+      "final_answer_md": "`6.5`"
+     }
+    },
+    {
+     "body_md": "מתי התוצאה 0?",
+     "solution": {
+      "final_answer_md": "כאשר a שווה ל־b."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "meaning-03",
+   "title": "תו נסתר",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ]
+   ],
+   "tags": [
+    "char",
+    "boolean",
+    "if"
+   ],
+   "body_md": "הסבירו במשפט אחד מה מטרת הפעולה עבור כל קלט בתחום הנתון. חשבו גם את ערך ההחזרה עבור הזימון וענו על שאלת ההמשך.\n\n```java\npublic static boolean f(char c)\n{\n    return c >= '0' && c <= '9';\n}\n```",
+   "parts": [
+    {
+     "body_md": "מה מטרת הפעולה?",
+     "solution": {
+      "final_answer_md": "בודקת אם התו הוא ספרה עשרונית ASCII.",
+      "explanation_md": "ההשוואה מבוססת על סדר התווים, לא על ערכם כמספרים."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור הזימון `f('7')`?",
+     "solution": {
+      "final_answer_md": "`true`"
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור A?",
+     "solution": {
+      "final_answer_md": "false."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "meaning-04",
+   "title": "מחלקים",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "for",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "הסבירו במשפט אחד מה מטרת הפעולה עבור כל קלט בתחום הנתון. חשבו גם את ערך ההחזרה עבור הזימון וענו על שאלת ההמשך.\n\n```java\npublic static int f(int n)\n{\n    int c = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        if (n % i == 0)\n        {\n            c++;\n        }\n    }\n    return c;\n}\n```",
+   "parts": [
+    {
+     "body_md": "מה מטרת הפעולה?",
+     "solution": {
+      "final_answer_md": "סופרת את כל המחלקים החיוביים של מספר חיובי.",
+      "explanation_md": "השארית אפס בדיוק עבור מחלקים."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור הזימון `f(12)`?",
+     "solution": {
+      "final_answer_md": "`6`"
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור מספר ראשוני?",
+     "solution": {
+      "final_answer_md": "2."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "meaning-05",
+   "title": "צעד אחרי צעד",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ]
+   ],
+   "tags": [
+    "while",
+    "אופרטורים"
+   ],
+   "body_md": "הסבירו במשפט אחד מה מטרת הפעולה עבור כל קלט בתחום הנתון. חשבו גם את ערך ההחזרה עבור הזימון וענו על שאלת ההמשך.\n\n```java\npublic static int f(int n)\n{\n    int c = 0;\n    while (n > 1)\n    {\n        n /= 2;\n        c++;\n    }\n    return c;\n}\n```",
+   "parts": [
+    {
+     "body_md": "מה מטרת הפעולה?",
+     "solution": {
+      "final_answer_md": "סופרת כמה חלוקות שלמות ב־2 דרושות עד שמספר חיובי מגיע ל־1.",
+      "explanation_md": "בכל צעד מחלקים את הערך הנוכחי ולא את המקורי."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור הזימון `f(19)`?",
+     "solution": {
+      "final_answer_md": "`4`"
+     }
+    },
+    {
+     "body_md": "תנו מספר שעבורו מתקבל 3.",
+     "solution": {
+      "final_answer_md": "8 עד 15, למשל 8."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "meaning-06",
+   "title": "הספרה הקטנה",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "while",
+    "Math",
+    "פעולות"
+   ],
+   "body_md": "הסבירו במשפט אחד מה מטרת הפעולה עבור כל קלט בתחום הנתון. חשבו גם את ערך ההחזרה עבור הזימון וענו על שאלת ההמשך.\n\n```java\npublic static int f(int n)\n{\n    int m = 9;\n    while (n > 0)\n    {\n        m = Math.min(m, n % 10);\n        n /= 10;\n    }\n    return m;\n}\n```",
+   "parts": [
+    {
+     "body_md": "מה מטרת הפעולה?",
+     "solution": {
+      "final_answer_md": "מחזירה את הספרה הקטנה ביותר במספר שלם חיובי.",
+      "explanation_md": "m מתחיל בערך הגדול ביותר של ספרה ומתעדכן רק כלפי מטה."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור הזימון `f(7315)`?",
+     "solution": {
+      "final_answer_md": "`1`"
+     }
+    },
+    {
+     "body_md": "מתי נקבל 9 עבור מספר חיובי?",
+     "solution": {
+      "final_answer_md": "כאשר כל הספרות 9."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "meaning-07",
+   "title": "חלק שלם",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "boolean",
+    "פעולות"
+   ],
+   "body_md": "הסבירו במשפט אחד מה מטרת הפעולה עבור כל קלט בתחום הנתון. חשבו גם את ערך ההחזרה עבור הזימון וענו על שאלת ההמשך.\n\n```java\npublic static boolean f(int n)\n{\n    int x = (int)Math.sqrt(n);\n    return x * x == n;\n}\n```",
+   "parts": [
+    {
+     "body_md": "מה מטרת הפעולה?",
+     "solution": {
+      "final_answer_md": "בודקת האם מספר שלם אי־שלילי הוא ריבוע מושלם.",
+      "explanation_md": "שורש חתוך ל־int, ואז בדיקת שחזור המספר."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור הזימון `f(49)`?",
+     "solution": {
+      "final_answer_md": "`true`"
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור 50?",
+     "solution": {
+      "final_answer_md": "false."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "meaning-08",
+   "title": "ספרות שכנות",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ]
+   ],
+   "tags": [
+    "while",
+    "if",
+    "boolean"
+   ],
+   "body_md": "הסבירו במשפט אחד מה מטרת הפעולה עבור כל קלט בתחום הנתון. חשבו גם את ערך ההחזרה עבור הזימון וענו על שאלת ההמשך.\n\n```java\npublic static boolean f(int n)\n{\n    while (n >= 10)\n    {\n        if (n % 10 == n / 10 % 10)\n        {\n            return true;\n        }\n        n /= 10;\n    }\n    return false;\n}\n```",
+   "parts": [
+    {
+     "body_md": "מה מטרת הפעולה?",
+     "solution": {
+      "final_answer_md": "בודקת אם במספר שלם חיובי יש שתי ספרות שוות סמוכות.",
+      "explanation_md": "%10 ו־/10%10 מחלצים זוג שכנים, ואז מסירים ספרה אחת."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור הזימון `f(1224)`?",
+     "solution": {
+      "final_answer_md": "`true`"
+     }
+    },
+    {
+     "body_md": "האם 121 מתקבל?",
+     "solution": {
+      "final_answer_md": "false, הספרות השוות אינן סמוכות."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "meaning-09",
+   "title": "שני סכומים",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ]
+   ],
+   "tags": [
+    "פעולות",
+    "for",
+    "if"
+   ],
+   "body_md": "הסבירו במשפט אחד מה מטרת הפעולה עבור כל קלט בתחום הנתון. חשבו גם את ערך ההחזרה עבור הזימון וענו על שאלת ההמשך.\n\n```java\npublic static int g(int n)\n{\n    int s = 0;\n    for (int i = 1; i < n; i++)\n    {\n        if (n % i == 0)\n        {\n            s += i;\n        }\n    }\n    return s;\n}\npublic static boolean f(int a, int b)\n{\n    return g(a) == b && g(b) == a;\n}\n```",
+   "parts": [
+    {
+     "body_md": "מה מטרת הפעולה?",
+     "solution": {
+      "final_answer_md": "בודקת אם סכום המחלקים הממשיים של כל אחד משני מספרים חיוביים שווה למספר השני.",
+      "explanation_md": "פעולת העזר מחשבת סכום מחלקים חיוביים ללא המספר עצמו."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור הזימון `f(220, 284)`?",
+     "solution": {
+      "final_answer_md": "`true`"
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור `f(6,6)`?",
+     "solution": {
+      "final_answer_md": "true; אם דורשים מספרים ידידים שונים, צריך להוסיף a != b."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "meaning-10",
+   "title": "סיבובים עד קירוב",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "while",
+    "Math",
+    "פעולות"
+   ],
+   "body_md": "הסבירו במשפט אחד מה מטרת הפעולה עבור כל קלט בתחום הנתון. חשבו גם את ערך ההחזרה עבור הזימון וענו על שאלת ההמשך.\n\n```java\npublic static int f(int a, int b)\n{\n    int c = 0;\n    while (Math.abs(a-b) > 2)\n    {\n        if (a < b)\n        {\n            a++;\n        }\n        else\n        {\n            b++;\n        }\n        c++;\n    }\n    return c;\n}\n```",
+   "parts": [
+    {
+     "body_md": "מה מטרת הפעולה?",
+     "solution": {
+      "final_answer_md": "מחזירה כמה הגדלות של המספר הקטן ב־1 נדרשות עד שהמרחק בין המספרים אינו עולה על 2.",
+      "explanation_md": "בכל סיבוב ההפרש המוחלט קטן באחד."
+     }
+    },
+    {
+     "body_md": "מה יוחזר עבור הזימון `f(3, 10)`?",
+     "solution": {
+      "final_answer_md": "`5`"
+     }
+    },
+    {
+     "body_md": "מה יוחזר אם a=b?",
+     "solution": {
+      "final_answer_md": "0."
+     }
+    }
+   ]
+  }
+ ]
+}

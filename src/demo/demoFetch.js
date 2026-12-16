@@ -3,6 +3,7 @@ import { makeDb } from './demoData';
 import { DEMO_AQ_IMAGES, DEMO_IMAGE_FILES } from './demoImages';
 import { DEMO_PARTS, DEMO_QUESTIONS } from './demoQuestions';
 import { makeChatDemo } from './demoChat';
+import { addDemoCsCourse, importRpc, importTables } from './demoImport';
 
 // An in-memory PostgREST/GoTrue look-alike. Changes live only until the page is reloaded.
 const db = makeDb();
@@ -17,6 +18,7 @@ db.classFiles = { k1: [
   { id: 'cf2', title: 'שרטוט פרבולה מהשיעור', path: 'k1/demo/f2.png', mime_type: 'image/png', size_bytes: 61000, created_at: '2026-12-13T12:00:00Z' },
 ], kp48: [{ id: 'cf3', title: 'דף נוסחאות — סדרות', path: 'k1/demo/f1.pdf', mime_type: 'application/pdf', size_bytes: 248000, created_at: '2026-12-14T10:00:00Z' }] };
 db.questions = [...DEMO_QUESTIONS]; db.qparts = DEMO_PARTS.map((x) => ({ ...x })); db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
+addDemoCsCourse(db);
 export const demoImageUrl = (path) => files.get(path) ?? null;
 // class files (C2): two made-up files on class k1; their contents are made only when one is opened
 const DEMO_PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
@@ -103,6 +105,7 @@ const tables = {
   question_images: () => db.qimages,
   question_parts: () => db.qparts,
   assignment_question_images: () => db.aqImages,
+  ...importTables(db),
 };
 const NOW = () => new Date().toISOString();
 
@@ -172,6 +175,7 @@ const studentTables = {
 const chatDemo = makeChatDemo({ db, isStudent, me: ME, teacherId: DEMO_USER_ID, teacherName: TEACHER.full_name, courseTitle });
 
 function rpc(name, a) {
+  const imp = importRpc(db, name, a); if (imp !== undefined) return imp;
   const fromChat = chatDemo(name, a);
   if (fromChat !== undefined) return fromChat;
   switch (name) {

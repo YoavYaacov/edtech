@@ -1,0 +1,1995 @@
+{
+ "format": "hevanti-questions",
+ "version": 1,
+ "course": "מדעי המחשב - יסודות",
+ "course_id": "33b11d30-4864-4023-b979-f738d0fe0730",
+ "batch": "java-bank-write-expr",
+ "source": {
+  "type": "practice",
+  "name": "מאגר יסודות Java: כתיבת פעולות וביטויים"
+ },
+ "questions": [
+  {
+   "ref": "expr-01",
+   "title": "חילוק ושארית",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ]
+   ],
+   "tags": [
+    "אופרטורים",
+    "int"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nint a = 23; int b = 6;\n```",
+   "parts": [
+    {
+     "body_md": "`a / b`",
+     "solution": {
+      "final_answer_md": "`3`",
+      "explanation_md": "שני האופרנדים שלמים, ולכן החלק השברי נחתך."
+     }
+    },
+    {
+     "body_md": "`a % b`",
+     "solution": {
+      "final_answer_md": "`5`",
+      "explanation_md": "השארית אחרי חלוקת 23 ב־6."
+     }
+    },
+    {
+     "body_md": "`a - a % b`",
+     "solution": {
+      "final_answer_md": "`18`",
+      "explanation_md": "מחסירים את השארית ומגיעים לכפולה של 6."
+     }
+    },
+    {
+     "body_md": "`a / b * b`",
+     "solution": {
+      "final_answer_md": "`18`",
+      "explanation_md": "כפל אחרי חילוק שלם אינו משחזר בהכרח את המספר."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-02",
+   "title": "ערכים עשרוניים",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ]
+   ],
+   "tags": [
+    "double",
+    "אופרטורים"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nint a = 7; int b = 2; double x = 2.5;\n```",
+   "parts": [
+    {
+     "body_md": "`a / b`",
+     "solution": {
+      "final_answer_md": "`3`",
+      "explanation_md": "חילוק בין שלמים."
+     }
+    },
+    {
+     "body_md": "`a / (double)b`",
+     "solution": {
+      "final_answer_md": "`3.5`",
+      "explanation_md": "המרה לפני החילוק שומרת על החלק השברי."
+     }
+    },
+    {
+     "body_md": "`(double)(a / b)`",
+     "solution": {
+      "final_answer_md": "`3.0`",
+      "explanation_md": "ההמרה אחרי החילוק אינה מחזירה את השבר."
+     }
+    },
+    {
+     "body_md": "`x + a / b`",
+     "solution": {
+      "final_answer_md": "`5.5`",
+      "explanation_md": "תחילה מחושב החילוק השלם."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-03",
+   "title": "סדר פעולות",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ]
+   ],
+   "tags": [
+    "אופרטורים",
+    "int"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nint a = 5; int b = 3;\n```",
+   "parts": [
+    {
+     "body_md": "`a + b * 2`",
+     "solution": {
+      "final_answer_md": "`11`",
+      "explanation_md": "כפל לפני חיבור."
+     }
+    },
+    {
+     "body_md": "`(a + b) * 2`",
+     "solution": {
+      "final_answer_md": "`16`",
+      "explanation_md": "הסוגריים משנים את סדר החישוב."
+     }
+    },
+    {
+     "body_md": "`a * b % 4`",
+     "solution": {
+      "final_answer_md": "`3`",
+      "explanation_md": "כפל ושארית באותה קדימות, משמאל לימין."
+     }
+    },
+    {
+     "body_md": "`a + b / 2`",
+     "solution": {
+      "final_answer_md": "`6`",
+      "explanation_md": "חילוק שלם לפני חיבור."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-04",
+   "title": "תווים ומספרים",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ]
+   ],
+   "tags": [
+    "char",
+    "אופרטורים"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nchar c = 'D'; char d = 'a';\n```",
+   "parts": [
+    {
+     "body_md": "`c - 'A'`",
+     "solution": {
+      "final_answer_md": "`3`",
+      "explanation_md": "הפרש בין קודי התווים."
+     }
+    },
+    {
+     "body_md": "`(char)(c + 2)`",
+     "solution": {
+      "final_answer_md": "`F`",
+      "explanation_md": "התקדמות של שני תווים באלפבית האנגלי."
+     }
+    },
+    {
+     "body_md": "`d >= 'a' && d <= 'z'`",
+     "solution": {
+      "final_answer_md": "`true`",
+      "explanation_md": "בודקים את שני גבולות טווח האותיות הקטנות."
+     }
+    },
+    {
+     "body_md": "`c == d`",
+     "solution": {
+      "final_answer_md": "`false`",
+      "explanation_md": "הערכים של שני התווים שונים."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-05",
+   "title": "תנאים לוגיים",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ]
+   ],
+   "tags": [
+    "boolean",
+    "if"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nint a = 12; int b = 5; boolean ok = false;\n```",
+   "parts": [
+    {
+     "body_md": "`a % 2 == 0 && b > 6`",
+     "solution": {
+      "final_answer_md": "`false`",
+      "explanation_md": "ב־AND שני התנאים צריכים להתקיים."
+     }
+    },
+    {
+     "body_md": "`a < b || !ok`",
+     "solution": {
+      "final_answer_md": "`true`",
+      "explanation_md": "מספיק שאחד התנאים נכון."
+     }
+    },
+    {
+     "body_md": "`!(a > b && b == 5)`",
+     "solution": {
+      "final_answer_md": "`false`",
+      "explanation_md": "השלילה חלה על כל הביטוי בסוגריים."
+     }
+    },
+    {
+     "body_md": "`ok == (a % b == 0)`",
+     "solution": {
+      "final_answer_md": "`true`",
+      "explanation_md": "משווים שני ערכים בוליאניים."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-06",
+   "title": "ערך מוחלט וקיצון",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "int"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nint a = -12; int b = 7;\n```",
+   "parts": [
+    {
+     "body_md": "`Math.abs(a)`",
+     "solution": {
+      "final_answer_md": "`12`",
+      "explanation_md": "ערך מוחלט של מספר שלילי."
+     }
+    },
+    {
+     "body_md": "`Math.max(a,b)`",
+     "solution": {
+      "final_answer_md": "`7`",
+      "explanation_md": "משווים את הערכים עצמם, לא את גודלם המוחלט."
+     }
+    },
+    {
+     "body_md": "`Math.min(Math.abs(a), b)`",
+     "solution": {
+      "final_answer_md": "`7`",
+      "explanation_md": "תחילה ערך מוחלט ואז מינימום."
+     }
+    },
+    {
+     "body_md": "`Math.abs(a-b)`",
+     "solution": {
+      "final_answer_md": "`19`",
+      "explanation_md": "קודם חיסור ואז ערך מוחלט."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-07",
+   "title": "חזקות ושורשים",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "double"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nint a = 9; int b = 2;\n```",
+   "parts": [
+    {
+     "body_md": "`Math.pow(b,3)`",
+     "solution": {
+      "final_answer_md": "`8.0`",
+      "explanation_md": "2 בחזקת 3; pow מחזירה double."
+     }
+    },
+    {
+     "body_md": "`Math.sqrt(a * a)`",
+     "solution": {
+      "final_answer_md": "`9.0`",
+      "explanation_md": "שורש של 81."
+     }
+    },
+    {
+     "body_md": "`(int)Math.sqrt(a+b)`",
+     "solution": {
+      "final_answer_md": "`3`",
+      "explanation_md": "שורש 11 והסרת החלק העשרוני."
+     }
+    },
+    {
+     "body_md": "`Math.sqrt(a) + a/b`",
+     "solution": {
+      "final_answer_md": "`7.0`",
+      "explanation_md": "שורש מחזיר double, אבל a/b הוא חילוק שלם."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-08",
+   "title": "עיגול והמרה",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "double"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\ndouble x = 4.7; double y = -3.2;\n```",
+   "parts": [
+    {
+     "body_md": "`Math.round(x)`",
+     "solution": {
+      "final_answer_md": "`5`",
+      "explanation_md": "עיגול לשלם הקרוב; עבור double מוחזר long."
+     }
+    },
+    {
+     "body_md": "`Math.floor(y)`",
+     "solution": {
+      "final_answer_md": "`-4.0`",
+      "explanation_md": "השלם הגדול ביותר שאינו עולה על y."
+     }
+    },
+    {
+     "body_md": "`Math.ceil(x)`",
+     "solution": {
+      "final_answer_md": "`5.0`",
+      "explanation_md": "השלם הקטן ביותר שאינו קטן מ־x."
+     }
+    },
+    {
+     "body_md": "`(int)y`",
+     "solution": {
+      "final_answer_md": "`-3`",
+      "explanation_md": "המרה ל־int חותכת לכיוון אפס, לא כלפי מטה."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-09",
+   "title": "ביטויים מקוננים",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "אופרטורים"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nint a = 19; int b = 4;\n```",
+   "parts": [
+    {
+     "body_md": "`Math.max(a/b, a%b)`",
+     "solution": {
+      "final_answer_md": "`4`",
+      "explanation_md": "משווים את המנה השלמה לשארית."
+     }
+    },
+    {
+     "body_md": "`Math.abs(a - (int)Math.pow(b,2))`",
+     "solution": {
+      "final_answer_md": "`3`",
+      "explanation_md": "חזקה, המרה, חיסור וערך מוחלט."
+     }
+    },
+    {
+     "body_md": "`Math.sqrt(Math.pow(a% b,2) + 16)`",
+     "solution": {
+      "final_answer_md": "`5.0`",
+      "explanation_md": "מחשבים ריבוע של השארית ואז שורש."
+     }
+    },
+    {
+     "body_md": "`Math.min(a/2, (int)Math.ceil(a/2.0))`",
+     "solution": {
+      "final_answer_md": "`9`",
+      "explanation_md": "משווים חילוק שלם לעיגול מעלה של חילוק ממשי."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-10",
+   "title": "השוואות עם Math",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "boolean"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nint a = -8; int b = 5;\n```",
+   "parts": [
+    {
+     "body_md": "`Math.abs(a) > b`",
+     "solution": {
+      "final_answer_md": "`true`",
+      "explanation_md": "משווים 8 ל־5."
+     }
+    },
+    {
+     "body_md": "`Math.pow(b,2) == 25`",
+     "solution": {
+      "final_answer_md": "`true`",
+      "explanation_md": "חזקה מחזירה 25.0, השוואה מספרית."
+     }
+    },
+    {
+     "body_md": "`Math.sqrt(36) / 2 == 3`",
+     "solution": {
+      "final_answer_md": "`true`",
+      "explanation_md": "שורש וחילוק ממשי."
+     }
+    },
+    {
+     "body_md": "`Math.min(a,b) == b || a % 2 != 0`",
+     "solution": {
+      "final_answer_md": "`false`",
+      "explanation_md": "שני התנאים נבדקים לפי סדר הפעולות."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-11",
+   "title": "הגרלה עם טווח",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ]
+   ],
+   "tags": [
+    "Random",
+    "int"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nint r = 0; int s = 7;\n```",
+   "parts": [
+    {
+     "body_md": "`r + 5`",
+     "solution": {
+      "final_answer_md": "`5`",
+      "explanation_md": "אם nextInt(8) החזירה 0, זו התוצאה אחרי הזזה ב־5."
+     }
+    },
+    {
+     "body_md": "`s + 5`",
+     "solution": {
+      "final_answer_md": "`12`",
+      "explanation_md": "אם nextInt(8) החזירה 7, זה הגבול העליון."
+     }
+    },
+    {
+     "body_md": "`20 - 10 + 1`",
+     "solution": {
+      "final_answer_md": "`11`",
+      "explanation_md": "מספר הערכים השלמים מ־10 עד 20 כולל."
+     }
+    },
+    {
+     "body_md": "`s - 3`",
+     "solution": {
+      "final_answer_md": "`4`",
+      "explanation_md": "אם nextInt(8) החזירה 7, זו תוצאת הזזה ב־3 שמאלה."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "expr-12",
+   "title": "אתגר משולב",
+   "question_type": "text",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "char",
+    "boolean",
+    "double"
+   ],
+   "body_md": "חשבו את ערכו של כל ביטוי לפי המשתנים הנתונים. כל ביטוי מחושב בנפרד, מהמצב ההתחלתי.\n\n```java\nint n = 572; char c = 'C'; double x = 3.5;\n```",
+   "parts": [
+    {
+     "body_md": "`Math.max(n/100, n%10)`",
+     "solution": {
+      "final_answer_md": "`5`",
+      "explanation_md": "משווים ספרה ראשונה ואחרונה."
+     }
+    },
+    {
+     "body_md": "`(char)(c + n%10)`",
+     "solution": {
+      "final_answer_md": "`E`",
+      "explanation_md": "מתקדמים לפי ספרת האחדות."
+     }
+    },
+    {
+     "body_md": "`Math.abs((int)x - n/100) == 2`",
+     "solution": {
+      "final_answer_md": "`true`",
+      "explanation_md": "המרה, חילוק שלם, חיסור והשוואה."
+     }
+    },
+    {
+     "body_md": "`Math.pow(n%10,2) + x/2`",
+     "solution": {
+      "final_answer_md": "`5.75`",
+      "explanation_md": "חזקה וחילוק ממשי."
+     }
+    }
+   ]
+  },
+  {
+   "ref": "write-01",
+   "title": "קופה קטנה",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "int",
+    "אופרטורים",
+    "פעולות"
+   ],
+   "body_md": "ביריד בית הספר, כל כרטיס למשחק עולה 7 מטבעות. תלמיד הגיע עם מספר מטבעות לא שלילי. כתבו פעולה המחזירה את מספר המטבעות שיישארו לאחר שקנה כמה שיותר כרטיסים.\n\nכותרת הפעולה:\n\n```java\npublic static int change(int coins)\n```\n\nדוגמאות:\n\n- `change(25)` מחזירה `4`\n- `change(14)` מחזירה `0`",
+   "starter_code": "public static int change(int coins)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "מהו המספר השלם של כרטיסים שאפשר לקנות?"
+    },
+    {
+     "level": 2,
+     "content_md": "השארית אחרי חלוקה ב־7 היא העודף."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `change(25)` → `4` · `change(14)` → `0` · `change(0)` → `0`",
+    "explanation_md": "השארית תמיד נמצאת בין 0 ל־6.",
+    "solution_code": "public static int change(int coins)\n{\n    return coins % 7;\n}"
+   }
+  },
+  {
+   "ref": "write-02",
+   "title": "מרחק במפה",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "double",
+    "פעולות"
+   ],
+   "body_md": "במשחק ניווט השחקן מתחיל בנקודה (0,0). לאחר תנועה הוא נמצא בנקודה (x,y). חשבו את המרחק בקו ישר מנקודת ההתחלה. x,y מספרים ממשיים בתחום סביר.\n\nכותרת הפעולה:\n\n```java\npublic static double distance(double x, double y)\n```\n\nדוגמאות:\n\n- `distance(3,4)` מחזירה `5.0`\n- `distance(-6,8)` מחזירה `10.0`",
+   "starter_code": "public static double distance(double x, double y)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "דמיינו משולש ישר זווית."
+    },
+    {
+     "level": 2,
+     "content_md": "משפט פיתגורס: סכום ריבועים ואז שורש."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `distance(3,4)` → `5.0` · `distance(-6,8)` → `10.0` · `distance(0,0)` → `0.0`",
+    "explanation_md": "המרחק הוא אורך היתר; הוא אינו תלוי בסימני הקואורדינטות.",
+    "solution_code": "public static double distance(double x, double y)\n{\n    return Math.sqrt(Math.pow(x, 2) + Math.pow(y, 2));\n}"
+   }
+  },
+  {
+   "ref": "write-03",
+   "title": "אות לכניסה",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "char",
+    "boolean",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "למערכת קופונים יש קוד תו אחד. רק אות אנגלית גדולה A עד Z מתקבלת. כתבו פעולה שמחזירה האם הקוד תקין.\n\nכותרת הפעולה:\n\n```java\npublic static boolean valid(char c)\n```\n\nדוגמאות:\n\n- `valid('M')` מחזירה `true`\n- `valid('m')` מחזירה `false`",
+   "starter_code": "public static boolean valid(char c)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "צריך לבדוק שני גבולות."
+    },
+    {
+     "level": 2,
+     "content_md": "חברו את שתי ההשוואות ב־&&."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `valid('M')` → `true` · `valid('m')` → `false` · `valid('Z')` → `true` · `valid('0')` → `false`",
+    "explanation_md": "אותיות גדולות נמצאות בטווח רציף בקידוד Java. ",
+    "solution_code": "public static boolean valid(char c)\n{\n    return c >= 'A' && c <= 'Z';\n}"
+   }
+  },
+  {
+   "ref": "write-04",
+   "title": "ספרה מובילה",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "int",
+    "אופרטורים"
+   ],
+   "body_md": "מכונת לוטו מציגה מספר שלם בן שלוש ספרות חיוביות או אפסים (100–999). הפעולה צריכה להחזיר את הספרה הגדולה ביותר מבין השלוש.\n\nכותרת הפעולה:\n\n```java\npublic static int largestDigit(int n)\n```\n\nדוגמאות:\n\n- `largestDigit(572)` מחזירה `7`\n- `largestDigit(900)` מחזירה `9`",
+   "starter_code": "public static int largestDigit(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "חלצו כל ספרה בנפרד."
+    },
+    {
+     "level": 2,
+     "content_md": "Math.max מקבלת שני ערכים, אפשר לקנן אותה."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `largestDigit(572)` → `7` · `largestDigit(900)` → `9` · `largestDigit(111)` → `1`",
+    "explanation_md": "החלוקה מסירה ספרות והשארית מבודדת אותן.",
+    "solution_code": "public static int largestDigit(int n)\n{\n    int a = n / 100;\n    int b = n / 10 % 10;\n    int c = n % 10;\n    return Math.max(a, Math.max(b, c));\n}"
+   }
+  },
+  {
+   "ref": "write-05",
+   "title": "בחירת מעלית",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "בקניון יש שתי מעליות בקומות a ו־b. המבקר נמצא בקומה target. החזירו את קומת המעלית הקרובה ביותר אליו. אם המרחק זהה, בחרו את הקומה הנמוכה.\n\nכותרת הפעולה:\n\n```java\npublic static int nearest(int a, int b, int target)\n```\n\nדוגמאות:\n\n- `nearest(2,8,6)` מחזירה `8`\n- `nearest(2,8,5)` מחזירה `2`",
+   "starter_code": "public static int nearest(int a, int b, int target)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "חשבו שני מרחקים מוחלטים."
+    },
+    {
+     "level": 2,
+     "content_md": "טפלו במפורש בשוויון."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `nearest(2,8,6)` → `8` · `nearest(2,8,5)` → `2` · `nearest(8,2,5)` → `2`",
+    "explanation_md": "מרחק הוא חיובי גם אם המעלית נמוכה מהמבקר.",
+    "solution_code": "public static int nearest(int a, int b, int target)\n{\n    int da = Math.abs(a - target);\n    int db = Math.abs(b - target);\n    if (da < db)\n    {\n        return a;\n    }\n    if (db < da)\n    {\n        return b;\n    }\n    return Math.min(a, b);\n}"
+   }
+  },
+  {
+   "ref": "write-06",
+   "title": "סימון ארגזים",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "לולאות",
+     "מונים וצוברים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "for",
+    "if",
+    "מונה",
+    "פעולות"
+   ],
+   "body_md": "במחסן הארגזים ממוספרים מ־a עד b כולל, כאשר 1≤a≤b. כל ארגז שמספרו מתחלק ב־3 מקבל מדבקה. החזירו כמה מדבקות צריך להכין.\n\nכותרת הפעולה:\n\n```java\npublic static int labels(int a, int b)\n```\n\nדוגמאות:\n\n- `labels(4,10)` מחזירה `2`\n- `labels(3,3)` מחזירה `1`",
+   "starter_code": "public static int labels(int a, int b)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "מספר הבדיקות ידוע מראש."
+    },
+    {
+     "level": 2,
+     "content_md": "הגדילו מונה רק כאשר השארית 0."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `labels(4,10)` → `2` · `labels(3,3)` → `1` · `labels(1,2)` → `0`",
+    "explanation_md": "הלולאה עוברת גם על הגבול העליון.",
+    "solution_code": "public static int labels(int a, int b)\n{\n    int count = 0;\n    for (int i = a; i <= b; i++)\n    {\n        if (i % 3 == 0)\n        {\n            count++;\n        }\n    }\n    return count;\n}"
+   }
+  },
+  {
+   "ref": "write-07",
+   "title": "כרטיס ניקוד",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "if",
+    "double",
+    "פעולות"
+   ],
+   "body_md": "במועדון ספורט כניסה עולה 40 שקלים. חבר מועדון מקבל הנחה של 20%, וילד מתחת לגיל 12 משלם 15 שקלים ללא קשר לחברות. החזירו את המחיר. גיל לא שלילי.\n\nכותרת הפעולה:\n\n```java\npublic static double price(int age, boolean member)\n```\n\nדוגמאות:\n\n- `price(10,true)` מחזירה `15.0`\n- `price(15,true)` מחזירה `32.0`",
+   "starter_code": "public static double price(int age, boolean member)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "הכלל לילדים גובר על החברות."
+    },
+    {
+     "level": 2,
+     "content_md": "כתבו תנאי לכל הנחה לפי סדר העדיפות."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `price(10,true)` → `15.0` · `price(15,true)` → `32.0` · `price(12,false)` → `40.0`",
+    "explanation_md": "return מסיים את הפעולה; הכללים אינם מצטברים.",
+    "solution_code": "public static double price(int age, boolean member)\n{\n    if (age < 12)\n    {\n        return 15.0;\n    }\n    if (member)\n    {\n        return 40 * 0.8;\n    }\n    return 40.0;\n}"
+   }
+  },
+  {
+   "ref": "write-08",
+   "title": "פס ייצור",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים"
+    ],
+    [
+     "לולאות",
+     "מונים וצוברים"
+    ]
+   ],
+   "tags": [
+    "for",
+    "אופרטורים",
+    "צובר"
+   ],
+   "body_md": "מכונה מייצרת ביום הראשון 3 חלקים, ביום השני 6 וכן הלאה: ביום i היא מייצרת 3*i. החזירו את סך החלקים לאחר n ימים (n≥0) באמצעות לולאה.\n\nכותרת הפעולה:\n\n```java\npublic static int production(int n)\n```\n\nדוגמאות:\n\n- `production(4)` מחזירה `30`\n- `production(0)` מחזירה `0`",
+   "starter_code": "public static int production(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "מה הכמות ביום i?"
+    },
+    {
+     "level": 2,
+     "content_md": "אתחלו צובר ל־0 לפני הלולאה."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `production(4)` → `30` · `production(0)` → `0` · `production(1)` → `3`",
+    "explanation_md": "בכל יום מוסיפים רק את הייצור של אותו יום.",
+    "solution_code": "public static int production(int n)\n{\n    int sum = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        sum += 3 * i;\n    }\n    return sum;\n}"
+   }
+  },
+  {
+   "ref": "write-09",
+   "title": "טווח הגרלה",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Random",
+    "int",
+    "פעולות"
+   ],
+   "body_md": "לפעילות כיתתית צריך להגריל מספר כרטיס שלם בין low ל־high כולל. הניחו שהטווח חוקי וקטן ממיליון. כתבו פעולה המגרילה ומחזירה מספר בטווח.\n\nכותרת הפעולה:\n\n```java\npublic static int drawTicket(int low, int high)\n```\n\nדוגמאות:\n\n- `drawTicket(5,5)` מחזירה `5 תמיד`\n- `drawTicket(10,13)` מחזירה `10, 11, 12 או 13`",
+   "starter_code": "public static int drawTicket(int low, int high)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "כמה ערכים שלמים יש בטווח כולל?"
+    },
+    {
+     "level": 2,
+     "content_md": "nextInt מתחילה מ־0; הזיזו את הטווח."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `drawTicket(5,5)` → `5`",
+    "explanation_md": "רוחב הטווח הוא high-low+1.",
+    "solution_code": "public static int drawTicket(int low, int high)\n{\n    Random rnd = new Random();\n    return rnd.nextInt(high - low + 1) + low;\n}"
+   }
+  },
+  {
+   "ref": "write-10",
+   "title": "תחנת מזג אוויר",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "basic",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "double",
+    "פעולות"
+   ],
+   "body_md": "שתי תחנות דיווחו על טמפרטורות t1 ו־t2. החזירו את הפרש הטמפרטורות החיובי או 0 אם הן שוות.\n\nכותרת הפעולה:\n\n```java\npublic static double gap(double t1, double t2)\n```\n\nדוגמאות:\n\n- `gap(-2.5,3.5)` מחזירה `6.0`\n- `gap(5,5)` מחזירה `0.0`",
+   "starter_code": "public static double gap(double t1, double t2)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "חיסור רגיל עלול להיות שלילי."
+    },
+    {
+     "level": 2,
+     "content_md": "השתמשו ב־Math.abs."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `gap(-2.5,3.5)` → `6.0` · `gap(5,5)` → `0.0`",
+    "explanation_md": "ערך מוחלט מסיר את סימן ההפרש.",
+    "solution_code": "public static double gap(double t1, double t2)\n{\n    return Math.abs(t1 - t2);\n}"
+   }
+  },
+  {
+   "ref": "write-11",
+   "title": "איזון ספרות",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "while",
+    "if",
+    "boolean",
+    "פעולות"
+   ],
+   "body_md": "במשחק מספרים, כרטיס מאוזן אם סכום ספרותיו הזוגיות שווה לסכום האי־זוגיות. כתבו פעולה המקבלת מספר שלם חיובי ומחזירה אם הכרטיס מאוזן.\n\nכותרת הפעולה:\n\n```java\npublic static boolean balanced(int n)\n```\n\nדוגמאות:\n\n- `balanced(112)` מחזירה `true`\n- `balanced(1234)` מחזירה `false`",
+   "starter_code": "public static boolean balanced(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "צריך שני צוברים, לא שני מונים."
+    },
+    {
+     "level": 2,
+     "content_md": "חלצו ספרה, סווגו אותה, הסירו אותה."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `balanced(112)` → `true` · `balanced(1234)` → `false` · `balanced(1012)` → `true`",
+    "explanation_md": "משווים רק אחרי עיבוד כל הספרות.",
+    "solution_code": "public static boolean balanced(int n)\n{\n    int even = 0;\n    int odd = 0;\n    while (n > 0)\n    {\n        int d = n % 10;\n        if (d % 2 == 0)\n        {\n            even += d;\n        }\n        else\n        {\n            odd += d;\n        }\n        n /= 10;\n    }\n    return even == odd;\n}"
+   }
+  },
+  {
+   "ref": "write-12",
+   "title": "קוביות זהות",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Random",
+    "for",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "במשחק שולחן מטילים שתי קוביות בכל סבב. המארגן רוצה לדעת כמה פעמים יצאו שתי קוביות זהות במהלך n סבבים. n≥0. החזירו את הכמות.\n\nכותרת הפעולה:\n\n```java\npublic static int doubles(int n)\n```\n\nדוגמאות:\n\n- `(2,2), (1,6), (3,3)` מחזירה `2 כפילויות`\n- `doubles(0)` מחזירה `0`",
+   "starter_code": "public static int doubles(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "יש להגריל פעמיים בכל סבב."
+    },
+    {
+     "level": 2,
+     "content_md": "הגדילו את המונה רק בשוויון."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `doubles(0)` → `0`",
+    "explanation_md": "שתי ההגרלות עצמאיות.",
+    "solution_code": "public static int doubles(int n)\n{\n    Random rnd = new Random();\n    int count = 0;\n    for (int i = 0; i < n; i++)\n    {\n        int a = rnd.nextInt(6) + 1;\n        int b = rnd.nextInt(6) + 1;\n        if (a == b)\n        {\n            count++;\n        }\n    }\n    return count;\n}"
+   }
+  },
+  {
+   "ref": "write-13",
+   "title": "המספר המושלם",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "for",
+    "if",
+    "boolean",
+    "פעולות"
+   ],
+   "body_md": "במועדון חידות מספר חיובי נקרא מושלם אם סכום המחלקים החיוביים שלו, למעט הוא עצמו, שווה לו. למשל 6=1+2+3. בדקו אם מספר הוא מושלם.\n\nכותרת הפעולה:\n\n```java\npublic static boolean perfect(int n)\n```\n\nדוגמאות:\n\n- `perfect(6)` מחזירה `true`\n- `perfect(10)` מחזירה `false`",
+   "starter_code": "public static boolean perfect(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "עברו רק עד n-1."
+    },
+    {
+     "level": 2,
+     "content_md": "בדקו מי מחלק את n ללא שארית."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `perfect(6)` → `true` · `perfect(10)` → `false` · `perfect(1)` → `false` · `perfect(28)` → `true`",
+    "explanation_md": "המספר עצמו אינו נספר.",
+    "solution_code": "public static boolean perfect(int n)\n{\n    int sum = 0;\n    for (int i = 1; i < n; i++)\n    {\n        if (n % i == 0)\n        {\n            sum += i;\n        }\n    }\n    return sum == n;\n}"
+   }
+  },
+  {
+   "ref": "write-14",
+   "title": "ספרות בעלייה",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ]
+   ],
+   "tags": [
+    "while",
+    "if",
+    "boolean"
+   ],
+   "body_md": "קוד גישה תקין אם ספרותיו עולות ממש משמאל לימין, למשל 1479. מספר חד ספרתי חיובי תקין. החזירו האם מספר חיובי עומד בתנאי.\n\nכותרת הפעולה:\n\n```java\npublic static boolean ascending(int n)\n```\n\nדוגמאות:\n\n- `ascending(1479)` מחזירה `true`\n- `ascending(122)` מחזירה `false`",
+   "starter_code": "public static boolean ascending(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "השוו ספרות סמוכות, מימין לשמאל."
+    },
+    {
+     "level": 2,
+     "content_md": "כל זוג חייב לקיים left < right."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `ascending(1479)` → `true` · `ascending(122)` → `false` · `ascending(7)` → `true` · `ascending(321)` → `false`",
+    "explanation_md": "אם זוג אחד אינו עולה, אין צורך להמשיך.",
+    "solution_code": "public static boolean ascending(int n)\n{\n    while (n >= 10)\n    {\n        int right = n % 10;\n        int left = n / 10 % 10;\n        if (left >= right)\n        {\n            return false;\n        }\n        n /= 10;\n    }\n    return true;\n}"
+   }
+  },
+  {
+   "ref": "write-15",
+   "title": "ריבוע הכי קרוב",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "if",
+    "int",
+    "פעולות"
+   ],
+   "body_md": "במשחק פסיפס צריך לבחור מספר ריבועי שלם הקרוב ביותר למספר n בתחום 0 עד 1000000. במקרה של שוויון בוחרים את הקטן. החזירו את הריבוע, לא את השורש.\n\nכותרת הפעולה:\n\n```java\npublic static int nearestSquare(int n)\n```\n\nדוגמאות:\n\n- `nearestSquare(20)` מחזירה `16`\n- `nearestSquare(24)` מחזירה `25`",
+   "starter_code": "public static int nearestSquare(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "חתכו את השורש ל־int."
+    },
+    {
+     "level": 2,
+     "content_md": "השוו מרחק משני ריבועים עוקבים."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `nearestSquare(20)` → `16` · `nearestSquare(24)` → `25` · `nearestSquare(0)` → `0` · `nearestSquare(25)` → `25`",
+    "explanation_md": "שני הריבועים הסמוכים מקיפים את n; אין צורך לבדוק אחרים.",
+    "solution_code": "public static int nearestSquare(int n)\n{\n    int k = (int)Math.sqrt(n);\n    int a = k * k;\n    int b = (k + 1) * (k + 1);\n    if (n - a <= b - n)\n    {\n        return a;\n    }\n    return b;\n}"
+   }
+  },
+  {
+   "ref": "write-16",
+   "title": "אותיות בהגרלה",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ]
+   ],
+   "tags": [
+    "Random",
+    "char",
+    "for",
+    "if"
+   ],
+   "body_md": "במשחק מילים מגרילים n אותיות אנגליות גדולות. החזירו כמה מהן נמצאות בטווח A עד M כולל. n≥0.\n\nכותרת הפעולה:\n\n```java\npublic static int letters(int n)\n```\n\nדוגמאות:\n\n- `הגרלות A,Z,M,N` מחזירה `2`\n- `letters(0)` מחזירה `0`",
+   "starter_code": "public static int letters(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "יש 26 אותיות, החל מ־A."
+    },
+    {
+     "level": 2,
+     "content_md": "חיבור לתו מחזיר int; המירו ל־char."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `letters(0)` → `0`",
+    "explanation_md": "כל התווים שנוצרו גדולים או שווים ל־A, לכן די לבדוק את הגבול העליון.",
+    "solution_code": "public static int letters(int n)\n{\n    Random rnd = new Random();\n    int count = 0;\n    for (int i = 0; i < n; i++)\n    {\n        char c = (char)('A' + rnd.nextInt(26));\n        if (c <= 'M')\n        {\n            count++;\n        }\n    }\n    return count;\n}"
+   }
+  },
+  {
+   "ref": "write-17",
+   "title": "מבצע חיסכון",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "while",
+    "int",
+    "פעולות"
+   ],
+   "body_md": "תלמיד חוסך סכום קבוע deposit בכל שבוע. החזירו כמה שבועות צריך לחסוך עד שהסכום מגיע לפחות ליעד target. השתמשו בלולאה. target לא שלילי, deposit חיובי; שניהם שקלים שלמים והיעד עד מיליון.\n\nכותרת הפעולה:\n\n```java\npublic static int weeks(int target, int deposit)\n```\n\nדוגמאות:\n\n- `weeks(100,30)` מחזירה `4`\n- `weeks(0,10)` מחזירה `0`",
+   "starter_code": "public static int weeks(int target, int deposit)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "לא יודעים מראש כמה איטרציות תידרשנה בלולאה."
+    },
+    {
+     "level": 2,
+     "content_md": "כל שבוע מעדכנים סכום ומונה."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `weeks(100,30)` → `4` · `weeks(0,10)` → `0` · `weeks(100,25)` → `4`",
+    "explanation_md": "עוצרים כשהסכום שווה ליעד או גדול ממנו.",
+    "solution_code": "public static int weeks(int target, int deposit)\n{\n    int sum = 0;\n    int weeks = 0;\n    while (sum < target)\n    {\n        sum += deposit;\n        weeks++;\n    }\n    return weeks;\n}"
+   }
+  },
+  {
+   "ref": "write-18",
+   "title": "ספרת קוד נבדקת",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ]
+   ],
+   "tags": [
+    "while",
+    "if",
+    "int"
+   ],
+   "body_md": "במערכת זיהוי מוצרים מתקבלים מספר סידורי חיובי וספרת ביקורת d (0–9). החזירו כמה פעמים הספרה מופיעה במספר.\n\nכותרת הפעולה:\n\n```java\npublic static int occurrences(int n, int d)\n```\n\nדוגמאות:\n\n- `occurrences(70070,0)` מחזירה `3`\n- `occurrences(123,9)` מחזירה `0`",
+   "starter_code": "public static int occurrences(int n, int d)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "מחלצים בכל פעם את האחדות."
+    },
+    {
+     "level": 2,
+     "content_md": "אם הספרה שווה ל־d, מגדילים מונה."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `occurrences(70070,0)` → `3` · `occurrences(123,9)` → `0` · `occurrences(5,5)` → `1`",
+    "explanation_md": "המספר חיובי, כך שאין בעיה של ייצוג 0 כמספר בודד.",
+    "solution_code": "public static int occurrences(int n, int d)\n{\n    int count = 0;\n    while (n > 0)\n    {\n        if (n % 10 == d)\n        {\n            count++;\n        }\n        n /= 10;\n    }\n    return count;\n}"
+   }
+  },
+  {
+   "ref": "write-19",
+   "title": "שינוי שער",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "יסודות התכנות",
+     "משתנים וטיפוסי נתונים"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ]
+   ],
+   "tags": [
+    "for",
+    "double",
+    "Math"
+   ],
+   "body_md": "שער כניסה לחניון מתחיל במחיר base. במשך n ימים המחיר עולה בכל יום ב־rate שקלים, עד תקרה cap. החזירו את המחיר אחרי n ימים. 0≤base≤cap, rate≥0, n≥0. השתמשו בלולאה.\n\nכותרת הפעולה:\n\n```java\npublic static double parking(double base, double rate, double cap, int n)\n```\n\nדוגמאות:\n\n- `parking(10,2.5,16,4)` מחזירה `16.0`\n- `parking(10,2.5,16,1)` מחזירה `12.5`",
+   "starter_code": "public static double parking(double base, double rate, double cap, int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "בכל יום מחשבים מחיר חדש."
+    },
+    {
+     "level": 2,
+     "content_md": "Math.min מבטיחה שלא עוברים את התקרה."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `parking(10,2.5,16,4)` → `16.0` · `parking(10,2.5,16,1)` → `12.5` · `parking(10,2.5,16,0)` → `10.0`",
+    "explanation_md": "לא משנה בכמה עוברים את התקרה, המחיר נשאר בגבול.",
+    "solution_code": "public static double parking(double base, double rate, double cap, int n)\n{\n    for (int i = 0; i < n; i++)\n    {\n        base = Math.min(cap, base + rate);\n    }\n    return base;\n}"
+   }
+  },
+  {
+   "ref": "write-20",
+   "title": "שלושה סיבובים",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "intermediate",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "במסלול אימון רובוטיקה, שלושה שופטים נותנים ניקוד שלם 0–100. מתעלמים מהציון הגבוה והנמוך ומחזירים את הציון האמצעי. גם ציונים שווים אפשריים.\n\nכותרת הפעולה:\n\n```java\npublic static int middle(int a, int b, int c)\n```\n\nדוגמאות:\n\n- `middle(90,60,80)` מחזירה `80`\n- `middle(70,70,90)` מחזירה `70`",
+   "starter_code": "public static int middle(int a, int b, int c)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "מצאו את הקטן והגדול."
+    },
+    {
+     "level": 2,
+     "content_md": "החסירו אותם מסכום כל השלושה."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `middle(90,60,80)` → `80` · `middle(70,70,90)` → `70` · `middle(5,5,5)` → `5`",
+    "explanation_md": "גם אם שני ציונים שווים, הסכום כולל כל מופע בנפרד.",
+    "solution_code": "public static int middle(int a, int b, int c)\n{\n    int min = Math.min(a, Math.min(b, c));\n    int max = Math.max(a, Math.max(b, c));\n    return a + b + c - min - max;\n}"
+   }
+  },
+  {
+   "ref": "write-21",
+   "title": "מספרים ידידים",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ],
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ]
+   ],
+   "tags": [
+    "פעולות",
+    "for",
+    "boolean",
+    "if"
+   ],
+   "body_md": "ביריד מתמטי יוצרים זוגות מספרים ידידים: שני מספרים חיוביים שונים, כך שסכום המחלקים החיוביים של כל אחד (ללא עצמו) שווה למספר השני. כתבו פעולת עזר לסכום מחלקים ופעולה שבודקת זוג.\n\nכותרת הפעולה:\n\n```java\npublic static int divisorSum(int n)\npublic static boolean friends(int a, int b)\n```\n\nדוגמאות:\n\n- `friends(220,284)` מחזירה `true`\n- `friends(6,6)` מחזירה `false`",
+   "starter_code": "public static int divisorSum(int n)\npublic static boolean friends(int a, int b)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "החישוב של סכום מחלקים חוזר פעמיים."
+    },
+    {
+     "level": 2,
+     "content_md": "הפרידו לפעולה אחת והשתמשו בה בתוך תנאי משולש."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `friends(220,284)` → `true` · `friends(6,6)` → `false` · `friends(10,12)` → `false`",
+    "explanation_md": "הדרישה למספרים שונים מונעת קבלת זוג מושלם זהה.",
+    "solution_code": "public static int divisorSum(int n)\n{\n    int sum = 0;\n    for (int i = 1; i < n; i++)\n    {\n        if (n % i == 0)\n        {\n            sum += i;\n        }\n    }\n    return sum;\n}\npublic static boolean friends(int a, int b)\n{\n    return a != b && divisorSum(a) == b && divisorSum(b) == a;\n}"
+   }
+  },
+  {
+   "ref": "write-22",
+   "title": "קוד סימטרי",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "while",
+    "boolean",
+    "פעולות"
+   ],
+   "body_md": "במערכת סיסמאות מספר חיובי עד 999999999 תקין אם הוא נקרא באותו סדר משמאל ומימין. כתבו פעולה שבודקת זאת ללא מחרוזות.\n\nכותרת הפעולה:\n\n```java\npublic static boolean palindrome(int n)\n```\n\nדוגמאות:\n\n- `palindrome(12321)` מחזירה `true`\n- `palindrome(120)` מחזירה `false`",
+   "starter_code": "public static boolean palindrome(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "שמרו את המספר המקורי לפני שינוי n."
+    },
+    {
+     "level": 2,
+     "content_md": "בנו מספר חדש בסדר הפוך באמצעות כפל ב־10."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `palindrome(12321)` → `true` · `palindrome(120)` → `false` · `palindrome(7)` → `true`",
+    "explanation_md": "ההשוואה למקור מתבצעת לאחר סיום הפירוק.",
+    "solution_code": "public static boolean palindrome(int n)\n{\n    int original = n;\n    int rev = 0;\n    while (n > 0)\n    {\n        rev = rev * 10 + n % 10;\n        n /= 10;\n    }\n    return original == rev;\n}"
+   }
+  },
+  {
+   "ref": "write-23",
+   "title": "כספת דיגיטלית",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Random",
+    "while",
+    "if",
+    "boolean",
+    "פעולות"
+   ],
+   "body_md": "בחדר בריחה קוד חוקי הוא מספר בן ארבע ספרות, ללא אפסים, סכום הספרות זוגי והספרה הראשונה גדולה מהאחרונה. כתבו פעולה לבדיקה ופעולה שמגרילה עד לקבלת קוד תקין.\n\nכותרת הפעולה:\n\n```java\npublic static boolean validCode(int n)\npublic static int generateCode()\n```\n\nדוגמאות:\n\n- `validCode(4321)` מחזירה `true`\n- `validCode(4021)` מחזירה `false`",
+   "starter_code": "public static boolean validCode(int n)\npublic static int generateCode()\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "כתבו קודם בדיקה ללא הגרלה."
+    },
+    {
+     "level": 2,
+     "content_md": "הגרילו מספר 1000–9999 וחזרו כל עוד הוא לא תקין."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `validCode(4321)` → `true` · `validCode(4021)` → `false` · `validCode(1234)` → `false` · `validCode(99)` → `false` · `validCode(generateCode())` → `true`",
+    "explanation_md": "יש קודים חוקיים ולכן קיימת אפשרות הצלחה בכל הגרלה; מספר ההגרלות אינו קבוע.",
+    "solution_code": "public static boolean validCode(int n)\n{\n    if (n < 1000 || n > 9999 || n / 1000 <= n % 10)\n    {\n        return false;\n    }\n    int sum = 0;\n    while (n > 0)\n    {\n        int d = n % 10;\n        if (d == 0)\n        {\n            return false;\n        }\n        sum += d;\n        n /= 10;\n    }\n    return sum % 2 == 0;\n}\npublic static int generateCode()\n{\n    Random rnd = new Random();\n    int n = rnd.nextInt(9000) + 1000;\n    while (!validCode(n))\n    {\n        n = rnd.nextInt(9000) + 1000;\n    }\n    return n;\n}"
+   }
+  },
+  {
+   "ref": "write-24",
+   "title": "מספרי חזקות",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "while",
+    "for",
+    "פעולות"
+   ],
+   "body_md": "בחידון מספרים מחפשים מספרים תלת־ספרתיים ששווים לסכום החזקות השלישיות של ספרותיהם. כתבו פעולה הבודקת מספר בתחום 100–999 ופעולה הסופרת את כל המספרים כאלה.\n\nכותרת הפעולה:\n\n```java\npublic static boolean special(int n)\npublic static int countSpecial()\n```\n\nדוגמאות:\n\n- `special(153)` מחזירה `true`\n- `countSpecial()` מחזירה `4`",
+   "starter_code": "public static boolean special(int n)\npublic static int countSpecial()\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "שמרו את המספר המקורי."
+    },
+    {
+     "level": 2,
+     "content_md": "חשבו חזקת 3 לכל ספרה, ואז השתמשו בפעולה בלולאת טווח."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `special(153)` → `true` · `special(123)` → `false` · `countSpecial()` → `4`",
+    "explanation_md": "153, 370, 371, 407 הם ארבעת המספרים התלת־ספרתיים המתאימים.",
+    "solution_code": "public static boolean special(int n)\n{\n    int original = n;\n    int sum = 0;\n    while (n > 0)\n    {\n        sum += (int)Math.pow(n % 10, 3);\n        n /= 10;\n    }\n    return sum == original;\n}\npublic static int countSpecial()\n{\n    int count = 0;\n    for (int i = 100; i <= 999; i++)\n    {\n        if (special(i))\n        {\n            count++;\n        }\n    }\n    return count;\n}"
+   }
+  },
+  {
+   "ref": "write-25",
+   "title": "אליפות הקוביות",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Random",
+    "Math",
+    "for",
+    "while",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "במשחק שתי קוביות, שוות מזכות ב־10 נקודות, הפרש לפחות 3 מזכה ב־5, אחרת 1. א. כתבו points. ב. כתבו play המקבלת מספר סבבים ומחזירה ניקוד כולל. ג. כתבו roundsTo הממשיכה עד ניקוד יעד חיובי ומחזירה כמה סבבים נדרשו.\n\nכותרת הפעולה:\n\n```java\npublic static int points(int a, int b)\npublic static int play(int rounds)\npublic static int roundsTo(int target)\n```\n\nדוגמאות:\n\n- `points(5,5)` מחזירה `10`\n- `points(2,5)` מחזירה `5`\n- `points(2,3)` מחזירה `1`",
+   "starter_code": "public static int points(int a, int b)\npublic static int play(int rounds)\npublic static int roundsTo(int target)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "פעולה אחת קובעת ניקוד של זוג קוביות."
+    },
+    {
+     "level": 2,
+     "content_md": "השתמשו בה ב־for למספר סבבים וב־while ליעד."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `points(5,5)` → `10` · `points(2,5)` → `5` · `points(2,3)` → `1` · `play(0)` → `0` · `roundsTo(1)` → `1`",
+    "explanation_md": "הפרדת החוקים מפעולות ההגרלה מונעת שכפול קוד. כל סבב מוסיף לפחות נקודה.",
+    "solution_code": "public static int points(int a, int b)\n{\n    if (a == b)\n    {\n        return 10;\n    }\n    if (Math.abs(a - b) >= 3)\n    {\n        return 5;\n    }\n    return 1;\n}\npublic static int play(int rounds)\n{\n    Random rnd = new Random();\n    int sum = 0;\n    for (int i = 0; i < rounds; i++)\n    {\n        sum += points(rnd.nextInt(6) + 1, rnd.nextInt(6) + 1);\n    }\n    return sum;\n}\npublic static int roundsTo(int target)\n{\n    Random rnd = new Random();\n    int sum = 0;\n    int count = 0;\n    while (sum < target)\n    {\n        sum += points(rnd.nextInt(6) + 1, rnd.nextInt(6) + 1);\n        count++;\n    }\n    return count;\n}"
+   }
+  },
+  {
+   "ref": "write-26",
+   "title": "רצף ספרות",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "while",
+    "if",
+    "Math",
+    "פעולות"
+   ],
+   "body_md": "במערכת דחיסת מספרים רוצים לדעת את אורך הרצף הארוך ביותר של ספרות זהות סמוכות במספר שלם חיובי. למשל ב־12223311 הרצף הארוך ביותר הוא 222, באורך 3.\n\nכותרת הפעולה:\n\n```java\npublic static int longestRun(int n)\n```\n\nדוגמאות:\n\n- `longestRun(12223311)` מחזירה `3`\n- `longestRun(7777)` מחזירה `4`",
+   "starter_code": "public static int longestRun(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "שמרו ספרה קודמת, אורך רצף נוכחי ושיא."
+    },
+    {
+     "level": 2,
+     "content_md": "אם הספרה השתנתה, התחילו רצף חדש באורך 1."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `longestRun(12223311)` → `3` · `longestRun(7777)` → `4` · `longestRun(7)` → `1` · `longestRun(1000)` → `3`",
+    "explanation_md": "מקסימום מתעדכן בכל איטרציה, גם ברצף האחרון.",
+    "solution_code": "public static int longestRun(int n)\n{\n    int prev = -1;\n    int run = 0;\n    int best = 0;\n    while (n > 0)\n    {\n        int d = n % 10;\n        if (d == prev)\n        {\n            run++;\n        }\n        else\n        {\n            run = 1;\n        }\n        best = Math.max(best, run);\n        prev = d;\n        n /= 10;\n    }\n    return best;\n}"
+   }
+  },
+  {
+   "ref": "write-27",
+   "title": "זוגות בתחרות",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "לולאות",
+     "לולאות מקוננות"
+    ]
+   ],
+   "tags": [
+    "for",
+    "if",
+    "לולאות מקוננות"
+   ],
+   "body_md": "n משתתפים ממוספרים 1 עד n. זוג יכול להשתתף אם סכום המספרים מתחלק ב־3. אין לצרף משתתף לעצמו ואין לספור זוג פעמיים. החזירו את מספר הזוגות, n≥1.\n\nכותרת הפעולה:\n\n```java\npublic static int pairs(int n)\n```\n\nדוגמאות:\n\n- `pairs(4)` מחזירה `2`\n- `pairs(1)` מחזירה `0`",
+   "starter_code": "public static int pairs(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "תנו ל־i לבחור משתתף ראשון."
+    },
+    {
+     "level": 2,
+     "content_md": "התחילו j ב־i+1 כדי למנוע כפילות."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `pairs(4)` → `2` · `pairs(1)` → `0` · `pairs(3)` → `1`",
+    "explanation_md": "הזוגות עבור 4 הם (1,2) ו־(2,4).",
+    "solution_code": "public static int pairs(int n)\n{\n    int count = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        for (int j = i + 1; j <= n; j++)\n        {\n            if ((i + j) % 3 == 0)\n            {\n                count++;\n            }\n        }\n    }\n    return count;\n}"
+   }
+  },
+  {
+   "ref": "write-28",
+   "title": "קירוב ליעד",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ]
+   ],
+   "tags": [
+    "Random",
+    "Math",
+    "for",
+    "if"
+   ],
+   "body_md": "במשחק מזל השחקן מגריל n מספרים בין 1 ל־100 ומנצח המספר הקרוב ביותר ליעד target. בשוויון בוחרים את המספר הקטן. n≥1, target בין 1 ל־100. החזירו את המספר המנצח.\n\nכותרת הפעולה:\n\n```java\npublic static int closest(int n, int target)\n```\n\nדוגמאות:\n\n- `יעד 50, הגרלות 43, 55, 45, 80` מחזירה `45`\n- `יעד 20, הגרלות 30, 19, 40` מחזירה `19`",
+   "starter_code": "public static int closest(int n, int target)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "אתחלו את best בהגרלה הראשונה."
+    },
+    {
+     "level": 2,
+     "content_md": "השוו מרחקים, וטפלו גם בשוויון."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `closest(1,50) >= 1` → `true`",
+    "explanation_md": "שומרים רק את המועמד הטוב ביותר עד כה.",
+    "solution_code": "public static int closest(int n, int target)\n{\n    Random rnd = new Random();\n    int best = rnd.nextInt(100) + 1;\n    for (int i = 1; i < n; i++)\n    {\n        int x = rnd.nextInt(100) + 1;\n        int dx = Math.abs(x - target);\n        int db = Math.abs(best - target);\n        if (dx < db || (dx == db && x < best))\n        {\n            best = x;\n        }\n    }\n    return best;\n}"
+   }
+  },
+  {
+   "ref": "write-29",
+   "title": "שומר המספרים הראשוניים",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "יסודות התכנות",
+     "הספרייה Math"
+    ],
+    [
+     "לולאות",
+     "לולאת for"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "יסודות התכנות",
+     "אופרטורים וביטויים לוגיים"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "Math",
+    "for",
+    "if",
+    "boolean",
+    "פעולות"
+   ],
+   "body_md": "במשחק חידות נפתחת דלת אם מספר הכרטיס הוא ראשוני. א. כתבו פעולה שבודקת ראשוניות. ב. כתבו פעולה הסופרת כמה כרטיסים ראשוניים יש בין 1 ל־n כולל. n≥1.\n\nכותרת הפעולה:\n\n```java\npublic static boolean prime(int n)\npublic static int countPrime(int n)\n```\n\nדוגמאות:\n\n- `prime(17)` מחזירה `true`\n- `countPrime(10)` מחזירה `4`",
+   "starter_code": "public static boolean prime(int n)\npublic static int countPrime(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "ראשוני גדול מ־1 ואין לו מחלק ממש נוסף."
+    },
+    {
+     "level": 2,
+     "content_md": "אפשר לבדוק מחלקים עד השורש, כי הם באים בזוגות."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `prime(17)` → `true` · `prime(1)` → `false` · `prime(49)` → `false` · `countPrime(10)` → `4`",
+    "explanation_md": "פעולת עזר מפרידה בין בדיקת מספר אחד לספירת מספרים.",
+    "solution_code": "public static boolean prime(int n)\n{\n    if (n < 2)\n    {\n        return false;\n    }\n    for (int i = 2; i <= Math.sqrt(n); i++)\n    {\n        if (n % i == 0)\n        {\n            return false;\n        }\n    }\n    return true;\n}\npublic static int countPrime(int n)\n{\n    int count = 0;\n    for (int i = 2; i <= n; i++)\n    {\n        if (prime(i))\n        {\n            count++;\n        }\n    }\n    return count;\n}"
+   }
+  },
+  {
+   "ref": "write-30",
+   "title": "קוד משקל ספרות",
+   "question_type": "code",
+   "programming_language": "java",
+   "difficulty": "advanced",
+   "topic_paths": [
+    [
+     "לולאות",
+     "לולאת while"
+    ],
+    [
+     "משפטי תנאי",
+     "תנאי if-else"
+    ],
+    [
+     "פעולות",
+     "ערך מוחזר"
+    ]
+   ],
+   "tags": [
+    "while",
+    "if",
+    "פעולות"
+   ],
+   "body_md": "במערכת ניקוד סורקים מספר חיובי מימין לשמאל. ספרות במקומות 1,3,5 מקבלות משקל 2; במקומות 2,4,6 משקל 1. החזירו את סכום המכפלות. כתבו גם פעולה שבודקת אם הסכום מתחלק ב־10.\n\nכותרת הפעולה:\n\n```java\npublic static int weighted(int n)\npublic static boolean checkCode(int n)\n```\n\nדוגמאות:\n\n- `weighted(1234)` מחזירה `16`\n- `checkCode(28)` מחזירה `false`\n- `checkCode(24)` מחזירה `true`",
+   "starter_code": "public static int weighted(int n)\npublic static boolean checkCode(int n)\n{\n    \n}",
+   "hints": [
+    {
+     "level": 1,
+     "content_md": "שמרו מונה מיקום המתחיל ב־1."
+    },
+    {
+     "level": 2,
+     "content_md": "השתמשו בזוגיות המיקום, לא בזוגיות הספרה."
+    }
+   ],
+   "solution": {
+    "final_answer_md": "בדיקות: `weighted(1234)` → `16` · `checkCode(28)` → `false` · `checkCode(24)` → `true` · `weighted(9)` → `18`",
+    "explanation_md": "עבור 1234: 8+3+4+1=16.",
+    "solution_code": "public static int weighted(int n)\n{\n    int pos = 1;\n    int sum = 0;\n    while (n > 0)\n    {\n        int d = n % 10;\n        if (pos % 2 == 1)\n        {\n            sum += 2 * d;\n        }\n        else\n        {\n            sum += d;\n        }\n        pos++;\n        n /= 10;\n    }\n    return sum;\n}\npublic static boolean checkCode(int n)\n{\n    return weighted(n) % 10 == 0;\n}"
+   }
+  }
+ ]
+}
