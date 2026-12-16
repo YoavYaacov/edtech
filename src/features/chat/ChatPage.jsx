@@ -8,6 +8,7 @@ import { useActiveCourse } from '../student/ActiveCourse';
 import { fetchMyChats, openChat } from './chatApi';
 import { inCourse } from './chatModel';
 import { useCourseClasses } from './useCourseClasses';
+import { useFitVisibleScreen } from './useFitVisibleScreen';
 import { getList, setList } from './chatCache';
 import ChatHeader, { ChatChrome } from './ChatHeader';
 import ChatList from './ChatList';
@@ -136,6 +137,8 @@ export default function ChatPage() {
     lock(); phone?.addEventListener?.('change', lock);
     return () => { window.removeEventListener('resize', fit); phone?.removeEventListener?.('change', lock); root.style.overflow = before; };
   }, []);
+
+  useFitVisibleScreen(pageRef, PHONE);
 
   return (
     <ChatChrome.Provider value={chrome}>
