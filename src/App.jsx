@@ -28,6 +28,7 @@ function NavHistory() { useNavHistory(); return null; }
 const QuestionBankPage = lazy(pages.QuestionBankPage);
 const QuestionEditorPage = lazy(pages.QuestionEditorPage);
 const ImportsListPage = lazy(pages.ImportsListPage);
+const FileImportPage = lazy(pages.FileImportPage);
 const NewImportPage = lazy(pages.NewImportPage);
 const ImportReviewPage = lazy(pages.ImportReviewPage);
 const ImportRunPage = lazy(pages.ImportRunPage);
@@ -72,6 +73,7 @@ export default function App() {
             <Route path="private/:studentId" element={<PrivateStudentPage />} />
             <Route path="questions" element={<QuestionBankPage />} />
             <Route path="questions/import" element={<ImportsListPage />} />
+            <Route path="questions/import-file" element={<FileImportPage />} />
             <Route path="questions/import/new" element={<NewImportPage />} />
             <Route path="questions/import/:importId" element={<ImportRunPage />} />
             <Route path="questions/import/:importId/review" element={<ImportReviewPage />} />

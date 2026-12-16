@@ -1,0 +1,49 @@
+{
+  "format": "hevanti-questions",
+  "version": 1,
+  "course": "מדעי המחשב - יסודות",
+  "batch": "Bad Batch",
+  "source": { "type": "book", "name": "x" },
+  "extra": 1,
+  "questions": [
+    {
+      "ref": "q1",
+      "title": "שאלה ראשונה",
+      "body_md": "חשבו \\(x\\) ו־$y",
+      "difficulty": "easy",
+      "question_type": "code",
+      "programming_language": "java",
+      "is_language_neutral": true,
+      "topic_paths": [["לולאות", "לולאת for"], ["נושא שלא קיים"]],
+      "hints": [{ "level": 1, "content_md": "a" }, { "level": 1, "content_md": "b" }],
+      "solution": { "final_answer_md": "", "explanation_md": "<b>x</b>" },
+      "images": [{ "file": "img/a.png", "alt": "תמונה" }]
+    },
+    {
+      "ref": "q1",
+      "title": "",
+      "body_md": "",
+      "difficulty": "basic",
+      "question_type": "tracing",
+      "topic_ids": ["00000000-0000-4000-8000-000000000000"],
+      "parts": [{ "body_md": "א. סעיף יחיד", "points": 2000, "solution": { "final_answer_md": "1", "solution_code": "x" } }]
+    },
+    {
+      "ref": "q3",
+      "title": "שאלה שלישית",
+      "body_md": "גוף עם \\displaystyle $a$",
+      "difficulty": "basic",
+      "topic_ids": ["b48afceb-0351-4784-b115-b81957812a69"],
+      "hints": [{ "level": 2, "content_md": "רמז" }],
+      "solution": { "final_answer_md": "1" }
+    },
+    {
+      "ref": "q4",
+      "title": "שאלה רביעית",
+      "body_md": "גוף עם \\displaystyle $a$",
+      "difficulty": "basic",
+      "topic_ids": ["b48afceb-0351-4784-b115-b81957812a69"],
+      "solution": { "final_answer_md": "1" }
+    }
+  ]
+}

@@ -4,6 +4,7 @@ export const pages = {
   QuestionBankPage: () => import('../features/questions/QuestionBankPage'),
   QuestionEditorPage: () => import('../features/questions/QuestionEditorPage'),
   ImportsListPage: () => import('../features/imports/ImportsListPage'),
+  FileImportPage: () => import('../features/questionImport/FileImportPage'),
   NewImportPage: () => import('../features/imports/NewImportPage'),
   ImportReviewPage: () => import('../features/imports/ImportReviewPage'),
   ImportRunPage: () => import('../features/imports/ImportRunPage'),

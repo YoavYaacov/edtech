@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, FileQuestion, FileUp, Library, Plus, Search, X } from 'lucide-react';
+import { CheckCircle2, FileJson, FileQuestion, FileUp, Library, Plus, Search, X } from 'lucide-react';
+import IconButton from '../../components/ui/IconButton';
 import PageHeader from '../../components/ui/PageHeader';
 import Badge from '../../components/ui/Badge';
 import CourseGroups from '../../components/ui/CourseGroups';
@@ -13,7 +14,7 @@ import { useAsync } from '../../lib/useAsync';
 import { buildTree, descendantIds, flattenTree } from '../../lib/topicTree';
 import { statusTone } from './questionTones';
 import DifficultyTag from '../../components/ui/DifficultyTag';
-import { common, errors, flash, formatDate, imports as importT, questionLabels as L, assignments as aT, questions as t, languages as langNames, variants as vt } from '../../i18n/he';
+import { common, errors, flash, formatDate, fileImport as fileT, imports as importT, questionLabels as L, assignments as aT, questions as t, languages as langNames, variants as vt } from '../../i18n/he';
 import styles from './questions.module.css';
 
 const toOptions = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
@@ -110,6 +111,7 @@ export default function QuestionBankPage() {
       <PageHeader title={t.title} subtitle={t.subtitle}
         actions={(
           <>
+            <IconButton icon={FileJson} variant="secondary" label={fileT.openFromBank} to="/teacher/questions/import-file" />
             <Link to={`/teacher/questions/import/new${f.course ? `?course=${f.course}` : ''}`} className={styles.linkButton}>
               <FileUp size={18} aria-hidden="true" />{importT.openFromBank}</Link>
             <Link to={`/teacher/questions/new${f.course ? `?course=${f.course}` : ''}`} state={editorState} className={styles.linkButton}>

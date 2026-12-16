@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hevanti-questions-v1",
+  "title": "קובץ שאלות להבנתי (גרסה 1)",
+  "description": "פורמט אחיד לשאלות חדשות שמכינים Claude, ChatGPT או Gemini. הקובץ עובר בדיקה ותצוגה מקדימה לפני שנכנס למאגר. כל שאלה נכנסת כטיוטה (draft).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "course", "questions"],
+  "properties": {
+    "format": { "const": "hevanti-questions" },
+    "version": { "const": 1 },
+    "course": {
+      "description": "שם המקצוע בדיוק כפי שהוא בהבנתי, למשל: מתמטיקה · 5 יחידות · 571",
+      "type": "string", "minLength": 1
+    },
+    "course_id": { "description": "אופציונלי. מזהה המקצוע (uuid) אם ידוע.", "type": "string", "format": "uuid" },
+    "batch": {
+      "description": "שם קצר באנגלית לקבוצה הזו, בלי רווחים. נכנס כתגית לכל שאלה כדי שאפשר יהיה למצוא ולבטל.",
+      "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,60}$"
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["original", "homework", "bagrut", "exam", "practice"] },
+        "name": { "type": "string", "maxLength": 200, "description": "שם המקור, למשל: בגרות קיץ 2023 מועד א" },
+        "year": { "type": "integer", "minimum": 1990, "maximum": 2100 }
+      }
+    },
+    "questions": { "type": "array", "minItems": 1, "maxItems": 60, "items": { "$ref": "#/$defs/question" } }
+  },
+  "$defs": {
+    "md": {
+      "type": "string",
+      "description": "Markdown. נוסחה בשורה: $...$ . נוסחה בשורה נפרדת: $$...$$ . קוד: `...` או ```java ... ``` . סימן דולר רגיל: \\$ . בלי HTML."
+    },
+    "hints": {
+      "type": "array", "maxItems": 3,
+      "description": "עד שלושה רמזים, מהכללי לממוקד. רמה 1: כיוון. רמה 2: צעד ראשון. רמה 3: כמעט פתרון.",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["level", "content_md"],
+        "properties": {
+          "level": { "enum": [1, 2, 3] },
+          "content_md": { "$ref": "#/$defs/md", "minLength": 1, "maxLength": 20000 }
+        }
+      }
+    },
+    "solution": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "final_answer_md": { "$ref": "#/$defs/md", "description": "התשובה הסופית בלבד, קצרה. למשל: $x=3$ או $0.3456$" },
+        "explanation_md": { "$ref": "#/$defs/md", "description": "פתרון מלא, צעד אחר צעד" },
+        "solution_code": { "type": "string", "description": "רק בשאלות קוד: קוד הפתרון" }
+      }
+    },
+    "image": {
+      "type": "object", "additionalProperties": false, "required": ["file", "alt"],
+      "description": "תמונה שמצורפת לקובץ ZIP לצד ה-JSON (png / jpg / webp, עד 5MB). עד 3 לשאלה ועד 3 לכל סעיף.",
+      "properties": {
+        "file": { "type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.(png|jpg|jpeg|webp)$" },
+        "alt": { "type": "string", "minLength": 1, "maxLength": 500, "description": "תיאור קצר של התמונה לקורא מסך" }
+      }
+    },
+    "part": {
+      "type": "object", "additionalProperties": false, "required": ["body_md"],
+      "properties": {
+        "label": { "type": "string", "maxLength": 20, "description": "השאירו ריק: המערכת ממספרת א, ב, ג לבד" },
+        "body_md": { "$ref": "#/$defs/md", "minLength": 1, "maxLength": 100000 },
+        "points": { "type": ["number", "null"], "minimum": 0, "maximum": 1000 },
+        "hints": { "$ref": "#/$defs/hints" },
+        "solution": { "$ref": "#/$defs/solution" },
+        "images": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/image" } }
+      }
+    },
+    "question": {
+      "type": "object", "additionalProperties": false, "required": ["ref", "title", "body_md", "difficulty"],
+      "properties": {
+        "ref": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$", "description": "מזהה מקומי בתוך הקובץ, למשל q1" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300, "description": "כותרת קצרה שמזהה את השאלה במאגר" },
+        "body_md": { "$ref": "#/$defs/md", "maxLength": 50000, "description": "גוף השאלה. בשאלה עם סעיפים: רק הנתונים המשותפים" },
+        "question_type": { "enum": ["text", "code", "tracing"], "default": "text" },
+        "programming_language": { "enum": ["java", "python", "csharp", "c", "cpp", "javascript", null] },
+        "is_language_neutral": { "type": "boolean" },
+        "starter_code": { "type": "string", "maxLength": 50000 },
+        "difficulty": { "enum": ["basic", "intermediate", "advanced", "bagrut"] },
+        "topic_ids": { "type": "array", "items": { "type": "string", "format": "uuid" }, "description": "מזהי נושאים מתוך עץ הנושאים. אם לא ידוע: topic_paths" },
+        "topic_paths": {
+          "type": "array", "items": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "description": "נתיב שמות מדויק בעץ הנושאים, מהנושא הראשי ועד תת-הנושא. למשל [[\"הסתברות\", \"לפחות / לכל היותר\"]]"
+        },
+        "tags": { "type": "array", "maxItems": 25, "items": { "type": "string", "minLength": 1, "maxLength": 60 } },
+        "hints": { "$ref": "#/$defs/hints", "description": "בשאלה עם סעיפים: רמזים כלליים לשאלה כולה (לא חובה). רמזים לכל סעיף נכתבים בתוך הסעיף" },
+        "solution": { "$ref": "#/$defs/solution", "description": "בשאלה עם סעיפים: סיכום התשובות (לא חובה). הפתרון של כל סעיף נכתב בתוך הסעיף" },
+        "parts": { "type": "array", "maxItems": 26, "items": { "$ref": "#/$defs/part" } },
+        "images": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/image" } },
+        "teacher_notes": { "$ref": "#/$defs/md", "description": "הערות למורה בלבד. התלמיד לא רואה" }
+      }
+    }
+  }
+}
