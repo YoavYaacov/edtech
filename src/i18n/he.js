@@ -126,6 +126,12 @@ export const passwordErrors = {
   rateLimited: 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.',
 };
 
+// shown instead of a blank screen when a page fails to draw (components/ui/ErrorBoundary)
+export const crash = {
+  message: 'משהו השתבש בתצוגה של המסך הזה.',
+  reload: 'רענון הדף',
+};
+
 export const common = {
   unsavedTitle: 'יש שינויים שלא נשמרו',
   unsavedBody: 'אם תעזבו עכשיו, השינויים יאבדו.',
@@ -711,6 +717,9 @@ export const questionEditor = {
   partMoved: (pos, total) => `הסעיף הועבר למקום ${pos} מתוך ${total}`,
   partImagesAdd: (name) => `הוספת תמונה ל${name}. אפשר גם לגרור לכאן או להדביק`,
   partImagesFailed: 'השאלה והסעיפים נשמרו, אבל חלק מתמונות הסעיפים לא נשמרו. אפשר לנסות שוב.',
+  draftFound: (when) => `יש שינויים שלא נשמרו מ־${when}.`,
+  draftRestore: 'שחזור',
+  draftDiscard: 'מחיקה',
   partsSaveError: 'השאלה נשמרה, אבל שמירת הסעיפים נכשלה. השינויים עדיין כאן, אפשר לנסות שוב.',
 };
 
@@ -719,6 +728,7 @@ export const questionEditor = {
 // ---------------------------------------------------------------------
 export const markdownToolbar = {
   toolbar: 'עיצוב טקסט',
+  previewFailed: 'אי אפשר להציג את התצוגה המקדימה. הטקסט עצמו שמור, ואפשר להמשיך לערוך.',
   bold: 'מודגש (Ctrl+B)',
   italic: 'נטוי (Ctrl+I)',
   code: 'קוד בתוך שורה',

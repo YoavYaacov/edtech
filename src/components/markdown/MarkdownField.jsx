@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } f
 import { Bold, Code, Ellipsis, Italic, Link2, List, ListOrdered, Sigma, SquareCode, Strikethrough, Underline } from 'lucide-react';
 import { codeBlock, continueList, findMath, isInsideFence, mathAt, prefixLines, replaceMath, toggleWrap, wrap } from './markdownEdits';
 import Markdown from './Markdown';
+import ErrorBoundary from '../ui/ErrorBoundary';
 import { htmlToMarkdown, shouldConvert } from './htmlToMarkdown';
 import { markdownToolbar as t } from '../../i18n/he';
 import fieldStyles from '../ui/TextField.module.css';
@@ -247,7 +248,9 @@ export default function MarkdownField({ label, hint, value, onChange, rows = 4, 
         {!writing && (
           <div ref={previewRef} className={`${styles.preview} ${math ? styles.previewMath : ''}`} onClick={onPreviewClick}
             data-testid="md-preview" style={{ minHeight: `${(previewFirst ? Math.min(rows, 2) : rows) * 1.6}em`, cursor: previewFirst ? 'text' : undefined }}>
-            <Markdown empty={<p className={styles.previewEmpty}>{t.previewEmpty}</p>}>{value}</Markdown>
+            <ErrorBoundary resetKey={value} fallback={() => <p className={styles.previewEmpty} role="alert">{t.previewFailed}</p>}>
+              <Markdown empty={<p className={styles.previewEmpty}>{t.previewEmpty}</p>}>{typeof value === 'string' ? value : ''}</Markdown>
+            </ErrorBoundary>
           </div>
         )}
       </div>

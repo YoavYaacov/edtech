@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { EyeOff, Lock, Save, Undo2 } from 'lucide-react';
+import { EyeOff, Lock, RotateCcw, Save, Undo2 } from 'lucide-react';
+import Notice from '../../components/ui/Notice';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import TextField from '../../components/ui/TextField';
@@ -20,12 +21,15 @@ import SplitPartsOffer from './SplitPartsOffer';
 import { courseLanguageList, fetchCourses, fetchTopics } from '../content/contentApi';
 import { showsProgrammingLanguage } from '../content/courseKind';
 import { useUnsavedGuard } from '../../lib/useUnsavedGuard';
+import { clearDraft, draftDiffers, draftKey, loadDraft, restoreParts, saveDraft } from '../../lib/questionDraft';
 import { useAsync } from '../../lib/useAsync';
 import { common, errors, flash, languages, nav, questionEditor as t, questionImages as it, questionLabels as L, variants as vt } from '../../i18n/he';
 import styles from './questions.module.css';
 
 const toOptions = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
 const one = (x) => (Array.isArray(x) ? x[0] : x) ?? null; // 1:1 embeds may come back as object or array
+const NO_PARTS = []; // "parts not loaded from the server" (new question / no parts table), told apart from a real empty list
+const draftTime = (at) => new Date(at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const EMPTY = {
   title: '', course_id: '', question_type: 'code', programming_language: '', is_language_neutral: false, difficulty: 'intermediate',
@@ -93,7 +97,7 @@ export default function QuestionEditorPage() {
   }, [imagesQ.status, imagesQ.data]);
   // multi-part questions (M8): shown only when the database has them
   const partsOnQ = useAsync(() => probeQuestionParts(), []);
-  const partsQ = useAsync(() => (isNew || partsOnQ.data !== true ? Promise.resolve({ data: [], error: null }) : fetchQuestionParts(questionId)),
+  const partsQ = useAsync(() => (isNew || partsOnQ.data !== true ? Promise.resolve({ data: NO_PARTS, error: null }) : fetchQuestionParts(questionId)),
     [questionId, partsOnQ.data]);
   const [parts, setParts] = useState([]);
   const [savedParts, setSavedParts] = useState([]);
@@ -142,6 +146,26 @@ export default function QuestionEditorPage() {
 
   const unsavedGuard = useUnsavedGuard(!!dirty);
 
+  // Local draft (lib/questionDraft): unsaved work is kept in this browser while editing, so a crash or a closed tab loses
+  // nothing; opening the question again offers it back. Checked once, after the question and its parts are loaded.
+  const dKey = draftKey(questionId);
+  const [draft, setDraft] = useState(null); // a draft waiting for "restore" or "discard"
+  const [draftChecked, setDraftChecked] = useState(false);
+  const partsReady = partsOnQ.status !== 'loading' && partsQ.status === 'ready'
+    && (isNew || partsOnQ.data !== true || partsQ.data !== NO_PARTS);
+  useEffect(() => {
+    if (draftChecked || !values || !saved || !partsReady) return;
+    setDraftChecked(true);
+    const d = loadDraft(dKey, EMPTY);
+    if (d && draftDiffers(d, saved, partsFromRows(partsQ.data))) setDraft(d);
+    else if (d) clearDraft(dKey);
+  }, [draftChecked, values, saved, partsReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!draftChecked || draft || !values) return;
+    if (dirty) saveDraft(dKey, values, parts);
+    else clearDraft(dKey);
+  }, [draftChecked, draft, dirty, values, parts, dKey]);
+
   if (coursesQ.status === 'loading' || questionQ.status === 'loading' || (!values && questionQ.data !== null)) {
     return <LoadingState />;
   }
@@ -152,6 +176,17 @@ export default function QuestionEditorPage() {
     return <ErrorState message={t.notFound}><Link to="/teacher/questions">{nav.questionBank}</Link></ErrorState>;
   }
   if (!values) return <LoadingState />;
+
+  function restoreDraft() {
+    setNotice('');
+    setValues(draft.values);
+    setParts(restoreParts(draft.parts, parts));
+    setDraft(null);
+  }
+  function discardDraft() {
+    clearDraft(dKey);
+    setDraft(null);
+  }
 
   const set = (key) => (eOrValue) => {
     const value = eOrValue?.target ? eOrValue.target.value : eOrValue;
@@ -189,7 +224,7 @@ export default function QuestionEditorPage() {
       if (failed) {
         // the question is saved; stay here with the server's current images so nothing is lost silently
         setSaved(values);
-        if (isNew) navigate(`/teacher/questions/${id}`, { replace: true, state: location.state });
+        if (isNew) { clearDraft(dKey); navigate(`/teacher/questions/${id}`, { replace: true, state: location.state }); }
         else imagesQ.reload();
         return setError(it.partFailed);
       }
@@ -202,7 +237,7 @@ export default function QuestionEditorPage() {
       if (perr) {
         // the question is saved; the parts stay on screen as typed so nothing is lost
         setSaved(values); setSavedImages(images);
-        if (isNew) navigate(`/teacher/questions/${id}`, { replace: true, state: location.state });
+        if (isNew) { clearDraft(dKey); navigate(`/teacher/questions/${id}`, { replace: true, state: location.state }); }
         return setError(t.partsSaveError);
       }
       await removeUnusedImageFiles(res?.removed_images);
@@ -224,12 +259,13 @@ export default function QuestionEditorPage() {
       setBusy(false);
       if (failed) {
         setSaved(values); setSavedImages(images);
-        if (isNew) navigate(`/teacher/questions/${id}`, { replace: true, state: location.state });
+        if (isNew) { clearDraft(dKey); navigate(`/teacher/questions/${id}`, { replace: true, state: location.state }); }
         else partsQ.reload();
         return setError(t.partImagesFailed);
       }
     }
     // Saving ends the task (decision 22): back to the bank with a success message.
+    clearDraft(dKey);
     setSaved(values); setSavedImages(images);
     navigate(bankPath, { replace: true, state: { flash: isNew ? flash.questionCreated : flash.questionUpdated } });
   }
@@ -255,6 +291,14 @@ export default function QuestionEditorPage() {
     <form onSubmit={handleSave} noValidate className={styles.editor}>
       <BackLink to={bankPath} className={styles.backLink}>{nav.questionBank}</BackLink>
       <PageHeader title={isNew ? t.newTitle : values.title || t.editTitle} />
+      {draft && (
+        <Notice tone="warning" data-testid="draft-notice" action={(
+          <span className={styles.draftActions}>
+            <Button type="button" variant="secondary" icon={RotateCcw} onClick={restoreDraft}>{t.draftRestore}</Button>
+            <Button type="button" variant="ghost" onClick={discardDraft}>{t.draftDiscard}</Button>
+          </span>
+        )}>{t.draftFound(draftTime(draft.at))}</Notice>
+      )}
 
       {!isNew && <SourceCard questionId={questionId} />}
 
