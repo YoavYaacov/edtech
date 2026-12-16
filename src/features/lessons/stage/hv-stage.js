@@ -135,7 +135,7 @@
     nextBtn.disabled = last;
     if (last) { nextBtn.setAttribute('data-done', ''); nextBtn.innerHTML = CHECK; nextBtn.title = 'סוף השיעורון'; nextBtn.setAttribute('aria-label', 'סוף השיעורון'); }
     else { nextBtn.removeAttribute('data-done'); nextBtn.innerHTML = ARROW_NEXT; nextBtn.title = 'הבא'; nextBtn.setAttribute('aria-label', 'הבא'); }
-    count.textContent = (i + 1) + ' / ' + steps.length;
+    count.textContent = (i + 1) + ' מתוך ' + steps.length;
     fit();
     if (store) { try { store.set({ step: i, seen: seen.slice() }); } catch (e) { /* ignore */ } }
     if (opts && opts.initial) { listeners.forEach(call); return; }
