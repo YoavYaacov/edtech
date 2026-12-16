@@ -54,3 +54,5 @@
 
 ## תצוגה ונגישות (אופציונלי, מומלץ)
 שיעורון שמצהיר `<meta name="hevanti-display" content="1">` מקבל את הגדרות התצוגה של המשתמש (כהה, גודל גופן, ניגודיות, מרווחי קריאה, ריכוך, הפחתת אנימציות) דרך משתני `--hv-*` ו־`Hevanti.display`. בלי ההצהרה השיעורון מוצג כפי שנכתב. מפרט ותבנית: [`lessons/LESSON_DISPLAY_STANDARD.md`](lessons/LESSON_DISPLAY_STANDARD.md), [`lessons/lesson-template.html`](lessons/lesson-template.html).
+
+גופן: האפליקציה טוענת בכל שיעורון את Rubik המקומי שלה (עברית ולטינית, משקלים 300–900) ואת גופן הקוד, דרך `var(--hv-font)` ו־`var(--hv-font-code)`. אין צורך להטמיע גופן בשיעורון, וקישור ל־Google Fonts או ל־CDN חסום. פירוט: סעיף "גופנים" ב־[`lessons/LESSON_DISPLAY_STANDARD.md`](lessons/LESSON_DISPLAY_STANDARD.md).

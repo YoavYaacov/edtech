@@ -1,3 +1,5 @@
+import { FONT_CSS } from './lessonFonts';
+
 // Isolation of lesson code. Three independent layers:
 //  1. <iframe sandbox="allow-scripts"> WITHOUT allow-same-origin => opaque origin: no access to the app's DOM,
 //     cookies, localStorage/sessionStorage, IndexedDB or Supabase session; no top navigation, popups, forms, downloads.
@@ -118,7 +120,8 @@ export function buildSrcdoc(bundleHtml, init) {
   const attrs = [...own.map((a) => [a.name, a.value]), ...Object.entries(shown)]
     .map(([n, v]) => ` ${n}="${esc(v)}"`).join('');
   const base = optIn ? `<style id="hv-display">${DISPLAY_CSS}</style>` : '';
-  const inject = `<meta http-equiv="Content-Security-Policy" content="${esc(CSP)}"><script>${BRIDGE.replace('__INIT__', safeJson({ ...init, display: optIn ? normalizeDisplay(init.display) : null }))}</script>${base}`;
+  // Every lesson gets the app's Rubik and code font (lessonFonts.js), whether or not it opted in to display settings.
+  const inject = `<meta http-equiv="Content-Security-Policy" content="${esc(CSP)}"><script>${BRIDGE.replace('__INIT__', safeJson({ ...init, display: optIn ? normalizeDisplay(init.display) : null }))}</script><style id="hv-fonts">${FONT_CSS}</style>${base}`;
   return `<!DOCTYPE html><html${attrs}><head>${inject}${parsed.head.innerHTML}</head>${parsed.body.outerHTML}</html>`;
 }
 
