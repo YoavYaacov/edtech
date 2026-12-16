@@ -435,7 +435,7 @@ export async function demoFetch(input, init = {}) {
   if (method !== 'GET' && method !== 'HEAD') return J([], method === 'POST' ? 201 : 200); // plain table writes: acknowledged, not stored
   const source = (isStudent() && studentTables[table]) || tables[table] || (() => []);
   let rows = applyQuery(source(), url.searchParams);
-  if (table === 'lesson_bundles') rows = [{ html: db.lessonHtml }];
+  if (table === 'lesson_bundles') { const v = (url.searchParams.get('version_id') ?? '').replace(/^eq\./, ''); rows = [{ html: db.lessonHtmlByVersion?.[v] ?? db.lessonHtml }]; }
   const extra = (headers.get('prefer') ?? '').includes('count=exact') ? { 'content-range': `0-${Math.max(0, rows.length - 1)}/${rows.length}` } : {};
   if (wantObject) return rows.length ? J(rows[0], 200, extra) : J({ code: 'PGRST116', message: 'no rows', details: '', hint: '' }, 406);
   return J(rows, 200, extra);

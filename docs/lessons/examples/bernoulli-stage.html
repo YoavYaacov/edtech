@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- חובה: השיעורון תומך בהגדרות התצוגה של הבנתי (כהה, גודל גופן, ניגודיות, הפחתת אנימציות) -->
+<meta name="hevanti-display" content="1">
+<!-- חובה: מסך אחד לכל שלב ("טלוויזיה אינטראקטיבית"). האפליקציה מציגה שלב אחד בכל פעם, בלי גלילה,
+     ומוסיפה חיצים קבועים (הקודם מימין, הבא משמאל) ומספרי שלבים בתחתית. עד 7 שלבים. -->
+<meta name="hevanti-stage" content="1">
+<title>נוסחת ברנולי: מאיפה היא באה?</title>
+<script type="application/json" id="hevanti-manifest">
+{
+  "format": 1,
+  "lessonId": "bernoulli-where-it-comes-from",
+  "title": "נוסחת ברנולי: מאיפה היא באה?",
+  "subject": "מתמטיקה · 5 יחידות · 571",
+  "topicIds": ["20fdc603-7c1d-4704-ac89-aa138fb36543", "a68d9985-d4bc-4345-b4d5-847e3595b6f9"],
+  "topicPaths": [["שאלה 3 - הסתברות", "נוסחת ברנולי", "מספר הצלחות קבוע"], ["שאלה 3 - הסתברות", "נוסחת ברנולי", "לפחות / לכל היותר"]],
+  "contentVersion": "3.0"
+}
+</script>
+<style>
+  /* צבעים: רק var(--hv-*). גדלים: rem/em. שרטוטים: בתוך <figure> בצבעי --hv-c1..c6 */
+  /* גופן: האפליקציה טוענת Rubik מקומי בכל שיעורון (var(--hv-font)). לא להטמיע גופן ולא לקשר ל-Google Fonts. קוד: var(--hv-font-code) */
+  body { margin: 0; font-family: var(--hv-font, "Rubik", "Segoe UI", "Arial Hebrew", Arial, sans-serif); font-size: 1rem; line-height: var(--hv-lh, 1.6); }
+  /* כל שלב הוא section.hv-step. אין כפתורי ניווט, מד התקדמות או גלילה משלנו: האפליקציה מוסיפה אותם.
+     --hv-stage-h הוא גובה השלב; שרטוט עד חצי ממנו. רעיון אחד לשלב, עד כ־60 מילים. */
+  h1 { font-size: 1.45rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.2rem; margin: 0 0 .6rem; }
+  p { margin: 0 0 .75rem; }
+  .muted { color: var(--hv-muted); }
+  .ltr { direction: ltr; unicode-bidi: isolate; }
+  math { font-size: 1.1em; }
+
+  .hv-step { background: var(--hv-surface); border: 1px solid var(--hv-border); border-radius: 1rem; padding: 1.25rem; }
+  @keyframes rise { from { opacity: 0; transform: translateY(.5rem); } to { opacity: 1; transform: none; } }
+  .key { background: var(--hv-sunken); border-radius: .75rem; padding: .75rem 1rem; margin: .75rem 0; }
+
+  figure { margin: 1rem 0; padding: .75rem; background: var(--hv-figure-bg); color: var(--hv-figure-ink);
+    border: 1px solid var(--hv-border); border-radius: .75rem; }
+  figure svg { display: block; width: 100%; height: auto; max-height: calc(var(--hv-stage-h, 40rem) * .45); }
+  figcaption { font-size: .9rem; margin-top: .5rem; }
+
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+  .btn { min-height: 2.75rem; padding: 0 1.1rem; border-radius: .75rem; border: 1px solid transparent; font: inherit;
+    background: var(--hv-primary); color: var(--hv-on-primary); cursor: pointer; }
+  .btn.secondary { background: var(--hv-surface); color: var(--hv-primary); border-color: var(--hv-border); }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  .controls { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  label.slider { display: flex; justify-content: space-between; font-weight: 500; }
+  input[type=range] { width: 100%; min-height: 2.75rem; accent-color: var(--hv-primary); }
+  output, .num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--hv-primary); }
+  figure .num { color: var(--hv-c1); }
+
+  /* זריקות וסדרות: סמל + צבע + סגנון מסגרת (לא צבע בלבד) */
+  .shot { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+    font-weight: 700; font-size: 1.1rem; border: .15rem solid; background: var(--hv-figure-bg); padding: 0; }
+  .hit { color: var(--hv-c1); border-color: var(--hv-c1); }
+  .miss { color: var(--hv-c2); border-color: var(--hv-c2); border-style: dashed; }
+  .pop { animation: pop .35s ease both; }
+  @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: none; opacity: 1; } }
+  button.shot { cursor: pointer; font-family: inherit; }
+  .seq { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .grid { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); margin-top: .75rem; }
+  .grid .seq { background: var(--hv-figure-bg); border: 1px solid var(--hv-border); border-radius: .6rem; padding: .4rem; justify-content: center; }
+  .grid .shot { width: 1.9rem; height: 1.9rem; font-size: .9rem; }
+  .bar { height: .9rem; background: var(--hv-sunken); border-radius: 999rem; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--hv-c1); transition: width .4s ease; }
+
+  details { border: 1px solid var(--hv-border); border-radius: .75rem; padding: .1rem .9rem; margin: .6rem 0; background: var(--hv-surface); }
+  summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; color: var(--hv-primary); font-weight: 500; }
+  details[open] > :not(summary) { animation: rise .3s ease; }
+  .goals { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; margin: .75rem 0 0; }
+  .goals li { padding: .1rem .7rem; border-radius: 999rem; background: var(--hv-sunken); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <!-- 1: פתיחה. כותרת השיעורון בתוך השלב הראשון (מחוץ לשלבים לא מוצג כלום) -->
+  <section class="hv-step" data-title="פתיחה">
+    <h1>נוסחת ברנולי: מאיפה היא באה?</h1>
+    <p class="muted">נבנה את הנוסחה בעצמנו, צעד אחר צעד: מזריקה אחת ועד כל ההתפלגות.</p>
+    <div class="key"><strong>ניסוי ברנולי:</strong> אותו ניסוי חוזר כמה פעמים, בכל פעם יש שתי תוצאות בלבד, ההסתברות להצלחה קבועה, והניסיונות בלתי תלויים.</div>
+    <ul class="goals" aria-label="מטרות"><li>לחשב הסתברות של סדרה</li><li>לספור סדרות</li><li>להבין את הנוסחה</li></ul>
+  </section>
+
+  <!-- 2 -->
+  <section class="hv-step" data-title="זריקה אחת">
+    <h2>זריקה אחת, שתי תוצאות</h2>
+    <p>שחקנית כדורסל קולעת זריקת עונשין בהסתברות <math><mi>p</mi><mo>=</mo><mn>0.7</mn></math>. בכל זריקה יש רק שתי תוצאות: <strong>קליעה</strong> (✓) או <strong>החטאה</strong> (✗).</p>
+    <div class="row">
+      <button class="btn" id="throw1" type="button">זריקה אחת</button>
+      <button class="btn secondary" id="throw20" type="button">עוד 20 זריקות</button>
+      <button class="btn secondary" id="throwReset" type="button">איפוס</button>
+    </div>
+    <figure>
+      <div class="seq" id="shots" aria-label="תוצאות הזריקות האחרונות"></div>
+      <div style="margin-top:.75rem">
+        <div class="row" style="justify-content:space-between;margin:0"><span>חלק הקליעות</span><span class="num" id="rate" aria-live="polite">—</span></div>
+        <div class="bar" aria-hidden="true"><i id="rateBar"></i></div>
+      </div>
+      <figcaption id="rateCap">זרקו כמה פעמים ושימו לב לחלק הקליעות.</figcaption>
+    </figure>
+    <details><summary>מה קורה לחלק הקליעות אחרי הרבה זריקות?</summary>
+      <p>הוא מתקרב ל־<math><mn>0.7</mn></math>. זו המשמעות של "הסתברות <math><mn>0.7</mn></math>": בטווח הארוך כ־70% מהזריקות נקלעות, אבל על זריקה בודדת אי אפשר לדעת מראש.</p></details>
+  </section>
+
+  <!-- 3 -->
+  <section class="hv-step" data-title="סדרה אחת">
+    <h2>ההסתברות של סדרה אחת</h2>
+    <p>השחקנית זורקת <math><mn>4</mn></math> זריקות. לחצו על כל זריקה כדי להחליף בין ✓ ל־✗, ובנו סדרה.</p>
+    <figure>
+      <div class="seq" id="seqBuild" style="justify-content:center"></div>
+      <p class="ltr" id="seqCalc" style="text-align:center;margin:.75rem 0 0;font-size:1.1rem" aria-live="polite"></p>
+      <figcaption id="seqCap"></figcaption>
+    </figure>
+    <details><summary>נסו שתי סדרות שונות עם אותו מספר קליעות. מה גיליתם?</summary>
+      <p>לכל סדרה עם <math><mi>k</mi></math> קליעות מתוך <math><mi>n</mi></math> יש אותה הסתברות: <math><msup><mi>p</mi><mi>k</mi></msup><msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>)</mo></mrow><mrow><mi>n</mi><mo>−</mo><mi>k</mi></mrow></msup></math>. הסדר לא משנה את המכפלה, כי בכפל אפשר להחליף סדר.</p></details>
+  </section>
+
+  <!-- 4 -->
+  <section class="hv-step" data-title="כמה סדרות">
+    <h2>כמה סדרות מתאימות?</h2>
+    <p>"בדיוק <math><mi>k</mi></math> קליעות" יכול לקרות בכמה סדרים שונים. בחרו <math><mi>k</mi></math> וראו את כולם.</p>
+    <div class="controls"><div>
+      <label class="slider" for="kPick">מספר קליעות מתוך 4 <output id="kOut">2</output></label>
+      <input id="kPick" type="range" min="0" max="4" value="2">
+    </div></div>
+    <div class="grid" id="seqGrid"></div>
+    <p style="margin-top:.75rem" aria-live="polite">מספר הסדרות: <span class="num" id="seqCount"></span></p>
+    <details><summary>איך סופרים את הסדרות בלי לרשום את כולן?</summary>
+      <p>בוחרים באילו <math><mi>k</mi></math> מתוך <math><mi>n</mi></math> המקומות יהיו קליעות. מספר הבחירות הוא <math><mrow><mo>(</mo><mfrac linethickness="0"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow></math>. למשל <math><mrow><mo>(</mo><mfrac linethickness="0"><mn>4</mn><mn>2</mn></mfrac><mo>)</mo></mrow><mo>=</mo><mn>6</mn></math>.</p></details>
+  </section>
+
+  <!-- 5 -->
+  <section class="hv-step" data-title="הנוסחה">
+    <h2>מחברים הכול לנוסחה אחת</h2>
+    <p>ההסתברות לבדיוק <math><mi>k</mi></math> הצלחות = <strong>כמה סדרות</strong> × <strong>ההסתברות של סדרה אחת</strong>.</p>
+    <div class="key" style="text-align:center">
+      <math display="block"><mi>P</mi><mo>(</mo><mi>X</mi><mo>=</mo><mi>k</mi><mo>)</mo><mo>=</mo>
+        <mrow><mo>(</mo><mfrac linethickness="0"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow><mo>·</mo>
+        <msup><mi>p</mi><mi>k</mi></msup><mo>·</mo><msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>)</mo></mrow><mrow><mi>n</mi><mo>−</mo><mi>k</mi></mrow></msup></math>
+    </div>
+    <p>נבדוק על הדוגמה שלנו (<math><mi>n</mi><mo>=</mo><mn>4</mn></math>, <math><mi>p</mi><mo>=</mo><mn>0.7</mn></math>). בחרו <math><mi>k</mi></math>:</p>
+    <div class="row" id="kButtons" role="group" aria-label="בחירת k"></div>
+    <figure>
+      <p class="ltr" id="formulaCalc" style="text-align:center;font-size:1.15rem;margin:.25rem 0" aria-live="polite"></p>
+      <figcaption id="formulaCap"></figcaption>
+    </figure>
+  </section>
+
+  <!-- 6 -->
+  <section class="hv-step" data-title="כל ההתפלגות">
+    <h2>כל ההתפלגות במבט אחד</h2>
+    <p>כל עמודה היא <math><mi>P</mi><mo>(</mo><mi>X</mi><mo>=</mo><mi>k</mi><mo>)</mo></math>. נחשו קודם: איפה תהיה העמודה הגבוהה?</p>
+    <div class="controls">
+      <div><label class="slider" for="n">מספר זריקות <output id="nOut">6</output></label><input id="n" type="range" min="1" max="12" value="6"></div>
+      <div><label class="slider" for="p">הסתברות לקליעה <output id="pOut">0.70</output></label><input id="p" type="range" min="0.05" max="0.95" step="0.05" value="0.7"></div>
+      <div><label class="slider" for="atLeast">צביעת "לפחות" <output id="aOut">5</output></label><input id="atLeast" type="range" min="0" max="6" value="5"></div>
+    </div>
+    <figure>
+      <svg id="chart" viewBox="0 0 420 230" role="img" aria-label="גרף עמודות של התפלגות ברנולי"></svg>
+      <figcaption id="chartCap" aria-live="polite"></figcaption>
+    </figure>
+    <div class="row">
+      <button class="btn" id="simBtn" type="button">הדמיה: 200 אימונים</button>
+      <span class="muted" id="simInfo"></span>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="hv-step" data-title="לסיכום">
+    <h2>לסיכום, ובדקו את עצמכם</h2>
+    <ul>
+      <li>סדרה אחת עם <math><mi>k</mi></math> הצלחות: <math><msup><mi>p</mi><mi>k</mi></msup><msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>)</mo></mrow><mrow><mi>n</mi><mo>−</mo><mi>k</mi></mrow></msup></math>.</li>
+      <li>מספר הסדרות: <math><mrow><mo>(</mo><mfrac linethickness="0"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow></math>. מכפילים ומקבלים את הנוסחה.</li>
+    </ul>
+    <details><summary>מוציאים 3 כדורים מכד, בלי החזרה. האם זה ניסוי ברנולי?</summary>
+      <p>לא. אחרי כל הוצאה ההרכב בכד משתנה, ולכן ההסתברות להצלחה לא קבועה והניסיונות תלויים זה בזה.</p></details>
+    <details><summary>מה ההסתברות שבין 6 זריקות תהיה לפחות קליעה אחת, כש־p = 0.7?</summary>
+      <p>זה המשלים של "אף קליעה": <math><mn>1</mn><mo>−</mo><msup><mn>0.3</mn><mn>6</mn></msup><mo>=</mo><mn>1</mn><mo>−</mo><mn>0.000729</mn><mo>=</mo><mn>0.999271</mn></math>.</p></details>
+  </section>
+
+</main>
+<script>
+(function () {
+  'use strict';
+  var H = window.Hevanti || null;
+  var P = 0.7;
+  function $(id) { return document.getElementById(id); }
+  function reduced() { try { return !!(H && H.display && H.display.get().motion); } catch (e) { return false; } }
+  function fmt(x, d) { var s = Number(x).toFixed(d == null ? 4 : d); return s.indexOf('.') < 0 ? s : s.replace(/0+$/, '').replace(/\.$/, ''); }
+  function C(n, k) { if (k < 0 || k > n) return 0; var r = 1; for (var i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); }
+  function binom(n, k, p) { return C(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function shotEl(hit, tag) {
+    var e = document.createElement(tag || 'span');
+    e.className = 'shot ' + (hit ? 'hit' : 'miss');
+    e.textContent = hit ? '✓' : '✗';
+    e.setAttribute('aria-label', hit ? 'קליעה' : 'החטאה');
+    return e;
+  }
+
+  /* ---------- שלבים ----------
+     אין כאן ניווט: האפליקציה מציגה שלב אחד בכל פעם ושומרת באיזה שלב התלמיד עומד.
+     אם משהו צריך לקרות כשהשלב מוצג: HevantiStage.onChange(function (i, stepEl) { ... }) */
+  var saved = null;
+  try { saved = H && H.progress ? H.progress.get() : null; } catch (e) { saved = null; }
+  function save() {
+    if (!H || !H.progress) return;
+    try { H.progress.set({ n: +$('n').value, p: +$('p').value, m: +$('atLeast').value }); } catch (e) { /* לא חוסם */ }
+  }
+
+  /* ---------- 1: זריקה אחת ---------- */
+  var hits = 0, total = 0, throwTimer = null;
+  function addShot() {
+    var hit = Math.random() < P; total++; if (hit) hits++;
+    var e = shotEl(hit); if (!reduced()) e.classList.add('pop');
+    var box = $('shots'); box.appendChild(e);
+    while (box.children.length > 24) box.removeChild(box.firstChild);
+  }
+  function updateRate() {
+    var r = total ? hits / total : 0;
+    $('rate').textContent = total ? fmt(r, 2) + ' (' + hits + ' מתוך ' + total + ')' : '—';
+    $('rateBar').style.width = (r * 100) + '%';
+    $('rateCap').textContent = total < 30 ? 'זרקו עוד ושימו לב לחלק הקליעות.' : 'אחרי ' + total + ' זריקות חלק הקליעות קרוב ל־0.7.';
+  }
+  function stopThrows() { if (throwTimer) { clearInterval(throwTimer); throwTimer = null; } }
+  $('throw1').addEventListener('click', function () { addShot(); updateRate(); });
+  $('throw20').addEventListener('click', function () {
+    stopThrows();
+    if (reduced()) { for (var i = 0; i < 20; i++) addShot(); updateRate(); return; }
+    var left = 20;
+    throwTimer = setInterval(function () { addShot(); updateRate(); if (--left === 0) stopThrows(); }, 70);
+  });
+  $('throwReset').addEventListener('click', function () { stopThrows(); hits = 0; total = 0; $('shots').innerHTML = ''; updateRate(); });
+
+  /* ---------- 2: סדרה אחת ---------- */
+  var seq = [true, false, true, true];
+  function drawSeq(focusIndex) {
+    var box = $('seqBuild'); box.innerHTML = '';
+    seq.forEach(function (h, i) {
+      var b = shotEl(h, 'button'); b.type = 'button';
+      b.setAttribute('aria-label', 'זריקה ' + (i + 1) + ': ' + (h ? 'קליעה' : 'החטאה') + '. לחצו להחלפה');
+      b.addEventListener('click', function () { seq[i] = !seq[i]; drawSeq(i); });
+      box.appendChild(b);
+    });
+    if (focusIndex != null) box.children[focusIndex].focus();
+    var k = seq.filter(Boolean).length;
+    $('seqCalc').textContent = seq.map(function (h) { return h ? '0.7' : '0.3'; }).join(' · ') + ' = ' + fmt(Math.pow(P, k) * Math.pow(1 - P, 4 - k));
+    $('seqCap').textContent = 'בסדרה יש ' + k + ' קליעות ו־' + (4 - k) + ' החטאות. מכפילים, כי הזריקות בלתי תלויות.';
+  }
+
+  /* ---------- 3: כמה סדרות ---------- */
+  function allSeqs(n, k) {
+    var out = [];
+    for (var m = (1 << n) - 1; m >= 0; m--) {
+      var s = [], c = 0;
+      for (var i = n - 1; i >= 0; i--) { var h = !!(m & (1 << i)); s.push(h); if (h) c++; }
+      if (c === k) out.push(s);
+    }
+    return out;
+  }
+  function drawGrid() {
+    var k = +$('kPick').value; $('kOut').textContent = k;
+    var g = $('seqGrid'); g.innerHTML = '';
+    allSeqs(4, k).forEach(function (s, idx) {
+      var row = document.createElement('div'); row.className = 'seq';
+      row.setAttribute('role', 'img');
+      row.setAttribute('aria-label', s.map(function (h) { return h ? 'קליעה' : 'החטאה'; }).join(', '));
+      s.forEach(function (h) { row.appendChild(shotEl(h)); });
+      if (!reduced()) { row.classList.add('pop'); row.style.animationDelay = (idx * 60) + 'ms'; }
+      g.appendChild(row);
+    });
+    $('seqCount').textContent = C(4, k);
+  }
+  $('kPick').addEventListener('input', drawGrid);
+
+  /* ---------- 4: הנוסחה ---------- */
+  var fk = 2;
+  function drawFormula() {
+    [].forEach.call($('kButtons').children, function (b, i) { b.className = 'btn' + (i === fk ? '' : ' secondary'); b.setAttribute('aria-pressed', String(i === fk)); });
+    var one = Math.pow(P, fk) * Math.pow(1 - P, 4 - fk);
+    $('formulaCalc').textContent = 'P(X=' + fk + ') = ' + C(4, fk) + ' · 0.7^' + fk + ' · 0.3^' + (4 - fk) + ' = ' + C(4, fk) + ' · ' + fmt(one) + ' = ' + fmt(binom(4, fk, P));
+    $('formulaCap').textContent = C(4, fk) + ' סדרות (כמו שספרנו בשלב הקודם), וכל אחת בהסתברות ' + fmt(one) + '.';
+  }
+  for (var kk = 0; kk <= 4; kk++) (function (k) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'k = ' + k;
+    b.addEventListener('click', function () { fk = k; drawFormula(); });
+    $('kButtons').appendChild(b);
+  })(kk);
+
+  /* ---------- 5: כל ההתפלגות + הדמיה ---------- */
+  var sim = null, simTimer = null;
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var a in attrs) e.setAttribute(a, attrs[a]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function drawChart() {
+    var n = +$('n').value, p = +$('p').value, a = $('atLeast');
+    a.max = n; if (+a.value > n) a.value = n;
+    var m = +a.value;
+    $('nOut').textContent = n; $('pOut').textContent = p.toFixed(2); $('aOut').textContent = m;
+    var probs = [], max = 0, best = 0, tail = 0;
+    for (var k = 0; k <= n; k++) { var v = binom(n, k, p); probs.push(v); if (v > max) { max = v; best = k; } if (k >= m) tail += v; }
+    var scale = Math.max(max, sim ? sim.maxFrac : 0) || 1;
+    var svg = $('chart'); while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var x0 = 20, y0 = 195, w = 380 / (n + 1), hMax = 160;
+    svg.appendChild(el('line', { x1: x0, y1: y0, x2: 405, y2: y0, stroke: 'currentColor' }));
+    probs.forEach(function (v, k) {
+      var h = v / scale * hMax, x = x0 + k * w + w * .15, bw = w * .7, inTail = k >= m;
+      svg.appendChild(el('rect', { x: x.toFixed(1), y: (y0 - h).toFixed(1), width: bw.toFixed(1), height: h.toFixed(1),
+        fill: inTail ? 'var(--hv-c1)' : 'var(--hv-c6)', 'fill-opacity': inTail ? '1' : '.5' }));
+      svg.appendChild(el('text', { x: (x + bw / 2).toFixed(1), y: y0 + 16, 'font-size': 12, 'text-anchor': 'middle', fill: 'currentColor' }, k));
+      if (sim && sim.n === n) {
+        var sh = sim.counts[k] / sim.runs / scale * hMax;
+        svg.appendChild(el('circle', { cx: (x + bw / 2).toFixed(1), cy: (y0 - sh).toFixed(1), r: 4.5, fill: 'var(--hv-c2)', stroke: 'var(--hv-figure-bg)', 'stroke-width': 1.5 }));
+      }
+    });
+    svg.appendChild(el('text', { x: 405, y: 222, 'font-size': 12, 'text-anchor': 'end', fill: 'currentColor' }, 'מספר קליעות k'));
+    svg.setAttribute('aria-label', 'גרף עמודות: התפלגות ברנולי עם n=' + n + ' ו־p=' + p.toFixed(2) + '. הכי סביר: ' + best + ' קליעות.');
+    $('chartCap').textContent = 'הכי סביר: ' + best + ' קליעות (' + fmt(max) + '). העמודות הכהות הן "לפחות ' + m + '", וסכומן ' + fmt(tail) + '.' +
+      (sim && sim.n === n ? ' העיגולים הכתומים: מה יצא בהדמיה.' : '');
+  }
+  function stopSim() { if (simTimer) { clearInterval(simTimer); simTimer = null; } $('simBtn').disabled = false; }
+  function oneRun(n, p) { var c = 0; for (var i = 0; i < n; i++) if (Math.random() < p) c++; return c; }
+  $('simBtn').addEventListener('click', function () {
+    stopSim();
+    var n = +$('n').value, p = +$('p').value;
+    sim = { n: n, runs: 0, counts: [], maxFrac: 0 };
+    for (var k = 0; k <= n; k++) sim.counts.push(0);
+    function step(batch) {
+      for (var i = 0; i < batch && sim.runs < 200; i++) { sim.counts[oneRun(n, p)]++; sim.runs++; }
+      sim.maxFrac = Math.max.apply(null, sim.counts) / sim.runs;
+      $('simInfo').textContent = sim.runs + ' אימונים של ' + n + ' זריקות';
+      drawChart();
+      if (sim.runs >= 200) stopSim();
+    }
+    if (reduced()) { step(200); return; }
+    $('simBtn').disabled = true;
+    simTimer = setInterval(function () { step(8); }, 60);
+  });
+  ['n', 'p'].forEach(function (id) { $(id).addEventListener('input', function () { stopSim(); sim = null; $('simInfo').textContent = ''; drawChart(); save(); }); });
+  $('atLeast').addEventListener('input', function () { drawChart(); save(); });
+
+  /* ---------- הפעלה ---------- */
+  if (saved && typeof saved === 'object') {
+    if (saved.n) $('n').value = saved.n;
+    if (saved.p) $('p').value = saved.p;
+    if (saved.m != null) $('atLeast').value = saved.m;
+  }
+  updateRate(); drawSeq(); drawGrid(); drawFormula(); drawChart();
+  if (H && H.display && H.display.onChange) H.display.onChange(function () { drawChart(); });
+})();
+</script>
+</body>
+</html>

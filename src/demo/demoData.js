@@ -1,4 +1,5 @@
 import lessonHtml from '../../docs/lessons/lesson-template.html?raw';
+import bernoulliHtml from '../../docs/lessons/examples/bernoulli-stage.html?raw';
 
 // Made-up people and content for demo mode. Nothing here is real, and nothing ever leaves the browser.
 const NOW = new Date().toISOString();
@@ -134,7 +135,7 @@ export function makeDb() {
     topic_study_status: [...topic_study_status, ...topics.filter((t) => t.parent_id && t.course_id === 'c1').slice(0, 4)
       .map((t, j) => ({ class_id: 'kp48', course_id: 'c1', topic_id: t.id, status: j < 2 ? 'learned' : j === 2 ? 'learning' : 'not_learned' }))],
     assignments, assignment_students, assignment_classes: [...assignment_classes, { assignment_id: 'a1', class_id: 'kp48', created_at: NOW }], teacherSubmitted, lessons, lesson_versions,
-    assignment_questions, answers, answer_submissions, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml,
+    assignment_questions, answers, answer_submissions, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml },
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
     // C5: the demo student's unread "new post on the board" notification (for the first post of יא׳ 1)
     boardNotes: [{ id: 'bn1', post_id: posts[0]?.id, class_id: 'k1', class_title: 'יא׳ 1', course_id: 'c1',
