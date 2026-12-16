@@ -37,6 +37,16 @@ describe('Conversation', () => {
     await waitFor(() => expect(api.markRead).toHaveBeenCalledWith('t1'));
   });
 
+  it('the once-a-day cleanup does not break the first open (the real client returns a thenable with no .catch)', async () => {
+    sessionStorage.clear();
+    api.purgeExpired.mockReturnValue({ then: (ok) => Promise.resolve(ok({ data: { ok: true }, error: null })) });
+    api.fetchThreadInfo.mockResolvedValue({ data: { ok: true, kind: 'class', role: 'teacher', title: 'יא׳ 1', members: 3, class_id: 'k1', blocked: [] }, error: null });
+    api.fetchFeed.mockResolvedValue(feed([msg('m1', 'שלום')]));
+    show();
+    expect(await screen.findByText('שלום')).toBeTruthy();
+    await waitFor(() => expect(api.purgeExpired).toHaveBeenCalledTimes(1));
+  });
+
   it('sends the text and clears the box; a muted class chat tells the student it is closed', async () => {
     api.fetchThreadInfo.mockResolvedValue({ data: { ok: true, kind: 'direct', role: 'student', title: 'דנה לוי', person_id: 'a1' }, error: null });
     api.fetchFeed.mockResolvedValue(feed([]));

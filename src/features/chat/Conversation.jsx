@@ -103,7 +103,8 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
     if (role !== 'teacher') return;
     const key = 'hevanti.chat.purged'; const today = new Date().toDateString();
     try { if (sessionStorage.getItem(key) === today) return; sessionStorage.setItem(key, today); } catch { /* ignore */ }
-    api.purgeExpired().catch(() => {});
+    // the client returns a thenable with no .catch, so both handlers go through then
+    Promise.resolve().then(() => api.purgeExpired()).then(() => {}, () => {});
   }, [role]);
 
   // keep the newest message in view when the user is at the bottom; keep the view still when older ones load above
