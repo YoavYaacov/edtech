@@ -1,15 +1,17 @@
-import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MessagesSquare } from 'lucide-react';
-import { ErrorState, LoadingState, EmptyState } from '../../components/ui/States';
+import { ErrorState, EmptyState } from '../../components/ui/States';
 import { useAuth } from '../auth/AuthProvider';
 import { chat as t } from '../../i18n/he';
 import { useActiveCourse } from '../student/ActiveCourse';
 import { fetchMyChats, openChat } from './chatApi';
 import { inCourse } from './chatModel';
 import { useCourseClasses } from './useCourseClasses';
+import { getList, setList } from './chatCache';
+import ChatHeader, { ChatChrome } from './ChatHeader';
 import ChatList from './ChatList';
-import Conversation from './Conversation';
+import Conversation, { ConversationSkeleton } from './Conversation';
 import styles from './chat.module.css';
 
 // /teacher/chat[/:threadId] and /student/chat[/:threadId]. ?class=<id> or ?person=<id> finds or starts that conversation
@@ -26,7 +28,9 @@ export default function ChatPage() {
   const { threadId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [chats, setChats] = useState(null); // null = first load
+  // the list the chat showed last in this tab draws at once; a fresh one replaces it moments later
+  const listKey = profile.id ? `${profile.id}:${role}` : null;
+  const [chats, setChats] = useState(() => getList(listKey)); // null = first load
   const [listError, setListError] = useState(false);
   const [opening, setOpening] = useState(null); // null | 'busy' | 'failed'
   const busy = useRef(false);
@@ -53,9 +57,10 @@ export default function ChatPage() {
     busy.current = true;
     try {
       const { data, error } = await fetchMyChats();
-      if (error) setListError(true); else { setChats(Array.isArray(data) ? data : []); setListError(false); }
+      if (error) setListError(true);
+      else { const list = Array.isArray(data) ? data : []; setChats(list); setList(listKey, list); setListError(false); }
     } catch { setListError(true); } finally { busy.current = false; }
-  }, []);
+  }, [listKey]);
 
   useEffect(() => {
     loadList();
@@ -82,10 +87,31 @@ export default function ChatPage() {
     return () => { live = false; };
   }, [wantClass, wantPerson, base, navigate, loadList]);
 
-  const open = opening === 'busy' ? <LoadingState label={t.opening} />
+  // The header: the open conversation's own details once it has them, until then its row in the list.
+  const [convHead, setConvHead] = useState(null);
+  const [slot, setSlot] = useState(null);
+  const chrome = useMemo(() => ({ slot, setHead: setConvHead }), [slot]);
+  const row = threadId ? (chats ?? []).find((c) => c.thread_id === threadId) : null;
+  const head = threadId
+    ? (convHead?.threadId === threadId ? convHead : row ? headFromRow(row) : { mode: 'conv', title: t.title })
+    : { mode: 'list', title: t.title, sub: opening === 'busy' ? t.opening : shown ? t.chatsCount(shown.length) : null };
+
+  const open = opening === 'busy' ? <ConversationSkeleton />
     : opening === 'failed' ? <EmptyState icon={MessagesSquare} title={t.title} body={t.notFound} />
-      : threadId ? <Guard key={threadId}><Conversation threadId={threadId} role={role} base={base} onActivity={loadList} onClose={close} /></Guard>
+      : threadId ? (
+        <Guard key={threadId}>
+          <Conversation threadId={threadId} role={role} base={base} onActivity={loadList}
+            cacheKey={profile.id ? `${profile.id}:${threadId}` : null} />
+        </Guard>
+      )
         : <div className={styles.pickOne}><EmptyState icon={MessagesSquare} title={t.title} body={t.pickOne} tone="sky" /></div>;
+
+  // On a phone the list and a conversation take turns; the one that comes in slides in (forward from the left, back
+  // from the right, as Hebrew reads). Not on the first draw, which already rises in with the whole chat.
+  const mode = threadId || opening ? 'conversation' : 'list';
+  const firstMode = useRef(mode);
+  const [moved, setMoved] = useState(false);
+  useEffect(() => { if (mode !== firstMode.current) setMoved(true); }, [mode]);
 
   // The page fills what is left of the window below its own top (banner, top bar and course tabs differ by role and
   // screen) and above the phone's tab bar, so only the message list scrolls. Measured, not guessed.
@@ -111,11 +137,21 @@ export default function ChatPage() {
   }, []);
 
   return (
-    <div ref={pageRef} className={styles.page} data-open={threadId || opening ? 'conversation' : 'list'}>
-      <ChatList chats={listError ? chats : shown} error={listError} onRetry={loadList} role={role} base={base} activeId={threadId ?? null} onClose={close} />
-      <section className={styles.pane} aria-label={t.title}>{open}</section>
-    </div>
+    <ChatChrome.Provider value={chrome}>
+      <div ref={pageRef} className={styles.page} data-open={mode} data-moved={moved ? '' : undefined}>
+        <ChatHeader head={head} base={base} onClose={close} slotRef={setSlot} />
+        <ChatList chats={listError ? chats : shown} error={listError} onRetry={loadList} role={role} base={base} activeId={threadId ?? null} />
+        <section className={styles.pane} aria-label={t.title}>{open}</section>
+      </div>
+    </ChatChrome.Provider>
   );
+}
+
+function headFromRow(c) {
+  return {
+    mode: 'conv', kind: c.kind === 'class' ? 'class' : 'direct', seed: c.kind === 'class' ? c.class_id : c.person_id, title: c.title,
+    sub: c.kind === 'class' ? [t.classChat, c.course_title].filter(Boolean).join(' · ') : t.personalChat,
+  };
 }
 
 // If something in one conversation fails to draw, only that pane shows an error (with a retry), not a blank app.

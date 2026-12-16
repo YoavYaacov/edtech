@@ -30,6 +30,8 @@ const byPath = {
   '/teacher/classes': 'TeacherClassesPage',
   '/teacher/review': 'ReviewQueuePage',
   '/student/board': 'StudentBoardPage',
+  '/teacher/chat': 'ChatPage',
+  '/student/chat': 'ChatPage',
 };
 
 // Start downloading the chunk behind a menu target. Safe to call many times; never throws.

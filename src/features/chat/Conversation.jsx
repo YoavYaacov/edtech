@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Ban, Clock, Flag, Lock, LockOpen, Pin, PinOff, SendHorizontal, ShieldCheck, Trash2, UserCheck, UsersRound } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Ban, Clock, Flag, Lock, LockOpen, Pin, PinOff, SendHorizontal, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
 import ActionMenu from '../../components/ui/ActionMenu';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
-import HueAvatar from '../../components/ui/HueAvatar';
+import { hueFor } from '../../components/ui/HueAvatar';
 import IconButton from '../../components/ui/IconButton';
 import Select from '../../components/ui/Select';
-import { ErrorState, LoadingState } from '../../components/ui/States';
+import { ErrorState } from '../../components/ui/States';
 import { showToast } from '../../components/ui/Toast';
 import Markdown from '../../components/markdown/Markdown';
 import { chat as t, common, formatRelativeDay, formatTime } from '../../i18n/he';
 import * as api from './chatApi';
 import { announceChatRead } from './useChatUnread';
 import { MAX_BODY, canSend, mergeMessages, messageRows, sinceFor } from './chatModel';
-import CloseChat from './CloseChat';
+import { getConv, setConv } from './chatCache';
+import ChatHeader, { useChatChrome } from './ChatHeader';
 import styles from './chat.module.css';
 
 // One open conversation. No Realtime here: while the tab is visible it asks every few seconds for what changed
@@ -26,9 +27,15 @@ const RETENTION_CHOICES = [3, 6, 12, 18, 24, 36];
 const plain = (md) => String(md ?? '').replace(/\*\*|__|`/g, '').replace(/\s+/g, ' ').trim();
 const coarse = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
-export default function Conversation({ threadId, role, base, onActivity, onClose }) {
-  const [info, setInfo] = useState(null);
-  const [feed, setFeed] = useState(null); // { messages, pinned, canWrite, muted, blocked, hasMore, now }
+// Inside the chat page (ChatChrome) the conversation's name and menu go into the chat's one header; on its own (tests)
+// it draws its own. While it loads it shows quiet placeholder bubbles, or the last copy it had in this tab (cacheKey).
+export default function Conversation({ threadId, role, base, onActivity, cacheKey = null }) {
+  const chrome = useChatChrome();
+  const [cached] = useState(() => getConv(cacheKey));
+  const [info, setInfo] = useState(cached?.info ?? null);
+  const [feed, setFeed] = useState(cached?.feed ?? null); // { messages, pinned, canWrite, muted, blocked, hasMore, now }
+  // messages already on screen when the conversation opened; the ones that arrive later rise in
+  const known = useRef(cached ? new Set(cached.feed.messages.map((m) => m.id)) : null);
   const [failed, setFailed] = useState(null); // null | 'gone' | 'error'
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -58,6 +65,7 @@ export default function Conversation({ threadId, role, base, onActivity, onClose
       const [i, f] = await Promise.all([api.fetchThreadInfo(threadId), api.fetchFeed(threadId)]);
       if (i.error || f.error) { fail(i.error?.code === 'P0002' || f.error?.code === 'P0002' ? 'gone' : 'error'); return; }
       setInfo(i.data);
+      if (!known.current || !feedRef.current) known.current = new Set((f.data.messages ?? []).map((m) => m.id));
       setFeed({ messages: f.data.messages ?? [], pinned: f.data.pinned ?? [], canWrite: f.data.can_write, muted: f.data.muted,
         blocked: f.data.blocked, hasMore: f.data.has_more, now: f.data.now });
       nearBottom.current = true;
@@ -153,11 +161,21 @@ export default function Conversation({ threadId, role, base, onActivity, onClose
   }
   const reloadInfo = () => api.fetchThreadInfo(threadId).then(({ data }) => { if (data) setInfo(data); }, () => {});
 
+  // the last copy, for the next time this conversation opens in this tab
+  useEffect(() => { if (info && feed) setConv(cacheKey, { info, feed }); }, [cacheKey, info, feed]);
+
+  const isClass = info?.kind === 'class';
+  const subtitle = !info ? null : isClass ? [info.course_title, typeof info.members === 'number' ? t.members(info.members) : null].filter(Boolean).join(' · ') : t.personalChat;
+  const head = info ? { mode: 'conv', kind: isClass ? 'class' : 'direct', seed: isClass ? info.class_id : info.person_id, title: info.title, sub: subtitle } : null;
+  const setHead = chrome?.setHead;
+  useEffect(() => {
+    if (setHead && head) setHead({ ...head, threadId });
+  }, [setHead, threadId, head?.kind, head?.seed, head?.title, head?.sub]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (failed) return failed === 'gone' ? <ErrorState message={t.notFound} /> : <ErrorState message={t.failed} onRetry={() => load(false)} />;
-  if (!info || !feed) return <LoadingState />;
+  if (!info || !feed) return <ConversationSkeleton />;
 
   const isTeacher = role === 'teacher';
-  const isClass = info.kind === 'class';
   const blockedIds = new Set((info.blocked ?? []).map((b) => b.id));
   const chatMenu = [];
   if (isTeacher && isClass) {
@@ -190,22 +208,14 @@ export default function Conversation({ threadId, role, base, onActivity, onClose
     return items;
   }
 
-  const subtitle = isClass ? [info.course_title, typeof info.members === 'number' ? t.members(info.members) : null].filter(Boolean).join(' · ') : t.personalChat;
   const note = !feed.canWrite ? (feed.blocked ? t.blockedNote : t.mutedNote) : isTeacher && feed.muted ? t.mutedTeacherNote : null;
   const tooLong = text.trim().length > MAX_BODY;
+  const menu = chatMenu.length > 0 ? <ActionMenu label={t.chatMenu} items={chatMenu} /> : null;
 
   return (
-    <div className={styles.conversation}>
-      <header className={styles.convHeader}>
-        <Link to={base} className={styles.backLink} aria-label={t.back} title={t.back}><ArrowRight size={20} aria-hidden="true" /></Link>
-        {isClass ? <HueAvatar seed={info.class_id} icon={UsersRound} shape="tile" size={38} /> : <HueAvatar seed={info.person_id} name={info.title} size={38} />}
-        <div className={styles.convTitles}>
-          <h2 className={styles.convTitle}>{info.title}</h2>
-          <p className={styles.convSub}>{subtitle}</p>
-        </div>
-        {chatMenu.length > 0 && <ActionMenu label={t.chatMenu} items={chatMenu} />}
-        <CloseChat onClose={onClose} />
-      </header>
+    <div className={`hued ${styles.conversation}`} style={{ '--h': hueFor(head.seed ?? head.title) }}>
+      {chrome ? (chrome.slot && menu && createPortal(menu, chrome.slot))
+        : <ChatHeader head={head} base={base}>{menu}</ChatHeader>}
 
       {showRetention && <RetentionPanel current={info.retention_months} onClose={() => setShowRetention(false)} onSaved={reloadInfo} />}
 
@@ -226,7 +236,8 @@ export default function Conversation({ threadId, role, base, onActivity, onClose
         <ol className={styles.messages} aria-live="polite" aria-relevant="additions">
           {messageRows(feed.messages).map((r) => (r.type === 'day'
             ? <li key={r.key} className={styles.day}><span>{formatRelativeDay(r.at)}</span></li>
-            : <Message key={r.key} m={r.message} first={r.first} isClass={isClass} isTeacher={isTeacher} menu={messageMenu(r.message)} />))}
+            : <Message key={r.key} m={r.message} first={r.first} isClass={isClass} isTeacher={isTeacher} menu={messageMenu(r.message)}
+              fresh={Boolean(known.current) && !known.current.has(r.message.id)} />))}
         </ol>
       </div>
 
@@ -248,11 +259,14 @@ export default function Conversation({ threadId, role, base, onActivity, onClose
   );
 }
 
-function Message({ m, first, isClass, isTeacher, menu }) {
+// The other side's bubbles carry the writer's own pastel colour (the teacher's are mint, mine lavender).
+function Message({ m, first, isClass, isTeacher, menu, fresh }) {
   const showName = first && !m.mine && isClass;
+  const tinted = !m.mine && !m.from_teacher && !m.deleted;
   return (
-    <li className={`${styles.msgRow} ${m.mine ? styles.mine : ''} ${first ? styles.first : ''}`}>
-      <div className={`${styles.bubble} ${m.from_teacher && !m.mine ? styles.fromTeacher : ''} ${m.deleted ? styles.deletedBubble : ''}`}>
+    <li className={`${styles.msgRow} ${m.mine ? styles.mine : ''} ${first ? styles.first : ''} ${fresh ? 'motion-item-in' : ''}`}>
+      <div className={`${styles.bubble} ${tinted ? `hued ${styles.tinted}` : ''} ${m.from_teacher && !m.mine ? styles.fromTeacher : ''} ${m.deleted ? styles.deletedBubble : ''}`}
+        style={tinted ? { '--h': hueFor(m.author_id ?? m.author_name) } : undefined}>
         {showName && (
           <span className={styles.author}>{m.author_name}{m.from_teacher && <span className={styles.teacherTag}>{t.teacherTag}</span>}</span>
         )}
@@ -289,6 +303,21 @@ function RetentionPanel({ current, onClose, onSaved }) {
           options={choices.map((n) => ({ value: String(n), label: `${n} ${t.retentionMonths}` }))} />
         <Button onClick={save} loading={busy}>{t.retentionSave}</Button>
         <Button variant="ghost" onClick={onClose}>{common.cancel}</Button>
+      </div>
+    </div>
+  );
+}
+
+// While a conversation loads: placeholder bubbles on both sides, where the messages will be, so the chat never turns
+// into an empty page with a spinner. The header above already shows whom the conversation is with.
+export function ConversationSkeleton() {
+  const widths = [62, 44, 70, 38, 55];
+  return (
+    <div className={styles.conversation}>
+      <div className={`${styles.scroller} ${styles.skelScroller}`} role="status" aria-label={common.loading}>
+        {widths.map((w, i) => (
+          <div key={w} className={`${styles.skelBubble} ${i % 2 ? styles.skelMine : ''}`} style={{ width: `${w}%`, animationDelay: `${i * 80}ms` }} />
+        ))}
       </div>
     </div>
   );

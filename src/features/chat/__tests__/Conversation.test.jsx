@@ -12,6 +12,8 @@ vi.mock('../chatApi', () => api);
 vi.mock('../../../components/markdown/Markdown', () => ({ default: ({ children }) => <p>{children}</p> }));
 
 import Conversation from '../Conversation';
+import { ChatChrome } from '../ChatHeader';
+import { clearChatCache } from '../chatCache';
 
 const msg = (id, body, extra = {}) => ({ id, body, deleted: false, author_name: 'נועה כהן', author_id: 's1', mine: false, from_teacher: false,
   pinned: false, created_at: '2026-12-15T10:00:00Z', updated_at: '2026-12-15T10:00:00Z', reports: 0, reported: false, ...extra });
@@ -22,7 +24,7 @@ function show(role = 'teacher') {
 }
 
 describe('Conversation', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => { vi.clearAllMocks(); clearChatCache(); });
 
   it('shows the class chat with its messages and marks it read', async () => {
     api.fetchThreadInfo.mockResolvedValue({ data: { ok: true, kind: 'class', role: 'teacher', title: 'יא׳ 1', course_title: 'מתמטיקה', members: 30, class_id: 'k1', blocked: [], retention_months: 12 }, error: null });
@@ -60,5 +62,36 @@ describe('Conversation', () => {
     api.fetchFeed.mockResolvedValue({ data: null, error: { code: 'P0002' } });
     show('student');
     expect(await screen.findByText('השיחה לא נמצאה, או שאין לך גישה אליה.')).toBeTruthy();
+  });
+
+  it('while loading it shows placeholder bubbles, not a spinner page', async () => {
+    let done; api.fetchThreadInfo.mockReturnValue(new Promise((r) => { done = r; }));
+    api.fetchFeed.mockResolvedValue(feed([msg('m1', 'שלום')]));
+    show();
+    expect(screen.getByRole('status', { name: 'טוען…' })).toBeTruthy();
+    await act(async () => { done({ data: { ok: true, kind: 'direct', role: 'teacher', title: 'דנה לוי', person_id: 'a1' }, error: null }); });
+    expect(await screen.findByText('שלום')).toBeTruthy();
+  });
+
+  it('inside the chat page it hands its name to the one header, and a second visit draws at once from the last copy', async () => {
+    api.fetchThreadInfo.mockResolvedValue({ data: { ok: true, kind: 'class', role: 'teacher', title: 'יא׳ 1', course_title: 'מתמטיקה', members: 3, class_id: 'k1', blocked: [] }, error: null });
+    api.fetchFeed.mockResolvedValue(feed([msg('m1', 'שלום לכולם')]));
+    const setHead = vi.fn();
+    const slot = document.createElement('div'); document.body.appendChild(slot);
+    const page = () => (
+      <MemoryRouter><ChatChrome.Provider value={{ slot, setHead }}>
+        <Conversation threadId="t1" role="teacher" base="/teacher/chat" cacheKey="u1:t1" />
+      </ChatChrome.Provider></MemoryRouter>
+    );
+    const first = render(page());
+    expect(await screen.findByText('שלום לכולם')).toBeTruthy();
+    await waitFor(() => expect(setHead).toHaveBeenCalledWith(expect.objectContaining({ threadId: 't1', title: 'יא׳ 1', kind: 'class', seed: 'k1' })));
+    expect(screen.queryByRole('heading', { name: 'יא׳ 1' })).toBeNull(); // no header of its own
+    expect(slot.querySelector('button')).toBeTruthy(); // its menu sits in the chat's header
+    first.unmount();
+    api.fetchThreadInfo.mockReturnValue(new Promise(() => {}));
+    render(page());
+    expect(screen.getByText('שלום לכולם')).toBeTruthy(); // straight away, before the network answers
+    slot.remove();
   });
 });
