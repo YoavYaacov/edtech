@@ -45,8 +45,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 7.",
      "solution": {
-      "final_answer_md": "price=18, coupon=25, result=0",
-      "explanation_md": "| שורה | price | coupon | result |\n|---|---|---|---|\n| 7 | 18 | 25 | 0 |"
+      "final_answer_md": "`price=18, coupon=25, result=0`",
+      "explanation_md": "```text\nשורה  price  coupon  result\n7     18     25      0\n```"
      }
     },
     {
@@ -57,7 +57,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f(18, 5)?",
+     "body_md": "מה יוחזר עבור `f(18, 5)`?",
      "solution": {
       "final_answer_md": "13"
      }
@@ -100,8 +100,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 3.",
      "solution": {
-      "final_answer_md": "x=9, a=2, b=8, inside=false",
-      "explanation_md": "| שורה | x | a | b | inside |\n|---|---|---|---|---|\n| 3 | 9 | 2 | 8 | false |"
+      "final_answer_md": "`x=9, a=2, b=8, inside=false`",
+      "explanation_md": "```text\nשורה  x  a  b  inside\n3     9  2  8  false\n```"
      }
     },
     {
@@ -112,7 +112,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f(8, 2, 8)?",
+     "body_md": "מה יוחזר עבור `f(8, 2, 8)`?",
      "solution": {
       "final_answer_md": "true"
      }
@@ -155,8 +155,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 6.",
      "solution": {
-      "final_answer_md": "c=D",
-      "explanation_md": "| שורה | c |\n|---|---|\n| 6 | D |"
+      "final_answer_md": "`c=D`",
+      "explanation_md": "```text\nשורה  c\n6     D\n```"
      }
     },
     {
@@ -167,7 +167,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f('Q')?",
+     "body_md": "מה יוחזר עבור `f('Q')`?",
      "solution": {
       "final_answer_md": "Q"
      }
@@ -214,8 +214,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 7.",
      "solution": {
-      "final_answer_md": "i=2, sum=2 · i=4, sum=6 · i=6, sum=12 · i=8, sum=20",
-      "explanation_md": "| שורה | i | sum |\n|---|---|---|\n| 7 | 2 | 2 |\n| 7 | 4 | 6 |\n| 7 | 6 | 12 |\n| 7 | 8 | 20 |"
+      "final_answer_md": "`i=2, sum=2` · `i=4, sum=6` · `i=6, sum=12` · `i=8, sum=20`",
+      "explanation_md": "```text\nשורה  i  sum\n7     2  2\n7     4  6\n7     6  12\n7     8  20\n```"
      }
     },
     {
@@ -233,7 +233,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f(4)?",
+     "body_md": "מה יוחזר עבור `f(4)`?",
      "solution": {
       "final_answer_md": "6"
      }
@@ -280,8 +280,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 11.",
      "solution": {
-      "final_answer_md": "i=1, c=0, s=0 · i=2, c=0, s=0 · i=3, c=1, s=3 · i=4, c=1, s=3 · i=5, c=1, s=3 · i=6, c=2, s=9 · i=7, c=2, s=9",
-      "explanation_md": "| שורה | i | c | s |\n|---|---|---|---|\n| 11 | 1 | 0 | 0 |\n| 11 | 2 | 0 | 0 |\n| 11 | 3 | 1 | 3 |\n| 11 | 4 | 1 | 3 |\n| 11 | 5 | 1 | 3 |\n| 11 | 6 | 2 | 9 |\n| 11 | 7 | 2 | 9 |"
+      "final_answer_md": "`i=1, c=0, s=0` · `i=2, c=0, s=0` · `i=3, c=1, s=3` · `i=4, c=1, s=3` · `i=5, c=1, s=3` · `i=6, c=2, s=9` · `i=7, c=2, s=9`",
+      "explanation_md": "```text\nשורה  i  c  s\n11    1  0  0\n11    2  0  0\n11    3  1  3\n11    4  1  3\n11    5  1  3\n11    6  2  9\n11    7  2  9\n```"
      }
     },
     {
@@ -292,7 +292,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f(3)?",
+     "body_md": "מה יוחזר עבור `f(3)`?",
      "solution": {
       "final_answer_md": "2"
      }
@@ -344,8 +344,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 9.",
      "solution": {
-      "final_answer_md": "i=1, best=1 · i=2, best=2 · i=3, best=2 · i=4, best=4 · i=5, best=4 · i=6, best=4 · i=7, best=4",
-      "explanation_md": "| שורה | i | best |\n|---|---|---|\n| 9 | 1 | 1 |\n| 9 | 2 | 2 |\n| 9 | 3 | 2 |\n| 9 | 4 | 4 |\n| 9 | 5 | 4 |\n| 9 | 6 | 4 |\n| 9 | 7 | 4 |"
+      "final_answer_md": "`i=1, best=1` · `i=2, best=2` · `i=3, best=2` · `i=4, best=4` · `i=5, best=4` · `i=6, best=4` · `i=7, best=4`",
+      "explanation_md": "```text\nשורה  i  best\n9     1  1\n9     2  2\n9     3  2\n9     4  4\n9     5  4\n9     6  4\n9     7  4\n```"
      }
     },
     {
@@ -356,7 +356,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f(7)?",
+     "body_md": "מה יוחזר עבור `f(7)`?",
      "solution": {
       "final_answer_md": "1"
      }
@@ -403,8 +403,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 14.",
      "solution": {
-      "final_answer_md": "i=1, x=2, y=3 · i=2, x=5, y=3 · i=3, x=5, y=8 · i=4, x=13, y=8 · i=5, x=13, y=21",
-      "explanation_md": "| שורה | i | x | y |\n|---|---|---|---|\n| 14 | 1 | 2 | 3 |\n| 14 | 2 | 5 | 3 |\n| 14 | 3 | 5 | 8 |\n| 14 | 4 | 13 | 8 |\n| 14 | 5 | 13 | 21 |"
+      "final_answer_md": "`i=1, x=2, y=3` · `i=2, x=5, y=3` · `i=3, x=5, y=8` · `i=4, x=13, y=8` · `i=5, x=13, y=21`",
+      "explanation_md": "```text\nשורה  i  x   y\n14    1  2   3\n14    2  5   3\n14    3  5   8\n14    4  13  8\n14    5  13  21\n```"
      }
     },
     {
@@ -415,7 +415,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f(0)?",
+     "body_md": "מה יוחזר עבור `f(0)`?",
      "solution": {
       "final_answer_md": "3"
      }
@@ -462,8 +462,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 7.",
      "solution": {
-      "final_answer_md": "n=507, count=1 · n=50, count=2 · n=5, count=3 · n=0, count=4",
-      "explanation_md": "| שורה | n | count |\n|---|---|---|\n| 7 | 507 | 1 |\n| 7 | 50 | 2 |\n| 7 | 5 | 3 |\n| 7 | 0 | 4 |"
+      "final_answer_md": "`n=507, count=1` · `n=50, count=2` · `n=5, count=3` · `n=0, count=4`",
+      "explanation_md": "```text\nשורה  n    count\n7     507  1\n7     50   2\n7     5    3\n7     0    4\n```"
      }
     },
     {
@@ -474,7 +474,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f(100)?",
+     "body_md": "מה יוחזר עבור `f(100)`?",
      "solution": {
       "final_answer_md": "3"
      }
@@ -526,8 +526,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 16.",
      "solution": {
-      "final_answer_md": "d=4, n=582, x=4, y=0 · d=2, n=58, x=6, y=0 · d=8, n=5, x=14, y=0 · d=5, n=0, x=14, y=5",
-      "explanation_md": "| שורה | d | n | x | y |\n|---|---|---|---|---|\n| 16 | 4 | 582 | 4 | 0 |\n| 16 | 2 | 58 | 6 | 0 |\n| 16 | 8 | 5 | 14 | 0 |\n| 16 | 5 | 0 | 14 | 5 |"
+      "final_answer_md": "`d=4, n=582, x=4, y=0` · `d=2, n=58, x=6, y=0` · `d=8, n=5, x=14, y=0` · `d=5, n=0, x=14, y=5`",
+      "explanation_md": "```text\nשורה  d  n    x   y\n16    4  582  4   0\n16    2  58   6   0\n16    8  5    14  0\n16    5  0    14  5\n```"
      }
     },
     {
@@ -585,8 +585,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 9.",
      "solution": {
-      "final_answer_md": "d=4, rev=4, n=120 · d=0, rev=40, n=12 · d=2, rev=402, n=1 · d=1, rev=4021, n=0",
-      "explanation_md": "| שורה | d | rev | n |\n|---|---|---|---|\n| 9 | 4 | 4 | 120 |\n| 9 | 0 | 40 | 12 |\n| 9 | 2 | 402 | 1 |\n| 9 | 1 | 4021 | 0 |"
+      "final_answer_md": "`d=4, rev=4, n=120` · `d=0, rev=40, n=12` · `d=2, rev=402, n=1` · `d=1, rev=4021, n=0`",
+      "explanation_md": "```text\nשורה  d  rev   n\n9     4  4     120\n9     0  40    12\n9     2  402   1\n9     1  4021  0\n```"
      }
     },
     {
@@ -604,7 +604,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f(120)?",
+     "body_md": "מה יוחזר עבור `f(120)`?",
      "solution": {
       "final_answer_md": "21"
      }
@@ -656,8 +656,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 11.",
      "solution": {
-      "final_answer_md": "d=2, n=473, found=false · d=3, n=47, found=false · d=7, n=4, found=true",
-      "explanation_md": "| שורה | d | n | found |\n|---|---|---|---|\n| 11 | 2 | 473 | false |\n| 11 | 3 | 47 | false |\n| 11 | 7 | 4 | true |"
+      "final_answer_md": "`d=2, n=473, found=false` · `d=3, n=47, found=false` · `d=7, n=4, found=true`",
+      "explanation_md": "```text\nשורה  d  n    found\n11    2  473  false\n11    3  47   false\n11    7  4    true\n```"
      }
     },
     {
@@ -668,7 +668,7 @@
      }
     },
     {
-     "body_md": "כמה איטרציות יהיו עבור f(777)?",
+     "body_md": "כמה איטרציות יהיו עבור `f(777)`?",
      "solution": {
       "final_answer_md": "1"
      }
@@ -715,8 +715,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 8.",
      "solution": {
-      "final_answer_md": "i=1, j=1, sum=1 · i=2, j=1, sum=2 · i=2, j=2, sum=4 · i=3, j=1, sum=5 · i=3, j=2, sum=7 · i=3, j=3, sum=10",
-      "explanation_md": "| שורה | i | j | sum |\n|---|---|---|---|\n| 8 | 1 | 1 | 1 |\n| 8 | 2 | 1 | 2 |\n| 8 | 2 | 2 | 4 |\n| 8 | 3 | 1 | 5 |\n| 8 | 3 | 2 | 7 |\n| 8 | 3 | 3 | 10 |"
+      "final_answer_md": "`i=1, j=1, sum=1` · `i=2, j=1, sum=2` · `i=2, j=2, sum=4` · `i=3, j=1, sum=5` · `i=3, j=2, sum=7` · `i=3, j=3, sum=10`",
+      "explanation_md": "```text\nשורה  i  j  sum\n8     1  1  1\n8     2  1  2\n8     2  2  4\n8     3  1  5\n8     3  2  7\n8     3  3  10\n```"
      }
     },
     {
@@ -727,7 +727,7 @@
      }
     },
     {
-     "body_md": "כמה פעמים יבוצע sum += j עבור f(4)?",
+     "body_md": "כמה פעמים יבוצע sum += j עבור `f(4)`?",
      "solution": {
       "final_answer_md": "10"
      }
@@ -779,8 +779,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 11.",
      "solution": {
-      "final_answer_md": "i=1, j=2, c=0 · i=1, j=3, c=1 · i=1, j=4, c=1 · i=2, j=3, c=1 · i=2, j=4, c=2 · i=3, j=4, c=2",
-      "explanation_md": "| שורה | i | j | c |\n|---|---|---|---|\n| 11 | 1 | 2 | 0 |\n| 11 | 1 | 3 | 1 |\n| 11 | 1 | 4 | 1 |\n| 11 | 2 | 3 | 1 |\n| 11 | 2 | 4 | 2 |\n| 11 | 3 | 4 | 2 |"
+      "final_answer_md": "`i=1, j=2, c=0` · `i=1, j=3, c=1` · `i=1, j=4, c=1` · `i=2, j=3, c=1` · `i=2, j=4, c=2` · `i=3, j=4, c=2`",
+      "explanation_md": "```text\nשורה  i  j  c\n11    1  2  0\n11    1  3  1\n11    1  4  1\n11    2  3  1\n11    2  4  2\n11    3  4  2\n```"
      }
     },
     {
@@ -791,7 +791,7 @@
      }
     },
     {
-     "body_md": "אילו זוגות נספרים ב־f(4)?",
+     "body_md": "אילו זוגות נספרים ב־`f(4)`?",
      "solution": {
       "final_answer_md": "(1,3), (2,4)"
      }
@@ -843,8 +843,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 10.",
      "solution": {
-      "final_answer_md": "i=2, x=1, count=1 · i=4, x=2, count=2 · i=4, x=1, count=3 · i=6, x=3, count=4",
-      "explanation_md": "| שורה | i | x | count |\n|---|---|---|---|\n| 10 | 2 | 1 | 1 |\n| 10 | 4 | 2 | 2 |\n| 10 | 4 | 1 | 3 |\n| 10 | 6 | 3 | 4 |"
+      "final_answer_md": "`i=2, x=1, count=1` · `i=4, x=2, count=2` · `i=4, x=1, count=3` · `i=6, x=3, count=4`",
+      "explanation_md": "```text\nשורה  i  x  count\n10    2  1  1\n10    4  2  2\n10    4  1  3\n10    6  3  4\n```"
      }
     },
     {
@@ -907,8 +907,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 12.",
      "solution": {
-      "final_answer_md": "i=1, value=2, sum=2 · i=2, value=0, sum=2 · i=3, value=2, sum=4 · i=4, value=4, sum=8",
-      "explanation_md": "| שורה | i | value | sum |\n|---|---|---|---|\n| 12 | 1 | 2 | 2 |\n| 12 | 2 | 0 | 2 |\n| 12 | 3 | 2 | 4 |\n| 12 | 4 | 4 | 8 |"
+      "final_answer_md": "`i=1, value=2, sum=2` · `i=2, value=0, sum=2` · `i=3, value=2, sum=4` · `i=4, value=4, sum=8`",
+      "explanation_md": "```text\nשורה  i  value  sum\n12    1  2      2\n12    2  0      2\n12    3  2      4\n12    4  4      8\n```"
      }
     },
     {
@@ -919,7 +919,7 @@
      }
     },
     {
-     "body_md": "מה מחזירה g(2, 7)?",
+     "body_md": "מה מחזירה `g(2, 7)`?",
      "solution": {
       "final_answer_md": "5"
      }
@@ -971,8 +971,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 15.",
      "solution": {
-      "final_answer_md": "i=1, ok=true, sum=1 · i=2, ok=false, sum=1 · i=3, ok=false, sum=1 · i=4, ok=true, sum=5 · i=5, ok=false, sum=5 · i=6, ok=false, sum=5 · i=7, ok=true, sum=12",
-      "explanation_md": "| שורה | i | ok | sum |\n|---|---|---|---|\n| 15 | 1 | true | 1 |\n| 15 | 2 | false | 1 |\n| 15 | 3 | false | 1 |\n| 15 | 4 | true | 5 |\n| 15 | 5 | false | 5 |\n| 15 | 6 | false | 5 |\n| 15 | 7 | true | 12 |"
+      "final_answer_md": "`i=1, ok=true, sum=1` · `i=2, ok=false, sum=1` · `i=3, ok=false, sum=1` · `i=4, ok=true, sum=5` · `i=5, ok=false, sum=5` · `i=6, ok=false, sum=5` · `i=7, ok=true, sum=12`",
+      "explanation_md": "```text\nשורה  i  ok     sum\n15    1  true   1\n15    2  false  1\n15    3  false  1\n15    4  true   5\n15    5  false  5\n15    6  false  5\n15    7  true   12\n```"
      }
     },
     {
@@ -983,7 +983,7 @@
      }
     },
     {
-     "body_md": "מה מחזירה f(3)?",
+     "body_md": "מה מחזירה `f(3)`?",
      "solution": {
       "final_answer_md": "1"
      }
@@ -1030,8 +1030,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 13.",
      "solution": {
-      "final_answer_md": "i=1, v=9, sum=9 · i=2, v=16, sum=25 · i=3, v=25, sum=50",
-      "explanation_md": "| שורה | i | v | sum |\n|---|---|---|---|\n| 13 | 1 | 9 | 9 |\n| 13 | 2 | 16 | 25 |\n| 13 | 3 | 25 | 50 |"
+      "final_answer_md": "`i=1, v=9, sum=9` · `i=2, v=16, sum=25` · `i=3, v=25, sum=50`",
+      "explanation_md": "```text\nשורה  i  v   sum\n13    1  9   9\n13    2  16  25\n13    3  25  50\n```"
      }
     },
     {
@@ -1042,7 +1042,7 @@
      }
     },
     {
-     "body_md": "מה מחזירה g(0)?",
+     "body_md": "מה מחזירה `g(0)`?",
      "solution": {
       "final_answer_md": "4"
      }
@@ -1089,8 +1089,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 13.",
      "solution": {
-      "final_answer_md": "v=4, n=582, sum=4 · v=8, n=5, sum=12 · v=5, n=0, sum=17",
-      "explanation_md": "| שורה | v | n | sum |\n|---|---|---|---|\n| 13 | 4 | 582 | 4 |\n| 13 | 8 | 5 | 12 |\n| 13 | 5 | 0 | 17 |"
+      "final_answer_md": "`v=4, n=582, sum=4` · `v=8, n=5, sum=12` · `v=5, n=0, sum=17`",
+      "explanation_md": "```text\nשורה  v  n    sum\n13    4  582  4\n13    8  5    12\n13    5  0    17\n```"
      }
     },
     {
@@ -1101,7 +1101,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f(1234)?",
+     "body_md": "מה יוחזר עבור `f(1234)`?",
      "solution": {
       "final_answer_md": "6"
      }
@@ -1149,8 +1149,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 17.",
      "solution": {
-      "final_answer_md": "i=1, a=3, b=3, d=0, sum=10 · i=2, a=1, b=6, d=5, sum=15 · i=3, a=5, b=3, d=2, sum=17",
-      "explanation_md": "| שורה | i | a | b | d | sum |\n|---|---|---|---|---|---|\n| 17 | 1 | 3 | 3 | 0 | 10 |\n| 17 | 2 | 1 | 6 | 5 | 15 |\n| 17 | 3 | 5 | 3 | 2 | 17 |"
+      "final_answer_md": "`i=1, a=3, b=3, d=0, sum=10` · `i=2, a=1, b=6, d=5, sum=15` · `i=3, a=5, b=3, d=2, sum=17`",
+      "explanation_md": "```text\nשורה  i  a  b  d  sum\n17    1  3  3  0  10\n17    2  1  6  5  15\n17    3  5  3  2  17\n```"
      }
     },
     {
@@ -1209,8 +1209,8 @@
     {
      "body_md": "מלאו את טבלת המעקב: ערכי המשתנים בכל פעם שהביצוע מגיע לשורה 10.",
      "solution": {
-      "final_answer_md": "x=1, sum=3, count=1 · x=6, sum=9, count=2 · x=2, sum=12, count=3 · x=4, sum=16, count=4",
-      "explanation_md": "| שורה | x | sum | count |\n|---|---|---|---|\n| 10 | 1 | 3 | 1 |\n| 10 | 6 | 9 | 2 |\n| 10 | 2 | 12 | 3 |\n| 10 | 4 | 16 | 4 |"
+      "final_answer_md": "`x=1, sum=3, count=1` · `x=6, sum=9, count=2` · `x=2, sum=12, count=3` · `x=4, sum=16, count=4`",
+      "explanation_md": "```text\nשורה  x  sum  count\n10    1  3    1\n10    6  9    2\n10    2  12   3\n10    4  16   4\n```"
      }
     },
     {
@@ -1648,7 +1648,7 @@
      }
     },
     {
-     "body_md": "מה יוחזר עבור f(6,6)?",
+     "body_md": "מה יוחזר עבור `f(6,6)`?",
      "solution": {
       "final_answer_md": "true; אם דורשים מספרים ידידים שונים, צריך להוסיף a != b."
      }
