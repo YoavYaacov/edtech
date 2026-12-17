@@ -12,7 +12,8 @@ import {
 
 const KEY = "AIza-TEST-KEY-do-not-leak";
 const caller = { user_id: TEACHER_ID, full_name: TEACHER_NAME, email: TEACHER_EMAIL };
-const adapterWith = (fetchImpl: typeof fetch, timeoutMs = 20_000) => createGeminiAdapter({ apiKey: KEY, fetchImpl, timeoutMs, makeBoundary: () => "BOUNDARY123" });
+// retries are switched off here (single attempt); the retry behaviour has its own tests in retry.test.ts
+const adapterWith = (fetchImpl: typeof fetch, timeoutMs = 20_000) => createGeminiAdapter({ apiKey: KEY, fetchImpl, timeoutMs, makeBoundary: () => "BOUNDARY123", retry: { maxAttempts: 1 } });
 const payloadOf = (over = {}) => assemblePayload(rawSubmission(over), caller);
 
 test("provider/model/timeout defaults", () => {

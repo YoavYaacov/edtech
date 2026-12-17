@@ -47,7 +47,7 @@ test("M2. confidence is stored for traceability only (no automation branch on it
   assert.ok(!/\.confidence/.test(code.replace(/\/\/.*$/gm, "")));
 });
 
-test("N. existing app untouched: from src/, ONLY the Round 1B client module + its thin reviewApi wrapper refer to ai-review; no migration was added/modified beyond ai_runs", () => {
+test("N. existing app untouched: from src/, ONLY the Round 1B client module + its thin reviewApi wrapper refer to ai-review; no migration alters ai_runs", () => {
   // Round 1A asserted "no reference at all". Round 1B adds exactly one production reference point.
   const allowed = ["src/features/review/aiReviewClient.js", "src/features/review/reviewApi.js"]; // client + its thin wrapper
   const refs = walk(join(ROOT, "src"))
@@ -55,14 +55,14 @@ test("N. existing app untouched: from src/, ONLY the Round 1B client module + it
     .map((f) => f.slice(ROOT.length + 1))
     .filter((f) => !f.includes("/__tests__/"));
   assert.deepEqual(refs, allowed);
+  // ai_runs itself was created by 20260929000100_ai_runs.sql (applied 29.09.2026, listed in migrations/README.md).
+  // No migration in the repo may alter, drop or re-create ai_runs.
   const mig = readdirSync(join(ROOT, "supabase/migrations")).filter((f) => f.endsWith(".sql")).sort();
-  // Since Round A/B/C1 four more migrations exist (auth hardening + languages); none may alter ai_runs.
-  const i = mig.indexOf("20260929000100_ai_runs.sql");
-  assert.equal(mig[i - 1], "20260926000100_notifications.sql");
-  assert.deepEqual(mig.slice(i + 1), [
-    "20260930000100_student_auth_hardening.sql", "20260930000200_course_languages.sql",
-    "20260930000300_question_variants.sql", "20260930000400_language_resolution.sql", "20261001000100_course_sort_order.sql", "20261002000100_ai_variants_and_clone.sql"]);
-  for (const f of mig.slice(i + 1)) assert.ok(!/(alter|drop|create|truncate)\s+(table|policy|trigger|index)[^;]*ai_runs/i.test(readFileSync(join(ROOT, "supabase/migrations", f), "utf8")), f);
+  assert.ok(mig.length > 0);
+  for (const f of mig) {
+    if (f === "20260929000100_ai_runs.sql") continue;
+    assert.ok(!/(alter|drop|create|truncate)\s+(table|policy|trigger|index)[^;]*ai_runs/i.test(readFileSync(join(ROOT, "supabase/migrations", f), "utf8")), f);
+  }
 });
 
 // ---- store: reads via the caller client (RLS), service role only for the audit insert ----

@@ -49,6 +49,7 @@ describe('error mapping (never throws, never partial)', () => {
     ['timeout', httpError(504, { status: 'error', error_type: 'timeout' })],
     ['quota_exceeded', httpError(429, { status: 'error', error_type: 'quota_exceeded' })],
     ['server_overload', httpError(503, { status: 'error', error_type: 'server_overload' })],
+    ['ai_busy', httpError(503, { status: 'error', error_type: 'ai_busy' })],
     ['invalid_output', httpError(502, { status: 'error', error_type: 'invalid_output' })],
     ['internal_error', httpError(500, { status: 'error', error_type: 'internal_error' })],
   ];
@@ -95,5 +96,13 @@ describe('one request per submission', () => {
     const failing = clientWith(async () => ({ data: null, error: httpError(503, { error_type: 'server_overload' }) }));
     await startAiReview(failing, 'other');
     expect(getCachedAiReview('other')).toBeNull(); // failures are not cached: retry is possible
+  });
+});
+
+import { aiReview, variants } from '../../../i18n/he.js';
+describe('ai_busy message (all automatic retries failed)', () => {
+  it('review and variant screens show the "Gemini busy, try again later" text', () => {
+    expect(aiReview.errors.ai_busy).toBe('שירות ה-AI (Gemini) עמוס כרגע. ניסינו שוב אוטומטית ולא הצלחנו. אפשר לנסות שוב בעוד כמה דקות, או להמשיך לבדוק ידנית.');
+    expect(variants.ai.errors.ai_busy).toBe('שירות ה-AI (Gemini) עמוס כרגע. ניסינו שוב אוטומטית ולא הצלחנו. אפשר לנסות שוב בעוד כמה דקות, או ליצור את הגרסה ידנית.');
   });
 });

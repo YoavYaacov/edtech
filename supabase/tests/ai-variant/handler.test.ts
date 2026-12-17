@@ -116,3 +116,15 @@ test("audit + logs contain no PII or secrets and the provider input has no ids/e
   assert.ok(!/Bearer|apikey|x-goog/i.test(blob));
   assert.ok(!JSON.stringify([h.logs, h.providerInputs]).includes("00000000-0000-4000-8000-0000000000a1")); // teacher id only in the audit row
 });
+
+test("ai_busy (all automatic retries failed) -> 503 with the 'Gemini busy, try again later' message; audit error/ai_busy", async () => {
+  const h = harness({ providerError: new VariantError("ai_busy", "attempts_3_last_server_overload") });
+  const r = await handleRequest(post(goodBody), h.deps);
+  const body = await r.json();
+  assert.equal(r.status, 503);
+  assert.equal(body.error_type, "ai_busy");
+  assert.match(body.message, /Gemini/);
+  assert.match(body.message, /בעוד כמה דקות/);
+  assert.equal(h.runs[0].status, "error");
+  assert.equal(h.runs[0].error_message, "ai_busy");
+});

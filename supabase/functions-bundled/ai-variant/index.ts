@@ -25,12 +25,14 @@ var HTTP_STATUS = {
   quota_exceeded: 429,
   server_overload: 503,
   no_connection: 502,
+  ai_busy: 503,
   invalid_output: 502,
   provider_error: 502,
   server_misconfigured: 500,
   internal_error: 500
 };
 var AI_UNAVAILABLE = "\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05D9\u05E6\u05D5\u05E8 \u05DB\u05E8\u05D2\u05E2 \u05D4\u05E6\u05E2\u05EA AI. \u05D4\u05D1\u05E1\u05D9\u05E1 \u05DC\u05D0 \u05D4\u05E9\u05EA\u05E0\u05D4, \u05D5\u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05E6\u05D5\u05E8 \u05D0\u05EA \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA.";
+var AI_BUSY_MESSAGE = "\u05E9\u05D9\u05E8\u05D5\u05EA \u05D4-AI (Gemini) \u05E2\u05DE\u05D5\u05E1 \u05DB\u05E8\u05D2\u05E2. \u05E0\u05D9\u05E1\u05D9\u05E0\u05D5 \u05E9\u05D5\u05D1 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05D5\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05E0\u05E1\u05D5\u05EA \u05E9\u05D5\u05D1 \u05D1\u05E2\u05D5\u05D3 \u05DB\u05DE\u05D4 \u05D3\u05E7\u05D5\u05EA, \u05D0\u05D5 \u05DC\u05D9\u05E6\u05D5\u05E8 \u05D0\u05EA \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA.";
 var CLIENT_MESSAGE = {
   unauthorized: "\u05E0\u05D3\u05E8\u05E9\u05EA \u05D4\u05EA\u05D7\u05D1\u05E8\u05D5\u05EA.",
   forbidden: "\u05D0\u05D9\u05DF \u05D4\u05E8\u05E9\u05D0\u05D4 \u05DC\u05E4\u05E2\u05D5\u05DC\u05D4 \u05D6\u05D5.",
@@ -46,6 +48,7 @@ var CLIENT_MESSAGE = {
   quota_exceeded: AI_UNAVAILABLE,
   server_overload: AI_UNAVAILABLE,
   no_connection: AI_UNAVAILABLE,
+  ai_busy: AI_BUSY_MESSAGE,
   invalid_output: AI_UNAVAILABLE,
   provider_error: AI_UNAVAILABLE,
   server_misconfigured: AI_UNAVAILABLE,
@@ -501,6 +504,73 @@ var RESULT_JSON_SCHEMA = {
   additionalProperties: false
 };
 
+// supabase/functions/ai-review/retry.ts
+var RETRYABLE_TYPES = [
+  "server_overload",
+  "quota_exceeded",
+  "no_connection",
+  "timeout"
+];
+var DEFAULT_BACKOFF_MS = [
+  1e3,
+  3e3
+];
+var realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function runWithRetry(attempt, errorTypeOf, cfg) {
+  const max = Math.max(1, cfg.maxAttempts ?? 3);
+  const now = cfg.now ?? (() => Date.now());
+  const sleep = cfg.sleep ?? realSleep;
+  const random = cfg.random ?? Math.random;
+  const backoff = cfg.backoffMs ?? DEFAULT_BACKOFF_MS;
+  const jitter = cfg.jitterMs ?? 400;
+  const minAttempt = cfg.minAttemptMs ?? 0;
+  const start = now();
+  let attempts = 0;
+  for (; ; ) {
+    const remaining = cfg.totalBudgetMs - (now() - start);
+    const timeoutMs = Math.max(1, Math.min(cfg.perAttemptMs, remaining));
+    attempts++;
+    try {
+      return {
+        value: await attempt(timeoutMs, attempts),
+        attempts,
+        exhausted: false
+      };
+    } catch (e) {
+      const t = errorTypeOf(e);
+      if (!t || !RETRYABLE_TYPES.includes(t)) return {
+        error: e,
+        attempts,
+        exhausted: false
+      };
+      if (attempts >= max) return {
+        error: e,
+        attempts,
+        exhausted: attempts > 1
+      };
+      const base = backoff[Math.min(attempts - 1, backoff.length - 1)] ?? 0;
+      const delay = base + Math.floor(random() * jitter);
+      const left = cfg.totalBudgetMs - (now() - start) - delay;
+      if (left < minAttempt) return {
+        error: e,
+        attempts,
+        exhausted: attempts > 1
+      };
+      cfg.onRetry?.({
+        attempt: attempts,
+        error_type: t,
+        delay_ms: delay
+      });
+      await sleep(delay);
+    }
+  }
+}
+var logRetry = (fn) => (info) => console.log(JSON.stringify({
+  event: "gemini_retry",
+  function: fn,
+  ...info
+}));
+
 // supabase/functions/ai-review/geminiAdapter.ts
 var GEMINI_PROVIDER = "google";
 var GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -639,7 +709,9 @@ function validateResult2(x, expect) {
 }
 
 // supabase/functions/ai-variant/geminiAdapter.ts
-var VARIANT_TIMEOUT_MS = 45e3;
+var VARIANT_TIMEOUT_MS = 4e4;
+var VARIANT_TOTAL_BUDGET_MS = 1e5;
+var VARIANT_MIN_ATTEMPT_MS = 15e3;
 var BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 function buildGeminiRequestBody(payload, boundary) {
   const { system, user } = buildPrompt(payload, boundary);
@@ -674,52 +746,67 @@ function createGeminiVariantAdapter(cfg) {
   const timeoutMs = cfg.timeoutMs ?? VARIANT_TIMEOUT_MS;
   const doFetch = cfg.fetchImpl ?? fetch;
   const makeBoundary = cfg.makeBoundary ?? newBoundary;
+  async function callOnce(body, expect, attemptTimeoutMs) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), attemptTimeoutMs);
+    try {
+      let res;
+      try {
+        res = await doFetch(`${BASE_URL}/models/${model}:generateContent`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": cfg.apiKey
+          },
+          body: JSON.stringify(body),
+          signal: ctrl.signal
+        });
+      } catch (e) {
+        if (ctrl.signal.aborted || e?.name === "AbortError" || e?.name === "TimeoutError") throw new VariantError("timeout", "aborted");
+        throw new VariantError("no_connection", "fetch_failed");
+      }
+      let json;
+      try {
+        json = await res.json();
+      } catch {
+        if (ctrl.signal.aborted) throw new VariantError("timeout", "aborted_body");
+        if (!res.ok) throw new VariantError(classifyHttpFailure(res.status, void 0).errorType);
+        throw new VariantError("invalid_output", "response_not_json");
+      }
+      if (!res.ok) throw new VariantError(classifyHttpFailure(res.status, json?.error?.status).errorType, `http_${res.status}`);
+      if (json?.promptFeedback?.blockReason) throw new VariantError("invalid_output", "blocked");
+      const cand = json?.candidates?.[0];
+      if (!cand || cand.finishReason && cand.finishReason !== "STOP") throw new VariantError("invalid_output", "no_complete_candidate");
+      const text = (cand.content?.parts ?? []).map((p) => typeof p?.text === "string" ? p.text : "").join("");
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new VariantError("invalid_output", "not_json");
+      }
+      return validateResult2(parsed, expect);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   return {
     provider: GEMINI_PROVIDER,
     model,
     async proposeVariant(input, expect) {
       const body = buildGeminiRequestBody(input, makeBoundary());
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        let res;
-        try {
-          res = await doFetch(`${BASE_URL}/models/${model}:generateContent`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": cfg.apiKey
-            },
-            body: JSON.stringify(body),
-            signal: ctrl.signal
-          });
-        } catch (e) {
-          if (ctrl.signal.aborted || e?.name === "AbortError" || e?.name === "TimeoutError") throw new VariantError("timeout", "aborted");
-          throw new VariantError("no_connection", "fetch_failed");
-        }
-        let json;
-        try {
-          json = await res.json();
-        } catch {
-          if (ctrl.signal.aborted) throw new VariantError("timeout", "aborted_body");
-          if (!res.ok) throw new VariantError(classifyHttpFailure(res.status, void 0).errorType);
-          throw new VariantError("invalid_output", "response_not_json");
-        }
-        if (!res.ok) throw new VariantError(classifyHttpFailure(res.status, json?.error?.status).errorType, `http_${res.status}`);
-        if (json?.promptFeedback?.blockReason) throw new VariantError("invalid_output", "blocked");
-        const cand = json?.candidates?.[0];
-        if (!cand || cand.finishReason && cand.finishReason !== "STOP") throw new VariantError("invalid_output", "no_complete_candidate");
-        const text = (cand.content?.parts ?? []).map((p) => typeof p?.text === "string" ? p.text : "").join("");
-        let parsed;
-        try {
-          parsed = JSON.parse(text);
-        } catch {
-          throw new VariantError("invalid_output", "not_json");
-        }
-        return validateResult2(parsed, expect);
-      } finally {
-        clearTimeout(timer);
+      const out = await runWithRetry((t) => callOnce(body, expect, t), (e) => e instanceof VariantError ? e.errorType : null, {
+        perAttemptMs: timeoutMs,
+        totalBudgetMs: VARIANT_TOTAL_BUDGET_MS,
+        minAttemptMs: VARIANT_MIN_ATTEMPT_MS,
+        onRetry: logRetry("ai-variant"),
+        ...cfg.retry
+      });
+      if (out.error === void 0) return out.value;
+      if (out.exhausted) {
+        const last = out.error instanceof VariantError ? out.error.errorType : "unknown";
+        throw new VariantError("ai_busy", `attempts_${out.attempts}_last_${last}`);
       }
+      throw out.error;
     }
   };
 }
