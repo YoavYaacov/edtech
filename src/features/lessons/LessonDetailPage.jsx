@@ -38,7 +38,7 @@ function Viewer({ lesson, versions, versionId, listHref, settingsTo }) {
       </div>
       {html.status === 'loading' && <LoadingState />}
       {(html.status === 'error' || (html.status === 'ready' && !html.data)) && <ErrorState message={errors.generic} onRetry={html.reload} />}
-      {html.data && <div className={styles.viewerFrame}><LessonFrame html={html.data} title={lesson.title} /></div>}
+      {html.data && <div className={styles.viewerFrame}><LessonFrame html={html.data} title={lesson.title} fill /></div>}
     </div>
   );
 }
