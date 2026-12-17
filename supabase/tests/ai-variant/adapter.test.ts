@@ -40,17 +40,19 @@ test("invalid outputs are rejected: not JSON, wrong target, missing solution, ex
   await rejects(mk(reply({ candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: "{}" }] } }] })), "invalid_output");
 });
 
+const once = { maxAttempts: 1 }; // single attempt: retries have their own tests below
+
 test("HTTP failures are classified; raw provider text never becomes the message", async () => {
-  const mk = (st: number) => createGeminiVariantAdapter({ apiKey: "k", fetchImpl: reply({ error: { message: "LEAK", status: "X" } }, st) as never }).proposeVariant(payload, expect);
+  const mk = (st: number) => createGeminiVariantAdapter({ apiKey: "k", retry: once, fetchImpl: reply({ error: { message: "LEAK", status: "X" } }, st) as never }).proposeVariant(payload, expect);
   await rejects(mk(429), "quota_exceeded");
   await rejects(mk(503), "server_overload");
   await rejects(mk(400), "provider_error");
 });
 
 test("network error -> no_connection; abort -> timeout", async () => {
-  await rejects(createGeminiVariantAdapter({ apiKey: "k", fetchImpl: (async () => { throw new TypeError("x"); }) as never }).proposeVariant(payload, expect), "no_connection");
+  await rejects(createGeminiVariantAdapter({ apiKey: "k", retry: once, fetchImpl: (async () => { throw new TypeError("x"); }) as never }).proposeVariant(payload, expect), "no_connection");
   const hang = (async (_u: string, init: RequestInit) => new Promise((_, rej) => init.signal!.addEventListener("abort", () => rej(Object.assign(new Error("a"), { name: "AbortError" }))))) as never;
-  await rejects(createGeminiVariantAdapter({ apiKey: "k", timeoutMs: 20, fetchImpl: hang }).proposeVariant(payload, expect), "timeout");
+  await rejects(createGeminiVariantAdapter({ apiKey: "k", retry: once, timeoutMs: 20, fetchImpl: hang }).proposeVariant(payload, expect), "timeout");
 });
 
 test("prompt: untrusted question content sits inside random boundary markers; injection text stays data; version is set", () => {
@@ -76,4 +78,46 @@ test("validateResult accepts a faithful proposal and does not require an explana
   const p = assemblePayload(rawQuestion({ explanation_md: null, starter_code: null }), "csharp");
   const r = validateResult({ ...GOOD_RESULT, explanation_md: "", starter_code: "" }, expectationFor(p));
   assert.equal(r.explanation_md, "");
+});
+
+// ---- automatic retry (up to 3 attempts on transient Gemini errors, then ai_busy) ----
+import { AI_BUSY_MESSAGE } from "../../functions/ai-variant/errors.ts";
+import { VARIANT_TIMEOUT_MS, VARIANT_TOTAL_BUDGET_MS, VARIANT_MIN_ATTEMPT_MS } from "../../functions/ai-variant/geminiAdapter.ts";
+
+function scriptedFetch(steps: (() => Promise<Response>)[]) {
+  let i = 0;
+  const f = (async () => steps[Math.min(i++, steps.length - 1)]()) as never;
+  return { f, count: () => i };
+}
+const fast = { sleep: async () => {}, random: () => 0, onRetry: () => {} };
+
+test("retry: overload then success -> result after 2 attempts", async () => {
+  const s = scriptedFetch([reply({ error: { status: "UNAVAILABLE" } }, 503), ok(GOOD_RESULT)]);
+  const r = await createGeminiVariantAdapter({ apiKey: "k", fetchImpl: s.f, retry: fast }).proposeVariant(payload, expect);
+  assert.deepEqual(r, GOOD_RESULT);
+  assert.equal(s.count(), 2);
+});
+
+test("retry: 3 transient failures -> ai_busy with the Hebrew 'try again later' message; 4th attempt never made", async () => {
+  for (const st of [503, 429, 500]) {
+    const s = scriptedFetch([reply({ error: { status: "X", message: "LEAK" } }, st)]);
+    await assert.rejects(createGeminiVariantAdapter({ apiKey: "k", fetchImpl: s.f, retry: fast }).proposeVariant(payload, expect),
+      (e: unknown) => e instanceof VariantError && e.errorType === "ai_busy" && !e.message.includes("LEAK"));
+    assert.equal(s.count(), 3, String(st));
+  }
+  assert.equal(AI_BUSY_MESSAGE, "שירות ה-AI (Gemini) עמוס כרגע. ניסינו שוב אוטומטית ולא הצלחנו. אפשר לנסות שוב בעוד כמה דקות, או ליצור את הגרסה ידנית.");
+});
+
+test("retry: config errors and invalid output are not retried", async () => {
+  for (const [mk, type] of [[reply({ error: { status: "INVALID_ARGUMENT" } }, 400), "provider_error"], [ok({ ...GOOD_RESULT, extra: 1 }), "invalid_output"]] as const) {
+    const s = scriptedFetch([mk]);
+    await rejects(createGeminiVariantAdapter({ apiKey: "k", fetchImpl: s.f, retry: fast }).proposeVariant(payload, expect), type);
+    assert.equal(s.count(), 1);
+  }
+});
+
+test("retry budget fits the client wait (110s): per attempt 40s, total 100s", () => {
+  assert.equal(VARIANT_TIMEOUT_MS, 40_000);
+  assert.equal(VARIANT_TOTAL_BUDGET_MS, 100_000);
+  assert.ok(VARIANT_MIN_ATTEMPT_MS < VARIANT_TIMEOUT_MS);
 });

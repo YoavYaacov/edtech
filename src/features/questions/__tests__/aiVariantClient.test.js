@@ -25,6 +25,7 @@ describe('aiVariantClient', () => {
   });
   it('maps server error contract, 401/403, network, and client timeout', async () => {
     expect(await requestAiVariant(client(async () => errOf('FunctionsHttpError', { error_type: 'quota_exceeded' })), 'q', 'csharp')).toEqual({ ok: false, errorType: 'quota_exceeded' });
+    expect(await requestAiVariant(client(async () => errOf('FunctionsHttpError', { error_type: 'ai_busy' })), 'q', 'csharp')).toEqual({ ok: false, errorType: 'ai_busy' });
     expect(await requestAiVariant(client(async () => errOf('FunctionsHttpError', null, 401)), 'q', 'csharp')).toEqual({ ok: false, errorType: 'unauthorized' });
     expect(await requestAiVariant(client(async () => errOf('FunctionsFetchError', null)), 'q', 'csharp')).toEqual({ ok: false, errorType: 'no_connection' });
     expect(await requestAiVariant(client(async () => { throw new Error('x'); }), 'q', 'csharp')).toEqual({ ok: false, errorType: 'no_connection' });

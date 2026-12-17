@@ -8,13 +8,14 @@
 // and key are all resolved server-side. No API key exists in the browser.
 
 export const AI_VARIANT_FUNCTION = 'ai-variant';
-// The server aborts the provider after 45s; the browser waits a little longer so the server's own error arrives first.
-export const CLIENT_TIMEOUT_MS = 55_000;
+// The server gives each AI attempt 40s and retries transient failures up to 3 attempts within 100s,
+// then answers "ai_busy". The browser waits a little longer so the server's own error arrives first.
+export const CLIENT_TIMEOUT_MS = 110_000;
 
 export const KNOWN_ERRORS = [
   'unauthorized', 'forbidden', 'bad_request', 'not_found', 'neutral_question', 'not_programming', 'same_language',
   'invalid_language', 'variant_exists', 'missing_context', 'timeout', 'quota_exceeded', 'server_overload',
-  'no_connection', 'invalid_output', 'provider_error', 'server_misconfigured', 'internal_error',
+  'no_connection', 'ai_busy', 'invalid_output', 'provider_error', 'server_misconfigured', 'internal_error',
 ];
 
 export const buildAiVariantBody = (questionId, targetLanguage) => ({ question_id: questionId, target_language: targetLanguage });

@@ -57,7 +57,7 @@ async function boot(entry: string, withEnv: boolean) {
   return { base: null as string | null, stderr: () => stderr, stop: () => {} };
 }
 
-const FUNCS = ["invite-student", "delete-student", "ai-variant"];
+const FUNCS = ["invite-student", "delete-student", "ai-variant", "ai-review"];
 
 for (const fn of FUNCS) {
   test(`${fn}: source entrypoint boots and serves (index -> handler -> createStore really linked)`, async () => {

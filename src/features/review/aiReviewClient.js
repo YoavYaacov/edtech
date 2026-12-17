@@ -13,14 +13,15 @@
 //    purpose (it is not calibrated and must not drive anything — decision 135).
 
 export const AI_REVIEW_FUNCTION = 'ai-review';
-// The server aborts the provider after 20s (decision: timeout = 20s). The browser waits a
+// The server gives each AI attempt 20s and retries transient failures (overload, quota,
+// network, timeout) up to 3 attempts within 50s, then answers "ai_busy". The browser waits a
 // little longer so the server's own error contract normally arrives first.
-export const CLIENT_TIMEOUT_MS = 30_000;
+export const CLIENT_TIMEOUT_MS = 60_000;
 
 export const VERDICTS = ['correct', 'partial', 'needs_fix', 'incorrect'];
 export const KNOWN_ERRORS = [
   'unauthorized', 'forbidden', 'bad_request', 'not_found', 'missing_context', 'timeout',
-  'quota_exceeded', 'server_overload', 'no_connection', 'invalid_output', 'provider_error',
+  'quota_exceeded', 'server_overload', 'no_connection', 'ai_busy', 'invalid_output', 'provider_error',
   'server_misconfigured', 'internal_error',
 ];
 

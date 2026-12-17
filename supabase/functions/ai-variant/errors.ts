@@ -4,7 +4,7 @@
 export type VariantErrorType =
   | "unauthorized" | "forbidden" | "bad_request" | "not_found"
   | "neutral_question" | "not_programming" | "same_language" | "invalid_language" | "variant_exists" | "missing_context"
-  | "timeout" | "quota_exceeded" | "server_overload" | "no_connection" | "invalid_output" | "provider_error"
+  | "timeout" | "quota_exceeded" | "server_overload" | "no_connection" | "ai_busy" | "invalid_output" | "provider_error"
   | "server_misconfigured" | "internal_error";
 
 export class VariantError extends Error {
@@ -18,11 +18,14 @@ export class VariantError extends Error {
 export const HTTP_STATUS: Record<VariantErrorType, number> = {
   unauthorized: 401, forbidden: 403, bad_request: 400, not_found: 404,
   neutral_question: 422, not_programming: 422, same_language: 422, invalid_language: 422, variant_exists: 409, missing_context: 422,
-  timeout: 504, quota_exceeded: 429, server_overload: 503, no_connection: 502, invalid_output: 502, provider_error: 502,
+  timeout: 504, quota_exceeded: 429, server_overload: 503, no_connection: 502, ai_busy: 503, invalid_output: 502, provider_error: 502,
   server_misconfigured: 500, internal_error: 500,
 };
 
 const AI_UNAVAILABLE = "לא ניתן ליצור כרגע הצעת AI. הבסיס לא השתנה, ואפשר ליצור את הגרסה ידנית.";
+// After every automatic retry failed on a transient Gemini error (overload / quota / network / timeout).
+export const AI_BUSY_MESSAGE =
+  "שירות ה-AI (Gemini) עמוס כרגע. ניסינו שוב אוטומטית ולא הצלחנו. אפשר לנסות שוב בעוד כמה דקות, או ליצור את הגרסה ידנית.";
 
 export const CLIENT_MESSAGE: Record<VariantErrorType, string> = {
   unauthorized: "נדרשת התחברות.",
@@ -39,6 +42,7 @@ export const CLIENT_MESSAGE: Record<VariantErrorType, string> = {
   quota_exceeded: AI_UNAVAILABLE,
   server_overload: AI_UNAVAILABLE,
   no_connection: AI_UNAVAILABLE,
+  ai_busy: AI_BUSY_MESSAGE,
   invalid_output: AI_UNAVAILABLE,
   provider_error: AI_UNAVAILABLE,
   server_misconfigured: AI_UNAVAILABLE,
@@ -46,6 +50,7 @@ export const CLIENT_MESSAGE: Record<VariantErrorType, string> = {
 };
 
 // ai_variant_runs.status vocabulary: ok | error | timeout | quota_exceeded | invalid_output
+// ai_busy is stored as status "error" with error_message "ai_busy" (no schema change).
 export function runStatusFor(t: VariantErrorType): "error" | "timeout" | "quota_exceeded" | "invalid_output" {
   if (t === "timeout") return "timeout";
   if (t === "quota_exceeded") return "quota_exceeded";
