@@ -19,12 +19,15 @@ const STAGE_GAP = 8;
 // Height that fills what is left of the screen below the frame's top, so the page itself does not scroll.
 //   fill=true  (student): everything under the frame in its scroll area (paddings, borders, the phone's tab bar) is
 //              kept on screen too.
-//   fill=false (teacher previews, which sit inside longer pages): about one screen tall.
+//   fill=false (the upload preview, which sits inside a longer page): about one screen tall, above the phone's tab bar.
 export function stageHeight(frame, fill) {
   const rootEl = frame.closest('[data-scroll-root]');
   const own = rootEl && /(auto|scroll)/.test(getComputedStyle(rootEl).overflowY) ? rootEl : null;
   const viewH = own ? own.clientHeight : (window.visualViewport?.height ?? window.innerHeight);
-  if (!fill) return Math.max(MIN_STAGE, Math.round(viewH - 120));
+  // the phone's bottom tab bar covers the window: whatever sits under it is hidden (the arrows were, on phones)
+  const tabs = own ? null : document.querySelector('[data-tabbar]');
+  const tabsH = tabs && getComputedStyle(tabs).display !== 'none' ? tabs.getBoundingClientRect().height : 0;
+  if (!fill) return Math.max(MIN_STAGE, Math.round(viewH - tabsH - 120));
   const top = own ? frame.getBoundingClientRect().top - own.getBoundingClientRect().top + own.scrollTop
     : frame.getBoundingClientRect().top + window.scrollY;
   let below = 0;
@@ -32,10 +35,7 @@ export function stageHeight(frame, fill) {
     const cs = getComputedStyle(el);
     below += (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
   }
-  if (!own) {
-    const tabs = document.querySelector('[data-tabbar]');
-    if (tabs && getComputedStyle(tabs).display !== 'none') below += tabs.getBoundingClientRect().height;
-  }
+  below += tabsH;
   return Math.max(MIN_STAGE, Math.floor(viewH - top - below - STAGE_GAP));
 }
 
