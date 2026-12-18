@@ -21,6 +21,7 @@ import JoinPage from './features/classes/JoinPage';
 import { LoadingState } from './components/ui/States';
 import DemoBanner from './demo/DemoBanner';
 import { useNavHistory } from './lib/navHistory';
+import { AppUpdate } from './lib/appUpdate';
 
 function NavHistory() { useNavHistory(); return null; }
 
@@ -54,6 +55,7 @@ export default function App() {
       <BrowserRouter>
         <DemoBanner />
         <NavHistory />
+        <AppUpdate />
         <FreshOpenRedirect />
         <Suspense fallback={<LoadingState fullPage />}>
         <Routes>
