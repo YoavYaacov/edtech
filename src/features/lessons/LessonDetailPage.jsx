@@ -88,7 +88,7 @@ export default function LessonDetailPage() {
   const latest = versions[0];
 
   return (
-    <>
+    <div className={styles.detailBody}>
       <PageHeader title={lesson.title} subtitle={lesson.course?.title} back={{ to: listHref, label: t.back }}
         actions={(
           <>
@@ -101,7 +101,6 @@ export default function LessonDetailPage() {
       {error && <Notice tone="error">{error}</Notice>}
       {noTopics && !lesson.is_archived && <Notice tone="info">{t.publishReasons.no_topics}</Notice>}
 
-      <div className={styles.detailBody}>
       <SegmentedControl className={styles.tabs} label={u.tabs} value={tab} onChange={setTab}
         options={[{ value: 'versions', label: `${u.tabVersions} (${versions.length})` }, { value: 'topics', label: u.tabTopics }, { value: 'availability', label: u.tabAvailability }]} />
 
@@ -163,13 +162,12 @@ export default function LessonDetailPage() {
       )}
 
       </div>
-      </div>
 
       <ConfirmDialog open={!!restoring} title={u.restoreTitle} body={`${t.restoreNote} ${t.newVersionResetsProgress}`} confirmLabel={u.restoreConfirm} busy={busy}
         onCancel={() => setRestoring(null)}
         onConfirm={async () => { const v = restoring; setRestoring(null); await act(() => restoreVersion(v.id), t.restored); }} />
       <PublishDialog open={!!pubV} lesson={lesson} versionId={pubV}
         onClose={(did) => { setPubV(null); if (did) { showToast(t.published); q.reload(); } }} />
-    </>
+    </div>
   );
 }
