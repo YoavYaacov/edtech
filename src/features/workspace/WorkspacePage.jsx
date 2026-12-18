@@ -169,8 +169,25 @@ function WorkspaceView({ data }) {
   const submittableIds = answeredRemaining.map((q) => q.id);
 
   // new model, kind 'submission': one server-side action. Partial work needs an explicit confirmation; drafts are flushed first.
+  // Every answered question is submitted first (submit_answer → answer_submissions), and only then the assignment.
+  // Without that step the teacher's review queue and feedback (both built on answer_submissions) never saw a
+  // "submission" assignment: submit_assignment only stamps submitted_at and then locks the questions.
   async function doSubmitMine(confirmPartial) {
+    setSubmitFlash('');
     for (const q of questions) await flushRefs.current[q.id]?.();
+    const isDone = (q) => answers[q.id]?.status === 'submitted' || isQuestionAnswered(q, answers[q.id]);
+    const answered = questions.filter(isDone).length;
+    if (!confirmPartial && answered < questions.length) return setPartial({ answered, total: questions.length });
+    const ids = questions.filter((q) => answers[q.id]?.status !== 'submitted' && isQuestionAnswered(q, answers[q.id])).map((q) => q.id);
+    const failedIds = await submitQuestions(ids, {
+      flush: (aqId) => flushRefs.current[aqId]?.(),
+      submit: submitAnswer,
+      onSubmitted: (aqId) => {
+        patchAnswer(aqId, { status: 'submitted', submitted_at: new Date().toISOString() });
+        setReviews((m) => ({ ...m, [aqId]: { attempts: (m[aqId]?.attempts ?? 0) + 1, feedback: null } }));
+      },
+    });
+    if (failedIds.length) return setSubmitFlash(errors.generic);
     const { data: r, error: err } = await submitAssignmentRpc(assignment.id, confirmPartial);
     if (err) return setSubmitFlash(errors.generic);
     if (r?.ok) { setMySubmittedAt(r.submitted_at ?? new Date().toISOString()); return setSubmitFlash(t.submittedMine); }
