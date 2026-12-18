@@ -31,7 +31,7 @@ function Viewer({ lesson, versions, versionId, listHref, settingsTo }) {
   const v = versions.find((x) => x.id === versionId) ?? versions.find((x) => x.id === lesson.published_version_id) ?? versions[0];
   const html = useAsync(() => (v ? fetchBundle(v.id) : Promise.resolve({ data: null, error: null })), [v?.id]);
   return (
-    <div className={styles.viewer}>
+    <div className={styles.viewer} data-lesson-page="">
       <div className={styles.viewerBar}>
         <IconButton icon={ChevronRight} label={t.back} to={listHref} onClick={onBack} />
         <h1>{lesson.title}</h1>

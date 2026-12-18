@@ -202,4 +202,4 @@
 .homeLink:hover { text-decoration: none; }
 
 /* A student lesson in "interactive TV" mode fills the screen: less empty space around it, so the step gets the room. */
-.content:has([data-lesson-page] iframe[data-stage]) { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+.content:has([data-lesson-page] iframe[data-stage]) { padding-top: var(--space-2); padding-bottom: var(--space-2); }

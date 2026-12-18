@@ -15,7 +15,7 @@ describe('stageHeight (phone, the window scrolls, a bottom tab bar covers it)', 
     return f;
   }
   it('the viewer (fill) ends above the tab bar, so the arrows are on screen', () => {
-    expect(stageHeight(setup(), true)).toBe(900 - 180 - 70 - 8);
+    expect(stageHeight(setup(), true)).toBe(900 - 180 - 70 - 4);
   });
   it('a preview (no fill) also leaves the tab bar out', () => {
     expect(stageHeight(setup(), false)).toBe(900 - 70 - 120);

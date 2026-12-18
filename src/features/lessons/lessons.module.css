@@ -49,6 +49,12 @@
 .viewerBar { display: flex; align-items: center; gap: var(--space-2); }
 .viewerBar h1 { flex: 1; min-width: 0; font-size: var(--fs-lg); margin: 0; overflow-wrap: anywhere; }
 .viewerFrame { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: #fff; }
+/* phone: every pixel goes to the lesson step (one-line title, tight gaps) */
+@media (max-width: 800px) {
+  .viewer { gap: var(--space-1); }
+  .viewerBar h1 { font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lessonWrap:has(iframe[data-stage]) { margin-top: var(--space-1); }
+}
 .compactDrop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .stackGap { display: flex; flex-direction: column; gap: var(--space-3); }
 

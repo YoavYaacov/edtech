@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   if (window.HevantiStage) return;
-  var MAX_STEPS = 7, MIN_FIT = 0.75;
+  var MAX_STEPS = 7, MIN_FIT = 0.7;
   var doc = document, root = doc.documentElement;
   var steps = [], cur = 0, seen = [], listeners = [], ready = false, active = false, pending = null;
   var bar, prevBtn, nextBtn, dots, count, live, raf = 0, zoomOk = false;
@@ -29,7 +29,7 @@
   };
   window.HevantiStage = Object.freeze(api);
 
-  var CSS = [
+  var STYLE = [
     'html[data-hv-stage],html[data-hv-stage] body{height:100%;margin:0;overflow:hidden!important}',
     /* the app's own background shows around the step (no second box around the lesson card) */
     'html[data-hv-stage],html[data-hv-stage] body{background:transparent!important}',
@@ -82,7 +82,7 @@
   function geometry() {
     var W = root.clientWidth || window.innerWidth, H = window.innerHeight || root.clientHeight;
     var barH = bar.getBoundingClientRect().height;
-    var gap = W < 560 ? 6 : 12;
+    var gap = W < 560 ? 4 : 12;
     var maxW = 16 * 60; // 60rem at the default size: a wide screen still reads like one page, not a strip
     var w = Math.min(W - 2 * gap, maxW), h = Math.max(120, H - barH - gap);
     root.style.setProperty('--hv-stage-h', Math.round(h) + 'px');
@@ -159,7 +159,7 @@
     return b;
   }
   function build() {
-    var st = doc.createElement('style'); st.id = 'hv-stage-css'; st.textContent = CSS; doc.head.appendChild(st);
+    var st = doc.createElement('style'); st.id = 'hv-stage-css'; st.textContent = STYLE; doc.head.appendChild(st);
     bar = doc.createElement('nav'); bar.className = 'hv-stagebar'; bar.setAttribute('aria-label', 'מעבר בין שלבים');
     prevBtn = button('hv-arrow hv-prev', 'הקודם', ARROW_PREV);
     nextBtn = button('hv-arrow hv-next', 'הבא', ARROW_NEXT);
@@ -197,7 +197,8 @@
     if (!steps.length) return;
     active = true;
     if (steps.length > MAX_STEPS && window.console) console.warn('hevanti-stage: ' + steps.length + ' steps (max ' + MAX_STEPS + ')');
-    zoomOk = !!(window.CSS && CSS.supports && CSS.supports('zoom', '0.5'));
+    // window.CSS: the style text above must not shadow it (it did, so steps were never scaled down)
+    zoomOk = !!(window.CSS && window.CSS.supports && window.CSS.supports('zoom', '0.5'));
     root.setAttribute('data-hv-stage', '');
     root.style.setProperty('--hv-bar-h', 'calc(3.5rem + env(safe-area-inset-bottom, 0px))');
     build();

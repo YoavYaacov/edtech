@@ -15,7 +15,7 @@ function scrollParent(el) {
 }
 
 const MIN_STAGE = 320;
-const STAGE_GAP = 8;
+const STAGE_GAP = 4;
 // Height that fills what is left of the screen below the frame's top, so the page itself does not scroll.
 //   fill=true  (student): everything under the frame in its scroll area (paddings, borders, the phone's tab bar) is
 //              kept on screen too.
