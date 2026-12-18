@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, MoreHorizontal } from 'lucide-react';
 import IconButton from './IconButton';
 import styles from './ActionMenu.module.css';
@@ -23,28 +24,43 @@ export default function ActionMenu({ items, label, icon = MoreHorizontal }) {
   const list = useRef(null);
   const id = useId();
 
-  // The list stays on screen: near the side of the screen (or of a scrolling box such as a chat) it moves sideways,
-  // and near the bottom it opens upward when there is more room above. Measured once each time it opens.
-  const [place, setPlace] = useState({ dx: 0, up: false });
-  useLayoutEffect(() => {
-    if (!open) return;
+  // The list is rendered in a PORTAL (document.body, or the open modal <dialog> that holds the trigger) with fixed
+  // coordinates, so a card or list with `overflow: hidden` can never clip it. It opens under the trigger, aligned to
+  // its inline end; it is kept inside the screen (moves sideways, opens upward when there is more room above) and
+  // follows the trigger while the page scrolls. If the trigger scrolls out of sight, the menu closes.
+  const [place, setPlace] = useState(null); // { left, top } once measured
+  const [host, setHost] = useState(null);
+  const measure = useCallback(() => {
     const el = list.current; const trig = root.current; if (!el || !trig) return;
-    const r = el.getBoundingClientRect(); const t = trig.getBoundingClientRect();
-    if (!r.width && !r.height) { setPlace({ dx: 0, up: false }); return; } // not laid out (tests)
-    const b = visibleBox(trig); const pad = 8;
-    const dx = r.left < b.left + pad ? b.left + pad - r.left : r.right > b.right - pad ? b.right - pad - r.right : 0;
-    const below = b.bottom - t.bottom; const above = t.top - b.top;
-    const up = r.bottom > b.bottom - pad && above > below;
-    setPlace({ dx: Math.round(dx), up });
-  }, [open]);
+    const t = trig.getBoundingClientRect();
+    const w = el.offsetWidth; const h = el.offsetHeight;
+    if (!w && !h) { setPlace(null); return; } // not laid out (tests)
+    const vw = window.innerWidth; const vh = window.innerHeight; const pad = 8; const gap = 4;
+    if (t.bottom < 0 || t.top > vh) { setOpen(false); return; }
+    const rtl = getComputedStyle(trig).direction === 'rtl';
+    let left = rtl ? t.left : t.right - w;
+    left = Math.min(Math.max(left, pad), Math.max(pad, vw - w - pad));
+    const below = vh - t.bottom; const above = t.top;
+    const up = t.bottom + gap + h > vh - pad && above > below;
+    const top = up ? Math.max(pad, t.top - gap - h) : t.bottom + gap;
+    setPlace({ left: Math.round(left), top: Math.round(top), up });
+  }, []);
+  useLayoutEffect(() => { if (open) measure(); }, [open, measure]);
+  useEffect(() => {
+    if (!open) return undefined;
+    let raf = 0;
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(measure); };
+    window.addEventListener('scroll', on, true); window.addEventListener('resize', on);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', on, true); window.removeEventListener('resize', on); };
+  }, [open, measure]);
 
   useEffect(() => {
     if (!open) return undefined;
-    const onDoc = (e) => { if (!root.current?.contains(e.target)) setOpen(false); };
+    const onDoc = (e) => { if (!root.current?.contains(e.target) && !list.current?.contains(e.target)) setOpen(false); };
     const onKey = (e) => {
       if (e.key === 'Escape') { setOpen(false); root.current?.querySelector('button[aria-haspopup]')?.focus(); }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const els = [...root.current.querySelectorAll('[role^="menuitem"]:not(:disabled)')];
+        const els = [...(list.current?.querySelectorAll('[role^="menuitem"]:not(:disabled)') ?? [])];
         if (!els.length) return;
         e.preventDefault();
         const i = els.indexOf(document.activeElement);
@@ -53,18 +69,18 @@ export default function ActionMenu({ items, label, icon = MoreHorizontal }) {
     };
     document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onKey);
-    root.current?.querySelector('[role^="menuitem"]:not(:disabled)')?.focus();
+    list.current?.querySelector('[role^="menuitem"]:not(:disabled)')?.focus({ preventScroll: true });
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
   }, [open]);
 
   return (
     <div className={styles.root} ref={root}>
       <IconButton icon={icon} label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
-        onClick={() => setOpen((o) => !o)} />
-      {(open || leaving) && (
+        onClick={() => { setHost(root.current?.closest('dialog[open]') ?? document.body); setOpen((o) => !o); }} />
+      {(open || leaving) && host && createPortal(
         <ul ref={list} id={open ? id : undefined} role="menu" aria-label={label}
-          className={`${styles.menu} ${place.up ? styles.up : ''} ${open ? 'motion-pop-in' : 'motion-pop-out'}`}
-          style={place.dx ? { translate: `${place.dx}px 0` } : undefined}
+          className={`${styles.menu} ${place?.up ? styles.up : ''} ${open ? 'motion-pop-in' : 'motion-pop-out'}`}
+          style={place ? { left: place.left, top: place.top } : undefined}
           aria-hidden={open ? undefined : 'true'} inert={open ? undefined : ''}>
           {items.map(({ label: l, icon: Icon, onSelect, danger, disabled, checked }) => (
             <li key={l} role="none">
@@ -76,22 +92,9 @@ export default function ActionMenu({ items, label, icon = MoreHorizontal }) {
               </button>
             </li>
           ))}
-        </ul>
+        </ul>,
+        host,
       )}
     </div>
   );
-}
-
-// The part of the screen where the menu can be seen: the window, cut down by every scrolling or clipping box around it.
-function visibleBox(el) {
-  const box = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
-  for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
-    const cs = getComputedStyle(n);
-    if (/(auto|scroll|hidden|clip)/.test(`${cs.overflowX} ${cs.overflowY}`)) {
-      const r = n.getBoundingClientRect();
-      box.left = Math.max(box.left, r.left); box.top = Math.max(box.top, r.top);
-      box.right = Math.min(box.right, r.right); box.bottom = Math.min(box.bottom, r.bottom);
-    }
-  }
-  return box;
 }

@@ -1,7 +1,8 @@
 .root { position: relative; display: inline-flex; }
-.menu { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-end: 0; z-index: 40; min-width: 220px; width: max-content; max-width: min(340px, calc(100vw - 2 * var(--space-4))); margin: 0; padding: var(--space-1); list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md, 0 8px 24px rgba(0,0,0,.12)); }
-.up { inset-block-start: auto; inset-block-end: calc(100% + 4px); transform-origin: bottom; }
-.item { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+/* fixed + portal: never clipped by a card or list with overflow hidden; placed by ActionMenu.jsx from the trigger's box */
+.menu { position: fixed; top: 0; left: 0; z-index: 900; min-width: 200px; width: max-content; max-width: min(340px, calc(100vw - 16px)); margin: 0; padding: var(--space-1); list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md, 0 8px 24px rgba(0,0,0,.12)); transform-origin: top; }
+.up { transform-origin: bottom; }
+.item { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; white-space: nowrap; }
 .item:hover, .item:focus-visible { background: var(--surface-hover); }
 .item:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: -2px; }
 .item:disabled { opacity: .45; cursor: not-allowed; }

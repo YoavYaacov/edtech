@@ -64,3 +64,33 @@
 .pubCount { color: var(--text-muted); font-size: var(--fs-xs); }
 .pubSummary { margin: var(--space-3) 0 0; font-size: var(--fs-sm); }
 .pubError { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--danger); }
+
+/* lesson page: tabs + versions (Dec 18 redesign) — one compact pastel row per version, icons with tooltips */
+.detailBody { max-width: 780px; }
+.verList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.ver {
+  --v50: var(--lavender-50); --v200: var(--lavender-200); --v700: var(--lavender-700);
+  display: flex; align-items: center; gap: var(--space-3); min-height: 60px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-1);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+.ver[data-hue='sky'] { --v50: var(--sky-50); --v200: var(--sky-200); --v700: var(--sky-700); }
+.ver[data-hue='peach'] { --v50: var(--peach-50); --v200: var(--peach-200); --v700: var(--peach-700); }
+.ver[data-hue='butter'] { --v50: var(--butter-50); --v200: var(--butter-200); --v700: var(--butter-700); }
+.ver[data-hue='rose'] { --v50: var(--rose-50); --v200: var(--rose-200); --v700: var(--rose-700); }
+.ver[data-hue='mint'] { --v50: var(--mint-50); --v200: var(--mint-200); --v700: var(--mint-700); }
+.ver[data-live] { background: var(--mint-50); border-color: var(--mint-200); }
+.verNo {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--v50); border: 1px solid var(--v200); color: var(--v700); font-weight: 700; font-size: var(--fs-sm);
+}
+.ver[data-live] .verNo { background: var(--surface); }
+.verName { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-2); font-weight: 600; }
+.verActions { display: flex; align-items: center; gap: 2px; flex: none; }
+.slot { width: 44px; height: 44px; flex: none; }
+@media (max-width: 640px) {
+  .tabs { display: flex; width: 100%; }
+  .tabs > [role='radio'] { flex: 1; min-width: 0; padding-inline: var(--space-2); }
+  .ver { gap: var(--space-2); padding-inline-start: var(--space-2); }
+  .verNo { width: 32px; height: 32px; }
+}

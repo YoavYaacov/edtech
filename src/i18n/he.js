@@ -1690,6 +1690,7 @@ export const lessonsUx = {
   closeUpload: 'סגירת ההעלאה',
   view: 'צפייה בשיעורון',
   viewVersion: (n) => `צפייה בגרסה ${n}`,
+  publishVersion: (n) => `פרסום גרסה ${n}`,
   more: 'פעולות נוספות',
   noMatch: 'אין שיעורונים שמתאימים לסינון.',
   tabs: 'אזורי השיעורון',
