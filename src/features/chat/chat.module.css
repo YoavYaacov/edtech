@@ -169,7 +169,7 @@
 .meta { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); margin-top: 2px; font-size: 0.72rem; color: var(--text-muted); }
 .reportTag { display: inline-flex; align-items: center; gap: 2px; color: var(--danger); font-weight: 600; }
 .msgMenu { opacity: 0; transition: opacity 120ms; }
-.msgRow:hover .msgMenu, .msgMenu:focus-within { opacity: 1; }
+.msgRow:hover .msgMenu, .msgMenu:focus-within, .msgMenu:has([aria-expanded='true']) { opacity: 1; }
 @media (hover: none) { .msgMenu { opacity: 0.7; } }
 
 .writeNote { margin: 0; padding: var(--space-2) var(--space-4); font-size: var(--fs-sm); color: var(--text-muted); background: var(--surface-sunken); border-top: 1px solid var(--border); flex: none; }
