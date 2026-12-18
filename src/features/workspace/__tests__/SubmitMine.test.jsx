@@ -1,0 +1,51 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+
+const api = vi.hoisted(() => ({ next: null, calls: [] }));
+vi.mock('../workspaceApi', () => ({
+  fetchWorkspace: vi.fn(async () => api.next()),
+  fetchHints: vi.fn(async () => ({ data: [], error: null })),
+  fetchSolution: vi.fn(async () => ({ data: [], error: null })),
+  fetchFinalAnswer: vi.fn(async () => ({ data: [], error: null })),
+  revealHint: vi.fn(), revealSolution: vi.fn(), revealAnswer: vi.fn(), reportProgress: vi.fn(),
+  saveAnswer: vi.fn(async () => ({ data: new Date().toISOString(), error: null })),
+  submitAnswer: vi.fn(async (id) => { api.calls.push(`answer:${id}`); return { data: { ok: true, attempt: 1 }, error: null }; }),
+  submitAssignmentRpc: vi.fn(async (id, partial) => { api.calls.push(`assignment:${id}:${!!partial}`); return { data: { ok: true, submitted_at: '2026-12-18T10:00:00Z' }, error: null }; }),
+}));
+import WorkspacePage from '../WorkspacePage';
+
+if (typeof Range !== 'undefined') { Range.prototype.getClientRects ??= () => []; Range.prototype.getBoundingClientRect ??= () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }); }
+window.scrollTo = () => {};
+HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };
+HTMLDialogElement.prototype.close ||= function () { this.open = false; };
+
+const q = (i) => ({ id: `q${i}`, position: i, title: `שאלה ${i}`, body_md: `גוף ${i}`, question_type: 'text', programming_language: null, starter_code: null, hint_count: 0, has_solution: false, has_final_answer: false });
+const ans = (i) => ({ id: `ans${i}`, assignment_question_id: `q${i}`, content: `תשובה ${i}`, status: 'draft', draft_saved_at: null, submitted_at: null });
+const ws = (answers) => ({ data: { assignment: { id: 'a1', title: 'מטלה', instructions_md: '', status: 'published', due_at: null, course_id: 'c1', course: { title: 'מדעי המחשב', programming_language: 'java' },
+  kind: 'submission', response_mode: 'full_solution', submission_required: true, hints_enabled: false, hints_staged: true,
+  answer_visibility: 'after_submission', solution_visibility: 'after_submission', tracking_level: 'full', allow_late_submission: true },
+  questions: [q(1), q(2)], answers, hints: [], solutions: [], finals: [], progress: [], mySubmittedAt: null, submissions: [] }, error: null });
+const mount = () => render(<MemoryRouter initialEntries={['/student/assignments/a1']}><Routes><Route path="/student/assignments/:assignmentId" element={<WorkspacePage />} /></Routes></MemoryRouter>);
+const dock = () => screen.getByRole('region', { name: 'ניווט בין השאלות והגשה' });
+
+describe('submission assignment: "הגשת המטלה"', () => {
+  beforeEach(() => { api.calls = []; });
+
+  it('submits every answered question before the assignment, so the teacher sees them for review', async () => {
+    api.next = async () => ws([ans(1), ans(2)]);
+    mount();
+    fireEvent.click(await waitFor(() => within(dock()).getByRole('button', { name: 'הגשת המטלה' })));
+    await waitFor(() => expect(api.calls).toEqual(['answer:q1', 'answer:q2', 'assignment:a1:false']));
+  });
+
+  it('partial work asks first and submits nothing until the student confirms', async () => {
+    api.next = async () => ws([ans(1)]);
+    mount();
+    fireEvent.click(await waitFor(() => within(dock()).getByRole('button', { name: 'הגשת המטלה' })));
+    const dialog = await screen.findByRole('dialog');
+    expect(api.calls).toEqual([]);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'הגשת המטלה' }));
+    await waitFor(() => expect(api.calls).toEqual(['answer:q1', 'assignment:a1:true']));
+  });
+});
