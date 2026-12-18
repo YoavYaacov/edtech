@@ -127,8 +127,9 @@ export default function LessonDetailPage() {
                   </div>
                   <div className={styles.verActions}>
                     <IconButton icon={Play} label={u.viewVersion(v.version_no)} to={`?view=1&v=${v.id}`} state={location.state} />
-                    {!live && <IconButton icon={Send} label={u.publishVersion(v.version_no)} disabled={busy || lesson.is_archived || noTopics} onClick={() => setPubV(v.id)} />}
-                    {menu.length > 0 && <ActionMenu label={u.more} items={menu} />}
+                    {live ? <span className={styles.slot} aria-hidden="true" />
+                      : <IconButton icon={Send} label={u.publishVersion(v.version_no)} disabled={busy || lesson.is_archived || noTopics} onClick={() => setPubV(v.id)} />}
+                    {menu.length > 0 ? <ActionMenu label={u.more} items={menu} /> : <span className={styles.slot} aria-hidden="true" />}
                   </div>
                 </li>
               );

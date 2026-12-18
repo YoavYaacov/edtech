@@ -87,6 +87,7 @@
 .ver[data-live] .verNo { background: var(--surface); }
 .verName { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-2); font-weight: 600; }
 .verActions { display: flex; align-items: center; gap: 2px; flex: none; }
+.slot { width: 44px; height: 44px; flex: none; }
 @media (max-width: 640px) {
   .tabs { display: flex; width: 100%; }
   .tabs > [role='radio'] { flex: 1; min-width: 0; padding-inline: var(--space-2); }
