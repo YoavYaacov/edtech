@@ -151,7 +151,8 @@ describe('Lesson page', () => {
     renderDetail();
     expect(await screen.findByText('גרסה 2')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'צפייה בגרסה 1' }).getAttribute('href')).toBe('/teacher/lessons/a?view=1&v=v1');
-    fireEvent.click(screen.getByRole('button', { name: 'פרסום' }));
+    expect(screen.queryByRole('button', { name: 'פרסום גרסה 2' })).toBeNull(); // the live version has no publish icon
+    fireEvent.click(screen.getByRole('button', { name: 'פרסום גרסה 1' }));
     const dlg = (await screen.findByText('פרסום שיעורון')).closest('dialog');
     fireEvent.click(await within(dlg).findByRole('button', { name: 'פרסום' }));
     await waitFor(() => expect(api.publishVersion).toHaveBeenCalledWith('v1'));

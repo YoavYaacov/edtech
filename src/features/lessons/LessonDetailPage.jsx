@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import PublishDialog from './PublishDialog';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, ChevronRight, Play, RotateCcw, Settings, XCircle } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronRight, Play, RotateCcw, Send, Settings, XCircle } from 'lucide-react';
 import { useBackClick } from '../../components/ui/BackLink';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
@@ -10,7 +10,6 @@ import ActionMenu from '../../components/ui/ActionMenu';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import SegmentedControl from '../../components/ui/SegmentedControl';
 import Notice from '../../components/ui/Notice';
-import Section from '../../components/ui/Section';
 import Badge from '../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import TopicPicker from '../questions/TopicPicker';
@@ -22,6 +21,9 @@ import { showToast } from '../../components/ui/Toast';
 import { useAsync } from '../../lib/useAsync';
 import { errors, formatDate, lessons as t, lessonsUx as u, privateStudent as ps } from '../../i18n/he';
 import styles from './lessons.module.css';
+
+// pastel hue of each version's number (the live version is always mint)
+const VER_HUES = ['lavender', 'sky', 'peach', 'butter', 'rose'];
 
 // Full-width viewer of one version: the lesson gets the screen, with a one-line bar and a way back.
 function Viewer({ lesson, versions, versionId, listHref, settingsTo }) {
@@ -99,32 +101,39 @@ export default function LessonDetailPage() {
       {error && <Notice tone="error">{error}</Notice>}
       {noTopics && !lesson.is_archived && <Notice tone="info">{t.publishReasons.no_topics}</Notice>}
 
+      <div className={styles.detailBody}>
       <SegmentedControl className={styles.tabs} label={u.tabs} value={tab} onChange={setTab}
         options={[{ value: 'versions', label: `${u.tabVersions} (${versions.length})` }, { value: 'topics', label: u.tabTopics }, { value: 'availability', label: u.tabAvailability }]} />
 
       <div key={tab} className="motion-fade-in">
       {tab === 'versions' && (
         <>
-          <Section.List>
+          <ol className={styles.verList}>
             {versions.map((v) => {
               const live = v.id === lesson.published_version_id;
               const menu = [];
               if (live) menu.push({ label: t.unpublish, icon: XCircle, onSelect: () => act(() => unpublishLesson(lesson.id), t.unpublished) });
               if (!live && v.version_no < latest.version_no) menu.push({ label: t.restore, icon: RotateCcw, disabled: lesson.is_archived || noTopics, onSelect: () => setRestoring(v) });
               return (
-                <li key={v.id} className={styles.verRow}>
+                <li key={v.id} className={styles.ver} data-live={live || undefined} data-hue={live ? 'mint' : VER_HUES[(v.version_no - 1) % VER_HUES.length]}>
+                  <span className={styles.verNo} aria-hidden="true">{v.version_no}</span>
                   <div className={styles.grow}>
-                    <div className={styles.name}>{t.versionLabel(v.version_no)} {live && <Badge tone="mint">{t.currentlyPublished}</Badge>}</div>
+                    <div className={styles.verName}>
+                      <span>{t.versionLabel(v.version_no)}</span>
+                      {live && <Badge tone="mint">{t.currentlyPublished}</Badge>}
+                    </div>
                     <div className={styles.meta}>{formatDate(v.created_at)} · {t.size(v.size_bytes)}
                       {v.origin === 'restore' && ` · ${t.fromRestore(versions.find((x) => x.id === v.restored_from)?.version_no ?? '?')}`}</div>
                   </div>
-                  <IconButton icon={Play} label={u.viewVersion(v.version_no)} to={`?view=1&v=${v.id}`} state={location.state} />
-                  {!live && <Button variant="secondary" disabled={busy || lesson.is_archived || noTopics} onClick={() => setPubV(v.id)}>{u.publish}</Button>}
-                  {menu.length > 0 && <ActionMenu label={u.more} items={menu} />}
+                  <div className={styles.verActions}>
+                    <IconButton icon={Play} label={u.viewVersion(v.version_no)} to={`?view=1&v=${v.id}`} state={location.state} />
+                    {!live && <IconButton icon={Send} label={u.publishVersion(v.version_no)} disabled={busy || lesson.is_archived || noTopics} onClick={() => setPubV(v.id)} />}
+                    {menu.length > 0 && <ActionMenu label={u.more} items={menu} />}
+                  </div>
                 </li>
               );
             })}
-          </Section.List>
+          </ol>
           {versions.length > 1 && <p className={styles.note}>{t.newVersionResetsProgress}</p>}
         </>
       )}
@@ -152,6 +161,7 @@ export default function LessonDetailPage() {
         </div>
       )}
 
+      </div>
       </div>
 
       <ConfirmDialog open={!!restoring} title={u.restoreTitle} body={`${t.restoreNote} ${t.newVersionResetsProgress}`} confirmLabel={u.restoreConfirm} busy={busy}
