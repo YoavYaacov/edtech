@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Select from '../../components/ui/Select';
-import { MonitorPlay, Play, Search, Send, Settings, Upload, X } from 'lucide-react';
+import { MonitorPlay, Play, Search, Send, Upload, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
-import Badge from '../../components/ui/Badge';
 import IconButton from '../../components/ui/IconButton';
-import Section from '../../components/ui/Section';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import UploadPanel from './UploadPanel';
+import LessonTreeView, { StateDot } from './LessonTreeView';
+import { buildLessonTree } from './lessonTree';
 import PublishDialog from './PublishDialog';
 import { availableClassIds, classStates } from './availability';
 import { fetchAvailabilityContext, fetchLessons, fetchUploadContext } from './lessonsApi';
 import { showToast } from '../../components/ui/Toast';
 import { useAsync } from '../../lib/useAsync';
-import { errors, lessons as t, lessonsUx as u } from '../../i18n/he';
+import { lessonLibrary as lib, lessons as t, lessonsUx as u } from '../../i18n/he';
 import styles from './lessons.module.css';
+import tree from './lessonTree.module.css';
 
 const STATUS = ['active', 'published', 'draft', 'archived', 'all'];
 const matches = (l, status) => (status === 'all' ? true : status === 'archived' ? l.is_archived
@@ -43,15 +44,17 @@ export default function LessonsPage() {
     setPub(null);
     if (didPublish) { showToast(t.published); list.reload(); avail.reload(); }
   }
-  const statusText = (l) => {
-    if (!isLive(l)) return u.listStatus.draft;
-    if (!avail.data) return t.statusPublished;
+  // a lesson's state, as a coloured dot whose words are its tooltip: draft / waiting for a topic / open to N classes
+  const stateOf = (l) => {
+    if (l.is_archived) return { tone: 'archived', label: t.statusArchived };
+    if (!isLive(l)) return { tone: 'draft', label: u.listStatus.draft };
+    if (!avail.data) return { tone: 'live', label: t.statusPublished };
     const a = avail.data;
     const classes = a.classes.filter((c) => c.course_id === l.course_id);
     const states = classStates({ lessonTopicIds: l.topics.map((x) => x.topic_id), topics: a.topics.filter((x) => x.course_id === l.course_id),
       statuses: a.statuses, classes, early: a.early.filter((e) => e.lesson_id === l.id).map((e) => e.class_id) });
     const n = availableClassIds(states).size;
-    return n > 0 ? u.listStatus.open(n) : u.listStatus.waiting;
+    return n > 0 ? { tone: 'live', label: u.listStatus.open(n) } : { tone: 'waiting', label: u.listStatus.waiting };
   };
 
   const loading = list.status === 'loading' || ctx.status === 'loading';
@@ -63,6 +66,28 @@ export default function LessonsPage() {
   const shown = all.filter((l) => matches({ ...l, published_version_id: isLive(l) ? 'x' : null }, status) && (!course || l.course_id === course) && (!needle || l.title.toLowerCase().includes(needle)));
   // the panel stays mounted (its upload queue must survive list reloads); it is shown on demand, and always when there is nothing yet
   const showUpload = uploadOpen || (!loading && !failed && all.length === 0);
+
+  // the list as the topic tree: one tree per subject (in the subjects' own order), a lesson under each topic it belongs to
+  const courseOrder = (ctx.data ?? []).map((c) => c.id);
+  const topicsOf = (courseId) => (ctx.data ?? []).find((c) => c.id === courseId)?.topics ?? [];
+  const groups = [...new Map(shown.map((l) => [l.course_id ?? '_', { id: l.course_id ?? '_', title: l.course?.title ?? '', lessons: [] }])).values()]
+    .sort((a, b) => (courseOrder.indexOf(a.id) + 1 || 1e9) - (courseOrder.indexOf(b.id) + 1 || 1e9));
+  for (const l of shown) groups.find((g) => g.id === (l.course_id ?? '_')).lessons.push({ ...l, topicIds: l.topics.map((x) => x.topic_id) });
+  const renderLesson = (l) => {
+    const st = stateOf(l);
+    return (
+      <li key={l.id} className={tree.item}>
+        <Link to={`/teacher/lessons/${l.id}`} state={{ from: window.location.search }} className={tree.link} aria-label={`${u.settings}: ${l.title}`}>
+          <StateDot tone={st.tone} label={st.label} />
+          <span className={tree.name}>{l.title}</span>
+        </Link>
+        {!l.is_archived && !isLive(l) && l.versions.length > 0 && (
+          <IconButton icon={Send} label={`${u.publishQuick}: ${l.title}`} onClick={() => openPublish(l)} />
+        )}
+        <IconButton icon={Play} label={`${u.view}: ${l.title}`} to={`/teacher/lessons/${l.id}?view=1`} state={{ from: window.location.search }} />
+      </li>
+    );
+  };
 
   return (
     <>
@@ -95,25 +120,17 @@ export default function LessonsPage() {
           )}
           {all.length === 0 ? <EmptyState icon={MonitorPlay} title={t.empty} body={t.emptyBody} />
             : shown.length === 0 ? <p className={styles.muted}>{u.noMatch}</p> : (
-              <Section.List>
-                {shown.map((l) => (
-                  <li key={l.id} className={styles.rowWrap}>
-                    <div className={styles.row}>
-                      <Link to={`/teacher/lessons/${l.id}`} state={{ from: window.location.search }} className={styles.rowMain}>
-                        <span className={styles.name}>{l.title}</span>
-                        <span className={styles.meta}>{[l.course?.title, l.topics.length === 0 ? t.noTopics : null].filter(Boolean).join(' · ')}</span>
-                      </Link>
-                      {l.is_archived ? <Badge tone="neutral">{t.statusArchived}</Badge>
-                        : <Badge tone={isLive(l) ? 'mint' : 'butter'}>{statusText(l)}</Badge>}
-                      {!l.is_archived && !isLive(l) && l.versions.length > 0 && (
-                        <IconButton icon={Send} label={`${u.publishQuick}: ${l.title}`} onClick={() => openPublish(l)} />
-                      )}
-                      <IconButton icon={Settings} label={`${u.settings}: ${l.title}`} to={`/teacher/lessons/${l.id}`} state={{ from: window.location.search }} />
-                      <IconButton icon={Play} label={`${u.view}: ${l.title}`} to={`/teacher/lessons/${l.id}?view=1`} state={{ from: window.location.search }} />
-                    </div>
-                  </li>
+              <div>
+                {groups.map((g) => (
+                  <section key={g.id} aria-label={groups.length > 1 ? g.title : undefined}>
+                    {groups.length > 1 && (
+                      <h2 className={tree.courseTitle}>{g.title}<span className={tree.courseCount}>{lib.count(g.lessons.length)}</span></h2>
+                    )}
+                    <LessonTreeView tree={buildLessonTree(topicsOf(g.id), g.lessons)} renderLesson={renderLesson}
+                      looseTitle={lib.looseTeacher} storageKey={`teacher-lessons:${g.id}`} headingLevel={groups.length > 1 ? 3 : 2} />
+                  </section>
                 ))}
-              </Section.List>
+              </div>
             )}
         </>
       )}

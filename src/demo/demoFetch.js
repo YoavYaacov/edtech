@@ -165,7 +165,7 @@ const studentTables = {
   assignment_question_answers: () => db.finals.filter((x) => canRead(x.assignment_question_id, 'answer')),
   assignment_progress: () => db.progress.filter((x) => x.student_id === ME).map((x) => ({ assignment_question_id: x.aq, state: x.state })),
   assignment_students: () => db.assignment_students.filter((r) => r.student_id === ME).map((r) => ({ ...r, submitted_at: db.submittedAt[r.assignment_id] ?? null })),
-  lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
+  lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, created_at: l.created_at, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
     topics: l.topicIds.map((topic_id) => ({ topic_id })) })),
   question_images: () => [],
   assignment_question_images: () => db.aqImages.filter((x) => myAqIds().includes(x.assignment_question_id)),
