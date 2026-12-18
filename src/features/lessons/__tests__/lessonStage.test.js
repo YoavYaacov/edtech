@@ -116,4 +116,23 @@ describe('stage progress', () => {
     expect(window.Hevanti.progress.get()).toEqual({ a: 2 });
     expect(window.Hevanti.stageProgress.get()).toBeNull();
   });
+  it('a step that is too tall is scaled down to fit (not scrolled) when the browser supports zoom', () => {
+    const proto = HTMLElement.prototype;
+    const saved = ['scrollHeight', 'clientHeight'].map((k) => [k, Object.getOwnPropertyDescriptor(proto, k)]);
+    const savedCSS = window.CSS;
+    // content is 1000px at zoom 1 and the step box holds 800px: it fits from zoom 0.8 down
+    Object.defineProperty(proto, 'scrollHeight', { configurable: true, get() { return this.classList?.contains('hv-step') ? 1000 * (parseFloat(this.style.zoom) || 1) : 0; } });
+    Object.defineProperty(proto, 'clientHeight', { configurable: true, get() { return this.classList?.contains('hv-step') ? 800 : 0; } });
+    window.CSS = { supports: (p, v) => p === 'zoom' && !!v };
+    try {
+      const steps = mountStage(2);
+      const z = Number(steps[0].getAttribute('data-hv-fit'));
+      expect(z).toBeLessThan(0.81);
+      expect(z).toBeGreaterThanOrEqual(0.7);
+      expect(steps[0].hasAttribute('data-hv-overflow')).toBe(false);
+    } finally {
+      saved.forEach(([k, d]) => { if (d) Object.defineProperty(proto, k, d); else delete proto[k]; });
+      window.CSS = savedCSS;
+    }
+  });
 });

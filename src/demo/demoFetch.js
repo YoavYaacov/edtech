@@ -207,6 +207,16 @@ function rpc(name, a) {
     case 'publish_lesson_version': { const v = db.lesson_versions.find((x) => x.id === a.p_version_id); const l = db.lessons.find((x) => x.id === v?.lesson_id);
       if (!l) return { ok: false, reason: 'not_found' }; if (!l.topicIds.length) return { ok: false, reason: 'no_topics' };
       l.published_version_id = v.id; return { ok: true }; }
+    // demo upload: the lesson lives in memory only (never sent anywhere), so a file can be tried in the real viewer
+    case 'import_lesson_version': {
+      let l = db.lessons.find((x) => x.lesson_key === a.p_lesson_key);
+      if (!l) { l = { id: `lu${db.lessons.length + 1}`, title: a.p_title, lesson_key: a.p_lesson_key, course_id: a.p_course_id, published_version_id: null, is_archived: false, updated_at: NOW(), topicIds: a.p_topic_ids ?? [] }; db.lessons.push(l); }
+      const no = db.lesson_versions.filter((v) => v.lesson_id === l.id).length + 1;
+      const id = `${l.id}v${no}`;
+      db.lesson_versions.push({ id, lesson_id: l.id, version_no: no, title: a.p_title, size_bytes: (a.p_html ?? '').length, origin: 'upload', restored_from: null, created_at: NOW(), published_at: null });
+      db.lessonHtmlByVersion = { ...(db.lessonHtmlByVersion ?? {}), [id]: a.p_html };
+      return { ok: true, lesson_id: l.id, version_id: id, version_no: no, duplicate: false };
+    }
     case 'unpublish_lesson': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.published_version_id = null; return { ok: true }; }
     case 'archive_lesson': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.is_archived = !!a.p_archived; return { ok: true }; }
     case 'set_lesson_topics': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.topicIds = a.p_topic_ids; return { ok: true }; }
