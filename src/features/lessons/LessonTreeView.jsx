@@ -9,10 +9,11 @@ import styles from './lessonTree.module.css';
 //   tree          from buildLessonTree(): { units, loose }
 //   renderLesson  (lesson) => <li>…</li>
 //   looseTitle    heading of the lessons that have no usable topic (shown last, when there are any)
-//   storageKey    a folded unit stays folded for the session
+//   storageKey    every unit starts folded; a unit opened stays open for the session
 //   headingLevel  level of the unit headings (tiles are one below)
-const readFolded = (key) => { try { return window.sessionStorage.getItem(key) === '0'; } catch { return false; } };
-const writeFolded = (key, folded) => { try { if (folded) window.sessionStorage.setItem(key, '0'); else window.sessionStorage.removeItem(key); } catch { /* ignore */ } };
+//   expandAll     open every unit (while searching, so the matches show)
+const readOpen = (key) => { try { return window.sessionStorage.getItem(key) === '1'; } catch { return false; } };
+const writeOpen = (key, open) => { try { if (open) window.sessionStorage.setItem(key, '1'); else window.sessionStorage.removeItem(key); } catch { /* ignore */ } };
 
 function Heading({ level, className, children }) {
   const Tag = `h${Math.min(6, Math.max(2, level))}`;
@@ -33,10 +34,11 @@ function Branch({ node, renderLesson, level }) {
   );
 }
 
-function Unit({ unit, renderLesson, storageKey, headingLevel }) {
+function Unit({ unit, renderLesson, storageKey, headingLevel, expandAll }) {
   const key = `${storageKey}:${unit.id}`;
-  const [open, setOpen] = useState(() => !readFolded(key));
-  const toggle = () => setOpen((o) => { writeFolded(key, o); return !o; });
+  const [opened, setOpened] = useState(() => readOpen(key));
+  const open = expandAll || opened;
+  const toggle = () => { const next = !open; writeOpen(key, next); setOpened(next); };
   const bodyId = `lt-${storageKey}-${unit.id}`;
   return (
     <li className={`${styles.unit} hued`} style={{ '--h': unit.hue }} data-open={open}>
@@ -67,13 +69,13 @@ function Unit({ unit, renderLesson, storageKey, headingLevel }) {
   );
 }
 
-export default function LessonTreeView({ tree, renderLesson, looseTitle, storageKey, headingLevel = 2 }) {
+export default function LessonTreeView({ tree, renderLesson, looseTitle, storageKey, headingLevel = 2, expandAll = false }) {
   const loose = tree.loose.length > 0
     ? { id: '_loose', title: looseTitle, hue: 220, lessons: tree.loose, children: [], count: tree.loose.length } : null;
   return (
     <ul className={styles.units}>
       {[...tree.units, ...(loose ? [loose] : [])].map((u) => (
-        <Unit key={u.id} unit={u} renderLesson={renderLesson} storageKey={storageKey} headingLevel={headingLevel} />
+        <Unit key={u.id} unit={u} renderLesson={renderLesson} storageKey={storageKey} headingLevel={headingLevel} expandAll={expandAll} />
       ))}
     </ul>
   );

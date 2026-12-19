@@ -20,9 +20,13 @@ vi.mock('../../lessons/lessonsApi', () => ({
 import LibraryPage from '../LibraryPage';
 
 describe('Student library in the topic tree', () => {
-  it('shows each lesson under every topic it belongs to, a unit-only lesson at the unit, and nothing from other subjects', async () => {
+  it('starts fully folded; opened, it shows each lesson under every topic it belongs to and nothing from other subjects', async () => {
+    window.sessionStorage.clear();
     render(<MemoryRouter><LibraryPage /></MemoryRouter>);
     const unit = await screen.findByRole('button', { name: /לולאות/ });
+    expect(unit.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('link', { name: /מונים/ })).toBeNull();
+    fireEvent.click(unit);
     expect(unit.getAttribute('aria-expanded')).toBe('true');
     expect(within(screen.getByRole('region', { name: 'לולאת for' })).getByRole('link', { name: 'פתיחת השיעורון: מונים' }).getAttribute('href')).toBe('/student/lessons/l2');
     expect(within(screen.getByRole('region', { name: 'לולאת while' })).getByRole('link', { name: 'פתיחת השיעורון: מונים' })).toBeTruthy();

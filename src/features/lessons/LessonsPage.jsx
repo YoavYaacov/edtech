@@ -127,7 +127,8 @@ export default function LessonsPage() {
                       <h2 className={tree.courseTitle}>{g.title}<span className={tree.courseCount}>{lib.count(g.lessons.length)}</span></h2>
                     )}
                     <LessonTreeView tree={buildLessonTree(topicsOf(g.id), g.lessons)} renderLesson={renderLesson}
-                      looseTitle={lib.looseTeacher} storageKey={`teacher-lessons:${g.id}`} headingLevel={groups.length > 1 ? 3 : 2} />
+                      looseTitle={lib.looseTeacher} storageKey={`teacher-lessons:${g.id}`} headingLevel={groups.length > 1 ? 3 : 2}
+                      expandAll={q.trim() !== ''} />
                   </section>
                 ))}
               </div>
