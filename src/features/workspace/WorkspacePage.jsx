@@ -19,7 +19,7 @@ import { submitQuestions } from './submitFlow';
 import { useAutosave } from './useAutosave';
 import { fetchHints, fetchSolution, fetchWorkspace, revealHint, revealSolution, saveAnswer, submitAnswer, submitAssignmentRpc } from './workspaceApi';
 import { FinalAnswerPanel, ProgressReporter } from './Aids';
-import { hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAssignmentSubmit } from './aids';
+import { hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAssignmentSubmit, visibilityMet } from './aids';
 import { errors, formatDateTime, formatTime, languages, questionLabels as L, studentFeedback as sf, verdictLabels, workspace as t } from '../../i18n/he';
 import { VERDICTS } from '../review/VerdictPicker';
 import styles from './workspace.module.css';
@@ -112,7 +112,10 @@ function WorkspaceView({ data }) {
   const answerBox = hasAnswerBox(assignment);
   const assignmentSubmit = usesAssignmentSubmit(assignment);
   const closed = assignment.status === 'closed' || (assignmentSubmit && !!mySubmittedAt);
+  // A submitted assignment is locked too, but it was not "closed" by the teacher: say "submitted", not "closed".
+  const closedBySubmit = assignment.status !== 'closed' && assignmentSubmit && !!mySubmittedAt;
   const stats = progressStats(questions, progress);
+  const metState = { assignmentSubmitted: !!mySubmittedAt, questionSubmitted: answers[aq?.id]?.status === 'submitted', solved: progress[aq?.id] === 'solved' };
   const unitTotal = questions.length;
   const submittedCount = questions.filter((q) => answers[q.id]?.status === 'submitted').length;
   // Round 6 Production fix (section 5): the two prev/next buttons below (only
@@ -236,7 +239,7 @@ function WorkspaceView({ data }) {
         </div>
       </header>
 
-      {closed && <p className={styles.closedBanner} role="status"><Lock size={16} aria-hidden="true" />{t.closedBanner}</p>}
+      {closed && <p className={styles.closedBanner} role="status"><Lock size={16} aria-hidden="true" />{closedBySubmit ? t.submittedBanner : t.closedBanner}</p>}
 
       {assignment.instructions_md?.trim() && (
         <details className={styles.instructions}>
@@ -307,9 +310,11 @@ function WorkspaceView({ data }) {
             <HintsPanel aq={aq} assignment={assignment} revealed={hints[aq.id] ?? []}
               onRevealed={(list) => setHints((m) => ({ ...m, [aq.id]: list }))} />
             <FinalAnswerPanel aq={aq} assignment={assignment} content={finals[aq.id] ?? null}
+              met={visibilityMet(assignment.answer_visibility, metState)}
               onRevealed={(c) => setFinals((m) => ({ ...m, [aq.id]: c }))} />
             {!solutions[aq.id] && (
               <SolutionPanel aq={aq} assignment={assignment} submitted={answers[aq.id]?.status === 'submitted'} solution={null}
+                met={visibilityMet(assignment.solution_visibility, metState)}
                 onRevealed={(sol) => setSolutions((m) => ({ ...m, [aq.id]: sol }))} />
             )}
           </aside>
@@ -528,7 +533,7 @@ function HintsPanel({ aq, assignment, revealed, onRevealed }) {
   );
 }
 
-function SolutionPanel({ aq, assignment, submitted, solution, onRevealed, wide = false }) {
+function SolutionPanel({ aq, assignment, submitted, solution, onRevealed, wide = false, met = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (!aq.has_solution) return null;
@@ -563,7 +568,7 @@ function SolutionPanel({ aq, assignment, submitted, solution, onRevealed, wide =
         ) : (
           <>
             <Button variant="secondary" icon={Eye} loading={busy} onClick={reveal}>{t.revealSolution}</Button>
-            {lockedNote(assignment.solution_visibility) && <p className={styles.muted}>{lockedNote(assignment.solution_visibility)}</p>}
+            {lockedNote(assignment.solution_visibility, met) && <p className={styles.muted}>{lockedNote(assignment.solution_visibility, met)}</p>}
           </>
         )
       ) : aq.solution_policy === 'locked' ? (

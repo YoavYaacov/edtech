@@ -961,6 +961,7 @@ export const workspace = {
   statusClosed: 'נסגרה',
   instructions: 'הנחיות המטלה',
   closedBanner: 'המטלה נסגרה. אפשר לצפות בה, אבל לא לערוך או להגיש.',
+  submittedBanner: 'המטלה הוגשה. אפשר לצפות בה, אבל לא לערוך.',
   yourAnswer: 'התשובה שלך',
   answerPlaceholder: 'כתבו כאן את התשובה…',
   answerEmpty: 'לא נכתבה תשובה',

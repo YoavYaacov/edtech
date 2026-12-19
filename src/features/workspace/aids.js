@@ -4,8 +4,18 @@ import { workspace as t } from '../../i18n/he';
 // own settings into a short explanation of when an aid opens, and the server's refusal reason into text.
 export const isNewModel = (assignment) => !!assignment?.kind;
 
-export function lockedNote(visibility) {
+export function lockedNote(visibility, met = false) {
+  if (met) return null;   // the condition already happened (e.g. the assignment was submitted): nothing left to wait for
   return visibility && visibility !== 'open' ? t.lockedNote[visibility] ?? null : null;
+}
+
+// Has the student already done what an aid's visibility waits for? Used only to stop showing a
+// "will open after…" note that is no longer true; opening itself is still decided by the server.
+export function visibilityMet(visibility, { assignmentSubmitted = false, questionSubmitted = false, solved = false } = {}) {
+  if (visibility === 'after_submission') return assignmentSubmitted;
+  if (visibility === 'after_question_done' || visibility === 'after_part_done') return questionSubmitted;
+  if (visibility === 'after_solved') return solved;
+  return false;
 }
 export function reasonText(reason) {
   return t.revealReason[reason] ?? null;
