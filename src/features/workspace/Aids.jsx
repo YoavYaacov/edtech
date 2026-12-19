@@ -103,7 +103,7 @@ export function ProgressReporter({ aqId, state, disabled, onChange, teacherName 
 }
 
 // Final answer: an aid of its own (independent of the full solution). Rendered only when the question has one.
-export function FinalAnswerPanel({ aq, assignment, content, onRevealed }) {
+export function FinalAnswerPanel({ aq, assignment, content, onRevealed, met = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (!assignment?.kind || !aq.has_final_answer) return null;   // legacy assignments never show it, whatever a row says
@@ -116,7 +116,7 @@ export function FinalAnswerPanel({ aq, assignment, content, onRevealed }) {
     if (e2 || !rows?.[0]) return setError(errors.generic);   // revealed but not readable now (policy changed / progress changed)
     onRevealed(rows[0].content_md);
   }
-  const note = lockedNote(assignment.answer_visibility);
+  const note = lockedNote(assignment.answer_visibility, met);
   return (
     <section className={`${styles.card} ${styles.solution}`} aria-labelledby="final-title">
       <h3 id="final-title" className={styles.sideTitle}><Eye size={18} aria-hidden="true" />{t.finalAnswer}</h3>

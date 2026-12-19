@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAssignmentSubmit } from '../aids';
+import { hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAssignmentSubmit, visibilityMet } from '../aids';
 
 const calls = [];
 vi.mock('../workspaceApi', () => ({
@@ -32,6 +32,16 @@ describe('aids helpers', () => {
     expect(lockedNote('after_solved')).toContain('פתרתי');
     expect(reasonText('report_solved_first')).toContain('פתרתי');
     expect(reasonText('nope')).toBeNull();
+  });
+  it('drops the "opens after…" note once its condition already happened', () => {
+    expect(visibilityMet('after_submission', { assignmentSubmitted: true })).toBe(true);
+    expect(visibilityMet('after_submission', { questionSubmitted: true })).toBe(false);
+    expect(visibilityMet('after_question_done', { questionSubmitted: true })).toBe(true);
+    expect(visibilityMet('after_part_done', { questionSubmitted: true })).toBe(true);
+    expect(visibilityMet('after_solved', { solved: true })).toBe(true);
+    expect(visibilityMet('never', { assignmentSubmitted: true, questionSubmitted: true, solved: true })).toBe(false);
+    expect(lockedNote('after_submission', true)).toBeNull();
+    expect(lockedNote('after_submission', false)).toContain('הגשת המטלה');
   });
 });
 
@@ -172,5 +182,16 @@ describe('FinalAnswerPanel', () => {
   it('never → no button at all', () => {
     render(<FinalAnswerPanel aq={base} assignment={asg('never')} content={null} onRevealed={() => {}} />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('FinalAnswerPanel after the condition is met', () => {
+  it('keeps the reveal button but no longer says it opens after submission', () => {
+    const a = { kind: 'submission', answer_visibility: 'after_submission' };
+    const { rerender } = render(<FinalAnswerPanel aq={{ id: 'q9', has_final_answer: true }} assignment={a} content={null} onRevealed={() => {}} />);
+    expect(screen.getByText('ייפתח אחרי הגשת המטלה.')).toBeTruthy();
+    rerender(<FinalAnswerPanel aq={{ id: 'q9', has_final_answer: true }} assignment={a} content={null} met onRevealed={() => {}} />);
+    expect(screen.queryByText('ייפתח אחרי הגשת המטלה.')).toBeNull();
+    expect(screen.getByRole('button', { name: /הצגת התשובה הסופית/ })).toBeTruthy();
   });
 });

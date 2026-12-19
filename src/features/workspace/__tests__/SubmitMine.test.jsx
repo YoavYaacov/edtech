@@ -37,6 +37,15 @@ describe('submission assignment: "הגשת המטלה"', () => {
     mount();
     fireEvent.click(await waitFor(() => within(dock()).getByRole('button', { name: 'הגשת המטלה' })));
     await waitFor(() => expect(api.calls).toEqual(['answer:q1', 'answer:q2', 'assignment:a1:false']));
+    // locked after submitting, but it says "submitted", not "closed"
+    expect(await screen.findByText('המטלה הוגשה. אפשר לצפות בה, אבל לא לערוך.')).toBeTruthy();
+    expect(screen.queryByText(/המטלה נסגרה/)).toBeNull();
+  });
+
+  it('a teacher-closed assignment still says "closed"', async () => {
+    api.next = async () => { const r = ws([ans(1), ans(2)]); r.data.assignment.status = 'closed'; return r; };
+    mount();
+    expect(await screen.findByText('המטלה נסגרה. אפשר לצפות בה, אבל לא לערוך או להגיש.')).toBeTruthy();
   });
 
   it('partial work asks first and submits nothing until the student confirms', async () => {
