@@ -1,0 +1,93 @@
+import { useState } from 'react';
+import { BookOpen, ChevronDown } from 'lucide-react';
+import { useTooltip } from '../../components/ui/Tooltip';
+import { lessonLibrary as t } from '../../i18n/he';
+import styles from './lessonTree.module.css';
+
+// The lesson library as a topic tree (teacher and student share it; only the lesson item differs).
+// Each unit is a pastel card in its own hue that folds; its topics are small tiles in a grid, each listing its lessons.
+//   tree          from buildLessonTree(): { units, loose }
+//   renderLesson  (lesson) => <li>…</li>
+//   looseTitle    heading of the lessons that have no usable topic (shown last, when there are any)
+//   storageKey    every unit starts folded; a unit opened stays open for the session
+//   headingLevel  level of the unit headings (tiles are one below)
+//   expandAll     open every unit (while searching, so the matches show)
+const readOpen = (key) => { try { return window.sessionStorage.getItem(key) === '1'; } catch { return false; } };
+const writeOpen = (key, open) => { try { if (open) window.sessionStorage.setItem(key, '1'); else window.sessionStorage.removeItem(key); } catch { /* ignore */ } };
+
+function Heading({ level, className, children }) {
+  const Tag = `h${Math.min(6, Math.max(2, level))}`;
+  return <Tag className={className}>{children}</Tag>;
+}
+
+function Branch({ node, renderLesson, level }) {
+  return (
+    <>
+      {node.lessons.length > 0 && <ul className={styles.lessons}>{node.lessons.map((l) => renderLesson(l))}</ul>}
+      {node.children.map((c) => (
+        <div key={c.id} className={styles.sub}>
+          <Heading level={level} className={styles.subTitle}>{c.title}</Heading>
+          <Branch node={c} renderLesson={renderLesson} level={level + 1} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+function Unit({ unit, renderLesson, storageKey, headingLevel, expandAll }) {
+  const key = `${storageKey}:${unit.id}`;
+  const [opened, setOpened] = useState(() => readOpen(key));
+  const open = expandAll || opened;
+  const toggle = () => { const next = !open; writeOpen(key, next); setOpened(next); };
+  const bodyId = `lt-${storageKey}-${unit.id}`;
+  return (
+    <li className={`${styles.unit} hued`} style={{ '--h': unit.hue }} data-open={open}>
+      <Heading level={headingLevel} className={styles.unitHeading}>
+        <button type="button" className={styles.unitHead} aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
+          <span className={styles.unitIcon} aria-hidden="true"><BookOpen size={18} /></span>
+          <span className={styles.unitTitle}>{unit.title}</span>
+          <span className={styles.count}>{t.count(unit.count)}</span>
+          <ChevronDown size={20} className={styles.chev} aria-hidden="true" />
+        </button>
+      </Heading>
+      {open && (
+        <div id={bodyId} className={styles.unitBody}>
+          {unit.lessons.length > 0 && <ul className={`${styles.lessons} ${styles.unitLessons}`}>{unit.lessons.map((l) => renderLesson(l))}</ul>}
+          {unit.children.length > 0 && (
+            <div className={styles.grid}>
+              {unit.children.map((c) => (
+                <section key={c.id} className={styles.tile} aria-label={c.title}>
+                  <Heading level={headingLevel + 1} className={styles.tileTitle}>{c.title}</Heading>
+                  <Branch node={c} renderLesson={renderLesson} level={headingLevel + 2} />
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+export default function LessonTreeView({ tree, renderLesson, looseTitle, storageKey, headingLevel = 2, expandAll = false }) {
+  const loose = tree.loose.length > 0
+    ? { id: '_loose', title: looseTitle, hue: 220, lessons: tree.loose, children: [], count: tree.loose.length } : null;
+  return (
+    <ul className={styles.units}>
+      {[...tree.units, ...(loose ? [loose] : [])].map((u) => (
+        <Unit key={u.id} unit={u} renderLesson={renderLesson} storageKey={storageKey} headingLevel={headingLevel} expandAll={expandAll} />
+      ))}
+    </ul>
+  );
+}
+
+// A small coloured dot that says a lesson's state; the words are its tooltip and are read by screen readers.
+export function StateDot({ tone, label }) {
+  const tip = useTooltip(label);
+  return (
+    <span className={styles.dot} data-tone={tone} {...tip.triggerProps}>
+      <span className="visually-hidden">{label}</span>
+      {tip.node}
+    </span>
+  );
+}

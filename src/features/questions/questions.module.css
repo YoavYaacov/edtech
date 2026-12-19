@@ -209,3 +209,17 @@
 
 /* local draft offer (unsaved work found in this browser) */
 .draftActions { display: inline-flex; gap: var(--space-2, 8px); flex-wrap: wrap; }
+
+/* subject tiles with question counts (18.12): also the subject filter */
+.courseTiles { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-2); }
+.courseTile {
+  width: 100%; height: 100%; display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); border: 1px solid var(--hue-200); background: var(--hue-50); color: var(--hue-700);
+  font: inherit; text-align: start; cursor: pointer;
+}
+.courseTile:hover { border-color: var(--hue-500); }
+.courseTile:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.courseTile[aria-pressed='true'] { background: var(--hue-100); border-color: var(--hue-500); box-shadow: inset 0 0 0 1px var(--hue-500); }
+.courseTileNum { flex: none; font-size: var(--fs-lg); font-weight: 700; min-width: 2.5ch; }
+.courseTileName { flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; color: var(--text); }
+@media (max-width: 560px) { .courseTiles { grid-template-columns: 1fr 1fr; } }

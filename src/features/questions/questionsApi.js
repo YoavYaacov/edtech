@@ -177,3 +177,17 @@ export async function saveQuestionParts(questionId, parts) {
   if (!data?.ok) return { data: null, error: { message: data?.reason ?? 'save_failed' } };
   return { data, error: null };
 }
+
+// Bank header: how many questions each subject holds (not archived), and how many of them are ready.
+// Exact counts with head requests, two per subject, so the number is right however big the bank grows.
+export async function fetchCourseQuestionCounts(courseIds) {
+  const head = (courseId, ready) => {
+    let q = supabase.from('questions').select('id', { count: 'exact', head: true }).eq('course_id', courseId);
+    q = ready ? q.eq('status', 'ready') : q.neq('status', 'archived');
+    return q;
+  };
+  const res = await Promise.all(courseIds.flatMap((id) => [head(id, false), head(id, true)]));
+  const error = res.find((r) => r.error)?.error;
+  if (error) return { data: null, error };
+  return { data: new Map(courseIds.map((id, i) => [id, { total: res[2 * i].count ?? 0, ready: res[2 * i + 1].count ?? 0 }])), error: null };
+}

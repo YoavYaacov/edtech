@@ -1770,6 +1770,21 @@ export const lessonWarnings = {
   storage_api: 'הקוד משתמש באחסון דפדפן. השתמשו ב-Hevanti.progress לשמירת התקדמות.',
   no_lesson_id: 'אין lessonId במניפסט, לכן המזהה נגזר מהכותרת. העלאה חוזרת עם כותרת שונה תיצור שיעורון נפרד.',
 };
+// Question bank: how many questions each subject holds (18.12)
+export const bankCounts = {
+  label: 'מספר השאלות בכל מקצוע',
+  total: (n) => (n === 1 ? 'שאלה אחת' : `${n} שאלות`),
+  ready: (r, n) => (n === 0 ? 'אין עדיין שאלות' : r === n ? 'כולן מוכנות לשימוש' : `${r} מוכנות לשימוש, ${n - r} עוד בטיוטה`),
+};
+
+// Lesson library in the topic tree (teacher and student, 18.12)
+export const lessonLibrary = {
+  count: (n) => (n === 1 ? 'שיעורון אחד' : `${n} שיעורונים`),
+  looseTeacher: 'בלי נושא',
+  looseStudent: 'עוד שיעורונים',
+  open: (title) => `פתיחת השיעורון: ${title}`,
+};
+
 export const studentLessons = {
   libraryTitle: 'שיעורונים',
   topicsOf: 'נושאים',

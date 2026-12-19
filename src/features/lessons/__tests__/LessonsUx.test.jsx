@@ -22,7 +22,10 @@ const AV = {
   topics: [{ id: 'u', course_id: 'c1', parent_id: null, is_archived: false }, { id: 't', course_id: 'c1', parent_id: 'u', is_archived: false }],
   statuses: [{ class_id: 'k1', topic_id: 't', status: 'learning' }], early: [],
 };
+const OPEN_KEY = 'teacher-lessons:c1:_loose'; // these lessons have no known topic, so they sit in the "בלי נושא" group
 beforeEach(() => {
+  window.sessionStorage.clear();
+  window.sessionStorage.setItem(OPEN_KEY, '1'); // the tree starts folded; most tests look inside the open group
   Object.values(api).forEach((f) => f.mockReset());
   api.fetchUploadContext.mockReturnValue(ok([]));
   api.fetchAvailabilityContext.mockReturnValue(ok(AV));
@@ -30,6 +33,16 @@ beforeEach(() => {
 });
 
 describe('Lessons list', () => {
+  it('the tree starts fully folded, and a search opens it so the matches show', async () => {
+    window.sessionStorage.clear();
+    render(<MemoryRouter><LessonsPage /></MemoryRouter>);
+    const group = await screen.findByRole('button', { name: /בלי נושא/ });
+    expect(group.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('פונקציות')).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'פונק' } });
+    expect(await screen.findByText('פונקציות')).toBeTruthy();
+    expect(screen.queryByText('סדרות')).toBeNull();
+  });
   it('shows active lessons only by default, with a view icon per row; upload is behind an icon', async () => {
     render(<MemoryRouter><LessonsPage /></MemoryRouter>);
     expect(await screen.findByText('פונקציות')).toBeTruthy();

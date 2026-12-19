@@ -9,7 +9,8 @@ import Select from '../../components/ui/Select';
 import Button from '../../components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { courseLanguageList, fetchCourses, fetchTopics } from '../content/contentApi';
-import { fetchQuestions, LIST_LIMIT, partCountOf } from './questionsApi';
+import { fetchCourseQuestionCounts, fetchQuestions, LIST_LIMIT, partCountOf } from './questionsApi';
+import CourseCounts from './CourseCounts';
 import { useAsync } from '../../lib/useAsync';
 import { buildTree, descendantIds, flattenTree } from '../../lib/topicTree';
 import { statusTone } from './questionTones';
@@ -27,6 +28,10 @@ export default function QuestionBankPage() {
   const status = params.has('status') ? f.status : 'active';
 
   const coursesQ = useAsync(() => fetchCourses(), []);
+  const activeCourseIds = (coursesQ.data ?? []).filter((c) => !c.is_archived).map((c) => c.id);
+  const countsQ = useAsync(
+    () => (activeCourseIds.length ? fetchCourseQuestionCounts(activeCourseIds) : Promise.resolve({ data: new Map(), error: null })),
+    [activeCourseIds.join(',')]);
   const topicsQ = useAsync(
     () => (f.course ? fetchTopics(f.course) : Promise.resolve({ data: [], error: null })), [f.course]);
   const topicList = topicsQ.data ?? [];
@@ -127,6 +132,11 @@ export default function QuestionBankPage() {
             <X size={16} aria-hidden="true" />
           </button>
         </div>
+      )}
+
+      {countsQ.status === 'ready' && activeCourseIds.length > 0 && (
+        <CourseCounts courses={courses.filter((c) => !c.is_archived)} counts={countsQ.data} selected={f.course}
+          onPick={(id) => setFilter('course', f.course === id ? '' : id)} />
       )}
 
       <section className={styles.filters} aria-label={t.title}>
