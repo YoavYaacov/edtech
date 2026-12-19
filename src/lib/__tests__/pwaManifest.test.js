@@ -21,6 +21,14 @@ describe('web app manifest', () => {
     expect(read('index.html')).toMatch(/<link rel="manifest" href="\/manifest\.webmanifest"/);
   });
 
+  it('opens without an address bar on iPhone, iPad and Mac too (Add to Home Screen / Add to Dock)', () => {
+    const html = read('index.html');
+    expect(html).toMatch(/<link rel="apple-touch-icon" href="\/apple-touch-icon\.png"/);
+    expect(html).toMatch(/<meta name="apple-mobile-web-app-capable" content="yes"/);
+    expect(html).toMatch(/<meta name="apple-mobile-web-app-title" content="הבנתי"/);
+    expect(pngSize('/apple-touch-icon.png')).toBe('180x180');
+  });
+
   it('opens as a standalone app over the whole site', () => {
     expect(manifest.display).toBe('standalone');
     expect(manifest.id).toBe('/');
