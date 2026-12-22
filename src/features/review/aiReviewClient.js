@@ -19,6 +19,15 @@ export const AI_REVIEW_FUNCTION = 'ai-review';
 export const CLIENT_TIMEOUT_MS = 60_000;
 
 export const VERDICTS = ['correct', 'partial', 'needs_fix', 'incorrect'];
+export const AI_USE_LEVELS = ['low', 'medium', 'high'];
+
+// Teacher-only estimate of possible AI use (prompt v3). Older results (v2) have no such fields: null, no badge.
+// A malformed estimate is dropped on its own — it never invalidates the rest of the proposal.
+export function pickAiUse(r) {
+  if (!AI_USE_LEVELS.includes(r?.ai_use_likelihood)) return null;
+  const signals = Array.isArray(r.ai_use_signals) ? r.ai_use_signals.filter((x) => typeof x === 'string' && x.trim() !== '') : [];
+  return { level: r.ai_use_likelihood, signals };
+}
 export const KNOWN_ERRORS = [
   'unauthorized', 'forbidden', 'bad_request', 'not_found', 'missing_context', 'timeout',
   'quota_exceeded', 'server_overload', 'no_connection', 'ai_busy', 'invalid_output', 'provider_error',
@@ -44,6 +53,7 @@ export function pickResult(r) {
     returnReason: typeof r.return_for_revision_reason === 'string' ? r.return_for_revision_reason : '',
     needsAttention: r.needs_teacher_attention,
     warnings: r.warnings,
+    aiUse: pickAiUse(r),
   };
 }
 

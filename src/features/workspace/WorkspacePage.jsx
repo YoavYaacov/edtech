@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAdoptCourse } from '../student/ActiveCourse';
 import BackLink from '../../components/ui/BackLink';
@@ -17,7 +17,8 @@ import AnswerView from './AnswerView';
 import { useAsync } from '../../lib/useAsync';
 import { submitQuestions } from './submitFlow';
 import { useAutosave } from './useAutosave';
-import { fetchHints, fetchSolution, fetchWorkspace, revealHint, revealSolution, saveAnswer, submitAnswer, submitAssignmentRpc } from './workspaceApi';
+import { fetchHints, fetchSolution, fetchWorkspace, recordAnswerActivity, revealHint, revealSolution, saveAnswer, submitAnswer, submitAssignmentRpc } from './workspaceApi';
+import { useAnswerActivity } from './useAnswerActivity';
 import { FinalAnswerPanel, ProgressReporter } from './Aids';
 import { hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAssignmentSubmit, visibilityMet } from './aids';
 import { errors, formatDateTime, formatTime, languages, questionLabels as L, studentFeedback as sf, verdictLabels, workspace as t } from '../../i18n/he';
@@ -431,12 +432,16 @@ export function AnswerEditor({ aq, course, answer, closed, review, onChange, onS
     onSaved: (v) => onSaved(v),
   });
 
+  const { onPaste: onActivityPaste, flush: flushActivity } = useAnswerActivity({ aqId: aq.id, enabled: !readOnly, report: recordAnswerActivity });
+
   // the assignment-level submit action can flush this question's latest
-  // keystrokes before submitting it (Round 6, section B).
+  // keystrokes before submitting it (Round 6, section B). The activity counters go out first (best effort);
+  // the autosave result alone decides whether the question may be submitted.
+  const flushAll = useCallback(async () => { await flushActivity(); return flush(); }, [flushActivity, flush]);
   useEffect(() => {
-    registerFlush?.(flush);
+    registerFlush?.(flushAll);
     return () => registerFlush?.(null);
-  }, [flush, registerFlush]);
+  }, [flushAll, registerFlush]);
 
   function change(v) { setValue(v); onChange(v); }
 
@@ -459,17 +464,19 @@ export function AnswerEditor({ aq, course, answer, closed, review, onChange, onS
       )}
       {review?.feedback && <FeedbackCard feedback={review.feedback} />}
 
-      {isCode ? (
-        <CodeEditor value={value} onChange={change} readOnly={readOnly} minHeight="260px"
-          language={aq.programming_language || 'java'} label={t.yourAnswer} />
-      ) : (
-        readOnly ? (
-          <AnswerView value={value} />
+      <div onPasteCapture={onActivityPaste}>
+        {isCode ? (
+          <CodeEditor value={value} onChange={change} readOnly={readOnly} minHeight="260px"
+            language={aq.programming_language || 'java'} label={t.yourAnswer} />
         ) : (
-          <MarkdownField variant={isMath ? 'full' : 'compact'} autoGrow value={value} rows={isMath ? 10 : 6} maxRows={isMath ? 32 : 24}
-            placeholder={t.answerPlaceholder} aria-label={t.yourAnswer} onChange={(e) => change(e.target.value)} />
-        )
-      )}
+          readOnly ? (
+            <AnswerView value={value} />
+          ) : (
+            <MarkdownField variant={isMath ? 'full' : 'compact'} autoGrow value={value} rows={isMath ? 10 : 6} maxRows={isMath ? 32 : 24}
+              placeholder={t.answerPlaceholder} aria-label={t.yourAnswer} onChange={(e) => change(e.target.value)} />
+          )
+        )}
+      </div>
     </section>
   );
 }

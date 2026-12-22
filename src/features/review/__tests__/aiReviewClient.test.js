@@ -36,7 +36,16 @@ describe('request contract', () => {
     expect(r.runId).toBe('run-1');
     expect(JSON.stringify(r)).not.toContain('confidence');
     expect(Object.keys(r.result).sort()).toEqual(
-      ['needsAttention', 'proposedStudentFeedback', 'proposedVerdict', 'recommendReturn', 'returnReason', 'teacherAnalysis', 'warnings']);
+      ['aiUse', 'needsAttention', 'proposedStudentFeedback', 'proposedVerdict', 'recommendReturn', 'returnReason', 'teacherAnalysis', 'warnings']);
+    expect(r.result.aiUse).toBe(null); // a v2 result (no AI-use fields) still renders, without the badge
+  });
+
+  it('v3: keeps the AI-use estimate; a malformed estimate is dropped without breaking the proposal', () => {
+    const base = okBody.result;
+    expect(pickResult({ ...base, ai_use_likelihood: 'medium', ai_use_signals: ['הדבקה גדולה', ' ', 5] }).aiUse)
+      .toEqual({ level: 'medium', signals: ['הדבקה גדולה'] });
+    expect(pickResult({ ...base, ai_use_likelihood: 'maybe', ai_use_signals: [] }).aiUse).toBe(null);
+    expect(pickResult({ ...base, ai_use_likelihood: 'high' }).aiUse).toEqual({ level: 'high', signals: [] });
   });
 });
 

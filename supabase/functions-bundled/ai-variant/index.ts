@@ -452,6 +452,11 @@ var VERDICTS = [
   "needs_fix",
   "incorrect"
 ];
+var AI_USE_LEVELS = [
+  "low",
+  "medium",
+  "high"
+];
 var RESULT_KEYS = [
   "proposed_verdict",
   "teacher_analysis",
@@ -460,7 +465,9 @@ var RESULT_KEYS = [
   "return_for_revision_reason",
   "confidence",
   "needs_teacher_attention",
-  "warnings"
+  "warnings",
+  "ai_use_likelihood",
+  "ai_use_signals"
 ];
 var RESULT_JSON_SCHEMA = {
   type: "object",
@@ -492,6 +499,18 @@ var RESULT_JSON_SCHEMA = {
       type: "boolean"
     },
     warnings: {
+      type: "array",
+      items: {
+        type: "string"
+      }
+    },
+    ai_use_likelihood: {
+      type: "string",
+      enum: [
+        ...AI_USE_LEVELS
+      ]
+    },
+    ai_use_signals: {
       type: "array",
       items: {
         type: "string"

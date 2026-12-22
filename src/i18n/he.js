@@ -1198,6 +1198,23 @@ export const aiReview = {
   },
   retry: 'ניסיון נוסף',
   manualOk: 'הבדיקה הידנית ממשיכה לעבוד כרגיל.',
+  aiUse: {
+    levels: { low: 'נמוכה', medium: 'בינונית', high: 'גבוהה' },
+    short: (level) => `AI: ${level}`,
+    tip: (level) => `סבירות לשימוש ב־AI: ${level}. לחיצה מציגה את הסימנים.`,
+    title: 'סימנים לשימוש ב־AI',
+    none: 'לא נמצאו סימנים קונקרטיים.',
+    note: 'רמז לבדיקה שלך, לא הוכחה. לא משפיע על ההערכה המוצעת ולא מוצג לתלמיד.',
+  },
+};
+
+// Work-process counters recorded in the student's editor (M15). Teacher-only.
+export const answerActivity = {
+  time: (span, active) => [span != null ? `${span} דק׳ מפתיחה להגשה` : null, active != null ? `${active} דק׳ פעיל` : null].filter(Boolean).join(' · '),
+  timeTip: 'זמן מהפתיחה הראשונה של השאלה ועד ההגשה, וזמן שהשאלה הייתה פתוחה על המסך. מדידה משוערת.',
+  pastes: (n, chars) => (n === 0 ? 'ללא הדבקות' : `${n === 1 ? 'הדבקה אחת' : `${n} הדבקות`} · ${chars} תווים`),
+  pastesTip: (max, len) => `הדבקה הגדולה ביותר: ${max} תווים. אורך התשובה: ${len} תווים. נשמרת רק הכמות, לא התוכן.`,
+  earlier: 'כולל ניסיונות קודמים',
 };
 
 // ---------------------------------------------------------------------

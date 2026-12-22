@@ -74,6 +74,12 @@ export async function fetchWorkspace(assignmentId) {
 
 export const saveAnswer = (aqId, content) =>
   supabase.rpc('save_answer', { p_assignment_question_id: aqId, p_content: content });
+// M15: work-process counters (numbers only, never content). See useAnswerActivity.
+export const recordAnswerActivity = ({ aqId, opened, active, pastes, chars, max }) =>
+  supabase.rpc('record_answer_activity', {
+    p_assignment_question_id: aqId, p_opened: !!opened, p_active_seconds: Math.round(active),
+    p_paste_count: pastes, p_pasted_chars: chars, p_max_paste_chars: max,
+  });
 export const submitAnswer = (aqId) => supabase.rpc('submit_answer', { p_assignment_question_id: aqId });
 export const revealHint = (aqId) => supabase.rpc('reveal_hint', { p_assignment_question_id: aqId });
 export const revealSolution = (aqId) => supabase.rpc('reveal_solution', { p_assignment_question_id: aqId });

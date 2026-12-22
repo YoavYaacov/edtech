@@ -20,11 +20,12 @@ test("provider/model/timeout defaults", () => {
   const a = createGeminiAdapter({ apiKey: KEY });
   assert.equal(a.provider, "google");
   assert.equal(a.model, "gemini-3.5-flash-lite");
-  assert.equal(PROMPT_VERSION, "ai-review-v2");
+  assert.equal(PROMPT_VERSION, "ai-review-v3");
 });
 
-test("G. Structured Output: valid result accepted; exactly 8 fields", () => {
-  assert.deepEqual(RESULT_KEYS.length, 8);
+test("G. Structured Output: valid result accepted; exactly 10 fields (v3 adds the AI-use pair)", () => {
+  assert.deepEqual(RESULT_KEYS.length, 10);
+  for (const l of ["low", "medium", "high"]) assert.equal(validateResult({ ...GOOD_RESULT, ai_use_likelihood: l }).ai_use_likelihood, l);
   assert.deepEqual(validateResult(GOOD_RESULT), GOOD_RESULT);
   for (const v of ["correct", "partial", "needs_fix", "incorrect"]) assert.equal(validateResult({ ...GOOD_RESULT, proposed_verdict: v }).proposed_verdict, v);
 });
@@ -47,6 +48,11 @@ test("G2. Structured Output: every violation is rejected as invalid_output", () 
     ["warnings non-string item", { ...GOOD_RESULT, warnings: [1] }],
     ["extra field", { ...GOOD_RESULT, extra: 1 }],
     ["mistake tag ids NOT allowed in round 1", { ...GOOD_RESULT, proposed_mistake_tag_ids: [] }],
+    ["ai likelihood unknown value", { ...GOOD_RESULT, ai_use_likelihood: "certain" }],
+    ["ai likelihood not string", { ...GOOD_RESULT, ai_use_likelihood: 2 }],
+    ["ai signals not array", { ...GOOD_RESULT, ai_use_signals: "x" }],
+    ["ai signals non-string item", { ...GOOD_RESULT, ai_use_signals: [3] }],
+    ["ai signals too many", { ...GOOD_RESULT, ai_use_signals: Array(9).fill("x") }],
   ];
   for (const k of RESULT_KEYS) { const { [k]: _omit, ...rest } = GOOD_RESULT as any; bad.push([`missing ${k}`, rest]); }
   for (const [name, v] of bad) assert.throws(() => validateResult(v), (e: any) => e.errorType === "invalid_output", name);
@@ -76,7 +82,9 @@ test("F. PII: identifiers are redacted; whitelist keys only; nothing identifying
     body_md: `שאלה של ${TEACHER_NAME}`,
   });
   const p = assemblePayload(raw, caller);
-  assert.deepEqual(Object.keys(p).sort(), ["question", "reference", "student_answer"]);
+  assert.deepEqual(Object.keys(p).sort(), ["aids", "context", "process", "question", "reference", "student_answer"]);
+  assert.deepEqual(Object.keys(p.context).sort(), ["course", "subject", "topics_learned", "topics_learning"]);
+  assert.deepEqual(Object.keys(p.aids).sort(), ["final_answer_seen_before_submission", "hints_opened", "solution_seen_before_submission"]);
   assert.deepEqual(Object.keys(p.question).sort(), ["body_md", "programming_language", "question_type", "starter_code", "title"]);
   assert.deepEqual(Object.keys(p.reference!).sort(), ["explanation_md", "solution_code"]);
   assert.ok(p.student_answer.includes("[REDACTED]"));
@@ -233,7 +241,9 @@ test("prompt v2: the language line is an authoritative trusted label (csharp -> 
   assert.equal(languageLabel("java"), "Java");
   assert.equal(languageLabel(null), "n/a");
   const base = { question: { title: "t", question_type: "code", programming_language: "csharp", body_md: "b", starter_code: "" },
-    reference: null, student_answer: "class A {}" } as any;
+    reference: null, student_answer: "class A {}",
+    context: { course: "", subject: "programming", topics_learning: [], topics_learned: [] },
+    aids: { hints_opened: [], solution_seen_before_submission: false, final_answer_seen_before_submission: false }, process: null } as any;
   const { system, user } = _bp(base, "abc123");
   assert.match(user, /Programming language: C#/);
   assert.match(system, /PROGRAMMING LANGUAGE \(authoritative\)/);

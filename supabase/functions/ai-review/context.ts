@@ -18,6 +18,26 @@ export interface RawSubmission {
   starter_code: string | null;
   solution_code: string | null;
   explanation_md: string | null;
+  // ---- context for v3 (all optional: a missing piece never blocks a review) ----
+  attempt_number?: number | null;
+  submitted_at?: string | null; // this attempt
+  course_title?: string | null;
+  course_language?: string | null;
+  topics_learning?: string[]; // topic titles the assignment's classes marked "learning now"
+  topics_learned?: string[]; // ... marked "learned"
+  hints_before?: string[]; // content of hints shown to the student before this attempt
+  solution_seen_before?: boolean;
+  final_answer_seen_before?: boolean;
+  activity?: RawActivity | null; // M15 answer_activity (null before the migration / no data)
+}
+
+// Work-process counters recorded in the student's editor (M15). Counts and times only, never content.
+export interface RawActivity {
+  first_opened_at: string | null;
+  active_seconds: number;
+  paste_count: number;
+  pasted_chars: number;
+  max_paste_chars: number;
 }
 
 export interface CallerInfo {
@@ -37,9 +57,38 @@ export interface ReviewPayload {
   };
   reference: { solution_code: string; explanation_md: string } | null;
   student_answer: string;
+  context: {
+    course: string; // course title as the teacher named it (e.g. a subject + level)
+    subject: "programming" | "general";
+    topics_learning: string[];
+    topics_learned: string[];
+  };
+  aids: {
+    hints_opened: string[];
+    solution_seen_before_submission: boolean;
+    final_answer_seen_before_submission: boolean;
+  };
+  process: {
+    attempt_number: number;
+    minutes_open_to_submit: number | null;
+    active_minutes: number | null;
+    paste_count: number;
+    pasted_chars: number;
+    max_paste_chars: number;
+    answer_chars: number;
+  } | null;
 }
 
-export const PAYLOAD_KEYS = ["question", "reference", "student_answer"] as const;
+export const PAYLOAD_KEYS = ["question", "reference", "student_answer", "context", "aids", "process"] as const;
+export const CONTEXT_KEYS = ["course", "subject", "topics_learning", "topics_learned"] as const;
+export const AIDS_KEYS = ["hints_opened", "solution_seen_before_submission", "final_answer_seen_before_submission"] as const;
+export const PROCESS_KEYS = [
+  "attempt_number", "minutes_open_to_submit", "active_minutes", "paste_count", "pasted_chars", "max_paste_chars", "answer_chars",
+] as const;
+export const MAX_TOPICS = 60;
+const MAX_TOPIC_LEN = 120;
+const MAX_HINTS = 5;
+const MAX_HINT_LEN = 1500;
 export const QUESTION_KEYS = ["title", "body_md", "question_type", "programming_language", "starter_code"] as const;
 export const REFERENCE_KEYS = ["solution_code", "explanation_md"] as const;
 
@@ -78,6 +127,10 @@ export function assertPayloadClean(p: ReviewPayload, known: { ids: string[]; nam
   if (!hasOnlyKeys(p as unknown as Record<string, unknown>, PAYLOAD_KEYS)) throw fail();
   if (!hasOnlyKeys(p.question as unknown as Record<string, unknown>, QUESTION_KEYS)) throw fail();
   if (p.reference && !hasOnlyKeys(p.reference as unknown as Record<string, unknown>, REFERENCE_KEYS)) throw fail();
+  if (!p.context || !hasOnlyKeys(p.context as unknown as Record<string, unknown>, CONTEXT_KEYS)) throw fail();
+  if (!p.aids || !hasOnlyKeys(p.aids as unknown as Record<string, unknown>, AIDS_KEYS)) throw fail();
+  if (p.process && !hasOnlyKeys(p.process as unknown as Record<string, unknown>, PROCESS_KEYS)) throw fail();
+  if (p.process && Object.values(p.process).some((v) => v !== null && typeof v !== "number")) throw fail();
   const s = JSON.stringify(p).toLowerCase();
   for (const id of known.ids) if (s.includes(id.toLowerCase())) throw fail();
   for (const n of known.names) {
@@ -101,6 +154,9 @@ export function assemblePayload(raw: RawSubmission, caller: CallerInfo): ReviewP
   const r = (t: string) => redact(t, known);
 
   const hasRef = !!raw.solution_code?.trim() || !!raw.explanation_md?.trim();
+  const titles = (xs: string[] | undefined) =>
+    [...new Set((xs ?? []).map((x) => x.trim()).filter(Boolean))].slice(0, MAX_TOPICS).map((x) => r(x.slice(0, MAX_TOPIC_LEN)));
+  const programming = !!(raw.programming_language || raw.course_language) || raw.question_type === "code";
   const payload: ReviewPayload = {
     question: {
       title: r(title),
@@ -111,9 +167,43 @@ export function assemblePayload(raw: RawSubmission, caller: CallerInfo): ReviewP
     },
     reference: hasRef ? { solution_code: r(raw.solution_code ?? ""), explanation_md: r(raw.explanation_md ?? "") } : null,
     student_answer: r(answer),
+    context: {
+      course: r((raw.course_title ?? "").trim().slice(0, 200)),
+      subject: programming ? "programming" : "general",
+      topics_learning: titles(raw.topics_learning),
+      topics_learned: titles(raw.topics_learned),
+    },
+    aids: {
+      hints_opened: (raw.hints_before ?? []).filter((h) => h.trim() !== "").slice(0, MAX_HINTS).map((h) => r(h.slice(0, MAX_HINT_LEN))),
+      solution_seen_before_submission: raw.solution_seen_before === true,
+      final_answer_seen_before_submission: raw.final_answer_seen_before === true,
+    },
+    process: processSignals(raw, answer),
   };
   assertPayloadClean(payload, known);
   return payload;
+}
+
+const nonNeg = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
+const minutes = (ms: number) => Math.round((ms / 60000) * 10) / 10;
+
+// Numbers only (no timestamps, no content). null when the app recorded nothing for this answer.
+export function processSignals(raw: RawSubmission, answer: string): ReviewPayload["process"] {
+  const a = raw.activity;
+  if (!a) return null;
+  const opened = a.first_opened_at ? Date.parse(a.first_opened_at) : NaN;
+  const submitted = raw.submitted_at ? Date.parse(raw.submitted_at) : NaN;
+  const span = Number.isFinite(opened) && Number.isFinite(submitted) && submitted >= opened ? minutes(submitted - opened) : null;
+  const active = nonNeg(a.active_seconds);
+  return {
+    attempt_number: Math.max(1, nonNeg(raw.attempt_number ?? 1)),
+    minutes_open_to_submit: span,
+    active_minutes: active > 0 ? minutes(active * 1000) : null,
+    paste_count: nonNeg(a.paste_count),
+    pasted_chars: nonNeg(a.pasted_chars),
+    max_paste_chars: nonNeg(a.max_paste_chars),
+    answer_chars: answer.length,
+  };
 }
 
 // Stable JSON (sorted keys) => reproducible hash.

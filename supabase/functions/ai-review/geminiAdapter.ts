@@ -6,7 +6,7 @@
 import { AiReviewError } from "./errors.ts";
 import type { ReviewPayload } from "./context.ts";
 import { buildPrompt, newBoundary } from "./prompt.ts";
-import { RESULT_JSON_SCHEMA, validateResult } from "./schema.ts";
+import { enforceAiUseSeparation, RESULT_JSON_SCHEMA, validateResult } from "./schema.ts";
 import type { ReviewResult } from "./schema.ts";
 import type { ReviewProvider } from "./provider.ts";
 import { logRetry, runWithRetry } from "./retry.ts";
@@ -104,7 +104,7 @@ export function createGeminiAdapter(cfg: GeminiConfig): ReviewProvider {
       } catch {
         throw new AiReviewError("invalid_output", "not_json");
       }
-      return validateResult(parsed);
+      return enforceAiUseSeparation(validateResult(parsed));
     } finally {
       clearTimeout(timer);
     }

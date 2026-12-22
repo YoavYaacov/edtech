@@ -102,6 +102,12 @@ export function makeDb() {
   const answer_submissions = answers.filter((x) => x.status === 'submitted').map((x, i) => ({ id: `sub-${x.id}`, answer_id: x.id, attempt_number: 1, content: x.content,
     submitted_at: x.submitted_at, feedback: x.assignment_question_id === 'a1q2' ? null : { verdict: i % 3 === 0 ? 'correct' : i % 3 === 1 ? 'partial' : 'correct',
       message_md: i % 3 === 1 ? 'כיוון נכון. שימו לב לחישוב האיבר האחרון.' : 'כל הכבוד.', released_at: day(-1), return_for_revision: false } }));
+  // M15 work-process counters (teacher's review screen). a1q2 looks like one ready answer pasted in a few minutes.
+  const minsBefore = (iso, m) => new Date(Date.parse(iso) - m * 60000).toISOString();
+  const activity = [
+    { assignment_question_id: 'a1q1', student_id: 's1', first_opened_at: minsBefore(day(-1), 26), active_seconds: 1140, paste_count: 0, pasted_chars: 0, max_paste_chars: 0 },
+    { assignment_question_id: 'a1q2', student_id: 's1', first_opened_at: minsBefore(day(-1), 3), active_seconds: 70, paste_count: 1, pasted_chars: 21, max_paste_chars: 21 },
+  ];
   const hints = assignment_questions.filter((q) => !isStem(q)).flatMap((q) => [1, 2].map((level) => ({ assignment_question_id: q.id, level, content_md: level === 1 ? 'התחילו מחישוב ההפרש בין איברים עוקבים.' : 'השתמשו בנוסחת האיבר הכללי.' })));
   const solutions = assignment_questions.filter((q) => !isStem(q)).map((q) => ({ assignment_question_id: q.id, solution_code: null, explanation_md: 'פתרון לדוגמה עם הסבר שלב אחר שלב.' }));
   const posts = [
@@ -147,7 +153,7 @@ export function makeDb() {
     topic_study_status: [...topic_study_status, ...topics.filter((t) => t.parent_id && t.course_id === 'c1').slice(0, 4)
       .map((t, j) => ({ class_id: 'kp48', course_id: 'c1', topic_id: t.id, status: j < 2 ? 'learned' : j === 2 ? 'learning' : 'not_learned' }))],
     assignments, assignment_students, assignment_classes: [...assignment_classes, { assignment_id: 'a1', class_id: 'kp48', created_at: NOW }], teacherSubmitted, lessons, lesson_versions,
-    assignment_questions, answers, answer_submissions, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml },
+    assignment_questions, answers, answer_submissions, activity, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml },
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
     // C5: the demo student's unread "new post on the board" notification (for the first post of יא׳ 1)
     boardNotes: [{ id: 'bn1', post_id: posts[0]?.id, class_id: 'k1', class_title: 'יא׳ 1', course_id: 'c1',

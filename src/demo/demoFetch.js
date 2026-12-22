@@ -101,6 +101,7 @@ const tables = {
   // review screen (feedback box demo): the made-up student's answers and attempts, with the feedback row id the screen keys on
   answers: () => db.answers.map(({ id, assignment_question_id, student_id, status }) => ({ id, assignment_question_id, student_id, status })),
   answer_submissions: () => db.answer_submissions.map((x) => ({ ...x, feedback: x.feedback ? { id: `fb-${x.id}`, returned_at: null, ...x.feedback } : null })),
+  answer_activity: () => db.activity ?? [],
   questions: () => db.questions.map((q) => ({ ...q, question_parts: [{ count: db.qparts.filter((x) => x.question_id === q.id).length }] })),
   question_images: () => db.qimages,
   question_parts: () => db.qparts,
@@ -413,6 +414,20 @@ function rpc(name, a) {
   }
 }
 
+// Demo only: a canned ai-review proposal (no AI call). One answer shows the teacher-only AI-use chip at "medium".
+function demoAiReview(submissionId) {
+  const suspicious = submissionId === 'sub-an-a1q2';
+  return { status: 'ok', run_id: 'demo-run', result: {
+    proposed_verdict: suspicious ? 'correct' : 'partial',
+    teacher_analysis: suspicious ? 'הנוסחה והחישוב נכונים: $S_{20} = \\frac{20(3+79)}{2} = 820$.' : 'הדרך נכונה, אבל חסר הסבר איך נמצא האיבר האחרון.',
+    proposed_student_feedback: suspicious ? 'חישוב נכון ומסודר. בפעם הבאה כתבו גם איך מצאתם את האיבר העשרים.' : 'כיוון נכון. הוסיפו את השלב שבו מוצאים את האיבר האחרון.',
+    recommend_return_for_revision: false, return_for_revision_reason: 'טעות מקומית בלבד.', confidence: 0.8,
+    needs_teacher_attention: false, warnings: [],
+    ai_use_likelihood: suspicious ? 'medium' : 'low',
+    ai_use_signals: suspicious ? ['כל התשובה הגיעה בהדבקה אחת', 'פחות משתי דקות פעילות מהפתיחה להגשה', 'שימוש בסימן · לכפל, שלא מופיע בשאר העבודות'] : [],
+  } };
+}
+
 export async function demoFetch(input, init = {}) {
   const req = input instanceof Request ? input : null;
   const url = new URL(req ? req.url : String(input));
@@ -432,6 +447,7 @@ export async function demoFetch(input, init = {}) {
     return J({ Key: `${upload[1]}/${path}`, Id: uid('o') });
   }
   if (url.pathname.startsWith('/storage/')) return J([]);
+  if (url.pathname.startsWith('/functions/v1/ai-review')) return J(demoAiReview(body?.submission_id));
   if (url.pathname.startsWith('/rest/v1/rpc/')) {
     const out = rpc(url.pathname.split('/').pop(), body ?? {});
     return out?.__error ? J({ code: 'P0002', message: 'not found', details: '', hint: '' }, 400) : J(out);
