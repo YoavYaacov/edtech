@@ -35,12 +35,16 @@ export async function fetchReviewData(assignmentId) {
   const units = reviewUnits(q.data);
   const aqIds = units.map((x) => x.id);
 
-  const [answers, reveals, topics] = await Promise.all([
+  const [answers, reveals, topics, activity] = await Promise.all([
     aqIds.length ? supabase.from('answers').select('id, assignment_question_id, student_id, status').in('assignment_question_id', aqIds)
       : { data: [] },
     aqIds.length ? supabase.from('question_reveals').select('assignment_question_id, student_id, kind, level, revealed_by, revealed_at')
       .in('assignment_question_id', aqIds) : { data: [] },
     supabase.from('topics').select('id, parent_id, title, position, is_archived').eq('course_id', a.data.course_id),
+    // M15 work-process counters. Optional: before the migration (or on any error) the screen works without them.
+    aqIds.length ? supabase.from('answer_activity')
+      .select('assignment_question_id, student_id, first_opened_at, active_seconds, paste_count, pasted_chars, max_paste_chars')
+      .in('assignment_question_id', aqIds) : { data: [] },
   ]);
   if (answers.error || reveals.error || topics.error) return { data: null, error: answers.error || reveals.error || topics.error };
   const answerIds = answers.data.map((x) => x.id);
@@ -66,6 +70,7 @@ export async function fetchReviewData(assignmentId) {
       assignment: a.data, questions: units,
       students: r.data.map((x) => x.student).filter(Boolean).sort((x, y) => x.full_name.localeCompare(y.full_name, 'he')),
       tags: tags.data, topics: topics.data, answers: answers.data, reveals: reveals.data, submissions,
+      activity: activity.error ? [] : (activity.data ?? []),
       notes: notes.data, marks: marks.data,
     },
     error: null,

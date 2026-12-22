@@ -83,15 +83,18 @@ test("E. valid request: context assembled server-side, audit run recorded, exact
     },
     reference: { solution_code: "int sum(int a, int b) { return a + b; }", explanation_md: "מחזירים a+b." },
     student_answer: "int sum(int a, int b) { return a + b }",
+    context: { course: "", subject: "programming", topics_learning: [], topics_learned: [] },
+    aids: { hints_opened: [], solution_seen_before_submission: false, final_answer_seen_before_submission: false },
+    process: null,
   });
   const run = h.runs[0];
   assert.equal(run.status, "ok");
   assert.equal(run.provider, "google");
   assert.equal(run.model, "gemini-3.5-flash-lite");
-  assert.equal(run.prompt_version, "ai-review-v2");
+  assert.equal(run.prompt_version, "ai-review-v3");
   assert.match(run.input_hash, /^[0-9a-f]{64}$/);
   assert.deepEqual(run.structured_result, GOOD_RESULT);
-  assert.equal(Object.keys(body.result).length, 8);
+  assert.equal(Object.keys(body.result).length, 10);
   assert.ok(!("proposed_mistake_tag_ids" in body.result));
 });
 

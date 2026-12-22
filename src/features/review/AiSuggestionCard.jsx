@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Sparkles } from 'lucide-react';
+import { AlertTriangle, Bot, Sparkles } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Markdown from '../../components/markdown/Markdown';
+import { useTooltip } from '../../components/ui/Tooltip';
 import { getCachedAiReview, getInflightAiReview, runAiReview } from './reviewApi';
 import { aiReview as t, verdictLabels } from '../../i18n/he';
 import styles from './review.module.css';
@@ -17,6 +18,32 @@ export const mergeFeedbackText = (current, suggested, how) =>
   how === 'append' && current.trim() !== '' ? `${current.replace(/\s+$/, '')}\n\n${suggested}` : suggested;
 
 const errorText = (type) => t.errors[type] ?? t.errors.fallback;
+const AI_TONE = { low: 'mint', medium: 'butter', high: 'rose' };
+
+// Teacher-only estimate of possible AI use. A small pastel chip; a click shows the concrete signals.
+// Kept apart from the verdict and the student feedback on purpose (it changes neither).
+export function AiUseBadge({ aiUse }) {
+  const [open, setOpen] = useState(false);
+  const level = t.aiUse.levels[aiUse.level];
+  const tip = useTooltip(t.aiUse.tip(level));
+  return (
+    <>
+      <button type="button" className={styles.aiUseChip} data-tone={AI_TONE[aiUse.level]} aria-expanded={open}
+        aria-controls="ai-use-signals" aria-label={t.aiUse.tip(level)} data-testid="ai-use-badge"
+        {...tip.triggerProps} onClick={(e) => { tip.triggerProps.onClick(e); setOpen((v) => !v); }}>
+        <Bot size={14} aria-hidden="true" /> {t.aiUse.short(level)}
+      </button>
+      {tip.node}
+      {open && (
+        <div id="ai-use-signals" className={styles.aiUsePanel} data-tone={AI_TONE[aiUse.level]}>
+          <strong>{t.aiUse.title}</strong>
+          {aiUse.signals.length ? <ul>{aiUse.signals.map((x, i) => <li key={i}>{x}</li>)}</ul> : <p>{t.aiUse.none}</p>}
+          <p className={styles.muted}>{t.aiUse.note}</p>
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function AiSuggestionCard({ submissionId, verdict, message, onUseVerdict, onUseMessage }) {
   const [state, setState] = useState(() => {
@@ -80,6 +107,7 @@ export default function AiSuggestionCard({ submissionId, verdict, message, onUse
       <div className={styles.aiHead}>
         <h3 id="ai-title" className={styles.aiTitle}><Sparkles size={16} aria-hidden="true" /> {t.title}</h3>
         {d && <span className={styles.aiBadge}>{t.badge}</span>}
+        {d?.aiUse && <AiUseBadge key={submissionId} aiUse={d.aiUse} />}
       </div>
 
       {state.status === 'idle' && <p className={styles.muted}>{t.hint}</p>}

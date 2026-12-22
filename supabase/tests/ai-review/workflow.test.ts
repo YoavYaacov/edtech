@@ -97,6 +97,9 @@ test("store: assembles a RawSubmission from embedded rows (object or array embed
     submission_id: SUBMISSION_ID, owner_id: TEACHER_ID, student_id: STUDENT_ID, student_name: "Dana", content: "answer",
     title: "t", body_md: "b", question_type: "code", programming_language: "java", starter_code: "s",
     solution_code: "sol", explanation_md: "exp",
+    attempt_number: null, submitted_at: null, course_title: null, course_language: null,
+    topics_learning: [], topics_learned: [], hints_before: [], solution_seen_before: false, final_answer_seen_before: false,
+    activity: null,
   });
   assert.ok(!/email|phone|auth\.|parent|family/i.test(SUBMISSION_SELECT));
   assert.ok(log.filter((l) => l.startsWith("user.select(profiles)")).every((l) => l.endsWith(":full_name")));
@@ -108,4 +111,73 @@ test("store: assembles a RawSubmission from embedded rows (object or array embed
 test("store: RLS hides the row -> null (not found)", async () => {
   const store = createStore(fakeClient({}, [], "user"), fakeClient({}, [], "admin"));
   assert.equal(await store.loadSubmission(SUBMISSION_ID), null);
+});
+
+// Richer fake: chained filters, awaitable lists, per-table rows.
+function listClient(rows: Record<string, any[]>, log: string[], fail: string[] = []) {
+  return {
+    from(table: string) {
+      const filters: [string, string, unknown][] = [];
+      const match = () => (rows[table] ?? []).filter((r) => filters.every(([op, k, v]) =>
+        op === "eq" ? r[k] === v : (v as unknown[]).includes(r[k])));
+      const res = (data: unknown) => (fail.includes(table) ? { data: null, error: { message: "relation does not exist" } } : { data, error: null });
+      const q: any = {
+        select(cols: string) { log.push(`select(${table}):${cols}`); return q; },
+        eq(k: string, v: unknown) { filters.push(["eq", k, v]); return q; },
+        in(k: string, v: unknown[]) { filters.push(["in", k, v]); return q; },
+        maybeSingle: async () => res(match()[0] ?? null),
+        then(ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) { return Promise.resolve(res(match())).then(ok, bad); },
+      };
+      return q;
+    },
+  };
+}
+
+const AQ = "00000000-0000-4000-8000-0000000000c1";
+const ASG = "00000000-0000-4000-8000-0000000000e1";
+const fullRows = (over: Record<string, any[]> = {}) => ({
+  answer_submissions: [{ id: SUBMISSION_ID, content: "ans", attempt_number: 2, submitted_at: "2026-12-20T10:30:00Z",
+    answer: { student_id: STUDENT_ID, assignment_question: { id: AQ, title: "t", body_md: "b", question_type: "text", programming_language: null,
+      starter_code: "", assignment: { id: ASG, owner_id: TEACHER_ID, course: { title: "מתמטיקה 5 יח\"ל", programming_language: null } }, solution: null } } }],
+  profiles: [{ id: STUDENT_ID, full_name: "Dana" }],
+  question_reveals: [
+    { assignment_question_id: AQ, student_id: STUDENT_ID, kind: "hint", level: 1, revealed_at: "2026-12-20T10:00:00Z" },
+    { assignment_question_id: AQ, student_id: STUDENT_ID, kind: "hint", level: 2, revealed_at: "2026-12-20T11:00:00Z" }, // after: ignored
+    { assignment_question_id: AQ, student_id: STUDENT_ID, kind: "solution", level: null, revealed_at: "2026-12-20T10:10:00Z" },
+  ],
+  assignment_question_hints: [{ assignment_question_id: AQ, level: 2, content_md: "h2" }, { assignment_question_id: AQ, level: 1, content_md: "h1" }],
+  assignment_classes: [{ assignment_id: ASG, class_id: "k1" }],
+  topic_study_status: [{ class_id: "k1", topic_id: "t1", status: "learning" }, { class_id: "k1", topic_id: "t2", status: "learned" },
+    { class_id: "k9", topic_id: "t3", status: "learned" }],
+  topics: [{ id: "t1", title: "נגזרות" }, { id: "t2", title: "פונקציות" }, { id: "t3", title: "אחר" }],
+  answer_activity: [{ assignment_question_id: AQ, student_id: STUDENT_ID, first_opened_at: "2026-12-20T10:20:00Z", active_seconds: 300,
+    paste_count: 1, pasted_chars: 3, max_paste_chars: 3 }],
+  ...over,
+});
+
+test("store v3: course, class topics, aids before this attempt and work-process counters are loaded under RLS", async () => {
+  const log: string[] = [];
+  const store = createStore(listClient(fullRows(), log), fakeClient({}, [], "admin"));
+  const raw = (await store.loadSubmission(SUBMISSION_ID))!;
+  assert.equal(raw.course_title, "מתמטיקה 5 יח\"ל");
+  assert.deepEqual(raw.topics_learning, ["נגזרות"]);
+  assert.deepEqual(raw.topics_learned, ["פונקציות"]);
+  assert.deepEqual(raw.hints_before, ["h1"], "only hints opened before this attempt");
+  assert.equal(raw.solution_seen_before, true);
+  assert.equal(raw.final_answer_seen_before, false);
+  assert.equal(raw.attempt_number, 2);
+  assert.deepEqual(raw.activity, { assignment_question_id: AQ, student_id: STUDENT_ID, first_opened_at: "2026-12-20T10:20:00Z",
+    active_seconds: 300, paste_count: 1, pasted_chars: 3, max_paste_chars: 3 });
+  assert.ok(log.includes("select(answer_activity):first_opened_at, active_seconds, paste_count, pasted_chars, max_paste_chars"));
+  assert.ok(!log.some((l) => /email|phone/.test(l)));
+});
+
+test("store v3: optional context that fails (e.g. answer_activity before M15) never blocks the review", async () => {
+  const store = createStore(listClient(fullRows(), [], ["answer_activity", "topic_study_status", "question_reveals"]), fakeClient({}, [], "admin"));
+  const raw = (await store.loadSubmission(SUBMISSION_ID))!;
+  assert.equal(raw.content, "ans");
+  assert.equal(raw.activity, null);
+  assert.deepEqual(raw.topics_learning, []);
+  assert.deepEqual(raw.hints_before, []);
+  assert.equal(raw.solution_seen_before, false);
 });

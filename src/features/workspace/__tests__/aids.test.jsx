@@ -4,6 +4,7 @@ import { hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAs
 
 const calls = [];
 vi.mock('../workspaceApi', () => ({
+  recordAnswerActivity: vi.fn(async () => ({ data: null, error: null })),
   reportProgress: vi.fn(async (id, st) => { calls.push([id, st]); return globalThis.__progressResult ?? { data: { ok: true, state: st }, error: null }; }),
   revealAnswer: vi.fn(async () => globalThis.__revealResult ?? { data: { ok: true }, error: null }),
   fetchFinalAnswer: vi.fn(async () => globalThis.__finalRows ?? { data: [{ content_md: 'FINAL-42' }], error: null }),

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Eye, FilePen, Lightbulb, Pencil, RotateCcw, Send, SkipForward } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, ClipboardPaste, Clock, Eye, FilePen, Lightbulb, Pencil, RotateCcw, Send, SkipForward, Timer } from 'lucide-react';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -13,7 +13,9 @@ import { AssignmentQuestionImages } from '../../components/media/QuestionImages'
 import FeedbackForm, { isReady } from './FeedbackForm';
 import { fetchReference, fetchReviewData, sendFeedbackToStudent } from './reviewApi';
 import { useAsync } from '../../lib/useAsync';
-import { errors, formatDateTime, languages, nav, questionLabels as L, release as rl, review as t, workspace as wt } from '../../i18n/he';
+import { useTooltip } from '../../components/ui/Tooltip';
+import { activityStats } from './activityStats';
+import { answerActivity as at, errors, formatDateTime, languages, nav, questionLabels as L, release as rl, review as t, workspace as wt } from '../../i18n/he';
 
 const STATE_ICON = { none: CircleDashed, in_progress: Pencil, pending: Clock, pending_draft: FilePen, reviewed: CheckCircle2, returned: RotateCcw };
 import styles from './review.module.css';
@@ -212,6 +214,7 @@ function ReviewView({ data, reload, flash, setFlash }) {
           <QuestionPanel aq={aq} />
           <SubmissionPanel key={`${student.id}:${aq.id}`} aq={aq} answer={answer} subs={subs}
             reveals={data.reveals.filter((r) => r.student_id === student.id && r.assignment_question_id === aq.id)}
+            activity={(data.activity ?? []).find((r) => r.student_id === student.id && r.assignment_question_id === aq.id) ?? null}
             studentId={student.id} forms={forms} setForms={setForms} data={data}
             registerFlush={(f) => { flushRef.current = f; }}
             onDone={(msg) => { setFlash(msg); reload(); }}
@@ -319,7 +322,28 @@ function QuestionPanel({ aq }) {
   );
 }
 
-function SubmissionPanel({ aq, answer, subs, reveals, studentId, forms, setForms, data, onConflict, registerFlush, onDone }) {
+// M15 work-process counters for the teacher (time, pastes). Numbers only; nothing when nothing was recorded.
+function ActivityLine({ stats }) {
+  const timeTip = useTooltip(at.timeTip);
+  const pasteTip = useTooltip(stats ? at.pastesTip(stats.maxPaste, stats.answerChars) : '');
+  if (!stats) return null;
+  const time = at.time(stats.span, stats.active);
+  return (
+    <p className={styles.revealLine} data-testid="activity-line">
+      {time && (
+        <span className={styles.activityChip} tabIndex={0} {...timeTip.triggerProps}>
+          <Timer size={15} aria-hidden="true" /> {time}{stats.earlier ? ` (${at.earlier})` : ''}
+        </span>
+      )}
+      <span className={styles.activityChip} data-flag={stats.bigPaste} tabIndex={0} {...pasteTip.triggerProps}>
+        <ClipboardPaste size={15} aria-hidden="true" /> {at.pastes(stats.pastes, stats.pastedChars)}
+      </span>
+      {timeTip.node}{pasteTip.node}
+    </p>
+  );
+}
+
+function SubmissionPanel({ aq, answer, subs, reveals, activity, studentId, forms, setForms, data, onConflict, registerFlush, onDone }) {
   const [selected, setSelected] = useState(subs.length ? subs[subs.length - 1].id : null);
   const sub = subs.find((s) => s.id === selected);
   const hintReveals = reveals.filter((r) => r.kind === 'hint');
@@ -347,6 +371,7 @@ function SubmissionPanel({ aq, answer, subs, reveals, studentId, forms, setForms
             {sub && (
               <>
                 <p className={styles.muted}>{t.submittedAt}: {formatDateTime(sub.submitted_at)}</p>
+                <ActivityLine stats={activityStats(activity, sub)} />
                 {aq.question_type === 'code'
                   ? <CodeEditor value={sub.content} readOnly minHeight="140px" language={aq.programming_language || 'java'} label={t.answer} />
                   : <div className={styles.textAnswer}><Markdown>{sub.content}</Markdown></div>}

@@ -251,3 +251,41 @@ describe('failures', () => {
     await waitFor(() => expect(screen.queryByText('מנתח את התשובה...')).toBeNull());
   });
 });
+
+describe('AI-use badge (prompt v3, teacher-only)', () => {
+  it('shows a small chip; a click reveals the signals and the "not proof" note; verdict and feedback untouched', async () => {
+    api.runAiReview.mockResolvedValue(proposal({ aiUse: { level: 'medium', signals: ['הערות באנגלית מלוטשות', 'הדבקה של רוב התשובה'] } }));
+    const user = userEvent.setup();
+    const s = spies();
+    render(<Host spies={s} />);
+    await user.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    const chip = await screen.findByTestId('ai-use-badge');
+    expect(chip).toHaveTextContent('AI: בינונית');
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('הערות באנגלית מלוטשות')).toBeNull();
+    await user.click(chip);
+    expect(chip).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('הערות באנגלית מלוטשות')).toBeInTheDocument();
+    expect(screen.getByText(/לא הוכחה/)).toBeInTheDocument();
+    expect(s.verdict).not.toHaveBeenCalled();
+    expect(s.message).not.toHaveBeenCalled();
+  });
+
+  it('a v2 result (no estimate) renders without a chip', async () => {
+    api.runAiReview.mockResolvedValue(proposal());
+    const user = userEvent.setup();
+    render(<Host spies={spies()} />);
+    await user.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await screen.findByText('האלגוריתם נכון, חסר נקודה-פסיק.');
+    expect(screen.queryByTestId('ai-use-badge')).toBeNull();
+  });
+
+  it('copying the student feedback never carries the AI-use signals', async () => {
+    api.runAiReview.mockResolvedValue(proposal({ aiUse: { level: 'high', signals: ['סימן'] } }));
+    const user = userEvent.setup();
+    render(<Host spies={spies()} />);
+    await user.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await user.click(await screen.findByRole('button', { name: 'השתמש במשוב המוצע' }));
+    expect(screen.getByTestId('m').textContent).toBe('עבודה טובה, שים לב לנקודה-פסיק.');
+  });
+});

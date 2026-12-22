@@ -23,6 +23,8 @@ export const GOOD_RESULT: ReviewResult = {
   confidence: 0.8,
   needs_teacher_attention: false,
   warnings: [],
+  ai_use_likelihood: "low",
+  ai_use_signals: [],
 };
 
 export function rawSubmission(over: Partial<RawSubmission> = {}): RawSubmission {
