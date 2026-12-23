@@ -155,6 +155,37 @@ table.hv-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm)
 /* compact stack frames so the call-stack lab fits one screen */
 .sl-frame { min-height: 2.25rem; padding: 2px var(--space-3); }
 .sl-stack { min-height: 5rem; gap: 4px; }
+/* 23.12 rebuild: colour, bidi and phone fixes */
+.hv-formula math { overflow: visible; }
+.doll.c1 { background: var(--lavender-50); border-color: var(--lavender-700); color: var(--lavender-700); }
+.doll.c2 { background: var(--sky-50); border-color: var(--sky-700); color: var(--sky-700); }
+.doll.c3 { background: var(--peach-50); border-color: var(--peach-700); color: var(--peach-700); }
+.doll.c4 { background: var(--rose-50); border-color: var(--rose-700); color: var(--rose-700); }
+.doll.c5 { background: var(--butter-50); border-color: var(--butter-700); color: var(--butter-700); }
+.doll[data-last="true"] { background: var(--mint-50); border-color: var(--mint-700); color: var(--mint-700); }
+.fact-code .ln { display: block; margin: 0 calc(var(--space-4) * -1); padding: 0 var(--space-4); border-inline-start: 4px solid transparent; }
+.fact-code .stopline { background: rgba(127,214,168,.16); border-left-color: #7FD6A8; }
+.fact-code .stepline { background: rgba(245,177,132,.16); border-left-color: #F5B184; }
+.code-key { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: calc(var(--space-2) * -1); }
+.ck { padding: 2px var(--space-3); border-radius: 999px; font-size: var(--fs-xs); font-weight: 600; }
+.ck.stop { background: var(--mint-50); color: var(--mint-700); }
+.ck.step { background: var(--peach-50); color: var(--peach-700); }
+.fib-edge { stroke: var(--border); stroke-width: 1.5; }
+.fib-node { stroke-width: 2; }
+.fib-node.inner { fill: var(--lavender-50); stroke: var(--lavender-700); }
+.fib-node.leaf { fill: var(--mint-50); stroke: var(--mint-700); }
+.fib-node.hit { fill: var(--peach-50); stroke: var(--peach-700); stroke-width: 3; }
+.fib-label { fill: var(--text); font-size: 13px; font-weight: 600; font-family: var(--font-ui); }
+.takeaways { list-style: none; padding: 0; margin: var(--space-3) 0; display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .takeaways { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.takeaways li { border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); border: 1px solid; display: flex; flex-direction: column; gap: 2px; }
+.takeaways b { font-size: var(--fs-md, 1rem); }
+.takeaways span { color: var(--text); font-size: var(--fs-sm); }
+.takeaways .t1 { background: var(--lavender-50); border-color: var(--lavender-200); } .takeaways .t1 b { color: var(--lavender-700); }
+.takeaways .t2 { background: var(--sky-50); border-color: var(--sky-200); } .takeaways .t2 b { color: var(--sky-700); }
+.takeaways .t3 { background: var(--rose-50); border-color: var(--rose-200); } .takeaways .t3 b { color: var(--rose-700); }
+.takeaways .t4 { background: var(--mint-50); border-color: var(--mint-200); } .takeaways .t4 b { color: var(--mint-700); }
+.hv-code .gap { unicode-bidi: isolate; font-family: var(--font-ui); font-size: .8rem; padding: 0 .5rem; border: 1px dashed #F39BB2; border-radius: 6px; color: #F6C9D3; }
 </style>
 <script type="application/json" id="hevanti-manifest">{"format": 1, "lessonId": "recursion-call-stack", "title": "רקורסיה: מה קורה בזיכרון", "subject": "מדעי המחשב - מבני נתונים", "topicIds": ["e1f6a362-f48b-488a-ad60-9f4bf618a4d6", "b9563f8f-cb93-45b5-bf66-4acb3e060209"], "contentVersion": "1.0", "grade": "י\"א", "level": "בסיסי-בינוני"}</script>
 </head>
@@ -194,11 +225,8 @@ table.hv-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm)
     <h2>עצרת: הדוגמה הקלאסית</h2>
     <p>עצרת של <span class="hv-ltr">n</span> היא מכפלת המספרים מ־1 עד <span class="hv-ltr">n</span>, ואפשר להגדיר אותה דרך עצמה:</p>
     <div class="hv-formula"><math display="block"><mrow><mi>n</mi><mo>!</mo><mo>=</mo><mi>n</mi><mo>·</mo><mo>(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>!</mo></mrow></math><math display="block"><mrow><mn>1</mn><mo>!</mo><mo>=</mo><mn>1</mn></mrow></math></div>
-<pre class="hv-code" aria-label="קוד Java של factorial"><span class="kw">public static int</span> factorial(<span class="kw">int</span> n) {
-    <span class="kw">if</span> (n &lt;= <span class="nm">1</span>)            <span class="cm">// תנאי עצירה</span>
-        <span class="kw">return</span> <span class="nm">1</span>;
-    <span class="kw">return</span> n * factorial(n - <span class="nm">1</span>);   <span class="cm">// צעד רקורסיבי</span>
-}</pre>
+<pre class="hv-code fact-code" aria-label="קוד Java של factorial. שורות 2 ו־3 הן תנאי העצירה, שורה 4 היא הצעד הרקורסיבי"><span class="ln"><span class="kw">public static int</span> factorial(<span class="kw">int</span> n) {</span><span class="ln stopline">    <span class="kw">if</span> (n &lt;= <span class="nm">1</span>)</span><span class="ln stopline">        <span class="kw">return</span> <span class="nm">1</span>;</span><span class="ln stepline">    <span class="kw">return</span> n * factorial(n - <span class="nm">1</span>);</span><span class="ln">}</span></pre>
+    <div class="code-key"><span class="ck stop">תנאי עצירה</span><span class="ck step">צעד רקורסיבי</span></div>
     <p>הקלט קטן ב־1 בכל קריאה (<code>n - 1</code>), ולכן בסוף מגיעים לתנאי העצירה.</p>
   </section>
 
@@ -247,11 +275,11 @@ table.hv-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm)
 
   <section class="hv-step" data-title="סיכום">
     <h2>מה לקחת מכאן</h2>
-    <ul>
-      <li>פונקציה רקורסיבית = <b>תנאי עצירה</b> + <b>צעד רקורסיבי</b> עם קלט קטן יותר.</li>
-      <li>כל קריאה יוצרת <b>מסגרת במחסנית</b>. המסגרות מתפרקות בסדר הפוך.</li>
-      <li>בלי תנאי עצירה שמגיעים אליו, המחסנית גולשת.</li>
-      <li>קריאה כפולה יוצרת <b>עץ קריאות</b> וחישובים חוזרים: צריך לשים לב לעלות.</li>
+    <ul class="takeaways">
+      <li class="t1"><b>תנאי עצירה + צעד רקורסיבי</b><span>כל פונקציה רקורסיבית צריכה את שניהם, והקלט קטן בכל קריאה.</span></li>
+      <li class="t2"><b>מסגרת לכל קריאה</b><span>המסגרות נערמות במחסנית ומתפרקות בסדר הפוך.</span></li>
+      <li class="t3"><b>בלי עצירה, המחסנית גולשת</b><span>תנאי עצירה שלא מגיעים אליו שקול לתנאי שחסר.</span></li>
+      <li class="t4"><b>קריאה כפולה = עץ</b><span>אותם חישובים חוזרים שוב ושוב, וזה עולה בזמן.</span></li>
     </ul>
     <details class="hv-reveal"><summary>מה קורה למספר הקריאות בפיבונאצ'י כש־n גדל ב־1?</summary>
       <div>הוא גדל בערך פי 1.6. אותם חישובים חוזרים בענפים שונים, ולכן הגרסה הרקורסיבית איטית מאוד כש־n גדול.</div></details>
@@ -328,6 +356,7 @@ table.hv-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm)
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
+  var iso = function (t) { return '\u2066' + t + '\u2069'; }; // keep code and math left-to-right inside Hebrew text
 
   /* ---------- 1. dolls ---------- */
   var dollsEl = $('#dolls'), dollRead = $('#doll-read');
@@ -335,11 +364,11 @@ table.hv-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm)
     dollsEl.textContent = '';
     for (var i = 0; i < n; i++) {                      // largest first (ltr row)
       var d = document.createElement('div'), size = 40 + (n - i) * 14;
-      d.className = 'doll'; d.style.width = size * 0.8 + 'px'; d.style.height = size * 1.15 + 'px';
+      d.className = 'doll c' + ((n - i - 1) % 5 + 1); d.style.width = size * 0.8 + 'px'; d.style.height = size * 1.15 + 'px';
       if (i === n - 1) d.setAttribute('data-last', 'true');
       d.textContent = n - i; dollsEl.appendChild(d);
     }
-    dollRead.textContent = 'count(' + n + ') = 1 + count(' + (n - 1) + ')' + (n === 1 ? '   ← הבובה האחרונה: תנאי עצירה, התשובה 1' : '');
+    dollRead.textContent = n === 1 ? 'הבובה האחרונה: תנאי עצירה, והתשובה היא 1.' : iso('count(' + n + ') = 1 + count(' + (n - 1) + ')');
   });
 
   /* ---------- 2. call-stack lab ---------- */
@@ -352,7 +381,7 @@ table.hv-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm)
       '}'],
     overflow: [
       '<span class="kw">public static int</span> factorial(<span class="kw">int</span> n) {',
-      '    <span class="cm">// אין כאן תנאי עצירה!</span>',
+      '    <span class="gap" dir="rtl">כאן חסר תנאי עצירה</span>',
       '    <span class="kw">return</span> n * factorial(n - <span class="nm">1</span>);',
       '}']
   };
@@ -367,30 +396,30 @@ table.hv-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm)
     function rec(k) {
       var f = { n: k, note: 'נכנסנו לפונקציה', cls: 'run' };
       stack.push(f);
-      snap(L.enter, 'קוראים ל־factorial(' + k + '). נוצרת מסגרת חדשה בראש המחסנית.');
+      snap(L.enter, 'קוראים ל־' + iso('factorial(' + k + ')') + '. נוצרת מסגרת חדשה בראש המחסנית.');
       if (mode === 'normal') {
-        snap(L.test, 'בודקים: האם ' + k + ' ≤ 1? ' + (k <= 1 ? 'כן, הגענו לתנאי העצירה.' : 'לא, צריך להמשיך.'));
+        snap(L.test, 'בודקים: האם ' + iso(k + ' ≤ 1') + '? ' + (k <= 1 ? 'כן, הגענו לתנאי העצירה.' : 'לא, צריך להמשיך.'));
         if (k <= 1) {
           f.note = 'תנאי עצירה: מחזירים 1'; f.cls = 'done';
           snap(L.base, 'מחזירים 1 בלי לקרוא שוב. זו התשובה הראשונה שנקבעת.');
           stack.pop();
-          snap(L.rec, 'המסגרת של factorial(1) נמחקת, והערך 1 חוזר אל הקריאה שמעליה.');
+          snap(L.rec, 'המסגרת של ' + iso('factorial(1)') + ' נמחקת, והערך 1 חוזר אל הקריאה שמעליה.');
           return 1;
         }
       } else if (stack.length >= MAX_DEPTH) {
         f.note = 'אין מקום במחסנית'; f.cls = 'bad';
-        snap(L.rec, 'המחסנית התמלאה. הקריאה הבאה כבר לא נכנסת: StackOverflowError! התוכנית קורסת.', { overflow: true });
+        snap(L.rec, 'המחסנית התמלאה. הקריאה הבאה כבר לא נכנסת: ' + iso('StackOverflowError') + ', והתוכנית קורסת.', { overflow: true });
         return null;
       }
-      f.note = 'ממתינה ל־factorial(' + (k - 1) + ')'; f.cls = 'wait';
-      snap(L.rec, 'מחשבים ' + k + ' * factorial(' + (k - 1) + '). קוראים שוב ומחכים לתשובה.');
+      f.note = 'ממתינה ל־' + iso('factorial(' + (k - 1) + ')'); f.cls = 'wait';
+      snap(L.rec, 'מחשבים ' + iso(k + ' * factorial(' + (k - 1) + ')') + '. קוראים שוב ומחכים לתשובה.');
       var r = rec(k - 1);
       if (r === null) return null;
       var res = k * r;
-      f.note = k + ' × ' + r + ' = ' + res; f.cls = 'done';
-      snap(L.rec, 'חזר הערך ' + r + '. מחשבים ' + k + ' × ' + r + ' = ' + res + '.');
+      f.note = iso(k + ' × ' + r + ' = ' + res); f.cls = 'done';
+      snap(L.rec, 'חזר הערך ' + r + '. מחשבים ' + iso(k + ' × ' + r + ' = ' + res) + '.');
       stack.pop();
-      snap(L.rec, 'מחזירים ' + res + ' והמסגרת של factorial(' + k + ') נמחקת.');
+      snap(L.rec, 'מחזירים ' + res + ' והמסגרת של ' + iso('factorial(' + k + ')') + ' נמחקת.');
       return res;
     }
     rec(n);
@@ -458,12 +487,12 @@ table.hv-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm)
     var w = (Math.max.apply(null, nodes.map(function (a) { return a.x; })) + 2 * R + 8), h = (n * STEP_Y) + 2 * R + 8;
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.textContent = '';
     var g = HV.el('g', { transform: 'translate(' + (R + 4) + ',' + (R + 4) + ')' }, svg);
-    nodes.forEach(function (a) { a.kids.forEach(function (c) { HV.el('line', { x1: a.x, y1: a.y, x2: c.x, y2: c.y, stroke: '#C3CAD9', 'stroke-width': 1.5 }, g); }); });
+    nodes.forEach(function (a) { a.kids.forEach(function (c) { HV.el('line', { x1: a.x, y1: a.y, x2: c.x, y2: c.y, 'class': 'fib-edge' }, g); }); });
     var hits = 0;
     nodes.forEach(function (a) {
       var hit = a.k === hk; if (hit) hits++;
-      HV.el('circle', { cx: a.x, cy: a.y, r: R, fill: hit ? '#FFF2E8' : (a.kids.length ? '#F1EFFF' : '#E9F7EF'), stroke: hit ? '#A8531D' : (a.kids.length ? '#5B53C9' : '#2B7A53'), 'stroke-width': hit ? 3 : 2 }, g);
-      var t = HV.el('text', { x: a.x, y: a.y + 5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600, fill: '#2A2D3E', 'font-family': 'Rubik, sans-serif' }, g);
+      HV.el('circle', { cx: a.x, cy: a.y, r: R, 'class': 'fib-node ' + (hit ? 'hit' : (a.kids.length ? 'inner' : 'leaf')) }, g);
+      var t = HV.el('text', { x: a.x, y: a.y + 5, 'text-anchor': 'middle', 'class': 'fib-label' }, g);
       t.textContent = a.k;
     });
     return { total: nodes.length, hits: hits };
@@ -471,7 +500,7 @@ table.hv-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm)
   var fibN = $('#fib-n'), fibK = $('#fib-k'), curN = 5;
   function fibUpdate() {
     var k = +fibK.value, r = drawFib(curN, k);
-    fibRead.textContent = 'fib(' + curN + ') מבצע ' + r.total + ' קריאות. fib(' + k + ') חושב ' + r.hits + ' ' + (r.hits === 1 ? 'פעם' : 'פעמים') + (r.hits > 1 ? ' (אותו חישוב שוב ושוב)' : '') + '.';
+    fibRead.textContent = iso('fib(' + curN + ')') + ' מבצע ' + r.total + ' קריאות. ' + iso('fib(' + k + ')') + ' חושב ' + r.hits + ' ' + (r.hits === 1 ? 'פעם' : 'פעמים') + (r.hits > 1 ? ' (אותו חישוב שוב ושוב)' : '') + '.';
   }
   HV.slider(fibN, $('#fib-nout'), 'fib_n', function (n) { curN = n; fibUpdate(); });
   HV.slider(fibK, $('#fib-kout'), 'fib_k', function () { fibUpdate(); });
