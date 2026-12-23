@@ -589,7 +589,7 @@
       const b=el("button",null,txt);b.type="button";b.setAttribute("aria-pressed",String(choice===id));
       if(choice===id)b.style.outline="2px solid var(--hv-primary)";
       b.addEventListener("click",()=>{box.dataset.choice=id;renderQ();
-        if(id==="over")say("q-note","נכון. הקלט קופץ 5, 3, 1, ‎−1… ולעולם לא פוגש את 0. תנאי עצירה שלא מגיעים אליו כמו תנאי שחסר: "+iso(T().err)+".","good");
+        if(id==="over")say("q-note","נכון. הקלט קופץ 5, 3, 1, −1… ולעולם לא פוגש את 0. תנאי עצירה שלא מגיעים אליו כמו תנאי שחסר: "+iso(T().err)+".","good");
         else say("q-note","עקבו אחרי הקלט: 5, 3, 1, ואחר כך? האם הוא מגיע ל־0?","bad")});
       box.appendChild(b);
     });
