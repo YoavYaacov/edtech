@@ -20,15 +20,67 @@ BY_EXT.jpeg = 'image/jpeg';
 export const ACCEPT = [...Object.keys(FILE_TYPES), ...Object.keys(BY_EXT).map((e) => `.${e}`)].join(',');
 
 // → { type, ext, title } or { reason: 'bad_type' | 'too_big' | 'empty' }
-export function checkFile(file) {
+// `sniffed` is a type read from the file's own first bytes (see sniffType), used only when the
+// browser gives neither a known type nor a known extension.
+export function checkFile(file, sniffed) {
   const name = String(file?.name ?? '');
   const ext = (name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
-  const type = FILE_TYPES[file?.type] ? file.type : BY_EXT[ext];
+  const type = FILE_TYPES[file?.type] ? file.type : BY_EXT[ext] ?? (FILE_TYPES[sniffed] ? sniffed : undefined);
   if (!type) return { reason: 'bad_type' };
   if (!file.size) return { reason: 'empty' };
   if (file.size > MAX_FILE_BYTES) return { reason: 'too_big' };
   const title = name.replace(/\.[a-z0-9]+$/i, '').trim().slice(0, 200) || name.slice(0, 200);
   return { type, ext: FILE_TYPES[type], title };
+}
+
+// Reads the file's type from its first bytes. Android's picker (e.g. from Google Drive) can hand over a
+// file with no extension in its name and an empty or generic type ("application/octet-stream").
+// Only the allowed kinds are recognised; anything else stays refused. Old Office files (.doc/.xls/.ppt)
+// share one signature that does not tell them apart, so they are not guessed.
+const HEAD_BYTES = 64 * 1024;
+const FILES_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const FILES_PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+const FILES_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const startsWith = (b, sig, at = 0) => sig.every((v, i) => b[at + i] === v);
+const ascii = (s) => [...s].map((c) => c.charCodeAt(0));
+function findAscii(b, s, limit = b.length) {
+  const sig = ascii(s); const end = Math.min(limit, b.length) - sig.length;
+  for (let i = 0; i <= end; i += 1) if (startsWith(b, sig, i)) return true;
+  return false;
+}
+export function sniffBytes(b) {
+  if (!b?.length) return null;
+  if (findAscii(b, '%PDF-', 1024)) return 'application/pdf';
+  if (startsWith(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'image/png';
+  if (startsWith(b, [0xff, 0xd8, 0xff])) return 'image/jpeg';
+  if (startsWith(b, ascii('RIFF')) && startsWith(b, ascii('WEBP'), 8)) return 'image/webp';
+  if (startsWith(b, [0x50, 0x4b, 0x03, 0x04]) && findAscii(b, '[Content_Types].xml')) {
+    if (findAscii(b, 'word/')) return FILES_DOCX;
+    if (findAscii(b, 'ppt/')) return FILES_PPTX;
+    if (findAscii(b, 'xl/')) return FILES_XLSX;
+  }
+  return null;
+}
+
+async function readHead(file) {
+  const part = file.slice(0, HEAD_BYTES);
+  if (typeof part.arrayBuffer === 'function') return new Uint8Array(await part.arrayBuffer());
+  return new Promise((resolve) => {
+    const r = new FileReader();
+    r.onload = () => resolve(new Uint8Array(r.result));
+    r.onerror = () => resolve(null);
+    r.readAsArrayBuffer(part);
+  });
+}
+export async function sniffType(file) {
+  try { return sniffBytes(await readHead(file)); } catch { return null; }
+}
+
+// Like checkFile, but when the type and the name say nothing usable, looks at the file's first bytes.
+export async function detectFile(file) {
+  const c = checkFile(file);
+  if (c.reason !== 'bad_type' || !file?.slice) return c;
+  return checkFile(file, await sniffType(file));
 }
 
 export const kindOf = (mime) => (String(mime).startsWith('image/') ? 'image'
@@ -42,7 +94,7 @@ export const renameClassFile = (id, title) => supabase.rpc('rename_class_file', 
 
 // Upload, then register. If the server refuses the registration, the uploaded object is removed again.
 export async function uploadClassFile(classId, file, title) {
-  const c = checkFile(file);
+  const c = await detectFile(file);
   if (c.reason) return { data: { ok: false, reason: c.reason }, error: null };
   const { data: auth } = await supabase.auth.getUser();
   const uid = auth?.user?.id;

@@ -7,7 +7,7 @@ import Notice from '../../components/ui/Notice';
 import TextField from '../../components/ui/TextField';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
-import { ACCEPT, MAX_FILES, checkFile, formatSize, kindOf, listClassFiles, openClassFile, removeClassFile, renameClassFile, uploadClassFile } from './classFilesApi';
+import { ACCEPT, MAX_FILES, detectFile, formatSize, kindOf, listClassFiles, openClassFile, removeClassFile, renameClassFile, uploadClassFile } from './classFilesApi';
 import { classEnv as t, errors } from '../../i18n/he';
 import styles from './classPage.module.css';
 
@@ -41,7 +41,8 @@ export default function ClassFiles({ classId, isTeacher, initialFiles }) {
   async function upload(picked) {
     const all = [...picked]; if (!all.length) return;
     const bad = []; const good = [];
-    all.forEach((f) => { const c = checkFile(f); if (c.reason) bad.push(t.fileErrors[c.reason](f.name)); else good.push(f); });
+    const checks = await Promise.all(all.map(detectFile));
+    all.forEach((f, i) => { const c = checks[i]; if (c.reason) bad.push(t.fileErrors[c.reason](f.name)); else good.push(f); });
     const room = Math.max(0, MAX_FILES - files.length);
     if (good.length > room) { bad.push(t.fileErrors.limit()); good.splice(room); }
     setProblems(bad);
