@@ -72,7 +72,10 @@ export async function createImport({ clientRequestId, courseId, sourceName, sour
 
 // An existing object at the path means a previous attempt of THIS import already uploaded (same idempotent request id).
 export async function uploadSource(path, file) {
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: 'application/pdf', upsert: false });
+  // supabase-js sends a File as form data, where Storage records the file's own type and ignores contentType;
+  // a PDF whose type is empty or generic (Drive on Android) is re-wrapped so Storage records application/pdf.
+  const body = file?.type === 'application/pdf' ? file : new File([file], 'source.pdf', { type: 'application/pdf' });
+  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: 'application/pdf', upsert: false });
   if (!error) return { ok: true, existed: false };
   const msg = String(error.message ?? '').toLowerCase();
   if (error.statusCode === '409' || error.status === 409 || msg.includes('already exists') || msg.includes('duplicate')) return { ok: true, existed: true };

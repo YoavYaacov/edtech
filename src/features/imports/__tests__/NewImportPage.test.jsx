@@ -13,6 +13,7 @@ import NewImportPage from '../NewImportPage';
 import * as api from '../importsApi';
 
 const good = { pageCount: 6, pageStats: Array.from({ length: 6 }, () => ({ chars: 900, images: 0 })) };
+const NOT_PDF = 'הקובץ אינו PDF.';
 const pdf = () => new File(['%PDF-1.4 x'], 'geo.pdf', { type: 'application/pdf' });
 function setup(props = {}) {
   render(
@@ -50,6 +51,27 @@ describe('NewImportPage', () => {
     const fin = api.finalizeUpload.mock.calls[0][0];
     expect(fin).toMatchObject({ importId: 'imp1', storagePath: 'u1/imp1/source.pdf', originalName: 'geo.pdf', pageCount: 6, consent: true, sha256: 'a'.repeat(64) });
     expect(fin.pageStats).toHaveLength(6);
+  });
+
+  it('a PDF from Drive with no extension and a generic type is accepted by its content', async () => {
+    const user = userEvent.setup({ applyAccept: false }); setup();
+    await screen.findByLabelText('קורס');
+    await user.selectOptions(screen.getByLabelText('קורס'), 'c1');
+    await user.upload(screen.getByLabelText('קובץ PDF'), new File(['%PDF-1.4 x'], 'geo', { type: 'application/octet-stream' }));
+    await screen.findByText(/geo/);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'העלאה והתחלת עיבוד' }));
+    await screen.findByText('RUN PAGE');
+    expect(api.uploadSource).toHaveBeenCalledTimes(1);
+  });
+
+  it('a file with no extension that is not a PDF is refused before any server call', async () => {
+    const user = userEvent.setup({ applyAccept: false }); setup();
+    await screen.findByLabelText('קורס');
+    await user.upload(screen.getByLabelText('קובץ PDF'), new File(['MZ binary'], 'setup', { type: 'application/octet-stream' }));
+    expect(await screen.findByText(NOT_PDF)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'העלאה והתחלת עיבוד' }));
+    expect(api.createImport).not.toHaveBeenCalled();
   });
 
   it('without consent nothing is created, uploaded or sent', async () => {
