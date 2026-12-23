@@ -29,7 +29,7 @@ export default function LessonPicker({ label, value, lessons, topics = [], statu
   const shortcuts = [learning && { key: 'l', tag: t.lessonLearning, lesson: learning }, next && { key: 'n', tag: t.lessonNext, lesson: next }].filter(Boolean);
 
   return (
-    <div className={styles.field}>
+    <div className={styles.field} data-open={open || undefined}>
       <div className={styles.frame}>
         <span className={styles.label}>{label}</span>
         <button type="button" className={styles.trigger} aria-expanded={open} aria-controls={listId} aria-label={`${label}: ${current?.title ?? t.noLink}`}

@@ -1,4 +1,6 @@
 .field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+/* open: the list takes the whole row of the post form, so it is never squeezed beside the assignment field */
+.field[data-open] { grid-column: 1 / -1; }
 .frame { position: relative; display: flex; }
 .trigger {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-height: var(--control-h); font: inherit; color: var(--text); text-align: start;
