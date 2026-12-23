@@ -348,7 +348,7 @@
   let lang=saved.lang==="cs"?"cs":"java";
   const L={
     java:{fn:"factorial",f:"f",err:"StackOverflowError",name:"Java"},
-    cs:{fn:"Factorial",f:"F",err:"StackOverflowException",name:"C#"}
+    cs:{fn:"Factorial",f:"F",err:"StackOverflowException",name:"\u2066C#\u2069"}
   };
   const T=()=>L[lang];
   function save(){try{if(H&&H.progress)H.progress.set({lang:lang})}catch(_){}}
@@ -377,7 +377,7 @@
   }
   all(".lang").forEach(g=>{
     ["java","cs"].forEach(v=>{
-      const b=el("button",null,L[v].name);b.type="button";b.dir="ltr";b.dataset.lang=v;b.title="הקוד בשפת "+L[v].name;
+      const b=el("button",null,L[v].name);b.type="button";b.dir="ltr";b.dataset.lang=v;b.title="הקוד בשפת "+(v==="cs"?"C#":"Java");
       b.setAttribute("aria-pressed",String(v===lang));b.addEventListener("click",()=>setLang(v));g.appendChild(b);
     });
   });
@@ -583,7 +583,7 @@
 
   /* ---------- 7. final check ---------- */
   function renderQ(){
-    drawCode($("q-code"),qLines());$("q-call").textContent=T().f+"(5)";
+    drawCode($("q-code"),qLines());$("q-call").textContent=iso(T().f+"(5)");
     const box=$("q-answers"),choice=box.dataset.choice;clear(box);
     [["zero","מחזירה 0"],["five","מחזירה 5"],["over","המחסנית מתמלאת"]].forEach(([id,txt])=>{
       const b=el("button",null,txt);b.type="button";b.setAttribute("aria-pressed",String(choice===id));
