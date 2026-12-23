@@ -20,7 +20,7 @@ let running = null; // token of the running view transition
 let committing = false; // true while the new screen is rendered inside a view transition
 const opened = new Set(); // screens that were opened from a card (their way back shrinks into the card)
 
-if (typeof window !== 'undefined') { const v = new URLSearchParams(window.location.search).get('vtslow'); if (v && /-git-/.test(window.location.hostname)) sessionStorage.setItem('hevanti.vtslow', v); }
+if (typeof window !== 'undefined') { const v = new URLSearchParams(window.location.search).get('vtpause'); if (v && /-git-/.test(window.location.hostname)) sessionStorage.setItem('hevanti.vtpause', v); }
 
 export function registerAreas(items) { areas = (items ?? []).map((i) => ({ to: i.to, end: Boolean(i.end) })); }
 
@@ -119,9 +119,9 @@ export function runPageTransition(plan, update) {
   } catch {
     done(); clearFinger(); update(); return;
   }
-  // TEMP (removed before merge): ?vtslow=N on a demo preview slows the animations N times, to check them frame by frame
-  const slow = Number(sessionStorage.getItem('hevanti.vtslow') || 0);
-  if (slow > 1) vt.ready?.then(() => document.getAnimations?.().forEach((x) => { if (String(x.effect?.pseudoElement ?? '').startsWith('::view-transition')) x.playbackRate = 1 / slow; }));
+  // TEMP (removed before merge): ?vtpause=0.4 on a demo preview freezes every animation at 40%, to check a frame
+  const pause = Number(sessionStorage.getItem('hevanti.vtpause') || 0);
+  if (pause > 0) vt.ready?.then(() => document.getAnimations?.().forEach((x) => { if (String(x.effect?.pseudoElement ?? '').startsWith('::view-transition')) { const t = x.effect.getComputedTiming(); x.pause(); x.currentTime = (t.delay || 0) + t.duration * pause; } }));
   vt.ready?.catch(() => {});
   vt.updateCallbackDone?.catch(() => {});
   (vt.finished ?? Promise.resolve()).catch(() => {}).finally(done);
