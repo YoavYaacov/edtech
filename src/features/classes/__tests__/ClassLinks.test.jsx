@@ -88,6 +88,7 @@ describe('ClassLinks: YouTube', () => {
     api.listClassLinks.mockReturnValue(ok([...rows, { id: 'l3', title: 'סרטון', url: 'https://youtu.be/aBcDeFgHi_1', position: 2 }]));
     render(<ClassLinks classId="k1" />);
     fireEvent.click(await screen.findByRole('link', { name: 'סרטון' }));
+    await waitFor(() => expect(document.querySelector('iframe')).not.toBeNull());
     const frame = document.querySelector('iframe');
     expect(frame.getAttribute('src')).toContain('youtube-nocookie.com/embed/aBcDeFgHi_1');
     expect(frame.closest('li').previousElementSibling.textContent).toContain('סרטון');

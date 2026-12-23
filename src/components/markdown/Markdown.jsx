@@ -5,7 +5,7 @@ import remarkBreaks from './remarkBreaks';
 import remarkUnderline, { remarkStrike } from './remarkUnderline';
 import 'katex/dist/katex.min.css';
 import SmartLink from '../media/SmartLink';
-import { InlinePlayer, InlineVideoContext, useInlineVideo } from '../media/InlineVideo';
+import { InlineVideoContext, InlineVideoSlot, useInlineVideo } from '../media/InlineVideo';
 import styles from './Markdown.module.css';
 
 // Safe Markdown + math (decision 51: LaTeX inside Markdown, rendered by KaTeX).
@@ -39,7 +39,7 @@ export default function Markdown({ children, empty = null, breaks = false }) {
           {children}
         </ReactMarkdown>
       </div>
-      {player.current && <InlinePlayer item={player.current} onClose={player.close} />}
+      <InlineVideoSlot player={player} />
     </InlineVideoContext.Provider>
   );
 }

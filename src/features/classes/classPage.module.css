@@ -67,4 +67,7 @@
 .arrangeFoot { display: flex; justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) { .arrangeRow { transition: none; } }
 .panelNarrow { max-width: 440px; }
-.playerRow { padding-block: 0 var(--space-2); }
+/* the links screen: the open YouTube row and its frame below read as one lavender panel */
+.rowTitle[aria-expanded='true'] { color: var(--lavender-700); font-weight: 500; }
+.row:has(.rowTitle[aria-expanded='true']) { background: var(--hue-50, var(--lavender-50)); border-radius: 16px 16px 0 0; padding-inline: var(--space-2); transition: background-color 260ms ease; }
+.playerRow { background: var(--hue-50, var(--lavender-50)); border-radius: 0 0 16px 16px; padding: 0 var(--space-2) var(--space-2); }
