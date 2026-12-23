@@ -3,512 +3,595 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- הגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, הפחתת אנימציות) -->
 <meta name="hevanti-display" content="1">
+<!-- "טלוויזיה אינטראקטיבית": כל <section class="hv-step"> הוא מסך אחד, חיצים קבועים, בלי גלילה -->
 <meta name="hevanti-stage" content="1">
+<script type="application/json" id="hevanti-manifest">
+{
+  "format": 1,
+  "lessonId": "recursion-call-stack",
+  "title": "רקורסיה: מה קורה בזיכרון",
+  "subject": "מדעי המחשב - מבני נתונים",
+  "topicIds": ["e1f6a362-f48b-488a-ad60-9f4bf618a4d6", "b9563f8f-cb93-45b5-bf66-4acb3e060209"],
+  "grade": "י\"א",
+  "level": "בסיסי-בינוני",
+  "contentVersion": "2.0"
+}
+</script>
 <title>רקורסיה: מה קורה בזיכרון</title>
-<style>/* "הבנתי" lesson design system v3 (one screen per step) — mirrors src/styles/tokens.css of the app. Local only: no external URLs.
-   Rule: pastel tints for surfaces, deep tones for text and actions. Min touch target 44px. Hebrew RTL first. */
-/* Fonts: the app injects Rubik into every lesson (--hv-font, --hv-font-code). The @font-face below and fonts/ are only
-   for opening the lesson outside the app; a lesson does not need them. Code stays monospace. */
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--hv-font,"Rubik","Segoe UI",Arial,sans-serif);font-size:1rem;line-height:1.5;color:var(--hv-text);background:var(--hv-surface)}
+  .hv-step{max-width:69rem;margin:0 auto;padding:clamp(.55rem,1.8vw,1.35rem);min-width:0;overflow-wrap:break-word}
+  h1,h2{font-weight:750;letter-spacing:-.018em;line-height:1.22;margin:0 0 .5rem}
+  h1{font-size:clamp(1.45rem,3vw,2.15rem)}h2{font-size:clamp(1.35rem,2.7vw,1.85rem)}
+  p{margin:0 0 .6rem;max-width:55rem}.lead{max-width:55rem;margin-bottom:.8rem}
+  strong,b{font-weight:700}
+  .split{display:grid;align-items:center;gap:.65rem}.split>*{min-width:0}
+  @media(min-width:40rem){.split{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1.5rem}}
+  figure{margin:0;padding:.65rem;border-radius:1rem;background:var(--hv-figure-bg);color:var(--hv-figure-ink);min-width:0;display:grid;gap:.4rem}
+  figure svg{display:block;width:100%;height:auto;max-height:calc(var(--hv-stage-h,42rem)*.36)}
+  svg text{font-family:inherit;fill:var(--hv-figure-ink)}
+  .ink{stroke:var(--hv-figure-ink);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+  .blue{fill:color-mix(in srgb,var(--hv-c2) 55%,var(--hv-figure-bg))}
+  .mint{fill:color-mix(in srgb,var(--hv-c3) 55%,var(--hv-figure-bg))}
+  .gold{fill:color-mix(in srgb,var(--hv-c4) 70%,var(--hv-figure-bg))}
+  .lilac{fill:color-mix(in srgb,var(--hv-c5) 55%,var(--hv-figure-bg))}
+  .rose{fill:color-mix(in srgb,var(--hv-c6) 55%,var(--hv-figure-bg))}
+  .paper{fill:var(--hv-figure-bg)}
+  code,pre,.mono{font-family:var(--hv-font-code,monospace);direction:ltr;unicode-bidi:isolate}
+  code{font-size:.94em;padding:.05em .18em;border-radius:.22rem;background:color-mix(in srgb,var(--hv-c2) 13%,var(--hv-sunken))}
+  pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35;font-size:.88rem;margin:.35rem 0;padding:.6rem .7rem;border-radius:.7rem;background:var(--hv-sunken);tab-size:4}
+  pre code{padding:0;background:none;font-size:inherit}
+  .code-line{display:block;padding:.04rem .18rem;border-inline-start:.19rem solid transparent;border-radius:.22rem;min-height:1.35em}
+  .code-line.active{background:color-mix(in srgb,var(--hv-c4) 45%,var(--hv-sunken));border-inline-start-color:var(--hv-primary);font-weight:650}
+  .code-line.stop{background:color-mix(in srgb,var(--hv-c3) 30%,var(--hv-sunken));border-inline-start-color:var(--hv-c3)}
+  .code-line.step{background:color-mix(in srgb,var(--hv-c4) 38%,var(--hv-sunken));border-inline-start-color:var(--hv-c4)}
+  .gap{unicode-bidi:isolate;font-family:var(--hv-font,sans-serif);font-size:.8rem;padding:0 .45rem;border:1px dashed var(--hv-bad);border-radius:.35rem;color:var(--hv-bad)}
+  .codehead{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.2rem}
+  .codehead .tag{font-size:.8rem;font-weight:650;color:var(--hv-muted)}
+  .lang{display:inline-flex;direction:ltr;border:1px solid var(--hv-border);border-radius:999px;padding:.12rem;background:var(--hv-surface);flex:0 0 auto}
+  .lang button{min-height:2.1rem;min-width:3.2rem;padding:0 .7rem;border:0;border-radius:999px;background:transparent;font:650 .85rem var(--hv-font-code,monospace);flex:0 0 auto}
+  .lang button[aria-pressed=true]{background:color-mix(in srgb,var(--hv-c2) 40%,var(--hv-surface))}
+  .actionrow{display:flex;gap:.45rem;align-items:stretch;flex-wrap:wrap;margin:.35rem 0}
+  button,input{font:inherit;color:var(--hv-text);min-height:2.75rem}
+  button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;cursor:pointer;flex:1 1 auto;padding:.45rem .75rem;font-weight:650;border:1px solid var(--hv-border);border-radius:.72rem;background:color-mix(in srgb,var(--hv-c2) 26%,var(--hv-surface));transition:background .2s,transform .18s}
+  button.primary{background:color-mix(in srgb,var(--hv-c3) 47%,var(--hv-surface))}
+  button.yellow{background:color-mix(in srgb,var(--hv-c4) 50%,var(--hv-surface))}
+  button.icon-button{flex:0 0 auto;min-width:2.75rem;padding:0 .6rem;font-size:1.05rem}
+  button:hover:not(:disabled){background:color-mix(in srgb,var(--hv-c4) 55%,var(--hv-surface))}
+  button:active:not(:disabled){transform:scale(.98)}
+  button:disabled{opacity:.5;cursor:default}
+  button:focus-visible,input:focus-visible{outline:.16rem solid var(--hv-focus);outline-offset:.12rem}
+  button.code-btn{font-family:var(--hv-font-code,monospace);direction:ltr;font-size:.86rem;font-weight:600}
+  button[aria-pressed=true].code-btn{outline:2px solid var(--hv-primary)}
+  label{font-weight:620;display:block}
+  input[type="range"]{width:100%;accent-color:var(--hv-primary);margin:0}
+  input[type="number"]{width:5.5rem;text-align:center;direction:ltr;font-family:var(--hv-font-code,monospace);font-weight:700;font-size:1.06rem;background:var(--hv-surface);border:1px solid var(--hv-border);border-radius:.65rem;padding:.3rem .45rem}
+  .labelrow{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.86rem}
+  .labelrow output{font:700 1.06rem var(--hv-font-code,monospace);direction:ltr}
+  .feedback{font-size:.9rem;line-height:1.42;padding:.5rem .65rem;border-radius:.6rem;margin:.4rem 0 0;background:color-mix(in srgb,var(--hv-c5) 14%,var(--hv-surface));min-height:2.1rem}
+  .feedback.good{color:var(--hv-ok);background:color-mix(in srgb,var(--hv-ok) 9%,var(--hv-surface))}
+  .feedback.bad{color:var(--hv-bad);background:color-mix(in srgb,var(--hv-bad) 8%,var(--hv-surface))}
+  .ltr{direction:ltr;unicode-bidi:isolate;font-family:var(--hv-font-code,monospace)}
+  .pulse{animation:in .42s cubic-bezier(.2,.75,.2,1)}
+  @keyframes in{0%{opacity:.45;transform:translateY(.3rem)}100%{opacity:1;transform:translateY(0)}}
 
+  /* 1: dolls */
+  .dolls{background:color-mix(in srgb,var(--hv-c5) 12%,var(--hv-figure-bg))}
+  .doll{transition:opacity .4s,transform .45s cubic-bezier(.2,.75,.2,1)}
+  .doll.closed{opacity:.22}
+  .ledger{direction:ltr;display:grid;gap:.15rem;font:650 .85rem var(--hv-font-code,monospace);min-height:6.2rem;align-content:start}
+  .ledger span{padding:.12rem .4rem;border-radius:.3rem;background:var(--hv-sunken);animation:in .35s ease}
+  .ledger span.base{background:color-mix(in srgb,var(--hv-c3) 32%,var(--hv-figure-bg))}
+  .ledger span.back{background:color-mix(in srgb,var(--hv-c4) 40%,var(--hv-figure-bg))}
 
+  /* 2: legend chips */
+  .chips{display:flex;gap:.4rem;flex-wrap:wrap}
+  .chip{padding:.1rem .6rem;border-radius:999px;font-size:.8rem;font-weight:650}
+  .chip.stop{background:color-mix(in srgb,var(--hv-c3) 35%,var(--hv-surface))}
+  .chip.step{background:color-mix(in srgb,var(--hv-c4) 45%,var(--hv-surface))}
+  .quiz{background:color-mix(in srgb,var(--hv-c2) 10%,var(--hv-figure-bg))}
+  .quiz .actionrow{flex-direction:column}
 
-:root {
-  /* v2 (2026-12-16): follows the app's display settings (dark, font size, contrast, soft, reduced motion).
-     The app injects --hv-* when the lesson declares <meta name="hevanti-display" content="1">; the fallbacks keep
-     the lesson correct when opened on its own. Sizes are rem so the user's font size scales everything. */
-  --bg: var(--hv-bg, #F6F7FB); --surface: var(--hv-surface, #FFFFFF); --surface-sunken: var(--hv-sunken, #EFF1F7);
-  --border: var(--hv-border, #E2E5EE); --text: var(--hv-text, #2A2D3E); --text-muted: var(--hv-muted, #646A80);
-  --focus: var(--hv-focus, #5B53C9);
-  --lavender-50: #F1EFFF; --lavender-200: #D9D4FF; --lavender-700: #5B53C9;
-  --sky-50: #EAF4FC; --sky-200: #C3E0F6; --sky-700: #2A6E9E;
-  --mint-50: #E9F7EF; --mint-200: #C4EAD5; --mint-700: #2B7A53;
-  --peach-50: #FFF2E8; --peach-200: #FFD8BD; --peach-700: #A8531D;
-  --butter-50: #FFF9E0; --butter-200: #FBEAA5; --butter-700: #7D6207;
-  --rose-50: #FDEFF2; --rose-200: #F6C9D3; --rose-700: #A93A55;
-  --primary: var(--hv-primary, #5B53C9); --on-primary: var(--hv-on-primary, #FFFFFF); --primary-hover: color-mix(in srgb, var(--primary) 85%, #000);
-  /* figures (graphs, diagrams): light background in every mode, colorblind-safe fixed colors */
-  --figure-bg: var(--hv-figure-bg, #FFFFFF); --figure-ink: var(--hv-figure-ink, #1A1D2B);
-  --c1: var(--hv-c1, #0072B2); --c2: var(--hv-c2, #D55E00); --c3: var(--hv-c3, #009E73);
-  --c4: var(--hv-c4, #CC79A7); --c5: var(--hv-c5, #E69F00); --c6: var(--hv-c6, #56B4E9);
-  --font-ui: var(--hv-font, "Rubik", "Segoe UI", "Arial Hebrew", Arial, sans-serif);
-  --font-code: var(--hv-font-code, "Cascadia Code", Consolas, "SFMono-Regular", Menlo, "Courier New", monospace);
-  --fs-xs: .8125rem; --fs-sm: .9375rem; --fs-md: 1rem; --fs-lg: 1.25rem; --fs-xl: 1.625rem; --fs-2xl: 2.125rem;
-  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem; --space-7: 3rem;
-  --radius-sm: .5rem; --radius-md: .75rem; --radius-lg: 1.25rem; --tap: 2.75rem;
-  --shadow-soft: 0 1px 2px rgba(42,45,62,.05), 0 6px 20px rgba(42,45,62,.05);
-}
-/* Dark mode: pastel tints become deep tints, their text tones become light. Meaning of each family stays the same. */
-:root[data-hv-theme=dark] {
-  --lavender-50: #24213F; --lavender-200: #3A3566; --lavender-700: #B9B3FF;
-  --sky-50: #15283A; --sky-200: #24435E; --sky-700: #8CC4EE;
-  --mint-50: #142C21; --mint-200: #245039; --mint-700: #7FD6A8;
-  --peach-50: #33200F; --peach-200: #5A381C; --peach-700: #F5B184;
-  --butter-50: #2E2810; --butter-200: #4F441A; --butter-700: #EBD27A;
-  --rose-50: #331721; --rose-200: #5A2838; --rose-700: #F39BB2;
-  --shadow-soft: none;
-}
-* { box-sizing: border-box; }
-/* The page is transparent: the lesson sits inside the app's own background, no visible frame. */
-html, body { margin: 0; background: transparent; color: var(--text); }
-body { font-family: var(--font-ui); font-size: var(--fs-md); line-height: 1.7; -webkit-text-size-adjust: 100%; }
-h1, h2, h3 { line-height: 1.3; margin: 0 0 var(--space-3); font-weight: 600; }
-h1 { font-size: var(--fs-xl); } h2 { font-size: var(--fs-lg); } h3 { font-size: var(--fs-md); }
-p { margin: 0 0 var(--space-3); } ul, ol { margin: 0 0 var(--space-3); padding-inline-start: var(--space-5); }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-[hidden] { display: none !important; }
-/* Viewport height: use var(--hv-vh) (set by the app), never the vh unit. */
-/* One screen per step: hv-stage.js (injected by the app) shows one .hv-step at a time, fits it to the screen and
-   draws the fixed prev/next arrows. Do not add your own navigation, stepper or progress bar.
-   --hv-stage-h / --hv-stage-w are the height and width of the step box. */
-.hv-lesson { max-width: 54rem; margin: 0 auto; }
+  /* 3–5: call stack */
+  .stack-lab{background:color-mix(in srgb,var(--hv-c2) 11%,var(--hv-figure-bg))}
+  .stack{display:flex;flex-direction:column;gap:.25rem;min-height:9.6rem;justify-content:flex-end}
+  .frame{display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:.3rem .55rem;border-radius:.55rem;border:1px solid var(--hv-border);font-size:.8rem;animation:in .3s ease}
+  .frame b{font:700 .9rem var(--hv-font-code,monospace);direction:ltr;unicode-bidi:isolate}
+  .frame.run{background:color-mix(in srgb,var(--hv-c2) 38%,var(--hv-figure-bg));border-color:var(--hv-primary)}
+  .frame.wait{background:color-mix(in srgb,var(--hv-c4) 38%,var(--hv-figure-bg))}
+  .frame.done{background:color-mix(in srgb,var(--hv-c3) 38%,var(--hv-figure-bg))}
+  .frame.bad{background:color-mix(in srgb,var(--hv-c6) 45%,var(--hv-figure-bg));border-color:var(--hv-bad)}
+  .more,.empty{text-align:center;font-size:.75rem;color:var(--hv-muted);border:1px dashed var(--hv-border);border-radius:.45rem;padding:.12rem}
+  .stack-floor{height:.35rem;border-radius:.2rem;background:var(--hv-figure-ink);opacity:.35}
+  .lab-bottom{display:flex;gap:.45rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .lab-bottom .range{flex:1 1 9rem;min-width:8rem}
+  .meter{height:.6rem;border-radius:.3rem;background:var(--hv-sunken);overflow:hidden}
+  .meter i{display:block;height:100%;width:0;background:color-mix(in srgb,var(--hv-c4) 80%,var(--hv-figure-bg));transition:width .35s,background .35s}
+  .meter.full i{background:var(--hv-bad)}
 
-/* Lesson header: inside the FIRST step (nothing outside the steps is shown) */
-.hv-head { padding: 0 0 var(--space-3); }
-.hv-head p { color: var(--text-muted); margin: 0; }
-.hv-goals { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); list-style: none; padding: 0; }
-.hv-goals li { padding: 2px var(--space-3); border-radius: 999px; background: var(--lavender-50); color: var(--lavender-700); font-size: var(--fs-xs); font-weight: 500; }
+  /* 4: returning values */
+  .trace{width:100%;border-collapse:separate;border-spacing:0 .13rem;table-layout:fixed;direction:ltr;text-align:center;font-family:var(--hv-font-code,monospace);font-size:.85rem}
+  .trace th{font-weight:650;color:var(--hv-muted);font-size:.74rem;padding:.18rem .1rem;line-height:1.15;font-family:var(--hv-font,sans-serif)}
+  .trace td{padding:.25rem .12rem;background:color-mix(in srgb,var(--hv-c2) 13%,var(--hv-figure-bg));line-height:1.18}
+  .trace tbody tr td:first-child{border-radius:.26rem 0 0 .26rem}
+  .trace tbody tr td:last-child{border-radius:0 .26rem .26rem 0}
+  .trace tr.pending td{color:var(--hv-muted);background:var(--hv-sunken)}
+  .trace tr.selected td{background:color-mix(in srgb,var(--hv-c4) 44%,var(--hv-figure-bg))}
+  .trace tr.corrected td{background:color-mix(in srgb,var(--hv-c3) 35%,var(--hv-figure-bg))}
+  .trace .missing{font-weight:750;color:var(--hv-primary)}
+  .returns{background:color-mix(in srgb,var(--hv-c3) 10%,var(--hv-figure-bg))}
+  .entry{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}
+  .entry label{flex:1 1 10rem;font-size:.86rem}
 
-/* Step / card */
-.hv-step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-5); box-shadow: var(--shadow-soft); }
-.hv-step > h1, .hv-step > h2 { outline: none; }
-/* two columns (text | lab) only when there is room; one column on phones */
-.hv-split { display: grid; gap: var(--space-4); align-items: center; }
-@media (min-width: 40rem) { .hv-split { grid-template-columns: 1fr 1fr; } }
-.hv-btn { min-height: var(--tap); padding: 0 var(--space-5); border-radius: var(--radius-md); border: 1px solid transparent; background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); }
-.hv-btn:hover:not(:disabled) { background: var(--primary-hover); }
-.hv-btn.secondary { background: var(--surface); color: var(--primary); border-color: var(--lavender-200); }
-.hv-btn.secondary:hover:not(:disabled) { background: var(--lavender-50); }
-.hv-btn:disabled { opacity: .4; cursor: default; }
+  /* 6: fibonacci tree */
+  .tree{background:color-mix(in srgb,var(--hv-c4) 13%,var(--hv-figure-bg))}
+  .tree svg{max-height:calc(var(--hv-stage-h,42rem)*.34)}
+  .edge{stroke:var(--hv-figure-ink);stroke-opacity:.35;stroke-width:1.5}
+  .node{stroke:var(--hv-figure-ink);stroke-width:1.5}
+  .node.inner{fill:color-mix(in srgb,var(--hv-c5) 45%,var(--hv-figure-bg))}
+  .node.leaf{fill:color-mix(in srgb,var(--hv-c3) 50%,var(--hv-figure-bg))}
+  .node.hit{fill:color-mix(in srgb,var(--hv-c4) 85%,var(--hv-figure-bg));stroke-width:3}
+  .nlabel{font-size:13px;font-weight:700}
+  .sliders{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  .big-read{display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--hv-sunken);border-radius:.53rem;padding:.35rem .55rem;font-size:.85rem}
+  .big-read output{font:750 1.25rem var(--hv-font-code,monospace);direction:ltr}
 
-/* Callouts */
-.hv-callout { border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); margin: var(--space-4) 0; border: 1px solid; }
-.hv-callout > :last-child { margin-bottom: 0; }
-.hv-callout.info { background: var(--sky-50); border-color: var(--sky-200); } .hv-callout.info > strong:first-child { color: var(--sky-700); }
-.hv-callout.key  { background: var(--lavender-50); border-color: var(--lavender-200); } .hv-callout.key > strong:first-child { color: var(--lavender-700); }
-.hv-callout.tip  { background: var(--mint-50); border-color: var(--mint-200); } .hv-callout.tip > strong:first-child { color: var(--mint-700); }
-.hv-callout.warn { background: var(--peach-50); border-color: var(--peach-200); } .hv-callout.warn > strong:first-child { color: var(--peach-700); }
-.hv-callout > strong:first-child { display: block; margin-bottom: var(--space-1); }
+  /* 7: summary */
+  .cards{list-style:none;margin:0;padding:0;display:grid;gap:.4rem;grid-template-columns:minmax(0,1fr)}
+  @media(min-width:40rem){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .cards li{border-radius:.75rem;padding:.45rem .7rem;display:grid;gap:.1rem;font-size:.86rem}
+  .cards li b{font-size:.98rem}
+  .cards .c1{background:color-mix(in srgb,var(--hv-c5) 24%,var(--hv-surface))}
+  .cards .c2{background:color-mix(in srgb,var(--hv-c2) 22%,var(--hv-surface))}
+  .cards .c3{background:color-mix(in srgb,var(--hv-c6) 22%,var(--hv-surface))}
+  .cards .c4{background:color-mix(in srgb,var(--hv-c3) 24%,var(--hv-surface))}
+  .check{background:color-mix(in srgb,var(--hv-c4) 14%,var(--hv-figure-bg))}
 
-/* Interactive lab (figure + controls) */
-.hv-lab { background: var(--surface-sunken); border-radius: var(--radius-md); padding: var(--space-4); margin: var(--space-4) 0; }
-/* a figure takes at most half the screen height, so the step always fits */
-.hv-lab svg, figure.hv-fig svg, figure.hv-fig img { display: block; width: 100%; height: auto; max-height: calc(var(--hv-stage-h, 40rem) * .5); touch-action: none; }
-/* figures keep a light background in dark mode so the meaning of colors never changes */
-.hv-lab svg, figure.hv-fig { background: var(--figure-bg); color: var(--figure-ink); border-radius: var(--radius-sm); }
-.hv-controls { display: grid; gap: var(--space-3); margin-top: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(13.75rem, 1fr)); }
-.hv-control label { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-sm); font-weight: 500; }
-.hv-control output { font-variant-numeric: tabular-nums; color: var(--primary); font-weight: 600; }
-.hv-control input[type=range] { width: 100%; min-height: var(--tap); accent-color: var(--primary); }
-.hv-readout { margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
-.hv-figcap { font-size: var(--fs-xs); color: var(--text-muted); margin-top: var(--space-2); text-align: center; }
-
-/* Reveal (think first, then open) */
-details.hv-reveal { border: 1px solid var(--border); border-radius: var(--radius-md); margin: var(--space-3) 0; background: var(--surface); }
-details.hv-reveal > summary { min-height: var(--tap); display: flex; align-items: center; padding: 0 var(--space-4); cursor: pointer; font-weight: 500; color: var(--primary); }
-details.hv-reveal > div { padding: 0 var(--space-4) var(--space-3); }
-
-/* Code (always LTR) and math */
-pre.hv-code, code { direction: ltr; unicode-bidi: isolate; text-align: left; font-family: var(--font-code); }
-pre.hv-code { background: #23263A; color: #E8EAF6; border-radius: var(--radius-md); padding: var(--space-4); overflow-x: auto; font-size: .875rem; line-height: 1.6; margin: var(--space-3) 0; }
-pre.hv-code .ln { display: block; min-height: 1.6em; }
-pre.hv-code .hl { background: rgba(251,234,165,.22); display: block; min-height: 1.6em; margin: 0 calc(var(--space-4) * -1); padding: 0 var(--space-4); }
-.hv-code .kw { color: #B4A8FF; } .hv-code .cm { color: #8D93B0; } .hv-code .nm { color: #FFD8BD; } .hv-code .st { color: #A5E6C0; }
-code { background: var(--surface-sunken); padding: 0 6px; border-radius: 6px; font-size: .9em; }
-math { font-size: 1.15em; } math[display="block"] { margin: var(--space-3) 0; overflow-x: auto; }
-.hv-formula { text-align: center; background: var(--lavender-50); border-radius: var(--radius-md); padding: var(--space-3); margin: var(--space-3) 0; direction: ltr; }
-table.hv-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); margin: var(--space-3) 0; }
-.hv-table th, .hv-table td { border: 1px solid var(--border); padding: var(--space-2) var(--space-3); text-align: start; }
-.hv-table th { background: var(--surface-sunken); }
-.hv-chip { display: inline-block; padding: 1px var(--space-2); border-radius: 999px; font-size: var(--fs-xs); font-weight: 500; background: var(--sky-50); color: var(--sky-700); }
-.hv-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
-
-@media (max-width: 560px) { .hv-step { padding: var(--space-4); border-radius: var(--radius-md); } h1 { font-size: var(--fs-lg); } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  @media(max-width:39.99rem){
+    .hv-step{padding:.5rem .6rem}
+    h1,h2{margin-bottom:.35rem}.lead{margin:0 0 .45rem;font-size:.95rem}p{margin-bottom:.4rem}.split{gap:.4rem}
+    pre{font-size:.76rem;padding:.4rem .48rem;margin:.3rem 0;line-height:1.28}
+    figure{padding:.4rem .5rem;gap:.3rem}
+    .feedback{font-size:.83rem;padding:.38rem .45rem;min-height:1.85rem;margin:.3rem 0 0}
+    .actionrow{gap:.3rem;margin:.25rem 0}button{padding:.3rem .5rem;font-size:.86rem}
+    .stack{min-height:7.6rem}.frame{padding:.2rem .45rem}
+    .ledger{min-height:4.8rem;font-size:.78rem}
+    .trace{font-size:.78rem}.trace td{padding:.16rem .08rem}
+    .lang button{min-height:1.9rem;min-width:2.8rem}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}
 </style>
-<style>/* Dolls */
-.dolls { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 120px; direction: ltr; }
-.doll { border-radius: 50% 50% 46% 46%; border: 2px solid var(--lavender-700); background: var(--lavender-50); display: grid; place-items: end center; color: var(--lavender-700); font-weight: 600; font-size: var(--fs-sm); transition: transform .25s; }
-.doll[data-last="true"] { background: var(--mint-50); border-color: var(--mint-700); color: var(--mint-700); }
-/* Stack lab */
-.sl-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
-@media (min-width: 640px) { .sl-grid { grid-template-columns: 1fr 1.25fr; } }
-.sl-col h3 { margin-bottom: var(--space-2); color: var(--text-muted); font-size: var(--fs-sm); }
-.sl-stack { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 6px; min-height: 120px; }
-.sl-frame { border: 2px solid var(--lavender-200); background: var(--lavender-50); border-radius: var(--radius-sm); padding: 6px var(--space-3); min-height: 44px; display: flex; flex-direction: column; justify-content: center; font-size: var(--fs-sm); animation: sl-in .25s ease; }
-.sl-frame b { direction: ltr; unicode-bidi: isolate; font-family: var(--font-code); }
-.sl-frame small { color: var(--text-muted); }
-.sl-frame.wait { background: var(--butter-50); border-color: var(--butter-200); }
-.sl-frame.run { background: var(--lavender-50); border-color: var(--primary); }
-.sl-frame.done { background: var(--mint-50); border-color: var(--mint-200); }
-.sl-frame.bad { background: var(--rose-50); border-color: var(--rose-200); }
-.sl-empty { color: var(--text-muted); font-size: var(--fs-sm); padding: var(--space-3) 0; }
-.sl-code { margin: 0; }
-.sl-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
-.sl-btns .hv-btn { padding: 0 var(--space-4); }
-.sl-cap { min-height: 3.2em; }
-.sl-overflow { color: var(--rose-700); font-weight: 600; }
-.sl-col { min-width: 0; }
-.sl-grid { grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 640px) { .sl-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } }
-@keyframes sl-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-/* compact stack frames so the call-stack lab fits one screen */
-.sl-frame { min-height: 2.25rem; padding: 2px var(--space-3); }
-.sl-stack { min-height: 5rem; gap: 4px; }
-/* 23.12 rebuild: colour, bidi and phone fixes */
-.hv-formula math { overflow: visible; }
-.doll.c1 { background: var(--lavender-50); border-color: var(--lavender-700); color: var(--lavender-700); }
-.doll.c2 { background: var(--sky-50); border-color: var(--sky-700); color: var(--sky-700); }
-.doll.c3 { background: var(--peach-50); border-color: var(--peach-700); color: var(--peach-700); }
-.doll.c4 { background: var(--rose-50); border-color: var(--rose-700); color: var(--rose-700); }
-.doll.c5 { background: var(--butter-50); border-color: var(--butter-700); color: var(--butter-700); }
-.doll[data-last="true"] { background: var(--mint-50); border-color: var(--mint-700); color: var(--mint-700); }
-.fact-code .ln { display: block; margin: 0 calc(var(--space-4) * -1); padding: 0 var(--space-4); border-inline-start: 4px solid transparent; }
-.fact-code .stopline { background: rgba(127,214,168,.16); border-left-color: #7FD6A8; }
-.fact-code .stepline { background: rgba(245,177,132,.16); border-left-color: #F5B184; }
-.code-key { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: calc(var(--space-2) * -1); }
-.ck { padding: 2px var(--space-3); border-radius: 999px; font-size: var(--fs-xs); font-weight: 600; }
-.ck.stop { background: var(--mint-50); color: var(--mint-700); }
-.ck.step { background: var(--peach-50); color: var(--peach-700); }
-.fib-edge { stroke: var(--border); stroke-width: 1.5; }
-.fib-node { stroke-width: 2; }
-.fib-node.inner { fill: var(--lavender-50); stroke: var(--lavender-700); }
-.fib-node.leaf { fill: var(--mint-50); stroke: var(--mint-700); }
-.fib-node.hit { fill: var(--peach-50); stroke: var(--peach-700); stroke-width: 3; }
-.fib-label { fill: var(--text); font-size: 13px; font-weight: 600; font-family: var(--font-ui); }
-.takeaways { list-style: none; padding: 0; margin: var(--space-3) 0; display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 640px) { .takeaways { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.takeaways li { border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); border: 1px solid; display: flex; flex-direction: column; gap: 2px; }
-.takeaways b { font-size: var(--fs-md, 1rem); }
-.takeaways span { color: var(--text); font-size: var(--fs-sm); }
-.takeaways .t1 { background: var(--lavender-50); border-color: var(--lavender-200); } .takeaways .t1 b { color: var(--lavender-700); }
-.takeaways .t2 { background: var(--sky-50); border-color: var(--sky-200); } .takeaways .t2 b { color: var(--sky-700); }
-.takeaways .t3 { background: var(--rose-50); border-color: var(--rose-200); } .takeaways .t3 b { color: var(--rose-700); }
-.takeaways .t4 { background: var(--mint-50); border-color: var(--mint-200); } .takeaways .t4 b { color: var(--mint-700); }
-.hv-code .gap { unicode-bidi: isolate; font-family: var(--font-ui); font-size: .8rem; padding: 0 .5rem; border: 1px dashed #F39BB2; border-radius: 6px; color: #F6C9D3; }
-.sl-frame { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
-.sl-more { text-align: center; font-size: var(--fs-xs); color: var(--text-muted); border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 2px; }
-.code-key { margin-bottom: var(--space-2); }
-</style>
-<script type="application/json" id="hevanti-manifest">{"format": 1, "lessonId": "recursion-call-stack", "title": "רקורסיה: מה קורה בזיכרון", "subject": "מדעי המחשב - מבני נתונים", "topicIds": ["e1f6a362-f48b-488a-ad60-9f4bf618a4d6", "b9563f8f-cb93-45b5-bf66-4acb3e060209"], "contentVersion": "1.0", "grade": "י\"א", "level": "בסיסי-בינוני"}</script>
 </head>
 <body>
-<main class="hv-lesson">
 
-  <!-- One screen per step: 7 steps, one idea each. The app adds the fixed arrows and the step numbers. -->
-  <section class="hv-step" data-title="פתיחה">
-    <header class="hv-head">
-      <h1>רקורסיה: מה קורה בזיכרון</h1>
-      <p>תראו בעיניים איך פונקציה שקוראת לעצמה בונה מחסנית, ולמה היא חייבת לדעת מתי לעצור.</p>
-    </header>
-    <ul class="hv-goals" aria-label="מטרות הלמידה">
-      <li>תנאי עצירה וצעד רקורסיבי</li>
-      <li>מחסנית הקריאות צעד אחר צעד</li>
-      <li>למה פיבונאצ'י רקורסיבי יקר</li>
-    </ul>
-    <div class="hv-callout key"><strong>שני חלקים בכל פונקציה רקורסיבית</strong>
-      <ol><li><b>תנאי עצירה</b>: המקרה הקטן ביותר, שפותרים ישירות.</li>
-          <li><b>צעד רקורסיבי</b>: קריאה לעצמה עם קלט קטן יותר.</li></ol></div>
-  </section>
-
-  <section class="hv-step" data-title="הרעיון">
-    <h2>בעיה גדולה דרך בעיה קטנה</h2>
-    <p>כמה בובות יש במטריושקה? <strong>בובה אחת, ועוד כמה בובות יש בתוכה</strong>. ככה פונקציה רקורסיבית קוראת לעצמה עם בעיה קטנה יותר.</p>
-    <figure class="hv-lab doll-lab">
-      <div class="dolls" id="dolls" aria-hidden="true"></div>
-      <div class="hv-controls"><div class="hv-control"><label for="doll-in">מספר הבובות <output id="doll-out">4</output></label>
-        <input id="doll-in" type="range" min="1" max="6" value="4"></div></div>
-      <p class="hv-readout" id="doll-read" role="status" aria-live="polite"></p>
+<!-- 1 -->
+<section class="hv-step" data-title="מטריושקה">
+  <h1>רקורסיה: מה קורה בזיכרון</h1>
+  <p class="lead">כמה בובות יש במטריושקה? אפשר לענות כך: <strong>בובה אחת, ועוד כמה בובות יש בתוכה</strong>. אותה שאלה, על בובה קטנה יותר. זה הרעיון של רקורסיה.</p>
+  <div class="split">
+    <div class="copy">
+      <p>פתחו את הבובות אחת אחרי השנייה. כשמגיעים לבובה שאין בתוכה כלום, חוזרים למעלה ומשלימים את החשבון.</p>
+      <div class="actionrow">
+        <button type="button" class="primary" id="doll-next">פתחו בובה</button>
+        <button type="button" class="icon-button" id="doll-reset" title="מההתחלה" aria-label="מההתחלה">↺</button>
+      </div>
+      <p class="feedback" id="doll-note" role="status" aria-live="polite">יש לפנינו 4 בובות. כמה בובות יש בסך הכול?</p>
+    </div>
+    <figure class="dolls">
+      <svg id="doll-svg" viewBox="0 0 400 130" role="img" aria-label="ארבע בובות מטריושקה בגדלים יורדים"></svg>
+      <div class="ledger" id="doll-ledger" aria-label="החשבון"></div>
     </figure>
-    <details class="hv-reveal"><summary>מה תנאי העצירה בסיפור המטריושקה?</summary>
-      <div>הבובה האחרונה, שאין בתוכה בובה נוספת. אצלה אין שאלה "וכמה בתוכה?", והיא נספרת כ־1.</div></details>
-  </section>
+  </div>
+</section>
 
-  <section class="hv-step" data-title="הקוד">
-    <h2>עצרת: הדוגמה הקלאסית</h2>
-    <p>עצרת של <span class="hv-ltr">n</span> היא מכפלת המספרים מ־1 עד <span class="hv-ltr">n</span>, ואפשר להגדיר אותה דרך עצמה:</p>
-    <div class="hv-formula"><math display="block"><mrow><mi>n</mi><mo>!</mo><mo>=</mo><mi>n</mi><mo>·</mo><mo>(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>!</mo></mrow></math><math display="block"><mrow><mn>1</mn><mo>!</mo><mo>=</mo><mn>1</mn></mrow></math></div>
-<pre class="hv-code fact-code" aria-label="קוד Java של factorial. שורות 2 ו־3 הן תנאי העצירה, שורה 4 היא הצעד הרקורסיבי"><span class="ln"><span class="kw">public static int</span> factorial(<span class="kw">int</span> n) {</span><span class="ln stopline">    <span class="kw">if</span> (n &lt;= <span class="nm">1</span>)</span><span class="ln stopline">        <span class="kw">return</span> <span class="nm">1</span>;</span><span class="ln stepline">    <span class="kw">return</span> n * factorial(n - <span class="nm">1</span>);</span><span class="ln">}</span></pre>
-    <div class="code-key"><span class="ck stop">תנאי עצירה</span><span class="ck step">צעד רקורסיבי</span></div>
-    <p>הקלט קטן ב־1 בכל קריאה (<code>n - 1</code>), ולכן בסוף מגיעים לתנאי העצירה.</p>
-  </section>
-
-  <section class="hv-step" data-title="מחסנית">
-    <h2>מחסנית הקריאות: צעד אחרי צעד</h2>
-    <p>כל קריאה יוצרת <strong>מסגרת</strong> בראש המחסנית. לחצו "צעד קדימה" ועקבו אחרי השורה המודגשת.</p>
-    <div class="hv-lab stack-lab" id="lab-stack" data-mode="normal">
-      <div class="sl-grid">
-        <div class="sl-col"><h3>מחסנית הקריאות</h3><div class="sl-stack" aria-live="polite"></div></div>
-        <div class="sl-col"><h3>הקוד</h3><pre class="hv-code sl-code" aria-label="הקוד עם שורה מודגשת"></pre></div>
-      </div>
-      <p class="hv-readout sl-cap" role="status" aria-live="polite"></p>
-      <div class="hv-controls">
-        <div class="hv-control"><label for="sl-n">הקלט n <output class="sl-nout">4</output></label><input id="sl-n" class="sl-n" type="range" min="1" max="6" value="4"></div>
-      </div>
-      <div class="sl-btns"><button type="button" class="hv-btn secondary sl-back">צעד אחורה</button><button type="button" class="hv-btn sl-fwd">צעד קדימה</button><button type="button" class="hv-btn secondary sl-auto">הרצה אוטומטית</button><button type="button" class="hv-btn secondary sl-reset">מההתחלה</button></div>
+<!-- 2 -->
+<section class="hv-step" data-title="עצרת בקוד">
+  <h2>עצרת: פונקציה שקוראת לעצמה</h2>
+  <p class="lead">עצרת של <span class="ltr">n</span> היא <span class="ltr">n! = n · (n − 1)!</span>, ו־<span class="ltr">1! = 1</span>. בקוד זה נראה כך:</p>
+  <div class="split">
+    <div class="copy">
+      <div class="codehead"><span class="tag">הקוד</span><span class="lang" role="group" aria-label="שפת הקוד"></span></div>
+      <pre aria-label="פונקציית עצרת"><code id="fact-code"></code></pre>
+      <div class="chips" id="fact-chips" hidden><span class="chip stop">תנאי עצירה</span><span class="chip step">צעד רקורסיבי</span></div>
     </div>
-  </section>
+    <figure class="quiz">
+      <p><strong>איזו שורה עוצרת את הרקורסיה?</strong></p>
+      <div class="actionrow" id="stop-quiz"></div>
+      <p class="feedback" id="stop-note" role="status" aria-live="polite">בחרו שורה.</p>
+    </figure>
+  </div>
+</section>
 
-  <section class="hv-step" data-title="בלי עצירה">
-    <h2>מה קורה כשחסר תנאי עצירה?</h2>
-    <p>בלי תנאי עצירה הקריאות לא נגמרות, והמחסנית מתמלאת עד ש־<code>StackOverflowError</code>.</p>
-    <div class="hv-lab stack-lab" id="lab-overflow" data-mode="overflow">
-      <div class="sl-grid">
-        <div class="sl-col"><h3>מחסנית הקריאות</h3><div class="sl-stack" aria-live="polite"></div></div>
-        <div class="sl-col"><h3>הקוד (בלי תנאי עצירה)</h3><pre class="hv-code sl-code" aria-label="הקוד ללא תנאי עצירה"></pre></div>
-      </div>
-      <p class="hv-readout sl-cap" role="status" aria-live="polite"></p>
-      <div class="sl-btns"><button type="button" class="hv-btn secondary sl-back">צעד אחורה</button><button type="button" class="hv-btn sl-fwd">צעד קדימה</button><button type="button" class="hv-btn secondary sl-auto">הרצה אוטומטית</button><button type="button" class="hv-btn secondary sl-reset">מההתחלה</button></div>
+<!-- 3 -->
+<section class="hv-step" data-title="מחסנית">
+  <h2>מחסנית הקריאות</h2>
+  <p class="lead">כל קריאה יוצרת <strong>מסגרת</strong> חדשה בראש המחסנית. המסגרת מחכה עד שהקריאה שמעליה מחזירה תשובה.</p>
+  <div class="split">
+    <div class="copy">
+      <div class="codehead"><span class="tag">השורה שרצה עכשיו</span><span class="lang" role="group" aria-label="שפת הקוד"></span></div>
+      <pre aria-label="פונקציית עצרת עם השורה שרצה"><code id="stack-code"></code></pre>
+      <p class="feedback" id="stack-note" role="status" aria-live="polite"></p>
     </div>
-  </section>
+    <figure class="stack-lab">
+      <div class="stack" id="stack" aria-label="מחסנית הקריאות"></div>
+      <div class="stack-floor" aria-hidden="true"></div>
+      <div class="lab-bottom">
+        <div class="actionrow">
+          <button type="button" class="icon-button" id="st-reset" title="מההתחלה" aria-label="מההתחלה">⏮</button>
+          <button type="button" class="icon-button" id="st-back" title="צעד אחורה" aria-label="צעד אחורה">▶</button>
+          <button type="button" class="icon-button primary" id="st-fwd" title="צעד קדימה" aria-label="צעד קדימה">◀</button>
+          <button type="button" class="icon-button" id="st-auto" title="הרצה אוטומטית" aria-label="הרצה אוטומטית">⏯</button>
+        </div>
+        <div class="range"><label class="labelrow" for="st-n">הקלט <output id="st-nout">factorial(4)</output></label><input id="st-n" type="range" min="1" max="5" value="4"></div>
+      </div>
+    </figure>
+  </div>
+</section>
 
-  <section class="hv-step" data-title="עץ הקריאות">
-    <h2>כשפונקציה קוראת לעצמה פעמיים</h2>
-    <p>בפיבונאצ'י הפונקציה קוראת לעצמה פעמיים, והקריאות מתפצלות לעץ:</p>
-    <div class="hv-formula"><math display="block"><mrow><mi>fib</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mi>fib</mi><mo>(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>+</mo><mi>fib</mi><mo>(</mo><mi>n</mi><mo>−</mo><mn>2</mn><mo>)</mo></mrow></math></div>
-    <div class="hv-lab">
+<!-- 4 -->
+<section class="hv-step" data-title="חוזרים למעלה">
+  <h2>חוזרים למעלה: מי מחזיר מה?</h2>
+  <p class="lead">הקריאה הקטנה ביותר החזירה <b>1</b>. עכשיו כל מסגרת משלימה את החישוב שלה, מלמטה למעלה. השלימו את הטבלה.</p>
+  <div class="split">
+    <div class="copy">
+      <div class="codehead"><span class="tag">הצעד הרקורסיבי</span><span class="lang" role="group" aria-label="שפת הקוד"></span></div>
+      <pre aria-label="השורה של הצעד הרקורסיבי"><code id="ret-code"></code></pre>
+      <div class="entry">
+        <label for="ret-in" id="ret-label">מה מחזירה הקריאה המסומנת?</label>
+        <input id="ret-in" type="number" inputmode="numeric" min="0" max="999">
+        <button type="button" class="primary" id="ret-check">בדיקה</button>
+        <button type="button" class="icon-button" id="ret-reset" title="מההתחלה" aria-label="מההתחלה">↺</button>
+      </div>
+      <p class="feedback" id="ret-note" role="status" aria-live="polite"></p>
+    </div>
+    <figure class="returns">
+      <table class="trace" aria-label="טבלת ערכי החזרה">
+        <thead><tr><th scope="col">קריאה</th><th scope="col">מחשבת</th><th scope="col">מחזירה</th></tr></thead>
+        <tbody id="ret-rows"></tbody>
+      </table>
+    </figure>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="hv-step" data-title="בלי עצירה">
+  <h2>ומה אם אין תנאי עצירה?</h2>
+  <p class="lead">בלי תנאי עצירה הקריאות לא נגמרות. לכל תוכנית יש מקום מוגבל במחסנית, ובסוף הוא נגמר.</p>
+  <div class="split">
+    <div class="copy">
+      <div class="codehead"><span class="tag">הקוד בלי תנאי עצירה</span><span class="lang" role="group" aria-label="שפת הקוד"></span></div>
+      <pre aria-label="פונקציה בלי תנאי עצירה"><code id="ov-code"></code></pre>
+      <p class="feedback" id="ov-note" role="status" aria-live="polite"></p>
+    </div>
+    <figure class="stack-lab">
+      <div class="stack" id="ov-stack" aria-label="מחסנית הקריאות"></div>
+      <div class="stack-floor" aria-hidden="true"></div>
+      <div class="labelrow"><span>המקום במחסנית</span><output id="ov-count">0 / 7</output></div>
+      <div class="meter" id="ov-meter"><i></i></div>
+      <div class="actionrow">
+        <button type="button" class="primary" id="ov-run">הרצה</button>
+        <button type="button" class="icon-button" id="ov-reset" title="מההתחלה" aria-label="מההתחלה">↺</button>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="hv-step" data-title="עץ קריאות">
+  <h2>כשפונקציה קוראת לעצמה פעמיים</h2>
+  <p class="lead">בפיבונאצ'י <span class="ltr">fib(n) = fib(n − 1) + fib(n − 2)</span>. כל קריאה מתפצלת לשתיים, והקריאות יוצרות עץ.</p>
+  <div class="split">
+    <div class="copy">
+      <div class="sliders">
+        <div><label class="labelrow" for="fib-n">הקלט <output id="fib-nout">fib(5)</output></label><input id="fib-n" type="range" min="1" max="6" value="5"></div>
+        <div><label class="labelrow" for="fib-k">הדגישו <output id="fib-kout">fib(2)</output></label><input id="fib-k" type="range" min="0" max="5" value="2"></div>
+      </div>
+      <div class="big-read"><span>מספר הקריאות</span><output id="fib-total">15</output></div>
+      <p class="feedback" id="fib-note" role="status" aria-live="polite"></p>
+    </div>
+    <figure class="tree">
       <svg id="fib-svg" role="img" aria-label="עץ הקריאות של פיבונאצ'י"></svg>
-      <div class="hv-controls">
-        <div class="hv-control"><label for="fib-n">הקלט n <output id="fib-nout">5</output></label><input id="fib-n" type="range" min="1" max="7" value="5"></div>
-        <div class="hv-control"><label for="fib-k">הדגישו את הקריאות של <span class="hv-ltr">fib(k)</span>, כש־k הוא <output id="fib-kout">2</output></label><input id="fib-k" type="range" min="0" max="6" value="2"></div>
-      </div>
-      <p class="hv-readout" id="fib-read" role="status" aria-live="polite"></p>
-    </div>
-  </section>
+    </figure>
+  </div>
+</section>
 
-  <section class="hv-step" data-title="סיכום">
-    <h2>מה לקחת מכאן</h2>
-    <ul class="takeaways">
-      <li class="t1"><b>תנאי עצירה + צעד רקורסיבי</b><span>כל פונקציה רקורסיבית צריכה את שניהם, והקלט קטן בכל קריאה.</span></li>
-      <li class="t2"><b>מסגרת לכל קריאה</b><span>המסגרות נערמות במחסנית ומתפרקות בסדר הפוך.</span></li>
-      <li class="t3"><b>בלי עצירה, המחסנית גולשת</b><span>תנאי עצירה שלא מגיעים אליו שקול לתנאי שחסר.</span></li>
-      <li class="t4"><b>קריאה כפולה = עץ</b><span>אותם חישובים חוזרים שוב ושוב, וזה עולה בזמן.</span></li>
+<!-- 7 -->
+<section class="hv-step" data-title="סיכום">
+  <h2>מה לקחת מכאן</h2>
+  <div class="split">
+    <ul class="cards">
+      <li class="c1"><b>תנאי עצירה + צעד רקורסיבי</b><span>בכל קריאה הקלט קטן, עד שמגיעים לתנאי העצירה.</span></li>
+      <li class="c2"><b>מסגרת לכל קריאה</b><span>המסגרות נערמות במחסנית ומתפרקות בסדר הפוך.</span></li>
+      <li class="c3"><b>בלי עצירה, המחסנית מתמלאת</b><span>תנאי עצירה שלא מגיעים אליו שקול לתנאי שחסר.</span></li>
+      <li class="c4"><b>קריאה כפולה = עץ</b><span>אותם חישובים חוזרים שוב ושוב.</span></li>
     </ul>
-    <details class="hv-reveal"><summary>מה קורה למספר הקריאות בפיבונאצ'י כש־n גדל ב־1?</summary>
-      <div>הוא גדל בערך פי 1.6. אותם חישובים חוזרים בענפים שונים, ולכן הגרסה הרקורסיבית איטית מאוד כש־n גדול.</div></details>
-  </section>
+    <figure class="check">
+      <div class="codehead"><strong>בדיקה אחרונה: מה יקרה בקריאה <span class="ltr" id="q-call">f(5)</span>?</strong><span class="lang" role="group" aria-label="שפת הקוד"></span></div>
+      <pre aria-label="פונקציה לבדיקה"><code id="q-code"></code></pre>
+      <div class="actionrow" id="q-answers"></div>
+      <p class="feedback" id="q-note" role="status" aria-live="polite">בחרו תשובה.</p>
+    </figure>
+  </div>
+</section>
 
-</main>
+<script>
+(function(){
+  "use strict";
+  const $=id=>document.getElementById(id);
+  const all=(sel,root=document)=>Array.from(root.querySelectorAll(sel));
+  const H=window.Hevanti;
+  const LRI="\u2066",PDI="\u2069",iso=t=>LRI+t+PDI;   // keep code left-to-right inside Hebrew text
+  let reduced=false;
+  try{
+    const cfg=H&&H.display&&typeof H.display.get==="function"?H.display.get():null;
+    reduced=(cfg&&(cfg.motion===false||cfg.motion==="reduce"))||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }catch(_){}
+  if(reduced)document.body.classList.add("still");
+  function fit(){try{if(window.HevantiStage&&typeof window.HevantiStage.refit==="function")window.HevantiStage.refit()}catch(_){}}
+  function say(id,text,status){const el=$(id);el.textContent=text;el.classList.remove("good","bad");if(status)el.classList.add(status);fit()}
+  function clear(el){while(el.firstChild)el.removeChild(el.firstChild)}
+  function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  const SVG="http://www.w3.org/2000/svg";
+  function sv(tag,attrs,parent){const e=document.createElementNS(SVG,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 
-<script>/* "הבנתי" lesson helpers v2. Plain script (no modules, no network).
-   Steps, arrows and "one screen per step" come from hv-stage.js (the app injects its own copy; the copy in
-   this kit is only for opening the lesson by itself in a browser). This file adds small helpers for labs.
-   Works inside the app sandbox (window.Hevanti) and standalone (progress is then simply not kept). */
-(function () {
-  'use strict';
-  var H = window.Hevanti || null;
-  var reduced = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    || !!(H && H.display && H.display.get && H.display.get().motion);
-  if (H && H.display && H.display.onChange) H.display.onChange(function (d) { reduced = reduced || !!d.motion; HV.reduced = reduced; });
-  var data = (H && H.progress.get()) || {};
-  if (typeof data !== 'object' || Array.isArray(data)) data = {};
-  data.v = data.v || {};                       // free-form state of your interactions
-  delete data.step; delete data.seen;          // v1 kept the step here; the stage keeps it now
-  var timer = 0;
-  function save() { clearTimeout(timer); timer = setTimeout(function () { if (H) H.progress.set(data); }, 150); }
-  var S = function () { return window.HevantiStage || null; };
-
-  var HV = {
-    version: 2,
-    reduced: reduced,
-    /* Persist a value of your own interaction (any JSON, small). */
-    get: function (k, d) { return k in data.v ? data.v[k] : d; },
-    set: function (k, v) { data.v[k] = v; save(); },
-    /* Run fn(index, stepEl) whenever a step becomes visible (also on first render). Draw/animate there. */
-    onStep: function (fn) {
-      var s = S();
-      if (s) s.onChange(fn);
-      else document.addEventListener('DOMContentLoaded', function () { var st = document.querySelector('.hv-step'); if (st) fn(0, st); });
-    },
-    go: function (i) { var s = S(); if (s) s.go(i); },
-    /* Range input + <output>: restores the saved value, saves on input, calls fn(number). */
-    slider: function (input, output, key, fn) {
-      var v = HV.get(key, +input.value); input.value = v;
-      function upd() { var n = +input.value; if (output) output.textContent = n; HV.set(key, n); fn && fn(n); }
-      input.addEventListener('input', upd); if (output) output.textContent = input.value; fn && fn(+input.value);
-    },
-    /* Pointer-draggable SVG element: onMove(x, y) in SVG user units. Works with mouse, touch and pen. */
-    drag: function (el, svg, onMove, onEnd) {
-      var on = false;
-      function pt(e) { var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
-      el.style.cursor = 'grab'; el.style.touchAction = 'none';
-      el.addEventListener('pointerdown', function (e) { on = true; el.setPointerCapture(e.pointerId); e.preventDefault(); });
-      el.addEventListener('pointermove', function (e) { if (on) { var p = pt(e); onMove(p.x, p.y); } });
-      function end() { if (on) { on = false; onEnd && onEnd(); } }
-      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-    },
-    /* requestAnimationFrame loop honoring reduced motion (jumps to the end). fn(t 0..1) */
-    tween: function (ms, fn, done) {
-      if (reduced) { fn(1); done && done(); return; }
-      var t0 = null;
-      function f(ts) { if (t0 === null) t0 = ts; var t = Math.min(1, (ts - t0) / ms); fn(t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2); if (t < 1) requestAnimationFrame(f); else done && done(); }
-      requestAnimationFrame(f);
-    },
-    /* SVG helper: HV.el('circle', {cx: 5, r: 3}, parent) */
-    el: function (name, attrs, parent) {
-      var n = document.createElementNS('http://www.w3.org/2000/svg', name);
-      for (var k in attrs) n.setAttribute(k, attrs[k]);
-      if (parent) parent.appendChild(n); return n;
-    },
-    reset: function () { data = { v: {} }; save(); HV.go(0); }
+  /* ---------- saved state (only the chosen language) ---------- */
+  let saved={};
+  try{saved=(H&&H.progress&&H.progress.get())||{}}catch(_){saved={}}
+  let lang=saved.lang==="cs"?"cs":"java";
+  const L={
+    java:{fn:"factorial",f:"f",err:"StackOverflowError",name:"Java"},
+    cs:{fn:"Factorial",f:"F",err:"StackOverflowException",name:"C#"}
   };
-  window.HV = HV;
-})();
-</script>
-<script>/* Recursion lesson: dolls, call-stack stepper (normal + overflow), Fibonacci call tree. */
-(function () {
-  'use strict';
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var iso = function (t) { return '\u2066' + t + '\u2069'; }; // keep code and math left-to-right inside Hebrew text
+  const T=()=>L[lang];
+  function save(){try{if(H&&H.progress)H.progress.set({lang:lang})}catch(_){}}
 
-  /* ---------- 1. dolls ---------- */
-  var dollsEl = $('#dolls'), dollRead = $('#doll-read');
-  HV.slider($('#doll-in'), $('#doll-out'), 'dolls', function (n) {
-    dollsEl.textContent = '';
-    for (var i = 0; i < n; i++) {                      // largest first (ltr row)
-      var d = document.createElement('div'), size = 40 + (n - i) * 14;
-      d.className = 'doll c' + ((n - i - 1) % 5 + 1); d.style.width = size * 0.8 + 'px'; d.style.height = size * 1.15 + 'px';
-      if (i === n - 1) d.setAttribute('data-last', 'true');
-      d.textContent = n - i; dollsEl.appendChild(d);
-    }
-    dollRead.textContent = n === 1 ? 'הבובה האחרונה: תנאי עצירה, והתשובה היא 1.' : iso('count(' + n + ') = 1 + count(' + (n - 1) + ')');
+  /* code blocks: arrays of lines; {gap:true} draws the missing-line marker */
+  function factLines(){const f=T().fn;return[
+    "public static int "+f+"(int n)","{","    if (n <= 1)","        return 1;","    return n * "+f+"(n - 1);","}"]}
+  function ovLines(){const f=T().fn;return["public static int "+f+"(int n)","{",{gap:true},"    return n * "+f+"(n - 1);","}"]}
+  function qLines(){const f=T().f;return["public static int "+f+"(int n)","{","    if (n == 0)","        return 0;","    return "+f+"(n - 2);","}"]}
+  function drawCode(target,lines,cls){
+    clear(target);
+    lines.forEach((ln,i)=>{
+      const s=el("span","code-line"+(cls&&cls[i]?" "+cls[i]:""));
+      if(typeof ln==="object"){s.appendChild(document.createTextNode("    "));const g=el("span","gap","כאן חסר תנאי עצירה");g.setAttribute("dir","rtl");s.appendChild(g)}
+      else s.textContent=ln;
+      target.appendChild(s);
+    });
+  }
+
+  /* language switches: one in every code step, all in sync */
+  const redraws=[];
+  function setLang(v){
+    lang=v;save();
+    all(".lang button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===lang)));
+    redraws.forEach(fn=>fn());fit();
+  }
+  all(".lang").forEach(g=>{
+    ["java","cs"].forEach(v=>{
+      const b=el("button",null,L[v].name);b.type="button";b.dataset.lang=v;b.title="הקוד בשפת "+L[v].name;
+      b.setAttribute("aria-pressed",String(v===lang));b.addEventListener("click",()=>setLang(v));g.appendChild(b);
+    });
   });
 
-  /* ---------- 2. call-stack lab ---------- */
-  var CODE_LINES = {
-    normal: [
-      '<span class="kw">public static int</span> factorial(<span class="kw">int</span> n) {',
-      '    <span class="kw">if</span> (n &lt;= <span class="nm">1</span>)',
-      '        <span class="kw">return</span> <span class="nm">1</span>;',
-      '    <span class="kw">return</span> n * factorial(n - <span class="nm">1</span>);',
-      '}'],
-    overflow: [
-      '<span class="kw">public static int</span> factorial(<span class="kw">int</span> n) {',
-      '    <span class="gap" dir="rtl">כאן חסר תנאי עצירה</span>',
-      '    <span class="kw">return</span> n * factorial(n - <span class="nm">1</span>);',
-      '}']
-  };
-  var LINE = { normal: { enter: 0, test: 1, base: 2, rec: 3 }, overflow: { enter: 0, rec: 2 } };
-  var MAX_DEPTH = 7;
-
-  function makeTrace(mode, n) {
-    var ev = [], stack = [], L = LINE[mode];
-    function snap(line, text, extra) {
-      ev.push({ line: line, text: text, stack: stack.map(function (f) { return { n: f.n, note: f.note, cls: f.cls }; }), overflow: !!(extra && extra.overflow) });
+  /* ---------- 1. dolls ---------- */
+  const DOLLS=4,dollSvg=$("doll-svg");
+  const dollColors=["lilac","blue","gold","rose"];
+  let dollStep=0; // 0..DOLLS opens, then DOLLS-1 returns
+  function drawDolls(){
+    clear(dollSvg);
+    let total=0;for(let i=0;i<DOLLS;i++)total+=(112-i*20)*.62+(i?18:0);
+    let x=(400-total)/2;
+    for(let i=0;i<DOLLS;i++){
+      const h=112-i*20,w=h*.62,y=124-h,cx=x+w/2;
+      const open=i<=Math.min(dollStep,DOLLS-1);  // inner dolls stay faint until the one around them is opened
+      const g=sv("g",{class:"doll"+(open?"":" closed")},dollSvg);
+      const last=i===DOLLS-1;
+      sv("ellipse",{cx:cx,cy:y+h*.66,rx:w/2,ry:h*.34,class:(last?"mint":dollColors[i])+" ink"},g);
+      sv("circle",{cx:cx,cy:y+h*.24,r:w*.36,class:(last?"mint":dollColors[i])+" ink"},g);
+      sv("circle",{cx:cx,cy:y+h*.25,r:w*.22,class:"paper ink"},g);
+      sv("circle",{cx:cx-w*.08,cy:y+h*.23,r:1.6,fill:"var(--hv-figure-ink)"},g);
+      sv("circle",{cx:cx+w*.08,cy:y+h*.23,r:1.6,fill:"var(--hv-figure-ink)"},g);
+      const t=sv("text",{x:cx,y:y+h*.74,"text-anchor":"middle","font-size":Math.max(12,h*.16),"font-weight":"750"},g);t.textContent=String(DOLLS-i);
+      x+=w+18;
     }
-    function rec(k) {
-      var f = { n: k, note: 'נכנסנו לפונקציה', cls: 'run' };
-      stack.push(f);
-      snap(L.enter, 'קוראים ל־' + iso('factorial(' + k + ')') + '. נוצרת מסגרת חדשה בראש המחסנית.');
-      if (mode === 'normal') {
-        snap(L.test, 'בודקים: האם ' + iso(k + ' ≤ 1') + '? ' + (k <= 1 ? 'כן, הגענו לתנאי העצירה.' : 'לא, צריך להמשיך.'));
-        if (k <= 1) {
-          f.note = 'תנאי עצירה: מחזירים 1'; f.cls = 'done';
-          snap(L.base, 'מחזירים 1 בלי לקרוא שוב. זו התשובה הראשונה שנקבעת.');
-          stack.pop();
-          snap(L.rec, 'המסגרת של ' + iso('factorial(1)') + ' נמחקת, והערך 1 חוזר אל הקריאה שמעליה.');
-          return 1;
-        }
-      } else if (stack.length >= MAX_DEPTH) {
-        f.note = 'אין מקום במחסנית'; f.cls = 'bad';
-        snap(L.rec, 'המחסנית התמלאה. הקריאה הבאה כבר לא נכנסת: ' + iso('StackOverflowError') + ', והתוכנית קורסת.', { overflow: true });
-        return null;
+  }
+  function renderDolls(){
+    drawDolls();
+    const led=$("doll-ledger");clear(led);
+    const opened=Math.min(dollStep,DOLLS);
+    for(let i=0;i<opened;i++){
+      const k=DOLLS-i;
+      if(k===1)led.appendChild(el("span","base","count(1) = 1"));
+      else{
+        const back=dollStep-DOLLS; // how many answers filled from below
+        const known=back>=(k-1);
+        led.appendChild(el("span",known?"back":null,"count("+k+") = 1 + count("+(k-1)+")"+(known?" = "+k:"")));
       }
-      f.note = 'ממתינה ל־' + iso('factorial(' + (k - 1) + ')'); f.cls = 'wait';
-      snap(L.rec, 'מחשבים ' + iso(k + ' * factorial(' + (k - 1) + ')') + '. קוראים שוב ומחכים לתשובה.');
-      var r = rec(k - 1);
-      if (r === null) return null;
-      var res = k * r;
-      f.note = iso(k + ' × ' + r + ' = ' + res); f.cls = 'done';
-      snap(L.rec, 'חזר הערך ' + r + '. מחשבים ' + iso(k + ' × ' + r + ' = ' + res) + '.');
-      stack.pop();
-      snap(L.rec, 'מחזירים ' + res + ' והמסגרת של ' + iso('factorial(' + k + ')') + ' נמחקת.');
-      return res;
     }
-    rec(n);
+    const btn=$("doll-next");
+    if(dollStep===0){say("doll-note","יש לפנינו 4 בובות. כמה בובות יש בסך הכול?");btn.textContent="פתחו בובה";btn.disabled=false}
+    else if(dollStep<DOLLS){const k=DOLLS-dollStep+1;say("doll-note","בתוך הבובה "+k+" יש בובה קטנה יותר. אותה שאלה, על בעיה קטנה יותר.")}
+    else if(dollStep===DOLLS){say("doll-note","בבובה 1 אין כלום. זה תנאי העצירה: התשובה היא 1, בלי לשאול שוב.","good");btn.textContent="חזרה למעלה"}
+    else if(dollStep<2*DOLLS-1){say("doll-note","כל בובה מקבלת את התשובה מהבובה שבתוכה ומוסיפה 1.")}
+    else{say("doll-note","count(4) = 4. ירדנו עד תנאי העצירה, ואז השלמנו את החשבון בדרך חזרה.","good");btn.disabled=true}
+  }
+  $("doll-next").addEventListener("click",()=>{if(dollStep<2*DOLLS-1){dollStep++;renderDolls()}});
+  $("doll-reset").addEventListener("click",()=>{dollStep=0;renderDolls()});
+  renderDolls();
+
+  /* ---------- 2. which line stops ---------- */
+  let stopFound=false;
+  function renderFact(){
+    drawCode($("fact-code"),factLines(),stopFound?[null,null,"stop","stop","step",null]:null);
+    const box=$("stop-quiz"),choice=box.dataset.choice;clear(box);
+    const opts=[["if (n <= 1) return 1;","stop"],["return n * "+T().fn+"(n - 1);","step"],["public static int "+T().fn+"(int n)","head"]];
+    opts.forEach(([txt,id])=>{
+      const b=el("button","code-btn",txt);b.type="button";b.setAttribute("aria-pressed",String(choice===id));
+      b.addEventListener("click",()=>{box.dataset.choice=id;
+        if(id==="stop"){stopFound=true;$("fact-chips").hidden=false;say("stop-note","נכון. כש־n קטן או שווה ל־1 מחזירים 1 בלי לקרוא שוב. השורה הצהובה היא הצעד הרקורסיבי: קריאה עם קלט קטן ב־1.","good")}
+        else if(id==="step")say("stop-note","זו בדיוק השורה שממשיכה לקרוא לפונקציה. היא הצעד הרקורסיבי, לא העצירה.","bad");
+        else say("stop-note","זו כותרת הפונקציה. היא רק אומרת מה הפונקציה מקבלת ומה היא מחזירה.","bad");
+        renderFact();
+      });
+      box.appendChild(b);
+    });
+  }
+  redraws.push(renderFact);renderFact();
+
+  /* ---------- 3. call stack stepper ---------- */
+  const LINE={enter:0,test:2,base:3,rec:4};
+  function trace(n){
+    const ev=[],stack=[],fn=T().fn;
+    const snap=(line,text)=>ev.push({line:line,text:text,stack:stack.map(f=>({n:f.n,note:f.note,cls:f.cls}))});
+    function rec(k){
+      const fr={n:k,note:"רצה עכשיו",cls:"run"};stack.push(fr);
+      snap(LINE.enter,"קוראים ל־"+iso(fn+"("+k+")")+". נוצרת מסגרת חדשה בראש המחסנית.");
+      snap(LINE.test,"בודקים: האם "+iso(k+" <= 1")+"? "+(k<=1?"כן, זה תנאי העצירה.":"לא, ממשיכים."));
+      if(k<=1){fr.note="מחזירה 1";fr.cls="done";snap(LINE.base,"מחזירים 1 בלי לקרוא שוב. זו התשובה הראשונה שנקבעת.");stack.pop();return 1}
+      fr.note="מחכה ל־"+iso(fn+"("+(k-1)+")");fr.cls="wait";
+      snap(LINE.rec,"צריך את "+iso(fn+"("+(k-1)+")")+". קוראים לה, והמסגרת הזאת מחכה.");
+      const r=rec(k-1);
+      fr.note=iso(k+" * "+r+" = "+k*r);fr.cls="done";
+      snap(LINE.rec,"חזר "+r+". מחשבים "+iso(k+" * "+r+" = "+k*r)+" ומחזירים.");
+      stack.pop();return k*r;
+    }
+    const res=rec(n);
+    ev.push({line:-1,text:"המחסנית ריקה. התשובה הסופית: "+iso(fn+"("+n+") = "+res)+".",stack:[],end:true});
     return ev;
   }
+  function drawStack(box,frames,cap){
+    clear(box);
+    if(!frames.length){box.appendChild(el("div","empty","המחסנית ריקה"));return}
+    const hidden=Math.max(0,frames.length-cap);
+    const shown=frames.slice(hidden).reverse(); // top of the stack first
+    shown.forEach(f=>{const d=el("div","frame "+f.cls);d.appendChild(el("b",null,T().fn+"("+f.n+")"));d.appendChild(el("span",null,f.note));box.appendChild(d)});
+    if(hidden)box.appendChild(el("div","more","ועוד "+hidden+(hidden===1?" מסגרת":" מסגרות")+" מתחת"));
+  }
+  let stN=4,stEv=[],stI=0,stTimer=null;
+  function stStop(){if(stTimer){clearInterval(stTimer);stTimer=null}$("st-auto").textContent="⏯"}
+  function stRender(){
+    stI=Math.max(0,Math.min(stEv.length-1,stI));
+    const e=stEv[stI],cls=[];cls[e.line]="active";
+    drawCode($("stack-code"),factLines(),cls);
+    drawStack($("stack"),e.stack,4);
+    say("stack-note","צעד "+(stI+1)+" מתוך "+stEv.length+": "+e.text,e.end?"good":null);
+    $("st-back").disabled=stI===0;$("st-fwd").disabled=stI===stEv.length-1;
+    $("st-nout").textContent=T().fn+"("+stN+")";
+  }
+  function stBuild(){stEv=trace(stN)}
+  $("st-fwd").addEventListener("click",()=>{stStop();stI++;stRender()});
+  $("st-back").addEventListener("click",()=>{stStop();stI--;stRender()});
+  $("st-reset").addEventListener("click",()=>{stStop();stI=0;stRender()});
+  $("st-auto").addEventListener("click",()=>{
+    if(stTimer)return stStop();
+    if(stI>=stEv.length-1)stI=0;
+    $("st-auto").textContent="⏸";stRender();
+    stTimer=setInterval(()=>{if(stI>=stEv.length-1)return stStop();stI++;stRender()},reduced?1300:950);
+  });
+  $("st-n").addEventListener("input",()=>{stStop();stN=Number($("st-n").value);stBuild();stI=0;stRender()});
+  redraws.push(()=>{stBuild();stRender()});
+  stBuild();stRender();
 
-  function StackLab(root) {
-    var mode = root.getAttribute('data-mode'), id = root.id;
-    var stackEl = $('.sl-stack', root), codeEl = $('.sl-code', root), cap = $('.sl-cap', root);
-    var fwd = $('.sl-fwd', root), back = $('.sl-back', root), auto = $('.sl-auto', root), reset = $('.sl-reset', root);
-    var nIn = $('.sl-n', root), n = mode === 'overflow' ? 4 : 4, trace, i = HV.get(id + '_i', 0), timer = 0;
+  /* ---------- 4. returning values ---------- */
+  const RN=4;let retK=2; // the row being filled: factorial(retK); 1 is given
+  const fact=k=>k<=1?1:k*fact(k-1);
+  function renderRet(){
+    const fn=T().fn;
+    drawCode($("ret-code"),["return n * "+fn+"(n - 1);"],["step"]);
+    const body=$("ret-rows");clear(body);
+    for(let k=RN;k>=1;k--){
+      const tr=el("tr",k<retK?"corrected":(k===retK?"selected":"pending"));
+      tr.appendChild(el("td",null,fn+"("+k+")"));
+      tr.appendChild(el("td",null,k===1?"n <= 1":k+" * "+fn+"("+(k-1)+")"));
+      const known=k<retK;tr.appendChild(el("td",known?null:(k===retK?"missing":null),known?String(fact(k)):"?"));
+      body.appendChild(tr);
+    }
+    if(retK>RN){$("ret-in").disabled=true;$("ret-check").disabled=true;$("ret-label").textContent="הטבלה מלאה.";
+      say("ret-note",iso(fn+"(4) = 24")+". כל מסגרת חיכתה לתשובה של הקריאה שמעליה, ורק אז השלימה את החישוב שלה.","good")}
+    else{$("ret-in").disabled=false;$("ret-check").disabled=false;
+      $("ret-label").textContent="מה מחזירה "+iso(fn+"("+retK+")")+"?";
+      if(retK===2&&!$("ret-note").textContent)say("ret-note",iso(fn+"(1)")+" החזירה 1. מה מקבלת "+iso(fn+"(2)")+"?")}
+  }
+  function retCheck(){
+    const fn=T().fn,v=$("ret-in").value.trim(),n=Number(v);
+    if(v===""||!Number.isInteger(n)){say("ret-note","כתבו מספר שלם.","bad");return}
+    if(n===fact(retK)){say("ret-note","נכון: "+iso(retK+" * "+fact(retK-1)+" = "+n)+". הערך חוזר למסגרת שמתחת.","good");retK++;$("ret-in").value="";renderRet();if(retK<=RN)$("ret-in").focus()}
+    else say("ret-note","עוד לא. "+iso(fn+"("+(retK-1)+")")+" החזירה "+fact(retK-1)+", ואותה כופלים ב־"+retK+".","bad");
+  }
+  $("ret-check").addEventListener("click",retCheck);
+  $("ret-in").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();retCheck()}});
+  $("ret-reset").addEventListener("click",()=>{retK=2;$("ret-in").value="";$("ret-note").textContent="";renderRet()});
+  redraws.push(renderRet);renderRet();
 
-    function lines(active) {
-      codeEl.innerHTML = CODE_LINES[mode].map(function (l, k) {
-        return k === active ? '<span class="hl">' + l + '</span>' : '<span class="ln">' + l + '</span>';
-      }).join('');
-    }
-    function render() {
-      i = Math.max(0, Math.min(trace.length - 1, i));
-      var e = trace[i];
-      stackEl.textContent = '';
-      if (!e.stack.length) { var em = document.createElement('div'); em.className = 'sl-empty'; em.textContent = 'המחסנית ריקה'; stackEl.appendChild(em); }
-      var SHOW = 4, hidden = Math.max(0, e.stack.length - SHOW);  // keep the lab on one screen: top frames + a count
-      if (hidden) { var more = document.createElement('div'); more.className = 'sl-more'; more.textContent = 'ועוד ' + hidden + (hidden === 1 ? ' מסגרת ממתינה' : ' מסגרות ממתינות') + ' מתחת'; stackEl.appendChild(more); }
-      e.stack.slice(hidden).forEach(function (f, k) {
-        var d = document.createElement('div'); d.className = 'sl-frame ' + f.cls;
-        var b = document.createElement('b'); b.textContent = 'factorial(' + f.n + ')';
-        var s = document.createElement('small'); s.textContent = f.note;
-        d.appendChild(b); d.appendChild(s); stackEl.appendChild(d);
-      });
-      lines(e.line);
-      cap.textContent = 'צעד ' + (i + 1) + ' מתוך ' + trace.length + ': ' + e.text;
-      cap.classList.toggle('sl-overflow', e.overflow);
-      back.disabled = i === 0; fwd.disabled = i === trace.length - 1;
-      HV.set(id + '_i', i);
-    }
-    function build() { trace = makeTrace(mode, n); }
-    function stop() { clearInterval(timer); timer = 0; auto.textContent = 'הרצה אוטומטית'; }
-    fwd.addEventListener('click', function () { stop(); i++; render(); });
-    back.addEventListener('click', function () { stop(); i--; render(); });
-    reset.addEventListener('click', function () { stop(); i = 0; render(); });
-    auto.addEventListener('click', function () {
-      if (timer) return stop();
-      if (i >= trace.length - 1) i = 0;
-      auto.textContent = 'השהיה'; render();
-      timer = setInterval(function () { if (i >= trace.length - 1) return stop(); i++; render(); }, HV.reduced ? 1200 : 900);
+  /* ---------- 5. overflow ---------- */
+  const CAP=7;let ovFrames=[],ovTimer=null,ovDone=false;
+  function ovRender(){
+    const cls=[];if(ovFrames.length)cls[ovDone?3:0]="active";
+    drawCode($("ov-code"),ovLines(),cls);
+    drawStack($("ov-stack"),ovFrames,4);
+    $("ov-count").textContent=Math.min(ovFrames.length,CAP)+" / "+CAP;
+    const m=$("ov-meter");m.firstChild.style.width=(100*Math.min(ovFrames.length,CAP)/CAP)+"%";m.classList.toggle("full",ovDone);
+    if(!ovFrames.length)say("ov-note","לחצו \"הרצה\" ועקבו אחרי המחסנית.");
+    else if(ovDone)say("ov-note","אין יותר מקום. התוכנית נעצרת עם "+iso(T().err)+".","bad");
+    else say("ov-note","קוראים ל־"+iso(T().fn+"("+ovFrames[ovFrames.length-1].n+")")+". שום דבר לא עוצר את הקריאה הבאה.");
+  }
+  function ovStop(){if(ovTimer){clearInterval(ovTimer);ovTimer=null}}
+  function ovTick(){
+    const next=ovFrames.length?ovFrames[ovFrames.length-1].n-1:4;
+    if(ovFrames.length)ovFrames[ovFrames.length-1]={n:ovFrames[ovFrames.length-1].n,note:"מחכה ל־"+iso(T().fn+"("+next+")"),cls:"wait"};
+    if(ovFrames.length>=CAP){ovFrames[ovFrames.length-1].cls="bad";ovFrames[ovFrames.length-1].note="אין מקום לקריאה הבאה";ovDone=true;ovStop();$("ov-run").disabled=true}
+    else ovFrames.push({n:next,note:"רצה עכשיו",cls:"run"});
+    ovRender();
+  }
+  $("ov-run").addEventListener("click",()=>{if(ovTimer||ovDone)return;ovTick();ovTimer=setInterval(ovTick,reduced?700:550)});
+  $("ov-reset").addEventListener("click",()=>{ovStop();ovFrames=[];ovDone=false;$("ov-run").disabled=false;ovRender()});
+  redraws.push(()=>{ovFrames=ovFrames.map(f=>Object.assign({},f,{note:f.cls==="wait"?"מחכה ל־"+iso(T().fn+"("+(f.n-1)+")"):f.note}));ovRender()});
+  ovRender();
+
+  /* ---------- 6. fibonacci tree ---------- */
+  const fsvg=$("fib-svg");
+  function treeOf(k){return k<2?{k:k,kids:[]}:{k:k,kids:[treeOf(k-1),treeOf(k-2)]}}
+  function layout(t,d,st){if(!t.kids.length)t.x=st.next++*34;else{t.kids.forEach(c=>layout(c,d+1,st));t.x=(t.kids[0].x+t.kids[1].x)/2}t.y=d*46;return t}
+  function flat(t,out){out.push(t);t.kids.forEach(c=>flat(c,out));return out}
+  function renderFib(){
+    const n=Number($("fib-n").value),k=Number($("fib-k").value),R=14;
+    $("fib-nout").textContent="fib("+n+")";$("fib-kout").textContent="fib("+k+")";
+    const nodes=flat(layout(treeOf(n),0,{next:0}),[]);
+    const w=Math.max(...nodes.map(a=>a.x))+2*R+8,h=Math.max(...nodes.map(a=>a.y))+2*R+8;
+    fsvg.setAttribute("viewBox","0 0 "+Math.max(w,120)+" "+h);clear(fsvg);
+    const g=sv("g",{transform:"translate("+(R+4+Math.max(0,(120-w)/2))+","+(R+4)+")"},fsvg);
+    nodes.forEach(a=>a.kids.forEach(c=>sv("line",{x1:a.x,y1:a.y,x2:c.x,y2:c.y,class:"edge"},g)));
+    let hits=0;
+    nodes.forEach(a=>{const hit=a.k===k;if(hit)hits++;
+      sv("circle",{cx:a.x,cy:a.y,r:R,class:"node "+(hit?"hit":(a.kids.length?"inner":"leaf"))},g);
+      const t=sv("text",{x:a.x,y:a.y+4.5,"text-anchor":"middle",class:"nlabel"},g);t.textContent=String(a.k)});
+    $("fib-total").textContent=String(nodes.length);
+    say("fib-note",hits>1?iso("fib("+k+")")+" מחושבת "+hits+" פעמים. אותו חישוב שוב ושוב.":(hits===1?iso("fib("+k+")")+" מחושבת פעם אחת בעץ הזה.":iso("fib("+k+")")+" לא מופיעה בעץ הזה."));
+  }
+  $("fib-n").addEventListener("input",renderFib);$("fib-k").addEventListener("input",renderFib);
+  renderFib();
+
+  /* ---------- 7. final check ---------- */
+  function renderQ(){
+    drawCode($("q-code"),qLines());$("q-call").textContent=T().f+"(5)";
+    const box=$("q-answers"),choice=box.dataset.choice;clear(box);
+    [["zero","מחזירה 0"],["five","מחזירה 5"],["over","המחסנית מתמלאת"]].forEach(([id,txt])=>{
+      const b=el("button",null,txt);b.type="button";b.setAttribute("aria-pressed",String(choice===id));
+      if(choice===id)b.style.outline="2px solid var(--hv-primary)";
+      b.addEventListener("click",()=>{box.dataset.choice=id;renderQ();
+        if(id==="over")say("q-note","נכון. הקלט קופץ 5, 3, 1, ‎−1… ולעולם לא פוגש את 0. תנאי עצירה שלא מגיעים אליו כמו תנאי שחסר: "+iso(T().err)+".","good");
+        else say("q-note","עקבו אחרי הקלט: 5, 3, 1, ואחר כך? האם הוא מגיע ל־0?","bad")});
+      box.appendChild(b);
     });
-    if (nIn) {
-      n = HV.get(id + '_n', +nIn.value); nIn.value = n; $('.sl-nout', root).textContent = n;
-      nIn.addEventListener('input', function () { stop(); n = +nIn.value; $('.sl-nout', root).textContent = n; HV.set(id + '_n', n); build(); i = 0; render(); });
-    }
-    build(); render();
   }
-  Array.prototype.forEach.call(document.querySelectorAll('.stack-lab'), StackLab);
+  redraws.push(renderQ);renderQ();
 
-  /* ---------- 3. Fibonacci call tree ---------- */
-  var svg = $('#fib-svg'), fibRead = $('#fib-read'), STEP_X = 34, STEP_Y = 50, R = 14;
-  function treeOf(k) { return k < 2 ? { k: k, kids: [] } : { k: k, kids: [treeOf(k - 1), treeOf(k - 2)] }; }
-  function layout(t, depth, st) {
-    if (!t.kids.length) { t.x = st.next++ * STEP_X; }
-    else { t.kids.forEach(function (c) { layout(c, depth + 1, st); }); t.x = (t.kids[0].x + t.kids[1].x) / 2; }
-    t.y = depth * STEP_Y; return t;
-  }
-  function flat(t, out) { out.push(t); t.kids.forEach(function (c) { flat(c, out); }); return out; }
-  function drawFib(n, hk) {
-    var tree = layout(treeOf(n), 0, { next: 0 }), nodes = flat(tree, []);
-    var w = (Math.max.apply(null, nodes.map(function (a) { return a.x; })) + 2 * R + 8), h = (n * STEP_Y) + 2 * R + 8;
-    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.textContent = '';
-    var g = HV.el('g', { transform: 'translate(' + (R + 4) + ',' + (R + 4) + ')' }, svg);
-    nodes.forEach(function (a) { a.kids.forEach(function (c) { HV.el('line', { x1: a.x, y1: a.y, x2: c.x, y2: c.y, 'class': 'fib-edge' }, g); }); });
-    var hits = 0;
-    nodes.forEach(function (a) {
-      var hit = a.k === hk; if (hit) hits++;
-      HV.el('circle', { cx: a.x, cy: a.y, r: R, 'class': 'fib-node ' + (hit ? 'hit' : (a.kids.length ? 'inner' : 'leaf')) }, g);
-      var t = HV.el('text', { x: a.x, y: a.y + 5, 'text-anchor': 'middle', 'class': 'fib-label' }, g);
-      t.textContent = a.k;
-    });
-    return { total: nodes.length, hits: hits };
-  }
-  var fibN = $('#fib-n'), fibK = $('#fib-k'), curN = 5;
-  function fibUpdate() {
-    var k = +fibK.value, r = drawFib(curN, k);
-    fibRead.textContent = iso('fib(' + curN + ')') + ' מבצע ' + r.total + ' קריאות. ' + iso('fib(' + k + ')') + ' חושב ' + r.hits + ' ' + (r.hits === 1 ? 'פעם' : 'פעמים') + (r.hits > 1 ? ' (אותו חישוב שוב ושוב)' : '') + '.';
-  }
-  HV.slider(fibN, $('#fib-nout'), 'fib_n', function (n) { curN = n; fibUpdate(); });
-  HV.slider(fibK, $('#fib-kout'), 'fib_k', function () { fibUpdate(); });
+  if(window.HevantiStage&&typeof window.HevantiStage.onChange==="function")window.HevantiStage.onChange(()=>{stStop();ovStop()});
 })();
 </script>
 </body>
