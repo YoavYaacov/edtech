@@ -7,7 +7,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Notice from '../../components/ui/Notice';
 import SmartLink from '../../components/media/SmartLink';
 import { parseYouTube } from '../../components/media/youtube';
-import { InlinePlayer, InlineVideoContext, useInlineVideo } from '../../components/media/InlineVideo';
+import { InlineVideoContext, InlineVideoSlot, useInlineVideo } from '../../components/media/InlineVideo';
 import TextField from '../../components/ui/TextField';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
@@ -81,7 +81,7 @@ export default function ClassLinks({ classId, isTeacher, startAdding = false }) 
               )}
             </li>
             {player.current?.href === l.url && (
-              <li className={styles.playerRow}><InlinePlayer item={player.current} onClose={player.close} /></li>
+              <li className={styles.playerRow}><InlineVideoSlot player={player} /></li>
             )}
             </Fragment>
           )))}

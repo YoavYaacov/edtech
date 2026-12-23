@@ -6,7 +6,7 @@ import { ACCEPT, openClassFile } from './classFilesApi';
 import IconButton from '../../components/ui/IconButton';
 import SmartLink from '../../components/media/SmartLink';
 import { parseYouTube } from '../../components/media/youtube';
-import { InlinePlayer, InlineVideoContext, useInlineVideo } from '../../components/media/InlineVideo';
+import { InlineVideoContext, InlineVideoSlot, useInlineVideo } from '../../components/media/InlineVideo';
 import { LoadingState } from '../../components/ui/States';
 import { AssignmentRow } from './ClassAssignments';
 import { classEnv as t } from '../../i18n/he';
@@ -129,7 +129,7 @@ export function LinksCard({ base, links, loading, canAdd }) {
           ))}
           {list.length > shown && <li><Link className={styles.chipMore} to={`${base}/links`}>{t.andMore(list.length - shown)}</Link></li>}
         </ul>
-        {player.current && <InlinePlayer item={player.current} onClose={player.close} />}
+        <InlineVideoSlot player={player} />
         </InlineVideoContext.Provider>
       )}
     </Card>

@@ -1,16 +1,48 @@
-/* The YouTube frame that opens inside the page, under its links: a soft lavender panel, the video full width. */
-.player {
-  display: flex; flex-direction: column; gap: var(--space-1); width: 100%;
-  margin-top: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-2);
-  background: var(--lavender-50); border: 1px solid var(--lavender-200); border-radius: var(--radius-lg);
-  animation: videoOpen var(--dur, 180ms) var(--ease-out, ease-out);
+/* The YouTube frame that opens inside the page, under its links: a soft lavender panel, the video full width.
+   Motion (Yoav 23.12, "don't skimp"): the space unfolds (grid rows 0fr → 1fr), the panel rises, grows and fades in with
+   a light spring, the bar's title and buttons follow one after another, a lavender placeholder with a breathing play
+   mark holds the place until YouTube loads, then the video fades in. Closing folds it back, quicker.
+   Reduced motion: global.css cuts every duration to ~0, so it all simply appears and disappears. */
+.reveal {
+  display: grid; grid-template-rows: 0fr; width: 100%;
+  transition: grid-template-rows 520ms cubic-bezier(0.22, 1, 0.36, 1), margin-top 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  margin-top: 0;
 }
-@keyframes videoOpen { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .player { animation: none; } }
-:global([data-motion='reduce']) .player { animation: none; }
+.reveal[data-state='open'] { grid-template-rows: 1fr; margin-top: var(--space-2); }
+.reveal[data-state='closing'] {
+  grid-template-rows: 0fr; margin-top: 0;
+  transition: grid-template-rows 340ms cubic-bezier(0.4, 0, 0.2, 1), margin-top 340ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.clip { min-height: 0; overflow: hidden; }
+
+.player {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  background: linear-gradient(160deg, var(--lavender-50), var(--sky-50));
+  border: 1px solid var(--lavender-200); border-radius: var(--radius-lg);
+  box-shadow: 0 6px 22px rgba(79, 71, 189, 0.10);
+  transform-origin: top center;
+  opacity: 0; transform: translateY(-14px) scale(0.94);
+  transition: opacity 360ms ease, transform 560ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+.reveal[data-state='open'] .player { opacity: 1; transform: none; }
+.reveal[data-state='closing'] .player {
+  opacity: 0; transform: translateY(-10px) scale(0.96);
+  transition: opacity 240ms ease, transform 300ms cubic-bezier(0.4, 0, 1, 1);
+}
 
 .bar { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; }
-.title { flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 500; color: var(--lavender-700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title {
+  flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 500; color: var(--lavender-700);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  opacity: 0; transform: translateX(10px); transition: opacity 320ms ease 140ms, transform 420ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
+}
+:global(html[dir='ltr']) .title { transform: translateX(-10px); }
+.pop1, .pop2 { opacity: 0; transform: scale(0.4) rotate(-30deg); }
+.pop1 { transition: opacity 260ms ease 200ms, transform 460ms cubic-bezier(0.34, 1.6, 0.64, 1) 200ms, background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.pop2 { transition: opacity 260ms ease 260ms, transform 460ms cubic-bezier(0.34, 1.6, 0.64, 1) 260ms, background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.reveal[data-state='open'] :is(.title, .pop1, .pop2) { opacity: 1; transform: none; }
+.reveal[data-state='closing'] :is(.title, .pop1, .pop2) { opacity: 0; transition: opacity 160ms ease; }
 
 .icon {
   position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-md);
@@ -23,17 +55,43 @@
   border-radius: 999px; background: var(--danger-tint, var(--rose-50)); color: var(--danger); cursor: pointer;
 }
 @media (hover: hover) { .close:hover { background: var(--danger); color: var(--on-danger, #fff); } }
-.icon:focus-visible, .close:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.reveal[data-state='open'] .close:active { transform: scale(0.9); }
+.icon:focus-visible, .close:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 
-.frame { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); overflow: hidden; background: #000; }
+.frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); overflow: hidden; background: var(--lavender-100); }
 /* a Short is upright: as tall as fits, 9:16, centred */
 .frame[data-vertical] { width: auto; height: min(70dvh, 560px); max-width: 100%; aspect-ratio: 9 / 16; margin-inline: auto; }
-.frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.frame iframe {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0;
+  opacity: 0; transform: scale(1.03); transition: opacity 480ms ease, transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.frame[data-loaded] iframe { opacity: 1; transform: none; }
 
-.blocked { display: grid; justify-items: center; gap: var(--space-3); text-align: center; padding: var(--space-5) var(--space-3); }
+/* waiting for YouTube: a lavender shimmer and a breathing play mark */
+.placeholder {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: linear-gradient(110deg, var(--lavender-100) 30%, var(--lavender-50) 50%, var(--lavender-100) 70%);
+  background-size: 250% 100%; animation: videoShimmer 1.6s linear infinite;
+  transition: opacity 400ms ease 120ms;
+}
+.frame[data-loaded] .placeholder { opacity: 0; }
+.playMark {
+  display: grid; place-items: center; width: 64px; height: 64px; border-radius: 999px;
+  background: var(--surface); color: var(--lavender-700); box-shadow: 0 4px 16px rgba(79, 71, 189, 0.18);
+  padding-inline-start: 4px; animation: videoBreathe 1.4s ease-in-out infinite;
+}
+@keyframes videoShimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes videoBreathe { 0%, 100% { transform: scale(1); box-shadow: 0 4px 16px rgba(79, 71, 189, 0.18); } 50% { transform: scale(1.12); box-shadow: 0 6px 26px rgba(79, 71, 189, 0.32); } }
+
+.blocked { display: grid; justify-items: center; gap: var(--space-3); text-align: center; padding: var(--space-5) var(--space-3); animation: blockedIn 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes blockedIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 .blocked p { color: var(--text-muted); }
 .openBtn {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-4);
   border-radius: 999px; background: var(--primary); color: var(--on-primary); font-weight: 500;
 }
 @media (hover: hover) { .openBtn:hover { background: var(--primary-hover); text-decoration: none; } }
+
+/* reduced motion: no looping shimmer or breathing (global.css already cuts the one-off transitions to ~0) */
+@media (prefers-reduced-motion: reduce) { .placeholder, .playMark { animation: none; } }
+:global(html[data-motion='reduce']) :is(.placeholder, .playMark) { animation: none; }

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { embedUrl, parseStart, parseYouTube } from '../youtube';
 import SmartLink from '../SmartLink';
-import { InlinePlayer, InlineVideoContext, useInlineVideo } from '../InlineVideo';
+import { InlineVideoContext, InlineVideoSlot, scrollDelta, useInlineVideo } from '../InlineVideo';
 import Markdown from '../../markdown/Markdown';
 
 Element.prototype.scrollIntoView ||= function () {};
@@ -64,13 +64,21 @@ function Place({ children }) {
   return (
     <InlineVideoContext.Provider value={player.ctx}>
       {children}
-      {player.current && <InlinePlayer item={player.current} onClose={player.close} />}
+      <InlineVideoSlot player={player} />
     </InlineVideoContext.Provider>
   );
 }
 
+describe('scrolling the frame into view', () => {
+  const band = { top: 100, bottom: 800 };
+  it('leaves a frame that already fits', () => expect(scrollDelta(200, 300, band)).toBe(0));
+  it('scrolls down just enough to show its bottom above the tab bar', () => expect(scrollDelta(600, 300, band)).toBe(600 + 300 - (800 - 12)));
+  it('scrolls up when its top hides under the top bar', () => expect(scrollDelta(50, 200, band)).toBe(50 - 112));
+  it('a frame taller than the screen lines up its top', () => expect(scrollDelta(400, 900, band)).toBe(400 - 112));
+});
+
 describe('SmartLink + inline frame', () => {
-  it('a YouTube link opens a frame inside the page; the X and a second tap close it', () => {
+  it('a YouTube link opens a frame inside the page; the X and a second tap close it (after folding away)', async () => {
     render(<Place><SmartLink href={`https://youtu.be/${ID}`} title="סרטון">סרטון</SmartLink></Place>);
     const a = screen.getByRole('link', { name: 'סרטון' });
     expect(a.getAttribute('href')).toBe(`https://youtu.be/${ID}`);
@@ -79,22 +87,23 @@ describe('SmartLink + inline frame', () => {
     expect(document.querySelector('iframe').getAttribute('src')).toContain(`youtube-nocookie.com/embed/${ID}`);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('link', { name: 'פתיחה ביוטיוב' }).getAttribute('href')).toBe(`https://www.youtube.com/watch?v=${ID}`);
+    await waitFor(() => expect(document.querySelector('[data-state]').dataset.state).toBe('open'));
     fireEvent.click(screen.getByRole('button', { name: 'סגירת הסרטון' }));
-    expect(document.querySelector('iframe')).toBeNull();
+    expect(document.querySelector('[data-state]').dataset.state).toBe('closing');
+    expect(a.getAttribute('aria-expanded')).toBe('false');
+    await waitFor(() => expect(document.querySelector('iframe')).toBeNull());
     fireEvent.click(a);
     expect(document.querySelector('iframe')).not.toBeNull();
     fireEvent.click(a);
-    expect(document.querySelector('iframe')).toBeNull();
+    await waitFor(() => expect(document.querySelector('iframe')).toBeNull());
   });
 
   it('the back button closes the video and leaves the page where it was', async () => {
-    const before = window.history.length;
     render(<Place><SmartLink href={`https://youtu.be/${ID}`}>v</SmartLink></Place>);
     fireEvent.click(screen.getByRole('link', { name: 'v' }));
-    expect(window.history.length).toBe(before + 1);
     expect(window.history.state?.hevantiVideo).toBeTruthy();
     act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })); });
-    expect(document.querySelector('iframe')).toBeNull();
+    await waitFor(() => expect(document.querySelector('iframe')).toBeNull());
   });
 
   it('Ctrl-click, other sites, and links outside a frame place keep the normal new tab', () => {

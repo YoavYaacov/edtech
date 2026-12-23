@@ -83,7 +83,7 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
         </button>
       </aside>
 
-      <header className={styles.topbar}>
+      <header className={styles.topbar} data-obstruct="top">
         <Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}><Logo size="sm" /></Link>
         <div className={styles.topbarActions}>
           <DisplaySettings className={styles.touchTrigger} />
