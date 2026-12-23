@@ -884,6 +884,16 @@ export const assignments = {
   studentsChosen: (chosen, total) => `${chosen} מתוך ${total} נבחרו`,
   noEnrolled: 'אין תלמידים רשומים לקורס. רושמים תלמידים בדף הקורס.',
   cannotRemove: 'התלמיד כבר התחיל לעבוד על המטלה, ולכן אי אפשר להסיר אותו.',
+  studentsExplain2: 'בוחרים כיתה: המטלה תגיע גם לתלמידים שיצטרפו אליה בהמשך. אפשר להוסיף גם תלמידים בודדים מהקורס.',
+  classesLabel: 'כיתות',
+  classTipAdd: (n) => (n === 0 ? 'שליחה לכיתה. מי שיצטרף אליה יקבל את המטלה' : n === 1 ? 'שליחה לכיתה (תלמיד אחד עכשיו, וגם מי שיצטרף)' : `שליחה לכיתה (${n} תלמידים עכשיו, וגם מי שיצטרף)`),
+  classTipOn: 'המטלה נשלחת לכיתה. לחיצה מבטלת',
+  classTipLocked: 'המטלה נשלחה לכיתה, וגם מי שיצטרף אליה יקבל אותה',
+  viaClass: 'דרך הכיתה',
+  classErrors: {
+    not_enrolled: 'יש בכיתה תלמידים שלא רשומים לקורס.',
+    closed: 'המטלה סגורה.',
+  },
   // lifecycle
   publish: 'פרסום לתלמידים',
   publishTitle: 'לפרסם את המטלה?',
@@ -902,7 +912,7 @@ export const assignments = {
   // Shown INSIDE the open confirm dialog when an action fails; the dialog stays open (nothing looks successful).
   actionErrors: {
     no_questions: 'לא ניתן לפרסם את המטלה - יש להוסיף לפחות שאלה אחת.',
-    no_students: 'לא ניתן לפרסם את המטלה - יש לבחור לפחות תלמיד אחד.',
+    no_students: 'לא ניתן לפרסם את המטלה - יש לבחור כיתה או לפחות תלמיד אחד.',
     archived_question: 'לא ניתן לפרסם את המטלה - יש בה שאלה שהועברה לארכיון. הסירו אותה או שחזרו אותה במאגר.',
     variants_missing: (lang, n) => `לא ניתן לפרסם את המטלה - חסרה גרסת ${lang} ל${n === 1 ? 'שאלה' : `-${n} שאלות`}:`,
     variants_missing_generic: (lang) => `לא ניתן לפרסם את המטלה - חסרה גרסת ${lang} לשאלה אחת או יותר.`,
@@ -915,7 +925,7 @@ export const assignments = {
   },
   reasons: {
     no_questions: 'אי אפשר לפרסם מטלה בלי שאלות.',
-    no_students: 'צריך לבחור לפחות תלמיד אחד.',
+    no_students: 'צריך לבחור כיתה או לפחות תלמיד אחד.',
     archived_question: 'יש במטלה שאלה שהועברה לארכיון. הסירו אותה או שחזרו אותה במאגר.',
     students_started: 'תלמידים כבר התחילו לעבוד, ולכן אי אפשר להחזיר לטיוטה. אפשר לסגור את המטלה.',
     not_draft: 'המטלה כבר פורסמה.',

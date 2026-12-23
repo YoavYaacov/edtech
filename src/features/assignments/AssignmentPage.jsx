@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { ChevronDown, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
+import { Check, ChevronDown, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
 import { DragHandle, arrayMove, useDragSort, usePendingOrder } from '../../components/ui/DragSort';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
+import IconButton from '../../components/ui/IconButton';
 import Badge from '../../components/ui/Badge';
 import Select from '../../components/ui/Select';
 import TextField from '../../components/ui/TextField';
@@ -19,11 +20,14 @@ import { assignmentLanguage as alt, cloneAssignment as cloneT } from '../../i18n
 import { newAssignment as newAssignmentText } from '../../i18n/he';
 import { statusTone } from './AssignmentsPage';
 import {
-  addAssignmentQuestion, addRecipient, deleteAssignment, fetchAssignment, fetchAssignmentQuestions, fetchRecipients,
+  addAssignmentQuestion, addRecipient, assignClass, deleteAssignment, fetchAssignmentClasses, unassignClass, fetchAssignment, fetchAssignmentQuestions, fetchRecipients,
   fetchAssignmentLanguageStatus, publishAssignment, removeAssignmentQuestion, removeRecipient, reorderAssignmentQuestions, setAssignmentClosed,
   unpublishAssignment, updateAssignment, updateAssignmentQuestion,
 } from './assignmentsApi';
 import { courseLanguageList, fetchEnrollments } from '../content/contentApi';
+import { fetchClassesOf } from '../lessons/lessonsApi';
+import { unitHue } from '../../lib/topicColors';
+import { useTooltip } from '../../components/ui/Tooltip';
 import { BlockersPanel, LanguagePanel } from './LanguagePanels';
 import { useAsync } from '../../lib/useAsync';
 import { structureQuestions, unitLabel } from '../../lib/questionParts';
@@ -50,6 +54,8 @@ export default function AssignmentPage() {
   const rQ = useAsync(() => fetchRecipients(assignmentId), [assignmentId]);
   const courseId = aQ.data?.course_id;
   const eQ = useAsync(() => (courseId ? fetchEnrollments(courseId) : Promise.resolve({ data: [], error: null })), [courseId]);
+  const kQ = useAsync(() => (courseId ? fetchClassesOf(courseId) : Promise.resolve({ data: [], error: null })), [courseId]);
+  const acQ = useAsync(() => fetchAssignmentClasses(assignmentId), [assignmentId]);
   const [action, setAction] = useState(null); // publish | unpublish | close | delete
   // Draft in a multi-language course: what blocks publishing in the assignment's language (server-computed).
   const draftLang = aQ.data?.status === 'draft' && courseLanguageList(aQ.data?.course).length > 1;
@@ -151,9 +157,9 @@ export default function AssignmentPage() {
         {courseLanguageList(a.course).length > 1 && a.programming_language && <Badge tone="sky">{langNames[a.programming_language] ?? a.programming_language}</Badge>}
         <div className={styles.actionsRow}>
           {a.programming_language && courseLanguageList(a.course).filter((l) => l !== a.programming_language).length > 0 && (
-            <Button variant="secondary" icon={Copy} onClick={() => setCloning(true)}>{cloneT.button}</Button>
+            <IconButton variant="secondary" icon={Copy} label={cloneT.button} onClick={() => setCloning(true)} />
           )}
-          {isDraft && <Button variant="dangerGhost" icon={Trash2} onClick={() => { setDialogError(null); setAction('delete'); }}>{t.deleteDraft}</Button>}
+          {isDraft && <IconButton variant="danger" icon={Trash2} label={t.deleteDraft} onClick={() => { setDialogError(null); setAction('delete'); }} />}
           {a.status === 'published' && <Button variant="ghost" icon={RotateCcw} title={t.lifecycleHelp.unpublish}
             onClick={() => { setDialogError(null); setAction('unpublish'); }}>{t.unpublish}</Button>}
           {a.status === 'published' && <Button variant="secondary" icon={XCircle} title={t.lifecycleHelp.close}
@@ -193,7 +199,9 @@ export default function AssignmentPage() {
       {isDraft && langQ.data && <BlockersPanel status={langQ.data} />}
 
       {rQ.status === 'ready' && eQ.status === 'ready' && (
-        <StudentsPanel assignment={a} recipients={rQ.data} enrolled={eQ.data} onChanged={rQ.reload} defaultOpen={isDraft} />
+        <StudentsPanel assignment={a} recipients={rQ.data} enrolled={eQ.data} defaultOpen={isDraft}
+          classes={(kQ.data ?? []).filter((c) => (c.kind ?? 'class') === 'class')} linkedClassIds={(acQ.data ?? []).map((r) => r.class_id)}
+          onChanged={() => { rQ.reload(); acQ.reload(); }} />
       )}
 
       {isDraft && (
@@ -349,12 +357,47 @@ function QuestionsPanel({ assignment, items, onChanged }) {
   );
 }
 
-function StudentsPanel({ assignment, recipients, enrolled, onChanged, defaultOpen = true }) {
+// One class as a pastel chip: pressed = the assignment goes to the class, also to students who join it later (M16).
+function ClassChip({ cls, hue, on, disabled, tip, onToggle }) {
+  const main = useTooltip(tip, { rest: { onClick: onToggle } });
+  return (
+    <span className={styles.classChipWrap} style={{ '--h': hue }}>
+      <button type="button" className={styles.classChip} aria-pressed={on} disabled={disabled} aria-label={`${cls.title}: ${tip}`} {...main.triggerProps}>
+        {on && <Check size={15} aria-hidden="true" />}{cls.title}
+      </button>
+      {main.node}
+    </span>
+  );
+}
+
+function StudentsPanel({ assignment, recipients, enrolled, classes = [], linkedClassIds = [], onChanged, defaultOpen = true }) {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
   const chosen = new Set(recipients.map((r) => r.student_id));
   const lang = assignment.programming_language;
   const mismatch = (e) => Boolean(lang) && (e.programming_language ?? null) !== lang && !chosen.has(e.student_id);
+  const viaClass = new Set(classes.filter((c) => linkedClassIds.includes(c.id)).flatMap((c) => (c.members ?? []).map((m) => m.student_id)));
+
+  const isDraft = assignment.status === 'draft';
+  const canEdit = assignment.status !== 'closed';
+  const membersOf = (c) => (c.members ?? []).map((m) => m.student_id);
+  async function toggleClass(c) {
+    if (busyId) return;
+    setBusyId(c.id);
+    setError('');
+    if (linkedClassIds.includes(c.id)) {
+      if (!isDraft) { setBusyId(null); return; }   // once published a class stays; single students can still be removed below
+      const keep = classes.filter((k) => k.id !== c.id && linkedClassIds.includes(k.id)).flatMap(membersOf);
+      const { error: err } = await unassignClass(assignment.id, c.id, membersOf(c), keep);
+      if (err) setError(errors.generic);
+    } else {
+      const { data, error: err } = await assignClass(assignment.id, c.id);
+      if (err) setError(errors.generic);
+      else if (data?.ok === false) setError(t.classErrors[data.reason] ?? errors.generic);
+    }
+    setBusyId(null);
+    onChanged();
+  }
 
   async function toggle(studentId) {
     setBusyId(studentId);
@@ -382,15 +425,28 @@ function StudentsPanel({ assignment, recipients, enrolled, onChanged, defaultOpe
         <ChevronDown size={18} aria-hidden="true" className={styles.collapsibleChevron} />
       </summary>
       <div className={styles.collapsibleBody}>
-      <p className={styles.muted}>{t.studentsExplain}</p>
+      <p className={styles.muted}>{classes.length ? t.studentsExplain2 : t.studentsExplain}</p>
+      {classes.length > 0 && (
+        <div className={styles.classRow} role="group" aria-label={t.classesLabel}>
+          {classes.map((c, i) => {
+            const on = linkedClassIds.includes(c.id);
+            const tip = on ? (isDraft ? t.classTipOn : t.classTipLocked) : t.classTipAdd(membersOf(c).length);
+            return (
+              <ClassChip key={c.id} cls={c} hue={unitHue(i)} on={on} tip={tip}
+                disabled={!canEdit || busyId === c.id || (on && !isDraft)} onToggle={() => toggleClass(c)} />
+            );
+          })}
+        </div>
+      )}
       {enrolled.length === 0 && <p className={styles.muted}>{t.noEnrolled}</p>}
       <ul className={styles.studentList}>
         {enrolled.map((e) => (
           <li key={e.student_id}>
             <label className={`${styles.studentOption} ${chosen.has(e.student_id) ? styles.studentOn : ''}`}>
-              <input type="checkbox" checked={chosen.has(e.student_id)} disabled={busyId === e.student_id || mismatch(e)}
+              <input type="checkbox" checked={chosen.has(e.student_id)} disabled={busyId === e.student_id || mismatch(e) || (viaClass.has(e.student_id) && chosen.has(e.student_id))}
                 onChange={() => toggle(e.student_id)} />
               <span>{e.student?.full_name}</span>
+              {viaClass.has(e.student_id) && chosen.has(e.student_id) && <span className={styles.recipientLang}>{t.viaClass}</span>}
               {mismatch(e) && <span className={styles.recipientLang}>{e.programming_language ? alt.recipientMismatch(langNames[e.programming_language] ?? e.programming_language) : alt.recipientNoLanguage}</span>}
             </label>
           </li>

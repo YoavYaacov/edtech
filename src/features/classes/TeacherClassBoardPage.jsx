@@ -59,7 +59,8 @@ export default function TeacherClassBoardPage() {
   const enrolled = useAsync(() => (courseId ? fetchEnrollments(courseId) : none([])), [courseId]);
   const topics = useAsync(() => (courseId ? fetchTopics(courseId) : none([])), [courseId]);
   const statuses = useAsync(() => (courseId ? fetchTopicStatuses(courseId) : none([])), [courseId]);
-  const links = useAsync(() => (courseId && part === 'board' ? fetchLinkables(courseId) : none(null)), [courseId, part]);
+  // a regular class links only its own assignments; a private student's page keeps the course list (given one by one)
+  const links = useAsync(() => (courseId && part === 'board' ? fetchLinkables(courseId, personalId ? null : classId) : none(null)), [courseId, classId, personalId, part]);
   // a private student's assignments: every assignment given to the student in this course, however it was given
   const asg = useAsync(() => (!cls.data || !(!part || part === 'assignments') ? none(null)
     : personalId ? fetchPersonalAssignments(personalId, courseId) : fetchClassAssignments(classId)), [classId, part, personalId, courseId, cls.data]);

@@ -74,7 +74,7 @@
 .check { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .check:focus-visible ~ .cardTop { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; border-radius: var(--radius-sm, 6px); }
 .cardTop { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
-.cardTitle { font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cardTitle { font-weight: 600; flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; } /* the title gets its own full row; the tags wrap under it */
 .body { max-height: 7.5rem; overflow: hidden; position: relative; }
 .body:not([data-expanded])::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2rem; background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
 .card[data-selected] .body:not([data-expanded])::after { background: linear-gradient(transparent, var(--lavender-50)); }

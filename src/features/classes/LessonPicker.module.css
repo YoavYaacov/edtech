@@ -28,3 +28,32 @@
 .item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); min-height: 44px; cursor: pointer; }
 .item:hover { background: var(--surface-hover); }
 .empty { padding: var(--space-3); color: var(--text-muted); }
+
+/* Colour (Yoav 23.12: pastel like the rest of the system). Units: one hue each, the same as the question picker.
+   Main / sub topics sit in a band tinted with the chosen unit's hue. Fixed lightness keeps the text readable (AA). */
+.chip { min-height: 34px; transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.chip:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; }
+.chip:hover { background: var(--surface-hover); }
+.chip[aria-pressed='true'] { font-weight: 600; }
+.unit { --h: 262; background: hsl(var(--h) 85% 94%); border-color: hsl(var(--h) 50% 82%); color: hsl(var(--h) 55% 24%); font-weight: 600; }
+.unit:hover { background: hsl(var(--h) 80% 90%); }
+.unit[aria-pressed='true'] { background: hsl(var(--h) 72% 83%); border-color: hsl(var(--h) 55% 34%); color: hsl(var(--h) 55% 20%); box-shadow: 0 0 0 1px hsl(var(--h) 55% 34%); }
+.tinted { --h: 262; background: hsl(var(--h) 80% 97%); border-inline-start: 4px solid hsl(var(--h) 55% 62%); }
+.tintedSoft { background: hsl(var(--h) 70% 98.5%); }
+.main, .sub { border-color: hsl(var(--h) 50% 82%); color: hsl(var(--h) 50% 24%); }
+.main:hover, .sub:hover { background: hsl(var(--h) 80% 95%); }
+.main[aria-pressed='true'], .sub[aria-pressed='true'] { background: hsl(var(--h) 75% 88%); border-color: hsl(var(--h) 50% 36%); color: hsl(var(--h) 50% 20%); }
+.sub { min-height: 30px; font-size: var(--fs-xs); }
+.shortcut[data-kind='l'] { background: var(--mint-50); border-color: var(--mint-200); }
+.shortcut[data-kind='n'] { background: var(--butter-50); border-color: var(--butter-200); }
+.shortcut[data-kind] small { font-weight: 600; }
+.shortcut[data-on] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.item[data-on] { background: var(--lavender-50); font-weight: 600; }
+
+:global(:root[data-theme='dark']) .unit { background: hsl(var(--h) 30% 22%); border-color: hsl(var(--h) 30% 38%); color: hsl(var(--h) 70% 86%); }
+:global(:root[data-theme='dark']) .unit[aria-pressed='true'] { background: hsl(var(--h) 35% 33%); border-color: hsl(var(--h) 60% 72%); box-shadow: 0 0 0 1px hsl(var(--h) 60% 72%); }
+:global(:root[data-theme='dark']) .tinted { background: hsl(var(--h) 25% 14%); border-inline-start-color: hsl(var(--h) 45% 50%); }
+:global(:root[data-theme='dark']) .main, :global(:root[data-theme='dark']) .sub { background: var(--surface); border-color: hsl(var(--h) 25% 34%); color: hsl(var(--h) 60% 85%); }
+:global(:root[data-theme='dark']) .main[aria-pressed='true'], :global(:root[data-theme='dark']) .sub[aria-pressed='true'] { background: hsl(var(--h) 30% 28%); border-color: hsl(var(--h) 60% 72%); }
+:global(:root[data-theme='dark']) .item[data-on] { background: var(--surface-hover); }
+:global(:root[data-contrast='high']) .unit, :global(:root[data-contrast='high']) .main, :global(:root[data-contrast='high']) .sub { color: var(--text); border-color: var(--border-strong); }

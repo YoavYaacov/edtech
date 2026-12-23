@@ -22,7 +22,7 @@ export async function fetchAssignments() {
 // RPC or migration involved), never recomputed when an existing assignment
 // is later edited, since that code path (updateAssignment) never touches
 // this function at all.
-const DEFAULT_INSTRUCTIONS_MD = 'בהצלחה! 😊 אם משהו לא ברור, תמיד אפשר להתייעץ איתי ולשלוח לי הודעה בוואטסאפ.';
+export const DEFAULT_INSTRUCTIONS_MD = "בהצלחה! 😊 אם משהו לא ברור, תמיד אפשר להתייעץ איתי ולשלוח לי הודעה כאן בצ'אט.";
 function defaultDueAt() {
   const d = new Date();
   d.setDate(d.getDate() + 7);
@@ -112,6 +112,22 @@ export function addRecipient(assignmentId, studentId) {
 export function removeRecipient(assignmentId, studentId) {
   return supabase.from('assignment_students').delete()
     .eq('assignment_id', assignmentId).eq('student_id', studentId).select('student_id');
+}
+
+// Classes on an existing assignment (Yoav 23.12: an assignment made with the quick "new assignment" had no way to reach a class).
+export function fetchAssignmentClasses(assignmentId) {
+  return supabase.from('assignment_classes').select('class_id').eq('assignment_id', assignmentId);
+}
+// Links a class and makes its current members recipients. Calling it again for a linked class adds members who joined since.
+export const assignClass = (assignmentId, classId) =>
+  supabase.rpc('assign_recipients', { p_assignment_id: assignmentId, p_class_ids: [classId], p_private_ids: [] });
+// Draft only: unlinks the class and takes back the members it added (those not reached through another linked class).
+export async function unassignClass(assignmentId, classId, memberIds, keepIds = []) {
+  const r = await supabase.from('assignment_classes').delete().eq('assignment_id', assignmentId).eq('class_id', classId);
+  if (r.error) return r;
+  const drop = memberIds.filter((id) => !keepIds.includes(id));
+  if (!drop.length) return { error: null };
+  return supabase.from('assignment_students').delete().eq('assignment_id', assignmentId).in('student_id', drop);
 }
 
 export const publishAssignment = (id) => supabase.rpc('publish_assignment', { p_assignment_id: id });
