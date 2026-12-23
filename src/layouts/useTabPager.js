@@ -57,7 +57,8 @@ export function useTabPager({ mainRef, contentRef, ghostRef, items, tabs, pathna
   // the incoming layer sits between the top bar and the bottom bar
   const fit = (el) => {
     if (!el) return;
-    const top = document.querySelector('[data-vt-part="topbar"]')?.getBoundingClientRect().bottom ?? 0;
+    // below the top bar, and below the student's course tabs when they show (they stay put, the screens slide under them)
+    const top = Math.max(...['topbar', 'coursetabs'].map((p) => document.querySelector(`[data-vt-part="${p}"]`)?.getBoundingClientRect().bottom ?? 0));
     const bar = document.querySelector('[data-vt-part="tabbar"]')?.getBoundingClientRect().top ?? window.innerHeight;
     el.style.top = `${Math.max(0, top)}px`; el.style.height = `${Math.max(0, bar - Math.max(0, top))}px`;
   };
