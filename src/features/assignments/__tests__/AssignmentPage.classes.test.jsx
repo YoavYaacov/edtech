@@ -59,6 +59,7 @@ describe('classes on the assignment page', () => {
     renderPage();
     const chip = await screen.findByRole('button', { name: /מדעי המחשב י'/ });
     expect(chip).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'תלמידים בודדים' }));
     expect(await screen.findByText('דרך הכיתה')).toBeInTheDocument();
     fireEvent.click(chip);
     await waitFor(() => expect(api.unassignClass).toHaveBeenCalledWith('a1', 'k1', ['s1'], []));

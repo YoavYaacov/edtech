@@ -890,6 +890,7 @@ export const assignments = {
   classTipOn: 'המטלה נשלחת לכיתה. לחיצה מבטלת',
   classTipLocked: 'המטלה נשלחה לכיתה, וגם מי שיצטרף אליה יקבל אותה',
   viaClass: 'דרך הכיתה',
+  singles: (n) => (n ? `תלמידים בודדים (${n} נבחרו)` : 'תלמידים בודדים'),
   classErrors: {
     not_enrolled: 'יש בכיתה תלמידים שלא רשומים לקורס.',
     closed: 'המטלה סגורה.',

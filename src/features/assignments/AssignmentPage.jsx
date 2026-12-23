@@ -377,6 +377,9 @@ function StudentsPanel({ assignment, recipients, enrolled, classes = [], linkedC
   const lang = assignment.programming_language;
   const mismatch = (e) => Boolean(lang) && (e.programming_language ?? null) !== lang && !chosen.has(e.student_id);
   const viaClass = new Set(classes.filter((c) => linkedClassIds.includes(c.id)).flatMap((c) => (c.members ?? []).map((m) => m.student_id)));
+  // with classes, single students are a secondary choice: folded, open when some were picked one by one
+  const singles = [...chosen].filter((id) => !viaClass.has(id)).length;
+  const [showSingles, setShowSingles] = useState(singles > 0);
 
   const isDraft = assignment.status === 'draft';
   const canEdit = assignment.status !== 'closed';
@@ -439,7 +442,12 @@ function StudentsPanel({ assignment, recipients, enrolled, classes = [], linkedC
         </div>
       )}
       {enrolled.length === 0 && <p className={styles.muted}>{t.noEnrolled}</p>}
-      <ul className={styles.studentList}>
+      {classes.length > 0 && enrolled.length > 0 && (
+        <button type="button" className={styles.singlesToggle} aria-expanded={showSingles} onClick={() => setShowSingles((v) => !v)}>
+          <ChevronDown size={16} aria-hidden="true" />{t.singles(singles)}
+        </button>
+      )}
+      {(classes.length === 0 || showSingles) && <ul className={styles.studentList}>
         {enrolled.map((e) => (
           <li key={e.student_id}>
             <label className={`${styles.studentOption} ${chosen.has(e.student_id) ? styles.studentOn : ''}`}>
@@ -451,7 +459,7 @@ function StudentsPanel({ assignment, recipients, enrolled, classes = [], linkedC
             </label>
           </li>
         ))}
-      </ul>
+      </ul>}
       {error && <p className={styles.errorNote} role="alert">{error}</p>}
       </div>
     </details>

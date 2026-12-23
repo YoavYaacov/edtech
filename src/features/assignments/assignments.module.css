@@ -160,3 +160,6 @@
 :global(:root[data-theme='dark']) .classChip { background: hsl(var(--h) 30% 22%); border-color: hsl(var(--h) 30% 38%); color: hsl(var(--h) 70% 86%); }
 :global(:root[data-theme='dark']) .classChip[aria-pressed='true'] { background: hsl(var(--h) 35% 33%); border-color: hsl(var(--h) 60% 72%); }
 :global(:root[data-contrast='high']) .classChip { color: var(--text); border-color: var(--border-strong); }
+.singlesToggle { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--lavender-700); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.singlesToggle[aria-expanded='false'] svg { transform: rotate(90deg); }
+.singlesToggle:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; }
