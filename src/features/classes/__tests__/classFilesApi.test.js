@@ -23,6 +23,7 @@ describe('classFilesApi', () => {
     const path = sb.bucket.upload.mock.calls[0][0];
     expect(path).toMatch(/^k1\/u1\/[0-9a-f-]{36}\.pdf$/);
     expect(sb.bucket.upload.mock.calls[0][2]).toEqual({ contentType: 'application/pdf', upsert: false });
+    expect(sb.bucket.upload.mock.calls[0][1]).toBe(file); // a file with the right type is sent as is
     expect(sb.client.rpc).toHaveBeenCalledWith('add_class_file', { p_class_id: 'k1', p_path: path, p_title: 'דף' });
     expect(r.data.ok).toBe(true);
     expect(sb.bucket.remove).not.toHaveBeenCalled();
@@ -81,5 +82,19 @@ describe('reading the type from the file itself', () => {
     expect(sb.bucket.upload.mock.calls[0][0]).toMatch(/\.pdf$/);
     expect(sb.bucket.upload.mock.calls[0][2]).toEqual({ contentType: 'application/pdf', upsert: false });
     expect(sb.client.rpc.mock.calls[0][1].p_title).toBe('נוסחאון 5 יחל');
+    // Storage reads the type from the file part itself, so the body must carry the PDF type
+    const sent = sb.bucket.upload.mock.calls[0][1];
+    expect(sent.type).toBe('application/pdf');
+    expect(sent.size).toBe(f.size);
+  });
+  it('a PDF type in other casing or with parameters is sent with the exact PDF type', async () => {
+    sb.client.rpc.mockResolvedValue({ data: { ok: true, id: 'f1' }, error: null });
+    for (const type of ['application/PDF', 'application/pdf; name=x']) {
+      sb.bucket.upload.mockClear();
+      const f = new File([bytes('%PDF-1.4\n')], 'נוסחאון', { type });
+      expect((await detectFile(f)).type).toBe('application/pdf');
+      await uploadClassFile('k1', f);
+      expect(sb.bucket.upload.mock.calls[0][1].type).toBe('application/pdf');
+    }
   });
 });

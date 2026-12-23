@@ -25,7 +25,9 @@ export const ACCEPT = [...Object.keys(FILE_TYPES), ...Object.keys(BY_EXT).map((e
 export function checkFile(file, sniffed) {
   const name = String(file?.name ?? '');
   const ext = (name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
-  const type = FILE_TYPES[file?.type] ? file.type : BY_EXT[ext] ?? (FILE_TYPES[sniffed] ? sniffed : undefined);
+  // A type can arrive as "application/PDF" or with parameters ("application/pdf; name=…"): compare its core only.
+  const given = String(file?.type ?? '').split(';')[0].trim().toLowerCase();
+  const type = FILE_TYPES[given] ? given : BY_EXT[ext] ?? (FILE_TYPES[sniffed] ? sniffed : undefined);
   if (!type) return { reason: 'bad_type' };
   if (!file.size) return { reason: 'empty' };
   if (file.size > MAX_FILE_BYTES) return { reason: 'too_big' };
@@ -100,7 +102,11 @@ export async function uploadClassFile(classId, file, title) {
   const uid = auth?.user?.id;
   if (!uid) return { data: null, error: { message: 'no user' } };
   const path = `${classId}/${uid}/${newId()}.${c.ext}`;
-  const up = await supabase.storage.from(FILES_BUCKET).upload(path, file, { contentType: c.type, upsert: false });
+  // supabase-js sends a File as form data, where Storage records the file's own type as is and ignores
+  // contentType. Unless that type is exactly the one found above (empty, generic, other casing, with
+  // parameters), the file is re-wrapped with it; otherwise the server refuses the registration.
+  const body = file.type === c.type ? file : new File([file], `${newId()}.${c.ext}`, { type: c.type });
+  const up = await supabase.storage.from(FILES_BUCKET).upload(path, body, { contentType: c.type, upsert: false });
   if (up.error) return { data: null, error: up.error };
   const { data, error } = await supabase.rpc('add_class_file', { p_class_id: classId, p_path: path, p_title: title ?? c.title });
   if (error || !data?.ok) {
