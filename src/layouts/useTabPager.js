@@ -41,54 +41,81 @@ export const swipeCommits = (dx, v, width) => Math.abs(dx) > width * 0.35 || (Ma
 // How long the rest of the move takes: as fast as the hand was moving (never faster than 120ms), at most 380ms.
 export const settleMs = (distance, v) => Math.round(Math.min(380, Math.max(120, distance / Math.max(Math.abs(v), distance / 380 || 1))));
 
-// mainRef: receives the touches. contentRef: the current screen. ghostRef: the incoming screen's layer.
+// mainRef: receives the touches. contentRef: the current screen. ghostRef: the outline layer (TabGhost).
 // items: all menu destinations in order; tabs: those in the bottom bar.
-// showGhost(item | null): put the incoming destination's header on the ghost layer (null: hide it).
-// arrive(to): the slide has ended on `to` — navigate there (without another animation).
-export function useTabPager({ mainRef, contentRef, ghostRef, items, tabs, pathname, showGhost, arrive }) {
+// paneFor(to): the neighbour's real screen, prepared in advance (TabPane), or null when it is not ready yet.
+// showGhost(item | null): the outline layer, used only when the real screen is not ready.
+// arrive(to, withPane): the slide has ended on `to` — navigate there (without another animation); withPane: the real
+// screen prepared in advance is now covering the place, until the new page is ready under it.
+export function useTabPager({ mainRef, contentRef, ghostRef, items, tabs, pathname, paneFor, showGhost, arrive }) {
   const live = useRef(null);
-  live.current = { items, tabs, pathname, showGhost, arrive };
+  live.current = { items, tabs, pathname, paneFor, showGhost, arrive };
   const busy = useRef(null); // { anims, to } while a release / tap slide runs
+  const cur = useRef(null); // the incoming layer in use: { el, pane, side, item }
 
   const width = () => window.innerWidth || 400;
-  const layers = () => [contentRef.current, ghostRef.current];
-  const write = (dx, side) => {
-    const [c, g] = layers(); const w = width();
-    if (c) { c.style.transform = dx ? `translate3d(${dx}px, 0, 0)` : ''; c.style.willChange = 'transform'; }
-    if (g) g.style.transform = `translate3d(${dx + side * w}px, 0, 0)`;
-  };
-  // the ghost sits between the top bar and the bottom bar
-  const fitGhost = () => {
-    const g = ghostRef.current; if (!g) return;
+  // the incoming layer sits between the top bar and the bottom bar
+  const fit = (el) => {
+    if (!el) return;
     const top = document.querySelector('[data-vt-part="topbar"]')?.getBoundingClientRect().bottom ?? 0;
     const bar = document.querySelector('[data-vt-part="tabbar"]')?.getBoundingClientRect().top ?? window.innerHeight;
-    g.style.top = `${Math.max(0, top)}px`; g.style.height = `${Math.max(0, bar - Math.max(0, top))}px`;
+    el.style.top = `${Math.max(0, top)}px`; el.style.height = `${Math.max(0, bar - Math.max(0, top))}px`;
   };
-  const reset = useCallback(() => {
-    const [c, g] = [contentRef.current, ghostRef.current];
+  const restOf = (side) => `translate3d(${side * 100}vw, 0, 0)`; // a prepared screen waits just off its own side
+  const release = (layer) => {
+    if (!layer?.el) return;
+    if (layer.pane) layer.el.style.transform = restOf(layer.side);
+    else { layer.el.style.transform = ''; live.current.showGhost(null); }
+  };
+  // the layer for `item` coming in from `side`: its real screen when prepared, else the outline
+  const take = (item, side) => {
+    if (cur.current && (cur.current.item !== item || cur.current.side !== side)) { release(cur.current); cur.current = null; }
+    if (!item) return null;
+    if (!cur.current) {
+      const pane = live.current.paneFor?.(item.to) ?? null;
+      if (!pane) live.current.showGhost(item);
+      cur.current = { el: pane ?? ghostRef.current, pane: Boolean(pane), side, item };
+      fit(cur.current.el);
+    }
+    return cur.current;
+  };
+  const write = (dx, side) => {
+    const c = contentRef.current; const w = width();
+    if (c) { c.style.transform = dx ? `translate3d(${dx}px, 0, 0)` : ''; c.style.willChange = 'transform'; }
+    if (cur.current?.el) cur.current.el.style.transform = `translate3d(${dx + side * w}px, 0, 0)`;
+  };
+  // keepPane: the slide ended on a prepared screen, which stays in place until the page under it is ready
+  const reset = useCallback(({ keepPane = false } = {}) => {
+    const c = contentRef.current;
     busy.current?.anims.forEach((a) => a.cancel()); busy.current = null;
     if (c) { c.style.transform = ''; c.style.willChange = ''; }
-    if (g) g.style.transform = '';
-    live.current.showGhost(null);
-  }, [contentRef, ghostRef]);
+    if (cur.current?.pane && keepPane) cur.current.el.style.transform = 'none';
+    else release(cur.current);
+    cur.current = null;
+  }, [contentRef]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const finish = (anims, commit, to) => {
+    const withPane = Boolean(cur.current?.pane);
+    const done = () => {
+      if (busy.current?.anims !== anims) return;
+      if (commit) live.current.arrive(to, withPane); else reset();
+    };
+    busy.current = { anims, to };
+    if (!anims.length) { done(); return; }
+    anims[0].onfinish = done;
+  };
 
   // finish a move: from dx to the end (commit) or back to 0, at the given speed
   const settle = (dx, side, v, commit, to) => {
-    const [c, g] = layers(); const w = width();
+    const c = contentRef.current; const g = cur.current?.el; const w = width();
     const end = commit ? -side * w : 0;
     const ms = reducedMotion() ? 0 : settleMs(Math.abs(end - dx), v);
     const frames = (from, toX) => [{ transform: `translate3d(${from}px, 0, 0)` }, { transform: `translate3d(${toX}px, 0, 0)` }];
     const opts = { duration: ms, easing: EASE, fill: 'forwards' };
     const anims = [];
-    if (c?.animate) anims.push(c.animate(frames(dx, end), opts));
-    if (g?.animate) anims.push(g.animate(frames(dx + side * w, end + side * w), opts));
-    const done = () => {
-      if (busy.current?.anims !== anims) return;
-      if (commit) live.current.arrive(to); else reset();
-    };
-    busy.current = { anims, to };
-    if (!anims.length || ms === 0) { done(); return; }
-    anims[0].onfinish = done;
+    if (ms > 0 && c?.animate) anims.push(c.animate(frames(dx, end), opts));
+    if (ms > 0 && g?.animate) anims.push(g.animate(frames(dx + side * w, end + side * w), opts));
+    finish(anims, commit, to);
   };
 
   // a tap on a bottom-bar item: the same slide, calmly. Returns false when it does not apply (the caller navigates).
@@ -101,17 +128,15 @@ export function useTabPager({ mainRef, contentRef, ghostRef, items, tabs, pathna
     if (target < 0 || from < 0 || target === from) return false;
     if (busy.current) reset();
     const side = target > from ? -1 : 1; // a later item lies to the left: the screen moves right
-    live.current.showGhost(all[target]); fitGhost();
+    take(all[target], side);
     write(0, side);
-    const [c, g] = layers(); const w = width();
+    const c = contentRef.current; const g = cur.current?.el; const w = width();
     const end = -side * w;
     const opts = { duration: TAP_MS, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' };
     const anims = [];
     if (c?.animate) anims.push(c.animate([{ transform: 'none' }, { transform: `translate3d(${end}px, 0, 0)` }], opts));
     if (g?.animate) anims.push(g.animate([{ transform: `translate3d(${side * w}px, 0, 0)` }, { transform: 'none' }], opts));
-    busy.current = { anims, to };
-    if (!anims.length) { live.current.arrive(to); return true; }
-    anims[0].onfinish = () => { if (busy.current?.anims === anims) live.current.arrive(to); };
+    finish(anims, true, to);
     return true;
   }, [reset]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -139,27 +164,27 @@ export function useTabPager({ mainRef, contentRef, ghostRef, items, tabs, pathna
       const t = e.touches[0]; const dx = t.clientX - gst.x0; const dy = t.clientY - gst.y0;
       if (!gst.lock) {
         if (Math.hypot(dx, dy) < SLOP) return;
-        if (Math.abs(dx) > Math.abs(dy)) { gst.lock = 'h'; fitGhost(); } else { gst = null; return; }
+        if (Math.abs(dx) > Math.abs(dy)) gst.lock = 'h'; else { gst = null; return; }
       }
       if (e.cancelable) e.preventDefault(); // the page does not scroll while the screen follows the finger
       const side = dx > 0 ? -1 : 1;
       const target = live.current.tabs[gst.i + (dx > 0 ? 1 : -1)] ?? null;
-      if (target !== gst.target) { gst.target = target; live.current.showGhost(target); }
+      if (target !== gst.target || side !== gst.side) { gst.target = target; take(target, side); }
       gst.side = side; gst.dx = dx; gst.eff = target ? dx : dx * 0.22; // nothing that way: a short rubber-band pull
       gst.trail.push({ x: t.clientX, t: e.timeStamp });
       while (gst.trail.length > 2 && e.timeStamp - gst.trail[0].t > 90) gst.trail.shift(); // the last ~90ms set the speed
       if (!raf) raf = requestAnimationFrame(frame);
     };
     const onEnd = (e) => {
-      const cur = gst; gst = null;
+      const g0 = gst; gst = null;
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      if (!cur || cur.lock !== 'h') return;
+      if (!g0 || g0.lock !== 'h') return;
       suppressClickUntil = e.timeStamp + 400;
-      const a = cur.trail[0]; const b = cur.trail[cur.trail.length - 1];
+      const a = g0.trail[0]; const b = g0.trail[g0.trail.length - 1];
       const v = b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
-      const commit = Boolean(cur.target) && swipeCommits(cur.dx, v, width());
-      write(cur.eff, cur.side);
-      settle(cur.eff, cur.side, v, commit, cur.target?.to);
+      const commit = Boolean(g0.target) && swipeCommits(g0.dx, v, width());
+      write(g0.eff, g0.side);
+      settle(g0.eff, g0.side, v, commit, g0.target?.to);
     };
     const onCancel = () => { if (gst?.lock === 'h') settle(gst.eff, gst.side, 0, false); gst = null; };
     // a swipe that ended over a link must not also open it

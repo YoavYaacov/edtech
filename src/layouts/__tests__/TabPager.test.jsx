@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ClipboardList, GraduationCap, Home } from 'lucide-react';
 import { settleMs, swipeCommits } from '../useTabPager';
@@ -106,6 +106,28 @@ describe('finger swipe between bottom-bar destinations', () => {
     setup('/teacher');
     fireEvent.click(screen.getAllByRole('link', { name: 'מטלות' }).find((a) => a.closest('[data-tabbar]')));
     expect(screen.getByTestId('where').textContent).toBe('/teacher/assignments');
+  });
+
+  it('prepares the neighbours\' real screens, and a swipe slides the real one in', async () => {
+    const withPages = [
+      { ...items[0], page: () => <p>מסך הבית</p> },
+      { ...items[1], page: () => <p>מסך הכיתות</p> },
+      { ...items[2], page: () => <p>מסך המטלות</p> },
+    ];
+    const r = render(<MemoryRouter initialEntries={['/teacher/classes']}><Routes>
+      <Route path="/teacher" element={<AppShell items={withPages} />}><Route path="*" element={<Where />} /><Route index element={<Where />} /></Route>
+    </Routes></MemoryRouter>);
+    const main = r.container.querySelector('main');
+    // both neighbours, with their own words, hidden from screen readers and inert
+    await waitFor(() => expect(r.container.querySelector('[data-pane="/teacher/assignments"]')).toBeTruthy(), { timeout: 3000 });
+    const next = r.container.querySelector('[data-pane="/teacher/assignments"]');
+    expect(next.textContent).toContain('מסך המטלות');
+    expect(next.getAttribute('aria-hidden')).toBe('true');
+    expect(r.container.querySelector('[data-pane="/teacher"]').textContent).toContain('מסך הבית');
+    drag(main, { dx: 180 });
+    expect(screen.getByTestId('where').textContent).toBe('/teacher/assignments');
+    // the slid-in screen covers its page until that page is ready, then goes
+    await waitFor(() => expect(r.container.querySelector('[data-pane="/teacher/assignments"]')).toBeNull(), { timeout: 3000 });
   });
 
   it('commit rule', () => {
