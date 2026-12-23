@@ -208,6 +208,7 @@
    bars, below them in stacking; moved by transform only */
 .ghost { position: fixed; inset-inline: 0; top: 0; z-index: 5; overflow: hidden; background: var(--bg); will-change: transform; }
 .ghost[hidden] { display: none; }
+.ghostTitle { display: inline-block; width: 9rem; height: 1.1em; border-radius: 8px; background: var(--hue-100, var(--surface-sunken)); vertical-align: middle; }
 .ghostRows { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); }
 .ghostRows span { display: block; height: 64px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); }
 .ghostRows span:nth-child(2) { opacity: 0.7; }
