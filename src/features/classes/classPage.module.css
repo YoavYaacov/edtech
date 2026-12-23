@@ -67,10 +67,7 @@
 .arrangeFoot { display: flex; justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) { .arrangeRow { transition: none; } }
 .panelNarrow { max-width: 440px; }
-.playerRow { padding-block: 0 var(--space-2); }
-/* the YouTube link whose video is open (aria-expanded): filled lavender, a soft ring, its play mark turns */
-.linkChip[aria-expanded] { transition: background-color 260ms ease, border-color 260ms ease, box-shadow 320ms ease, color 260ms ease; }
-.linkChip[aria-expanded] svg { transition: transform 420ms cubic-bezier(0.34, 1.6, 0.64, 1); }
-.linkChip[aria-expanded='true'] { background: var(--lavender-100); border-color: var(--lavender-700); color: var(--lavender-700); box-shadow: 0 0 0 3px var(--lavender-200); }
-.linkChip[aria-expanded='true'] svg { transform: scale(1.2) rotate(90deg); }
+/* the links screen: the open YouTube row and its frame below read as one lavender panel */
 .rowTitle[aria-expanded='true'] { color: var(--lavender-700); font-weight: 500; }
+.row:has(.rowTitle[aria-expanded='true']) { background: var(--hue-50, var(--lavender-50)); border-radius: 16px 16px 0 0; padding-inline: var(--space-2); transition: background-color 260ms ease; }
+.playerRow { background: var(--hue-50, var(--lavender-50)); border-radius: 0 0 16px 16px; padding: 0 var(--space-2) var(--space-2); }

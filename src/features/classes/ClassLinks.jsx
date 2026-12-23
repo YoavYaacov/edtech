@@ -81,7 +81,7 @@ export default function ClassLinks({ classId, isTeacher, startAdding = false }) 
               )}
             </li>
             {player.current?.href === l.url && (
-              <li className={styles.playerRow}><InlineVideoSlot player={player} /></li>
+              <li className={styles.playerRow}><InlineVideoSlot player={player} bare /></li>
             )}
             </Fragment>
           )))}

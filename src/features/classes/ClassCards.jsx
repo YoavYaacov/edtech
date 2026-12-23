@@ -1,12 +1,12 @@
 import { useId, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChartNoAxesColumn, CirclePlay, ClipboardList, ExternalLink, FolderOpen, Link as LinkIcon, Maximize2, Megaphone, Pin, Plus, Upload, UserPlus, Users } from 'lucide-react';
+import { ChartNoAxesColumn, ClipboardList, ExternalLink, FolderOpen, Link as LinkIcon, Maximize2, Megaphone, Pin, Plus, Upload, UserPlus, Users } from 'lucide-react';
 import { FileKindIcon } from './ClassFiles';
 import { ACCEPT, openClassFile } from './classFilesApi';
 import IconButton from '../../components/ui/IconButton';
 import SmartLink from '../../components/media/SmartLink';
 import { parseYouTube } from '../../components/media/youtube';
-import { InlineVideoContext, InlineVideoSlot, useInlineVideo } from '../../components/media/InlineVideo';
+import { InlineVideoContext, VideoChipItem, useInlineVideo } from '../../components/media/InlineVideo';
 import { LoadingState } from '../../components/ui/States';
 import { AssignmentRow } from './ClassAssignments';
 import { classEnv as t } from '../../i18n/he';
@@ -109,7 +109,7 @@ export function StudentsCard({ base, names, loading }) {
   );
 }
 
-// Links (C1): the links themselves open straight from the card, in a new tab (a YouTube video in a frame that opens inside the card). Teachers get an "add" icon.
+// Links (C1): the links themselves open straight from the card, in a new tab (a YouTube link's own pill grows into the player, see VideoChipItem). Teachers get an "add" icon.
 export function LinksCard({ base, links, loading, canAdd }) {
   const shown = 6;
   const list = links ?? [];
@@ -119,17 +119,18 @@ export function LinksCard({ base, links, loading, canAdd }) {
       actions={canAdd ? <IconButton icon={Plus} label={t.addLink} to={`${base}/links?new=1`} /> : null}>
       {list.length === 0 ? <p className={styles.quiet}>{canAdd ? t.noLinksTeacher : t.noLinks}</p> : (
         <InlineVideoContext.Provider value={player.ctx}>
-        <ul className={styles.chips}>
-          {list.slice(0, shown).map((l) => (
+        <ul ref={player.listRef} className={styles.chips}>
+          {list.slice(0, shown).map((l) => (parseYouTube(l.url) ? (
+            <VideoChipItem key={l.id} link={l} player={player} chipClassName={`${styles.chip} ${styles.linkChip}`} />
+          ) : (
             <li key={l.id}>
               <SmartLink className={`${styles.chip} ${styles.linkChip}`} href={l.url} title={l.title}>
-                {parseYouTube(l.url) ? <CirclePlay size={13} aria-hidden="true" /> : <ExternalLink size={13} aria-hidden="true" />}{l.title}
+                <ExternalLink size={13} aria-hidden="true" />{l.title}
               </SmartLink>
             </li>
-          ))}
+          )))}
           {list.length > shown && <li><Link className={styles.chipMore} to={`${base}/links`}>{t.andMore(list.length - shown)}</Link></li>}
         </ul>
-        <InlineVideoSlot player={player} />
         </InlineVideoContext.Provider>
       )}
     </Card>
