@@ -108,7 +108,7 @@ describe('finger swipe between bottom-bar destinations', () => {
     expect(screen.getByTestId('where').textContent).toBe('/teacher/assignments');
   });
 
-  it('prepares the neighbours\' real screens, and a swipe slides the real one in', async () => {
+  it('keeps the destinations\' real screens ready, and a swipe slides the real one in', async () => {
     const withPages = [
       { ...items[0], page: () => <p>מסך הבית</p> },
       { ...items[1], page: () => <p>מסך הכיתות</p> },
@@ -126,8 +126,11 @@ describe('finger swipe between bottom-bar destinations', () => {
     expect(r.container.querySelector('[data-pane="/teacher"]').textContent).toContain('מסך הבית');
     drag(main, { dx: 180 });
     expect(screen.getByTestId('where').textContent).toBe('/teacher/assignments');
-    // the slid-in screen covers its page until that page is ready, then goes
-    await waitFor(() => expect(r.container.querySelector('[data-pane="/teacher/assignments"]')).toBeNull(), { timeout: 3000 });
+    // the slid-in screen covers its page until that page is ready, then goes back behind the edge (kept alive)
+    const pane = () => r.container.querySelector('[data-pane="/teacher/assignments"]');
+    await waitFor(() => expect(pane().style.transform).toBe('translate3d(100vw, 0, 0)'), { timeout: 3000 });
+    // every bottom-bar destination is kept ready, also the one on screen
+    expect(r.container.querySelector('[data-pane="/teacher/classes"]')).toBeTruthy();
   });
 
   it('commit rule', () => {

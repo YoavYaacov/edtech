@@ -69,28 +69,34 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
   const navigate = useNavigate();
   const tabs = useMemo(() => (items.length > 1 ? splitForTabs(items).shown : []), [items]);
   const ghostRef = useRef(null); const ghostSet = useRef(null); const arriving = useRef(null);
-  // The neighbours' real screens, prepared once the user has settled on a destination's main screen (after a moment,
-  // in idle time, so preparing never competes with the arrival). `covering`: the screen that just slid in and covers
-  // its page until that page has loaded under it.
+  // The bottom-bar destinations' real screens, prepared once on a phone and kept alive behind the edges (✅ Yoav 23.12:
+  // the real next page, never empty boxes): mounted one by one in idle time after the app opens (nearest first), so a
+  // swipe or a tap — from any screen — always slides in the real page with its data. `covering`: the screen that just
+  // slid in and covers its page until that page has loaded under it. After a slide the panes involved are rebuilt in
+  // idle time, so their data stays fresh.
   const phone = usePhone();
-  const tabIndex = tabs.findIndex((x) => x.to === pathname);
-  const [prepared, setPrepared] = useState(null);
+  const enabled = phone && prepare && !reducedMotion();
+  const curItem = items.findIndex((i) => (i.end ? pathname === i.to : pathname === i.to || pathname.startsWith(`${i.to}/`)));
+  const [mounted, setMounted] = useState([]);
+  const [gen, setGen] = useState({});
   const [covering, setCovering] = useState(null);
+  const lastArea = useRef(null);
   useEffect(() => {
-    setPrepared(null);
-    if (!phone || !prepare || tabIndex < 0 || reducedMotion()) return undefined;
-    let idle = 0;
-    const t = setTimeout(() => {
-      const run = () => setPrepared(pathname);
-      idle = typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 1500 }) : setTimeout(run, 0);
-    }, 700);
-    return () => { clearTimeout(t); if (idle && typeof cancelIdleCallback === 'function') cancelIdleCallback(idle); };
-  }, [pathname, phone, prepare, tabIndex]);
-  const panes = useMemo(() => {
-    const list = prepared === pathname && tabIndex >= 0 ? [tabs[tabIndex - 1], tabs[tabIndex + 1]] : [];
-    const cov = covering ? tabs.find((x) => x.to === covering) : null;
-    return [...list, cov].filter((x, i, a) => x?.page && a.indexOf(x) === i);
-  }, [prepared, pathname, tabIndex, tabs, covering]);
+    if (!enabled) { setMounted([]); return undefined; }
+    const here = Math.max(0, tabs.findIndex((t) => t.to === items[curItem]?.to));
+    const todo = tabs.map((t, i) => ({ t, d: Math.abs(i - here) })).filter((x) => x.t.page).sort((x, y) => x.d - y.d).map((x) => x.t.to);
+    let i = 0; let timer = 0; let idle = 0;
+    const ric = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 0));
+    const next = () => {
+      if (i >= todo.length) return;
+      const to = todo[i]; i += 1;
+      setMounted((m) => (m.includes(to) ? m : [...m, to]));
+      timer = setTimeout(() => { idle = ric(next); }, 300);
+    };
+    timer = setTimeout(() => { idle = ric(next); }, 300);
+    return () => { clearTimeout(timer); if (idle && typeof cancelIdleCallback === 'function') cancelIdleCallback(idle); };
+  }, [enabled, tabs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const panes = useMemo(() => tabs.filter((t) => t.page && (mounted.includes(t.to) || covering === t.to)), [tabs, mounted, covering]);
   const paneEls = useRef(new Map());
   const paneFor = (to) => {
     const el = paneEls.current.get(to);
@@ -101,7 +107,13 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
   useEffect(() => {
     if (!covering) return undefined;
     const t0 = Date.now(); let timer = 0;
-    const done = () => setCovering(null);
+    const done = () => {
+      const was = lastArea.current; const now = covering;
+      setCovering(null);
+      // rebuild the two screens of this slide in idle time, with fresh data
+      const ric = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 600));
+      ric(() => setGen((g) => ({ ...g, [now]: (g[now] ?? 0) + 1, ...(was ? { [was]: (g[was] ?? 0) + 1 } : {}) })));
+    };
     const check = () => {
       const busy = document.querySelector('[data-scroll-root] [data-loading], [data-scroll-root] [aria-busy="true"]');
       if (Date.now() - t0 > 1500 || (!busy && Date.now() - t0 > 320)) done(); else timer = setTimeout(check, 50);
@@ -115,6 +127,7 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
     showGhost: (item) => ghostSet.current?.(item),
     arrive: (to, withPane) => {
       arriving.current = { withPane };
+      lastArea.current = items[curItem]?.to ?? null;
       if (withPane) setCovering(to);
       press(to); skipNextTransition(); navigate(to);
     } });
@@ -182,8 +195,8 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
 
       <TabGhost ref={ghostRef} bind={ghostSet} />
       {panes.map((it) => {
-        const i = tabs.indexOf(it);
-        return <TabPane key={it.to} item={it} side={i === tabIndex ? 0 : i > tabIndex ? -1 : 1}
+        const i = items.indexOf(it);
+        return <TabPane key={`${it.to}:${gen[it.to] ?? 0}`} item={it} side={covering === it.to ? 0 : i > curItem ? -1 : 1}
           ref={(el) => { if (el) paneEls.current.set(it.to, el); else paneEls.current.delete(it.to); }} />;
       })}
       {items.length > 1 && <MenuNav items={items} activeTo={activeTo} press={press} variant="tab" label={nav.mainNav} itemClass={styles.tab} activeClass={styles.tabActive}
