@@ -57,8 +57,10 @@ export function useTabPager({ mainRef, contentRef, ghostRef, items, tabs, pathna
   // the incoming layer sits between the top bar and the bottom bar
   const fit = (el) => {
     if (!el) return;
-    // below the top bar, and below the student's course tabs when they show (they stay put, the screens slide under them)
-    const top = Math.max(...['topbar', 'coursetabs'].map((p) => document.querySelector(`[data-vt-part="${p}"]`)?.getBoundingClientRect().bottom ?? 0));
+    // where the current screen's content starts (below the top bar, and below the student's course tabs, which stay
+    // put while the screens slide), so the incoming screen lines up with the page that replaces it; never above the bar
+    const bar0 = document.querySelector('[data-vt-part="topbar"]')?.getBoundingClientRect().bottom ?? 0;
+    const top = Math.max(bar0, contentRef.current?.getBoundingClientRect().top ?? 0);
     const bar = document.querySelector('[data-vt-part="tabbar"]')?.getBoundingClientRect().top ?? window.innerHeight;
     el.style.top = `${Math.max(0, top)}px`; el.style.height = `${Math.max(0, bar - Math.max(0, top))}px`;
   };
