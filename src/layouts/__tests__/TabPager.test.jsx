@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ClipboardList, GraduationCap, Home } from 'lucide-react';
-import { swipeCommits } from '../useTabSwipe';
+import { settleMs, swipeCommits } from '../useTabPager';
 
 vi.mock('../../features/auth/AuthProvider', () => ({ useAuth: () => ({ profile: { role: 'teacher', full_name: 'דנה' }, signOut: vi.fn() }) }));
 vi.mock('../../features/notifications/useNotificationCenter', () => ({ useNotificationCenter: () => ({ items: [], loading: false, error: null, reload: vi.fn(), markRead: vi.fn() }) }));
@@ -96,8 +96,20 @@ describe('finger swipe between bottom-bar destinations', () => {
     expect(screen.getByTestId('where').textContent).toBe('/teacher');
   });
 
+  it('the rest of the move goes at the speed of the hand', () => {
+    expect(settleMs(300, 0)).toBe(380); // let go without moving: a calm finish
+    expect(settleMs(300, 1)).toBe(300); // 1 px/ms: 300px take 300ms
+    expect(settleMs(300, 3)).toBe(120); // a fast flick: as fast as allowed
+  });
+
+  it('a tap on a bottom-bar item opens it (with its slide on a phone)', () => {
+    setup('/teacher');
+    fireEvent.click(screen.getAllByRole('link', { name: 'מטלות' }).find((a) => a.closest('[data-tabbar]')));
+    expect(screen.getByTestId('where').textContent).toBe('/teacher/assignments');
+  });
+
   it('commit rule', () => {
-    expect(swipeCommits(120, 0.1, 400)).toBe(true);
+    expect(swipeCommits(150, 0.1, 400)).toBe(true);
     expect(swipeCommits(60, 0.1, 400)).toBe(false);
     expect(swipeCommits(60, 0.8, 400)).toBe(true);
     expect(swipeCommits(60, -0.8, 400)).toBe(false); // a flick back the other way

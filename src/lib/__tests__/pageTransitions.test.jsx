@@ -105,7 +105,7 @@ describe('runPageTransition', () => {
     const vt = fakeViewTransitions();
     runPageTransition({ type: 'fwd' }, () => {});
     const t0 = Date.now(); await vt.calls[0]();
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(140);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(70);
     expect(Date.now() - t0).toBeLessThan(400);
     vt.finish();
   });

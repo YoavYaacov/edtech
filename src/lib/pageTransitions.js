@@ -52,7 +52,12 @@ const morphTarget = (key) => (typeof document === 'undefined' ? null : document.
 
 // Which animation fits a move from `from` to `to` (react-router locations) with `action` (PUSH / POP / REPLACE).
 // null: no animation (same screen, a redirect, the chat, leaving the app area).
+let skipOnce = false;
+// The next navigation brings its own motion (the bottom-bar pager has already slid the screens): no second animation.
+export function skipNextTransition() { skipOnce = true; }
+
 export function planTransition(from, to, action) {
+  if (skipOnce) { skipOnce = false; return null; }
   if (!from || !to) return null;
   const a = from.pathname; const b = to.pathname;
   if (a === b || action === 'REPLACE') return null;
@@ -85,7 +90,7 @@ function unnameEl(el, token) { if (el && owner.get(el) === token) { el.style.vie
 // A screen that is still loading its data would change shape in the middle of the slide (a spinner, then the list):
 // the slide waits a moment for it — at most SETTLE_MS, the old screen staying still meanwhile — so what slides in is the
 // finished screen. Polled with timers: while a view transition prepares, the page does not paint (no animation frames).
-const SETTLE_MS = 160;
+const SETTLE_MS = 80;
 const BUSY = '[data-scroll-root] [data-loading], [data-scroll-root] [aria-busy="true"]';
 function settle() {
   return new Promise((resolve) => {

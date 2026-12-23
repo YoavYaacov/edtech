@@ -203,3 +203,12 @@
 
 /* A student lesson in "interactive TV" mode fills the screen: less empty space around it, so the step gets the room. */
 .content:has([data-lesson-page] iframe[data-stage]) { padding-top: var(--space-2); padding-bottom: var(--space-2); }
+
+/* the incoming bottom-bar destination while the screens slide (TabGhost / useTabPager): one screen wide, between the
+   bars, below them in stacking; moved by transform only */
+.ghost { position: fixed; inset-inline: 0; top: 0; z-index: 5; overflow: hidden; background: var(--bg); will-change: transform; }
+.ghost[hidden] { display: none; }
+.ghostRows { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); }
+.ghostRows span { display: block; height: 64px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); }
+.ghostRows span:nth-child(2) { opacity: 0.7; }
+.ghostRows span:nth-child(3) { opacity: 0.45; }

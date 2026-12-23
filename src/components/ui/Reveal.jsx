@@ -7,9 +7,9 @@ import { reducedMotion } from '../../lib/pageTransitions';
 // shows / hides. While closing the content is inert, so nothing in it can be reached.
 //   open       whether it is open
 //   items      selector of the items that grow in one after another (first 14; the rest come together)
-const OPEN_MS = 380;
-const CLOSE_MS = 260;
-const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+// opening and closing at the same pace (✅ Yoav 23.12: the closing pace is right, opening must not feel faster)
+const OPEN_MS = 280;
+const CLOSE_MS = 280;
 const EASE_IN_OUT = 'cubic-bezier(0.4, 0, 0.2, 1)';
 const STAGGER = 24;
 
@@ -29,13 +29,13 @@ export default function Reveal({ open, id, className, items = 'li', children }) 
     if (open) {
       const full = el.scrollHeight;
       el.style.overflow = 'clip';
-      const h = el.animate([{ height: `${Math.min(now, full) || 0}px` }, { height: `${full}px` }], { duration: OPEN_MS, easing: EASE_OUT });
+      const h = el.animate([{ height: `${Math.min(now, full) || 0}px` }, { height: `${full}px` }], { duration: OPEN_MS, easing: EASE_IN_OUT });
       h.onfinish = () => { el.style.overflow = ''; };
       h.oncancel = h.onfinish;
       running.current.push(h);
       [...el.querySelectorAll(items)].slice(0, 14).forEach((it, i) => {
         running.current.push(it.animate([{ opacity: 0, transform: 'translateY(-8px) scale(0.94)' }, { opacity: 1, transform: 'none' }],
-          { duration: OPEN_MS, delay: 40 + i * STAGGER, easing: EASE_OUT, fill: 'backwards' }));
+          { duration: OPEN_MS - 40, delay: 40 + i * STAGGER, easing: EASE_IN_OUT, fill: 'backwards' }));
       });
       return undefined;
     }

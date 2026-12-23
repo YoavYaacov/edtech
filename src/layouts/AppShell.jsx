@@ -14,8 +14,9 @@ import { useChatUnread } from '../features/chat/useChatUnread';
 import { useAuth } from '../features/auth/AuthProvider';
 import { nav, roles } from '../i18n/he';
 import MenuNav, { hueStyle, splitForTabs, useActiveTo } from './MenuNav';
-import { useTabSwipe } from './useTabSwipe';
-import { isCommittingTransition, reducedMotion, registerAreas, setSwipeOffset, takeFallbackPlan } from '../lib/pageTransitions';
+import { useTabPager } from './useTabPager';
+import TabGhost from './TabGhost';
+import { isCommittingTransition, reducedMotion, registerAreas, skipNextTransition, takeFallbackPlan } from '../lib/pageTransitions';
 import { AreaContext } from './AreaContext';
 import { preloadMenuScreens } from '../routes/lazyPages';
 import styles from './AppShell.module.css';
@@ -44,6 +45,7 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
     const was = prevPath.current; prevPath.current = pathname;
     const plan = takeFallbackPlan();
     if (first.current) { first.current = false; return; }
+    if (arriving.current) { arriving.current = false; pager.reset(); return; } // the pager already slid the screens
     const el = contentRef.current;
     if (!el?.animate || isCommittingTransition() || reducedMotion()) return;
     if (CHAT_PATH.test(pathname) || CHAT_PATH.test(was)) return;
@@ -51,15 +53,13 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
     const from = { 'tab-r': 'translateX(-48px)', 'tab-l': 'translateX(48px)', fwd: 'translateX(-28px)', back: 'translateX(28px)' }[plan ? (plan.dir ? `${plan.type}-${plan.dir}` : plan.type) : ''] ?? 'translateY(4px)';
     el.animate([{ opacity: plan ? 0.4 : 0.86, transform: from }, { opacity: 1, transform: 'none' }], { duration: plan ? 240 : 150, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
   }, [pathname]);
-  // Phone: a finger swipe moves between the bottom-bar destinations (useTabSwipe.js).
+  // Phone: the bottom-bar destinations slide like phone screens, with the finger or on a tap (useTabPager.js).
   const navigate = useNavigate();
   const tabs = useMemo(() => (items.length > 1 ? splitForTabs(items).shown : []), [items]);
-  useTabSwipe({ mainRef, contentRef, tabs, pathname,
-    onCommit: (to, dx) => {
-      press(to);
-      setSwipeOffset(dx, () => { const el = contentRef.current; if (el) { el.style.transform = ''; el.style.willChange = ''; } });
-      navigate(to);
-    } });
+  const ghostRef = useRef(null); const ghostSet = useRef(null); const arriving = useRef(false);
+  const pager = useTabPager({ mainRef, contentRef, ghostRef, items, tabs, pathname,
+    showGhost: (item) => ghostSet.current?.(item),
+    arrive: (to) => { arriving.current = true; press(to); skipNextTransition(); navigate(to); } });
   // Fetched once here (not inside NotificationBell): both the desktop
   // sidebar and the mobile topbar below always mount — only one is
   // CSS-hidden per viewport — so fetching per-bell would double every request.
@@ -122,7 +122,9 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
       </main>
       <ToastHost />
 
-      {items.length > 1 && <MenuNav items={items} activeTo={activeTo} press={press} variant="tab" label={nav.mainNav} itemClass={styles.tab} activeClass={styles.tabActive} />}
+      <TabGhost ref={ghostRef} bind={ghostSet} />
+      {items.length > 1 && <MenuNav items={items} activeTo={activeTo} press={press} variant="tab" label={nav.mainNav} itemClass={styles.tab} activeClass={styles.tabActive}
+        onTabClick={pager.go} />}
     </div>
   );
 }
