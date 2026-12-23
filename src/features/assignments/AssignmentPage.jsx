@@ -379,7 +379,8 @@ function StudentsPanel({ assignment, recipients, enrolled, classes = [], linkedC
   const viaClass = new Set(classes.filter((c) => linkedClassIds.includes(c.id)).flatMap((c) => (c.members ?? []).map((m) => m.student_id)));
   // with classes, single students are a secondary choice: folded, open when some were picked one by one
   const singles = [...chosen].filter((id) => !viaClass.has(id)).length;
-  const [showSingles, setShowSingles] = useState(singles > 0);
+  const [singlesOpen, setSinglesOpen] = useState(null);   // null = follow the data (it may still be loading)
+  const showSingles = singlesOpen ?? singles > 0;
 
   const isDraft = assignment.status === 'draft';
   const canEdit = assignment.status !== 'closed';
@@ -443,7 +444,7 @@ function StudentsPanel({ assignment, recipients, enrolled, classes = [], linkedC
       )}
       {enrolled.length === 0 && <p className={styles.muted}>{t.noEnrolled}</p>}
       {classes.length > 0 && enrolled.length > 0 && (
-        <button type="button" className={styles.singlesToggle} aria-expanded={showSingles} onClick={() => setShowSingles((v) => !v)}>
+        <button type="button" className={styles.singlesToggle} aria-expanded={showSingles} onClick={() => setSinglesOpen(!showSingles)}>
           <ChevronDown size={16} aria-hidden="true" />{t.singles(singles)}
         </button>
       )}
