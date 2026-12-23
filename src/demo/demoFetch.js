@@ -195,6 +195,21 @@ function rpc(name, a) {
       db.class_students.push({ class_id: id, course_id: course, student_id: sid });
       return { ok: true, class_id: id };
     }
+    // M16 demo mirror: link a class and make its members recipients (the real rules, language included, are in the migration)
+    case 'assign_recipients': {
+      const asg = db.assignments.find((x) => x.id === a.p_assignment_id);
+      if (!asg) return { ok: false, reason: 'not_found' };
+      for (const cid of a.p_class_ids ?? []) {
+        if (!db.assignment_classes.some((r) => r.assignment_id === asg.id && r.class_id === cid)) db.assignment_classes.push({ assignment_id: asg.id, class_id: cid, created_at: NOW() });
+        for (const m of db.class_students.filter((x) => x.class_id === cid)) {
+          if (!db.assignment_students.some((r) => r.assignment_id === asg.id && r.student_id === m.student_id)) db.assignment_students.push({ assignment_id: asg.id, student_id: m.student_id });
+        }
+      }
+      for (const sid of a.p_private_ids ?? []) {
+        if (!db.assignment_students.some((r) => r.assignment_id === asg.id && r.student_id === sid)) db.assignment_students.push({ assignment_id: asg.id, student_id: sid });
+      }
+      return { ok: true };
+    }
     case 'delete_class': db.classes = db.classes.filter((c) => c.id !== a.p_class_id); db.class_students = db.class_students.filter((m) => m.class_id !== a.p_class_id); return null;
     case 'set_class_member': {
       db.class_students = db.class_students.filter((m) => m.student_id !== a.p_student_id || m.class_id !== a.p_class_id);
@@ -462,6 +477,15 @@ export async function demoFetch(input, init = {}) {
     const ids = (url.searchParams.get('id') ?? '').replace(/^in\.\(|\)$/g, '').split(',');
     for (const n of db.boardNotes) if (ids.includes(n.id)) n.read_at = NOW();
     return J([]);
+  }
+  if (method === 'DELETE' && (table === 'assignment_classes' || table === 'assignment_students')) { // demo: unlinking a class is kept for this tab
+    const q = url.searchParams; const keep = (r) => ![...q.entries()].every(([k, v]) => RESERVED.has(k) || matchRow(r, k, v));
+    const gone = db[table].filter((r) => !keep(r)); db[table] = db[table].filter(keep);
+    return J(gone);
+  }
+  if (method === 'POST' && table === 'assignment_students') { // demo: a student ticked one by one is kept for this tab
+    for (const r of [].concat(body ?? [])) if (!db.assignment_students.some((x) => x.assignment_id === r.assignment_id && x.student_id === r.student_id)) db.assignment_students.push({ assignment_id: r.assignment_id, student_id: r.student_id });
+    return J([], 201);
   }
   if (method !== 'GET' && method !== 'HEAD') return J([], method === 'POST' ? 201 : 200); // plain table writes: acknowledged, not stored
   const source = (isStudent() && studentTables[table]) || tables[table] || (() => []);

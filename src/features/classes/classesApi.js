@@ -117,13 +117,20 @@ export const fetchPersonalAssignments = async (studentId, courseId) => {
   return { data: { assignments: rows.map((r) => r.assignment), recipients: rows.map(({ assignment_id, student_id, submitted_at }) => ({ assignment_id, student_id, submitted_at })) }, error: null };
 };
 
-// lessons / assignments of a subject, for linking from a post (teacher; RLS limits to their own)
-export const fetchLinkables = async (courseId) => {
+// lessons / assignments of a subject, for linking from a post (teacher; RLS limits to their own).
+// With a class: only the published assignments sent to THAT class (M16, Yoav 23.12), so a link always opens for its students.
+export const fetchLinkables = async (courseId, classId = null) => {
   const [lessons, assignments] = await Promise.all([
     supabase.from('lessons').select('id, title, topics:lesson_topics(topic_id)').eq('course_id', courseId).eq('is_archived', false).order('title'),
-    supabase.from('assignments').select('id, title').eq('course_id', courseId).eq('status', 'published').order('title'),
+    classId
+      ? supabase.from('assignment_classes').select('assignment:assignments(id, title, status)').eq('class_id', classId)
+      : supabase.from('assignments').select('id, title').eq('course_id', courseId).eq('status', 'published').order('title'),
   ]);
-  return { data: { lessons: lessons.data ?? [], assignments: assignments.data ?? [] }, error: lessons.error || assignments.error };
+  const list = classId
+    ? (assignments.data ?? []).map((r) => r.assignment).filter((a) => a && a.status === 'published')
+      .map(({ id, title }) => ({ id, title })).sort((a, b) => a.title.localeCompare(b.title, 'he'))
+    : assignments.data ?? [];
+  return { data: { lessons: lessons.data ?? [], assignments: list }, error: lessons.error || assignments.error };
 };
 
 // identity backup package (owner only; ciphertext + HMAC, no plain IDs, no names)
