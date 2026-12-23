@@ -46,3 +46,34 @@ export function preloadMenuScreens() {
   const run = () => Object.keys(byPath).forEach(preloadPath);
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 4000 }); else setTimeout(run, 2000);
 }
+
+// Which lazy chunk a route needs (by pathname). Used by the animated router: a slide waits a moment for the chunk, so the
+// new screen is not captured as an empty placeholder.
+const routeChunks = [
+  [/^\/teacher\/questions\/import-file$/, 'FileImportPage'],
+  [/^\/teacher\/questions\/import\/new$/, 'NewImportPage'],
+  [/^\/teacher\/questions\/import\/[^/]+\/review$/, 'ImportReviewPage'],
+  [/^\/teacher\/questions\/import\/[^/]+$/, 'ImportRunPage'],
+  [/^\/teacher\/questions\/import$/, 'ImportsListPage'],
+  [/^\/teacher\/questions$/, 'QuestionBankPage'],
+  [/^\/teacher\/questions\/[^/]+$/, 'QuestionEditorPage'],
+  [/^\/teacher\/assignments\/new$/, 'NewAssignmentPage'],
+  [/^\/teacher\/assignments\/[^/]+\/review$/, 'ReviewPage'],
+  [/^\/teacher\/assignments\/[^/]+$/, 'AssignmentPage'],
+  [/^\/teacher\/assignments$/, 'AssignmentsPage'],
+  [/^\/teacher\/lessons\/[^/]+$/, 'LessonDetailPage'],
+  [/^\/teacher\/lessons$/, 'LessonsPage'],
+  [/^\/teacher\/classes\/[^/]+(\/[^/]+)?$/, 'TeacherClassBoardPage'],
+  [/^\/teacher\/classes$/, 'TeacherClassesPage'],
+  [/^\/teacher\/private\/[^/]+$/, 'PrivateStudentPage'],
+  [/^\/teacher\/review$/, 'ReviewQueuePage'],
+  [/^\/student\/board(\/[^/]+)?$/, 'StudentBoardPage'],
+  [/^\/student\/lessons\/[^/]+$/, 'StudentLessonPage'],
+  [/^\/student\/assignments\/[^/]+$/, 'WorkspacePage'],
+];
+
+// Resolves when the chunk behind `pathname` is loaded (at once for screens that are not lazy). Never rejects.
+export function preloadRoute(pathname) {
+  const hit = routeChunks.find(([re]) => re.test(pathname));
+  return hit ? pages[hit[1]]().then(() => undefined, () => undefined) : Promise.resolve();
+}

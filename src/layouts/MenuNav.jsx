@@ -76,7 +76,7 @@ export default function MenuNav({ items, activeTo, press, variant, label, itemCl
   useClickOutside(moreRef, () => setMoreOpen(false), moreOpen);
 
   return (
-    <nav ref={navRef} aria-label={label} data-tabbar={variant === 'tab' ? '' : undefined} className={variant === 'tab' ? styles.tabbar : `${styles.nav} ${collapsed ? styles.navCollapsed : ''}`}>
+    <nav ref={navRef} aria-label={label} data-tabbar={variant === 'tab' ? '' : undefined} data-vt-part={variant === 'tab' ? 'tabbar' : undefined} className={variant === 'tab' ? styles.tabbar : `${styles.nav} ${collapsed ? styles.navCollapsed : ''}`}>
       {box && <span aria-hidden="true" className={`hued ${styles.marker} ${ready ? styles.markerReady : ''}`}
         style={{ ...hueStyle(activeHue), width: box.w, height: box.h, transform: `translate(${box.x}px, ${box.y}px)` }} />}
       {variant === 'side' && shown.map((it) => (

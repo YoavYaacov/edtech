@@ -1,5 +1,5 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import DisplaySettings from '../components/ui/DisplaySettings';
 import { ToastHost } from '../components/ui/Toast';
@@ -13,7 +13,9 @@ import ChatButton from '../features/chat/ChatButton';
 import { useChatUnread } from '../features/chat/useChatUnread';
 import { useAuth } from '../features/auth/AuthProvider';
 import { nav, roles } from '../i18n/he';
-import MenuNav, { hueStyle, useActiveTo } from './MenuNav';
+import MenuNav, { hueStyle, splitForTabs, useActiveTo } from './MenuNav';
+import { useTabSwipe } from './useTabSwipe';
+import { isCommittingTransition, reducedMotion, registerAreas, setSwipeOffset, takeFallbackPlan } from '../lib/pageTransitions';
 import { AreaContext } from './AreaContext';
 import { preloadMenuScreens } from '../routes/lazyPages';
 import styles from './AppShell.module.css';
@@ -30,22 +32,34 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
   const [collapsed, setCollapsedState] = useState(() => { try { return localStorage.getItem('hevanti.sidebar') === 'collapsed'; } catch { return false; } });
   const setCollapsed = useCallback((v) => { setCollapsedState(v); try { localStorage.setItem('hevanti.sidebar', v ? 'collapsed' : 'open'); } catch { /* ignore */ } }, []);
   useEffect(() => { preloadMenuScreens(); }, []);
-  // A short, subtle entry for the new screen (opacity/transform only, 150ms). It never hides the content: it starts almost
-  // opaque, runs on the live element (no remount, no fade-out first) and is skipped under reduced motion.
-  // Not into, out of or within the chat: on a phone the chat is a fixed full-screen layer inside this content, and a
-  // transform on an ancestor makes it position against the content box for those 150ms, so the whole chat would drop
-  // below the top bar (and the demo banner) and jump back. The chat has its own entry and slides.
-  const contentRef = useRef(null); const first = useRef(true); const prevPath = useRef(pathname);
+  // Screen changes are animated by the animated router (lib/pageTransitions.js): a sideways slide between menu
+  // destinations, push / pop inside an area, a class-page card that grows into its own screen. It needs the menu order.
+  useLayoutEffect(() => { registerAreas(items); }, [items]);
+  const contentRef = useRef(null); const mainRef = useRef(null); const first = useRef(true); const prevPath = useRef(pathname);
+  // Browsers without View Transitions: a short entry of the new screen only, in the same direction (opacity/transform,
+  // on the live element, never hiding the content). Inside a view transition nothing runs here: both screens are
+  // animated from snapshots. Not into, out of or within the chat: on a phone the chat is a fixed full-screen layer inside
+  // this content, and a transform on an ancestor would make it jump for the length of the animation.
   useLayoutEffect(() => {
     const was = prevPath.current; prevPath.current = pathname;
+    const plan = takeFallbackPlan();
     if (first.current) { first.current = false; return; }
-    if (CHAT_PATH.test(pathname) || CHAT_PATH.test(was)) return;
     const el = contentRef.current;
-    const reduce = document.documentElement.dataset.motion === 'reduce' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || !el?.animate) return;
+    if (!el?.animate || isCommittingTransition() || reducedMotion()) return;
+    if (CHAT_PATH.test(pathname) || CHAT_PATH.test(was)) return;
     el.getAnimations?.().forEach((a) => a.cancel());
-    el.animate([{ opacity: 0.86, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 150, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    const from = { 'tab-r': 'translateX(-48px)', 'tab-l': 'translateX(48px)', fwd: 'translateX(-28px)', back: 'translateX(28px)' }[plan ? (plan.dir ? `${plan.type}-${plan.dir}` : plan.type) : ''] ?? 'translateY(4px)';
+    el.animate([{ opacity: plan ? 0.4 : 0.86, transform: from }, { opacity: 1, transform: 'none' }], { duration: plan ? 240 : 150, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
   }, [pathname]);
+  // Phone: a finger swipe moves between the bottom-bar destinations (useTabSwipe.js).
+  const navigate = useNavigate();
+  const tabs = useMemo(() => (items.length > 1 ? splitForTabs(items).shown : []), [items]);
+  useTabSwipe({ mainRef, contentRef, tabs, pathname,
+    onCommit: (to, dx) => {
+      press(to);
+      setSwipeOffset(dx, () => { if (contentRef.current) contentRef.current.style.transform = ''; });
+      navigate(to);
+    } });
   // Fetched once here (not inside NotificationBell): both the desktop
   // sidebar and the mobile topbar below always mount — only one is
   // CSS-hidden per viewport — so fetching per-bell would double every request.
@@ -58,7 +72,7 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
 
   return (
     <div className={`${styles.shell} ${collapsed ? styles.shellCollapsed : ''}`}>
-      <aside className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}>
+      <aside data-vt-part="sidebar" className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}>
         <div className={styles.brandRow}>
           <div className={styles.brand}><Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}>
             {collapsed ? <img src={symbolUrl} alt="" aria-hidden="true" className={styles.miniLogo} draggable="false" /> : <Logo size="sm" />}
@@ -83,7 +97,7 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
         </button>
       </aside>
 
-      <header className={styles.topbar} data-obstruct="top">
+      <header className={styles.topbar} data-obstruct="top" data-vt-part="topbar">
         <Link to={items[0].to} className={styles.homeLink} aria-label={items[0].label} title={items[0].label}><Logo size="sm" /></Link>
         <div className={styles.topbarActions}>
           <DisplaySettings className={styles.touchTrigger} />
@@ -96,7 +110,7 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
         </div>
       </header>
 
-      <main className={`hued ${styles.main}`} style={hueStyle(area?.hue)} data-scroll-root="">
+      <main ref={mainRef} className={`hued ${styles.main}`} style={hueStyle(area?.hue)} data-scroll-root="">
         {top}
         <div ref={contentRef} className={styles.content}>
           <AreaContext.Provider value={area}>

@@ -61,7 +61,7 @@ function ClassPage({ cls }) {
     return (
       <>
         <PageHeader title={t.cards[part]} subtitle={cls.course_title} back={{ to: BASE, label: pageTitle }} />
-        <div className="motion-fade-in">
+        <div>
           {part === 'assignments' && (asg.status === 'loading' ? <LoadingState />
             : asg.status === 'error' ? <ErrorState message={errors.generic} onRetry={asg.reload} />
               : <MyAssignments classId={cls.class_id} rows={rows} />)}
