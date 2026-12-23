@@ -12,7 +12,7 @@ import { useAsync } from '../../lib/useAsync';
 import { fetchCourses } from '../content/contentApi';
 import { common, questionLabels as L, imports as t } from '../../i18n/he';
 import { createImport, finalizeUpload, sourcePath, uploadSource } from './importsApi';
-import { analyzePdf, checkFile, checkPdfStats, sha256Hex } from './pdfPrecheck';
+import { analyzePdf, checkFile, checkPdfStats, isPdfBytes, sha256Hex } from './pdfPrecheck';
 import qStyles from '../questions/questions.module.css';
 import styles from './imports.module.css';
 
@@ -51,6 +51,7 @@ export default function NewImportPage({ analyze = analyzePdf, hash = sha256Hex }
     setStage('checking');
     try {
       const buffer = await f.arrayBuffer();
+      if (!isPdfBytes(buffer)) { setFileError(t.precheck.not_pdf); setStage('idle'); return; }
       const a = await analyze(buffer);
       const reason = checkPdfStats(a.pageCount, a.pageStats);
       if (reason) setFileError(t.precheck[reason]);

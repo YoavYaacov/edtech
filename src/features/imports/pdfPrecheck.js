@@ -6,13 +6,27 @@
 export const LIMITS = { maxBytes: 20 * 1024 * 1024, maxPages: 30, maxCandidates: 60, scannedMinChars: 80, scannedMinTextPct: 30 };
 
 // Returns null when fine, otherwise a reason code.
+// A PDF picked from Google Drive on Android can come with no ".pdf" in its name and an empty, generic or
+// oddly written type. Such a file passes here and is accepted only if its first bytes are a PDF (isPdfBytes).
+const GENERIC_TYPES = new Set(['', 'application/octet-stream', 'binary/octet-stream', 'application/x-pdf', 'application/acrobat']);
 export function checkFile(file, limits = LIMITS) {
   if (!file) return 'no_file';
-  const nameOk = /\.pdf$/i.test(file.name ?? '');
-  if (file.type !== 'application/pdf' && !(file.type === '' && nameOk)) return 'not_pdf';
+  const name = String(file.name ?? '');
+  const ext = (name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
+  const type = String(file.type ?? '').split(';')[0].trim().toLowerCase();
+  if (type !== 'application/pdf' && ext !== 'pdf' && !GENERIC_TYPES.has(type)) return 'not_pdf';
   if (!(file.size > 0)) return 'empty_file';
   if (file.size > limits.maxBytes) return 'file_too_large';
   return null;
+}
+
+// True when the bytes are a PDF ("%PDF-" within the first 1024 bytes, as PDF readers allow).
+export function isPdfBytes(buffer) {
+  const b = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer ?? new ArrayBuffer(0));
+  const sig = [0x25, 0x50, 0x44, 0x46, 0x2d];
+  const end = Math.min(1024, b.length) - sig.length;
+  for (let i = 0; i <= end; i += 1) if (sig.every((v, j) => b[i + j] === v)) return true;
+  return false;
 }
 
 // pageStats: [{ chars, images }]. Mirrors the server: a PDF with too few text pages is treated as scanned.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIMITS, checkFile, checkPdfStats, sha256Hex } from '../pdfPrecheck';
+import { LIMITS, checkFile, checkPdfStats, isPdfBytes, sha256Hex } from '../pdfPrecheck';
 
 const f = (o) => ({ name: 'a.pdf', type: 'application/pdf', size: 1000, ...o });
 describe('pdfPrecheck', () => {
@@ -11,6 +11,20 @@ describe('pdfPrecheck', () => {
     expect(checkFile(f({ size: 0 }))).toBe('empty_file');
     expect(checkFile(f({ size: LIMITS.maxBytes + 1 }))).toBe('file_too_large');
     expect(checkFile(f({ size: LIMITS.maxBytes }))).toBeNull();
+  });
+  it('a PDF from Drive with no extension and an empty, generic or oddly written type passes to the content check', () => {
+    for (const type of ['', 'application/octet-stream', 'application/PDF', 'application/pdf; name=x']) {
+      expect(checkFile(f({ name: 'נוסחאון 5 יחל', type }))).toBeNull();
+    }
+    expect(checkFile(f({ name: 'photo', type: 'image/jpeg' }))).toBe('not_pdf');
+  });
+  it('isPdfBytes: only real PDF content', () => {
+    const enc = (s) => new TextEncoder().encode(s);
+    expect(isPdfBytes(enc('%PDF-1.7\n'))).toBe(true);
+    expect(isPdfBytes(enc('\n\n%PDF-1.4'))).toBe(true);
+    expect(isPdfBytes(enc('MZ\x90'))).toBe(false);
+    expect(isPdfBytes(enc('<html>'))).toBe(false);
+    expect(isPdfBytes(new ArrayBuffer(0))).toBe(false);
   });
   it('page checks mirror the server: page cap and scanned detection', () => {
     const text = (n, chars) => Array.from({ length: n }, () => ({ chars, images: 0 }));
