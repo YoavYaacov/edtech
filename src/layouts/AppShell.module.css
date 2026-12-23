@@ -143,6 +143,10 @@
 /* ---------- mobile: top bar + bottom tabs ---------- */
 @media (max-width: 800px) {
   .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+  /* The screen slides sideways by transform while the finger moves (useTabPager). In an RTL page whatever sticks out on
+     the left is scrollable overflow (the right side is not), so a screen moving left used to widen the whole document on
+     every frame: one swipe direction stuttered and the other did not. clip cuts that off without making a scroll box. */
+  .main { overflow-x: clip; }
   .sidebar { display: none; }
   /* z-index 20 (above the tab bar's 10): the notification panel is a
      position: fixed full-screen surface rendered inside this header, so it
