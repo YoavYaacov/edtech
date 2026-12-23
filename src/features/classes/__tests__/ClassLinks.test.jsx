@@ -81,3 +81,15 @@ describe('ClassLinks', () => {
     await waitFor(() => expect(api.deleteClassLink).toHaveBeenCalledWith('l2'));
   });
 });
+
+describe('ClassLinks: YouTube', () => {
+  it('a YouTube link opens a frame right under its row', async () => {
+    Element.prototype.scrollIntoView ||= function () {};
+    api.listClassLinks.mockReturnValue(ok([...rows, { id: 'l3', title: 'סרטון', url: 'https://youtu.be/aBcDeFgHi_1', position: 2 }]));
+    render(<ClassLinks classId="k1" />);
+    fireEvent.click(await screen.findByRole('link', { name: 'סרטון' }));
+    const frame = document.querySelector('iframe');
+    expect(frame.getAttribute('src')).toContain('youtube-nocookie.com/embed/aBcDeFgHi_1');
+    expect(frame.closest('li').previousElementSibling.textContent).toContain('סרטון');
+  });
+});

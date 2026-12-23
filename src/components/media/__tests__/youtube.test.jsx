@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { embedUrl, parseStart, parseYouTube } from '../youtube';
 import SmartLink from '../SmartLink';
+import { InlinePlayer, InlineVideoContext, useInlineVideo } from '../InlineVideo';
 import Markdown from '../../markdown/Markdown';
 
-HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };
-HTMLDialogElement.prototype.close ||= function () { this.open = false; };
+Element.prototype.scrollIntoView ||= function () {};
 afterEach(cleanup);
 
 const ID = 'aBcDeFgHi_1';
@@ -59,29 +59,56 @@ describe('parseYouTube', () => {
   });
 });
 
-describe('SmartLink', () => {
-  it('a YouTube link opens the in-app window; the X closes it', () => {
-    render(<SmartLink href={`https://youtu.be/${ID}`} title="סרטון">סרטון</SmartLink>);
+function Place({ children }) {
+  const player = useInlineVideo();
+  return (
+    <InlineVideoContext.Provider value={player.ctx}>
+      {children}
+      {player.current && <InlinePlayer item={player.current} onClose={player.close} />}
+    </InlineVideoContext.Provider>
+  );
+}
+
+describe('SmartLink + inline frame', () => {
+  it('a YouTube link opens a frame inside the page; the X and a second tap close it', () => {
+    render(<Place><SmartLink href={`https://youtu.be/${ID}`} title="סרטון">סרטון</SmartLink></Place>);
     const a = screen.getByRole('link', { name: 'סרטון' });
     expect(a.getAttribute('href')).toBe(`https://youtu.be/${ID}`);
     fireEvent.click(a);
-    const frame = document.querySelector('iframe');
-    expect(frame.getAttribute('src')).toContain(`youtube-nocookie.com/embed/${ID}`);
+    expect(a.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('iframe').getAttribute('src')).toContain(`youtube-nocookie.com/embed/${ID}`);
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('link', { name: 'פתיחה ביוטיוב' }).getAttribute('href')).toBe(`https://www.youtube.com/watch?v=${ID}`);
     fireEvent.click(screen.getByRole('button', { name: 'סגירת הסרטון' }));
     expect(document.querySelector('iframe')).toBeNull();
+    fireEvent.click(a);
+    expect(document.querySelector('iframe')).not.toBeNull();
+    fireEvent.click(a);
+    expect(document.querySelector('iframe')).toBeNull();
   });
 
-  it('Ctrl-click and other sites keep the normal new tab', () => {
-    render(<><SmartLink href={`https://youtu.be/${ID}`}>v</SmartLink><SmartLink href="https://www.example.com/x">x</SmartLink></>);
+  it('the back button closes the video and leaves the page where it was', async () => {
+    const before = window.history.length;
+    render(<Place><SmartLink href={`https://youtu.be/${ID}`}>v</SmartLink></Place>);
+    fireEvent.click(screen.getByRole('link', { name: 'v' }));
+    expect(window.history.length).toBe(before + 1);
+    expect(window.history.state?.hevantiVideo).toBeTruthy();
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })); });
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('Ctrl-click, other sites, and links outside a frame place keep the normal new tab', () => {
+    render(<><Place><SmartLink href={`https://youtu.be/${ID}`}>v</SmartLink><SmartLink href="https://www.example.com/x">x</SmartLink></Place>
+      <SmartLink href={`https://youtu.be/${ID}`}>alone</SmartLink></>);
     fireEvent.click(screen.getByRole('link', { name: 'v' }), { ctrlKey: true });
     fireEvent.click(screen.getByRole('link', { name: 'x' }));
+    fireEvent.click(screen.getByRole('link', { name: 'alone' }));
     expect(document.querySelector('iframe')).toBeNull();
     expect(screen.getByRole('link', { name: 'x' }).getAttribute('target')).toBe('_blank');
   });
 
   it('when the owner blocks playing on other sites, says so and offers YouTube', () => {
-    render(<SmartLink href={`https://youtu.be/${ID}`}>v</SmartLink>);
+    render(<Place><SmartLink href={`https://youtu.be/${ID}`}>v</SmartLink></Place>);
     fireEvent.click(screen.getByRole('link', { name: 'v' }));
     const win = document.querySelector('iframe').contentWindow;
     act(() => {
@@ -93,7 +120,7 @@ describe('SmartLink', () => {
   });
 
   it('ignores the same message from another origin', () => {
-    render(<SmartLink href={`https://youtu.be/${ID}`}>v</SmartLink>);
+    render(<Place><SmartLink href={`https://youtu.be/${ID}`}>v</SmartLink></Place>);
     fireEvent.click(screen.getByRole('link', { name: 'v' }));
     act(() => {
       window.dispatchEvent(new MessageEvent('message', { origin: 'https://evil.example', data: JSON.stringify({ event: 'onError', info: 150 }) }));
@@ -101,10 +128,10 @@ describe('SmartLink', () => {
     expect(document.querySelector('iframe')).not.toBeNull();
   });
 
-  it('YouTube links in Markdown (board posts, chat) open inside too', () => {
+  it('YouTube links in Markdown (board posts, chat) open a frame under the text', () => {
     render(<Markdown>{`צפו [בסרטון](https://www.youtube.com/watch?v=${ID}) לפני השיעור`}</Markdown>);
     fireEvent.click(screen.getByRole('link', { name: 'בסרטון' }));
     expect(document.querySelector('iframe')).not.toBeNull();
-    expect(screen.getByRole('dialog', { name: 'בסרטון' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'בסרטון' })).toBeTruthy();
   });
 });

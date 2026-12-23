@@ -1,32 +1,27 @@
-import { Children, isValidElement, useMemo, useRef, useState } from 'react';
+import { Children, isValidElement, useMemo } from 'react';
 import { parseYouTube } from './youtube';
-import VideoDialog from './VideoDialog';
+import { useInlineVideoSlot } from './InlineVideo';
 
-// An outside link. A link to a YouTube video plays in a window inside the app (Yoav 23.12); any other address opens
+// An outside link. A link to a YouTube video opens a frame inside the page (see InlineVideo); any other address opens
 // in a new tab as before. The real address stays on the link, so long-press, "copy link" and Ctrl/middle-click still work.
+// Outside a place that can show the frame, a YouTube link opens in a new tab too.
 export default function SmartLink({ href, title, children, className, ...rest }) {
   const video = useMemo(() => parseYouTube(href), [href]);
-  const [open, setOpen] = useState(false);
-  const anchor = useRef(null);
+  const slot = useInlineVideoSlot();
+  const inline = Boolean(video && slot);
   function onClick(e) {
     rest.onClick?.(e);
-    if (!video || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!inline || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    setOpen(true);
-  }
-  function close() {
-    setOpen(false);
-    anchor.current?.focus({ preventScroll: true });
+    slot.toggle({ video, title: title ?? textOf(children), href });
   }
   return (
-    <>
-      <a ref={anchor} {...rest} className={className} href={href} target="_blank" rel="noopener noreferrer" onClick={onClick}>{children}</a>
-      {open && <VideoDialog video={video} title={title ?? textOf(children)} onClose={close} />}
-    </>
+    <a {...rest} className={className} href={href} target="_blank" rel="noopener noreferrer" onClick={onClick}
+      aria-expanded={inline ? slot.openHref === href : undefined}>{children}</a>
   );
 }
 
-// the visible words of the link, for the window's title
+// the visible words of the link, for the frame's title
 function textOf(node) {
   return Children.toArray(node).map((c) => {
     if (typeof c === 'string' || typeof c === 'number') return String(c);

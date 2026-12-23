@@ -6,6 +6,7 @@ import { ACCEPT, openClassFile } from './classFilesApi';
 import IconButton from '../../components/ui/IconButton';
 import SmartLink from '../../components/media/SmartLink';
 import { parseYouTube } from '../../components/media/youtube';
+import { InlinePlayer, InlineVideoContext, useInlineVideo } from '../../components/media/InlineVideo';
 import { LoadingState } from '../../components/ui/States';
 import { AssignmentRow } from './ClassAssignments';
 import { classEnv as t } from '../../i18n/he';
@@ -108,14 +109,16 @@ export function StudentsCard({ base, names, loading }) {
   );
 }
 
-// Links (C1): the links themselves open straight from the card, in a new tab (a YouTube video in a window inside the app). Teachers get an "add" icon.
+// Links (C1): the links themselves open straight from the card, in a new tab (a YouTube video in a frame that opens inside the card). Teachers get an "add" icon.
 export function LinksCard({ base, links, loading, canAdd }) {
   const shown = 6;
   const list = links ?? [];
+  const player = useInlineVideo();
   return (
     <Card icon={LinkIcon} hue={265} title={t.cards.links} count={list.length || null} href={`${base}/links`} loading={loading}
       actions={canAdd ? <IconButton icon={Plus} label={t.addLink} to={`${base}/links?new=1`} /> : null}>
       {list.length === 0 ? <p className={styles.quiet}>{canAdd ? t.noLinksTeacher : t.noLinks}</p> : (
+        <InlineVideoContext.Provider value={player.ctx}>
         <ul className={styles.chips}>
           {list.slice(0, shown).map((l) => (
             <li key={l.id}>
@@ -126,6 +129,8 @@ export function LinksCard({ base, links, loading, canAdd }) {
           ))}
           {list.length > shown && <li><Link className={styles.chipMore} to={`${base}/links`}>{t.andMore(list.length - shown)}</Link></li>}
         </ul>
+        {player.current && <InlinePlayer item={player.current} onClose={player.close} />}
+        </InlineVideoContext.Provider>
       )}
     </Card>
   );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Check, CirclePlay, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -7,6 +7,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Notice from '../../components/ui/Notice';
 import SmartLink from '../../components/media/SmartLink';
 import { parseYouTube } from '../../components/media/youtube';
+import { InlinePlayer, InlineVideoContext, useInlineVideo } from '../../components/media/InlineVideo';
 import TextField from '../../components/ui/TextField';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
@@ -16,7 +17,7 @@ import { classEnv as t, errors } from '../../i18n/he';
 import styles from './classPage.module.css';
 
 // The class's fixed links (✅ Yoav 14.12, decision 7): the teacher manages them, students only open them.
-// A YouTube video plays in a window inside the app (Yoav 23.12); other links open in a new tab.
+// A YouTube video plays in a frame that opens right under its row (Yoav 23.12); other links open in a new tab.
 // The teacher reorders by dragging the three-bar handle; edit and delete sit in each row's "more" menu.
 export default function ClassLinks({ classId, isTeacher, startAdding = false }) {
   const list = useAsync(() => listClassLinks(classId), [classId]);
@@ -25,6 +26,7 @@ export default function ClassLinks({ classId, isTeacher, startAdding = false }) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = usePendingOrder();
+  const player = useInlineVideo();
   const sort = useDragSort((_, from, to) => {
     const next = arrayMove((list.data ?? []).map((l) => l.id), from, to);
     pending.hold('', next, act(() => reorderClassLinks(classId, next)));
@@ -55,6 +57,7 @@ export default function ClassLinks({ classId, isTeacher, startAdding = false }) 
           onSave={async (title, url) => { if (await act(() => addClassLink(classId, title, url))) setEditing(null); }} />
       )}
       {links.length === 0 ? <p className={styles.quiet}>{isTeacher ? t.noLinksTeacher : t.noLinks}</p> : (
+        <InlineVideoContext.Provider value={player.ctx}>
         <ul className={styles.rows}>
           {links.map((l, i) => (editing === l.id ? (
             <li key={l.id} className={styles.formRow}>
@@ -62,7 +65,8 @@ export default function ClassLinks({ classId, isTeacher, startAdding = false }) 
                 onSave={async (title, url) => { if (await act(() => updateClassLink(l.id, title, url))) setEditing(null); }} />
             </li>
           ) : (
-            <li key={l.id} className={styles.row} {...sort.item('', i)}>
+            <Fragment key={l.id}>
+            <li className={styles.row} {...sort.item('', i)}>
               {isTeacher && links.length > 1 && <DragHandle sort={sort} index={i} count={links.length} label={l.title} disabled={busy} />}
               {parseYouTube(l.url)
                 ? <CirclePlay size={16} aria-hidden="true" className={styles.linkIcon} />
@@ -76,8 +80,13 @@ export default function ClassLinks({ classId, isTeacher, startAdding = false }) 
                 ]} />
               )}
             </li>
+            {player.current?.href === l.url && (
+              <li className={styles.playerRow}><InlinePlayer item={player.current} onClose={player.close} /></li>
+            )}
+            </Fragment>
           )))}
         </ul>
+        </InlineVideoContext.Provider>
       )}
       <ConfirmDialog open={!!removing} danger busy={busy} title={t.deleteLinkTitle(removing?.title ?? '')} body={t.deleteLinkBody}
         confirmLabel={t.deleteLink} onCancel={() => setRemoving(null)}
