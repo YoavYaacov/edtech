@@ -71,7 +71,7 @@ describe('runPageTransition', () => {
     expect(root.dataset.vt).toBe('tab-l');
     expect(root.style.getPropertyValue('--vt-dx')).toBe('-120px');
     expect(update).not.toHaveBeenCalled();
-    vt.calls[0]();
+    await vt.calls[0]();
     expect(reset).toHaveBeenCalled();
     expect(update).toHaveBeenCalledTimes(1);
     vt.finish(); await new Promise((r) => setTimeout(r, 0));
@@ -79,17 +79,35 @@ describe('runPageTransition', () => {
     expect(root.style.getPropertyValue('--vt-dx')).toBe('');
   });
 
-  it('names the card before and the whole screen after, for the grow animation', async () => {
+  it('names the card before and the whole screen after, for the grow animation (and the reverse on the way back)', async () => {
     document.body.innerHTML = '<main data-scroll-root=""><section data-morph="board"></section></main>';
-    const card = document.querySelector('[data-morph]'); const main = document.querySelector('main');
-    const vt = fakeViewTransitions();
+    const card = document.querySelector('[data-morph]'); const root = document.documentElement;
+    let vt = fakeViewTransitions();
     runPageTransition({ type: 'morph-open', key: 'board' }, () => {});
     expect(card.style.viewTransitionName).toBe('vt-morph');
-    vt.calls[0]();
+    await vt.calls[0]();
     expect(card.style.viewTransitionName).toBe('');
-    expect(main.style.viewTransitionName).toBe('vt-morph');
+    expect(root.style.viewTransitionName).toBe('vt-morph');
     vt.finish(); await new Promise((r) => setTimeout(r, 0));
-    expect(main.style.viewTransitionName).toBe('');
+    expect(root.style.viewTransitionName).toBe('');
+    vt = fakeViewTransitions();
+    runPageTransition({ type: 'morph-close', key: 'board' }, () => {});
+    expect(root.style.viewTransitionName).toBe('vt-morph');
+    await vt.calls[0]();
+    expect(root.style.viewTransitionName).toBe('');
+    expect(card.style.viewTransitionName).toBe('vt-morph');
+    vt.finish(); await new Promise((r) => setTimeout(r, 0));
+    expect(card.style.viewTransitionName).toBe('');
+  });
+
+  it('waits a moment for a screen that is still loading, never long', async () => {
+    document.body.innerHTML = '<main data-scroll-root=""><div data-loading=""></div></main>';
+    const vt = fakeViewTransitions();
+    runPageTransition({ type: 'fwd' }, () => {});
+    const t0 = Date.now(); await vt.calls[0]();
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(140);
+    expect(Date.now() - t0).toBeLessThan(400);
+    vt.finish();
   });
 
   it('the screen still changes if the browser refuses the transition', () => {
@@ -112,7 +130,7 @@ describe('AnimatedRouter', () => {
     await act(async () => { screen.getByText('פתח').click(); });
     await waitFor(() => expect(document.startViewTransition).toHaveBeenCalledTimes(1));
     expect(screen.queryByText('מטלה')).toBeNull(); // still the old screen until the snapshot is taken
-    act(() => vt.calls[0]());
+    await act(async () => { await vt.calls[0](); });
     expect(screen.getByText('מטלה')).toBeTruthy();
   });
 

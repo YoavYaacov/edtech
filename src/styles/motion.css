@@ -22,6 +22,9 @@ html { -webkit-tap-highlight-color: transparent; }
 :where(button, [role='button'], summary) { transition-property: background-color, color, border-color, box-shadow, opacity, transform; }
 :where(button:not(:disabled), [role='button'], summary):not([role='radio']):active { transform: scale(0.96); opacity: 0.85; transition-timing-function: var(--ease); }
 :where(a[href], [role='radio'], [role='menuitem']):active { opacity: 0.72; }
+/* a full-width row that is a button (a tree unit's coloured bar, a panel header): it must not shrink inside its frame and
+   show the white behind it (✅ Yoav 23.12). It keeps its size and colour and only darkens a little while pressed. */
+:where(button[data-press='tint']):not(:disabled):active { transform: none; opacity: 1; filter: brightness(0.95); }
 
 /* utilities */
 .motion-fade-in { animation: motion-fade var(--dur) var(--ease) both; }

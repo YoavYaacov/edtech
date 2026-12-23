@@ -9,6 +9,7 @@ import { useAsync } from '../../lib/useAsync';
 import { fetchSubjectMap } from './studentApi';
 import { buildLearningMap } from './learningMap';
 import StatusBadge from './StatusBadge';
+import Reveal from '../../components/ui/Reveal';
 import { studentMap as m } from '../../i18n/he';
 import styles from './student.module.css';
 
@@ -20,7 +21,7 @@ export function UnitCard({ unit, defaultOpen }) {
   return (
     <li className={styles.unit} data-status={unit.status} data-open={open}>
       <h2 style={{ margin: 0 }}>
-        <button type="button" className={styles.unitHead} aria-expanded={open} aria-controls={bodyId}
+        <button type="button" className={styles.unitHead} data-press="tint" aria-expanded={open} aria-controls={bodyId}
           onClick={() => setOpen((o) => !o)}>
           <span className={styles.unitTitle}>{unit.title}</span>
           <span className={styles.unitMeta}>{m.learnedOf(unit.learnedCount, unit.topics.length)}</span>
@@ -28,8 +29,8 @@ export function UnitCard({ unit, defaultOpen }) {
           <ChevronDown size={20} className={styles.unitChev} aria-hidden="true" />
         </button>
       </h2>
-      {open && (
-        <div id={bodyId} className={styles.unitBody}>
+      <Reveal open={open} id={bodyId}>
+        <div className={styles.unitBody}>
           {unit.topics.length === 0 ? <p className={styles.muted}>{m.emptyMapBody}</p> : (
             <>
               <div className={styles.progressTrack} aria-hidden="true"><span className={`${styles.progressFill} motion-fill`} style={{ width: `${pct}%`, display: 'block' }} /></div>
@@ -45,7 +46,7 @@ export function UnitCard({ unit, defaultOpen }) {
             </>
           )}
         </div>
-      )}
+      </Reveal>
     </li>
   );
 }

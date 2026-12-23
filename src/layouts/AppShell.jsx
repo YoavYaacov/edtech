@@ -57,7 +57,7 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
   useTabSwipe({ mainRef, contentRef, tabs, pathname,
     onCommit: (to, dx) => {
       press(to);
-      setSwipeOffset(dx, () => { if (contentRef.current) contentRef.current.style.transform = ''; });
+      setSwipeOffset(dx, () => { const el = contentRef.current; if (el) { el.style.transform = ''; el.style.willChange = ''; } });
       navigate(to);
     } });
   // Fetched once here (not inside NotificationBell): both the desktop

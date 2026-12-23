@@ -42,7 +42,8 @@ export function useTabSwipe({ mainRef, contentRef, tabs, pathname, onCommit, ena
     let g = null; // the gesture in progress
     let suppressClickUntil = 0;
 
-    const setX = (x) => { const el = contentRef.current; if (el) el.style.transform = x ? `translate3d(${x}px, 0, 0)` : ''; };
+    // while the finger drags, the screen is its own layer (only moved, never repainted); dropped as soon as it rests
+    const setX = (x) => { const el = contentRef.current; if (!el) return; el.style.transform = x ? `translate3d(${x}px, 0, 0)` : ''; el.style.willChange = x ? 'transform' : ''; };
     const springBack = (from) => {
       const el = contentRef.current; setX(0);
       if (el?.animate && from) el.animate([{ transform: `translate3d(${from}px, 0, 0)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });

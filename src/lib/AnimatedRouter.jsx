@@ -24,7 +24,7 @@ export default function AnimatedRouter({ children }) {
     const plan = planTransition(prev.location, next.location, next.action);
     if (!plan) { startTransition(() => setStateImpl(next)); return; }
     // A moment for the new screen's code chunk (normally already loaded), so the animation shows the screen itself and
-    // not an empty placeholder. Never longer than 300ms; a newer navigation in the meantime wins.
+    // not an empty placeholder. Never longer than 200ms; a newer navigation in the meantime wins.
     let waited = false;
     const go = () => {
       if (waited || id !== seq.current) return;
@@ -32,7 +32,7 @@ export default function AnimatedRouter({ children }) {
       runPageTransition(plan, () => flushSync(() => setStateImpl(latest.current)));
     };
     preloadRoute(next.location.pathname).then(go);
-    setTimeout(go, 300);
+    setTimeout(go, 200);
   }, []);
 
   useLayoutEffect(() => history.listen(setState), [history, setState]);

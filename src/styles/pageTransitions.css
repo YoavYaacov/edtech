@@ -43,8 +43,8 @@ html[data-vt='tab-l']::view-transition-new(root) { animation: vt-in-from-right v
 
 /* ---------- deeper into an area / back out: the new screen slides over the old one (RTL: forward comes from the left) */
 html[data-vt='fwd']::view-transition-old(root) { animation: vt-recede-right var(--vt-push) var(--vt-ease) both; }
-html[data-vt='fwd']::view-transition-new(root) { animation: vt-in-from-left var(--vt-push) var(--vt-ease) both; box-shadow: 0 0 32px rgb(0 0 0 / 0.14); }
-html[data-vt='back']::view-transition-old(root) { z-index: 1; animation: vt-out-left var(--vt-push) var(--vt-ease) both; box-shadow: 0 0 32px rgb(0 0 0 / 0.14); }
+html[data-vt='fwd']::view-transition-new(root) { animation: vt-in-from-left var(--vt-push) var(--vt-ease) both; }
+html[data-vt='back']::view-transition-old(root) { z-index: 1; animation: vt-out-left var(--vt-push) var(--vt-ease) both; }
 html[data-vt='back']::view-transition-new(root) { animation: vt-return-from-right var(--vt-push) var(--vt-ease) both; }
 @keyframes vt-recede-right { from { transform: none; opacity: 1; } to { transform: translateX(28%); opacity: 0.55; } }
 @keyframes vt-return-from-right { from { transform: translateX(28%); opacity: 0.55; } to { transform: none; opacity: 1; } }
@@ -52,23 +52,26 @@ html[data-vt='back']::view-transition-new(root) { animation: vt-return-from-righ
 html[data-vt='fade']::view-transition-old(root) { animation: vt-fade-out 160ms ease both; }
 html[data-vt='fade']::view-transition-new(root) { animation: vt-fade-in 220ms ease 40ms both; }
 
-/* ---------- a class-page card <-> its own screen: the card grows into the screen, and shrinks back ---------- */
-/* while it runs the screen paints its own background, so the growing card is a solid surface */
-html[data-vt^='morph'] [data-scroll-root] { background: var(--bg); }
+/* ---------- a class-page card <-> its own screen: the card grows into the screen, and shrinks back ----------
+   The screen side of the pair is the whole page (one screen in size): the card grows until it IS the screen. */
+::view-transition-group(root) { z-index: 0; }
+::view-transition-group(vt-morph) { z-index: 1; }
+::view-transition-group(vt-topbar), ::view-transition-group(vt-tabbar), ::view-transition-group(vt-sidebar),
+::view-transition-group(vt-demo), ::view-transition-group(vt-coursetabs) { z-index: 2; }
 html[data-vt^='morph']::view-transition-group(vt-morph) { animation-duration: var(--vt-morph); animation-timing-function: var(--vt-ease); }
-html[data-vt^='morph']::view-transition-image-pair(vt-morph) {
-  overflow: clip; border-radius: var(--radius-lg, 16px); box-shadow: 0 18px 48px rgb(0 0 0 / 0.18);
-}
+html[data-vt^='morph']::view-transition-image-pair(vt-morph) { overflow: clip; }
+html[data-vt='morph-open']::view-transition-image-pair(vt-morph) { animation: vt-corners-open var(--vt-morph) var(--vt-ease) both; }
+html[data-vt='morph-close']::view-transition-image-pair(vt-morph) { animation: vt-corners-close var(--vt-morph) var(--vt-ease) both; }
+@keyframes vt-corners-open { from { border-radius: 16px; } to { border-radius: 0; } }
+@keyframes vt-corners-close { from { border-radius: 0; } to { border-radius: 16px; } }
 html[data-vt^='morph']::view-transition-old(vt-morph), html[data-vt^='morph']::view-transition-new(vt-morph) { mix-blend-mode: normal; }
-/* open: the card's face fades as it grows, the screen's content comes up inside it; the page behind steps back */
+/* open: the card's face fades as it grows, the screen comes up inside it; the page behind steps back */
 html[data-vt='morph-open']::view-transition-old(vt-morph) { animation: vt-fade-out 200ms ease both; }
-html[data-vt='morph-open']::view-transition-new(vt-morph) { animation: vt-fade-in 280ms ease 60ms both; }
+html[data-vt='morph-open']::view-transition-new(vt-morph) { animation: vt-fade-in 260ms ease 40ms both; }
 html[data-vt='morph-open']::view-transition-old(root) { animation: vt-step-back var(--vt-morph) var(--vt-ease) both; }
-html[data-vt='morph-open']::view-transition-new(root) { animation: vt-fade-in 120ms ease calc(var(--vt-morph) - 120ms) both; }
-/* close: the screen's content fades as it shrinks, the card's face comes back; the page behind steps forward */
-html[data-vt='morph-close']::view-transition-old(vt-morph) { animation: vt-fade-out 220ms ease 40ms both; }
-html[data-vt='morph-close']::view-transition-new(vt-morph) { animation: vt-fade-in 240ms ease 120ms both; }
-html[data-vt='morph-close']::view-transition-old(root) { animation: none; }
+/* close: the screen fades as it shrinks, the card's face comes back; the page behind steps forward */
+html[data-vt='morph-close']::view-transition-old(vt-morph) { animation: vt-fade-out 220ms ease 60ms both; }
+html[data-vt='morph-close']::view-transition-new(vt-morph) { animation: vt-fade-in 220ms ease 120ms both; }
 html[data-vt='morph-close']::view-transition-new(root) { animation: vt-step-forward var(--vt-morph) var(--vt-ease) both; }
 @keyframes vt-step-back { from { transform: none; opacity: 1; } to { transform: scale(0.94); opacity: 0.4; } }
 @keyframes vt-step-forward { from { transform: scale(0.94); opacity: 0.4; } to { transform: none; opacity: 1; } }

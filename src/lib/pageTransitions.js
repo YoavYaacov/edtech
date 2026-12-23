@@ -82,6 +82,19 @@ const owner = new WeakMap(); // element -> token that named it (so a finished tr
 function nameEl(el, name, token) { if (!el) return; el.style.viewTransitionName = name; owner.set(el, token); }
 function unnameEl(el, token) { if (el && owner.get(el) === token) { el.style.viewTransitionName = ''; owner.delete(el); } }
 
+// A screen that is still loading its data would change shape in the middle of the slide (a spinner, then the list):
+// the slide waits a moment for it — at most SETTLE_MS, the old screen staying still meanwhile — so what slides in is the
+// finished screen. Polled with timers: while a view transition prepares, the page does not paint (no animation frames).
+const SETTLE_MS = 160;
+const BUSY = '[data-scroll-root] [data-loading], [data-scroll-root] [aria-busy="true"]';
+function settle() {
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    const tick = () => { if (!document.querySelector(BUSY) || Date.now() - t0 >= SETTLE_MS) resolve(); else setTimeout(tick, 16); };
+    tick();
+  });
+}
+
 // Runs `update` (which renders the new screen synchronously) inside the animation that `plan` describes.
 export function runPageTransition(plan, update) {
   const sw = swipe; swipe = null;
@@ -93,11 +106,12 @@ export function runPageTransition(plan, update) {
   const root = document.documentElement;
   const token = {}; running = token;
   const named = [];
-  const main = () => document.querySelector('[data-scroll-root]');
   root.dataset.vt = plan.dir ? `${plan.type}-${plan.dir}` : plan.type;
   root.style.setProperty('--vt-dx', `${Math.round(sw?.dx ?? 0)}px`);
+  // the card <-> the whole screen: the screen is the page itself (the root element), so the animated picture is exactly
+  // one screen in size whatever the page's length (cheap to move, and nothing to clip)
   if (plan.type === 'morph-open') { const el = morphTarget(plan.key); nameEl(el, 'vt-morph', token); named.push(el); }
-  if (plan.type === 'morph-close') { const el = main(); nameEl(el, 'vt-morph', token); named.push(el); }
+  if (plan.type === 'morph-close') { nameEl(root, 'vt-morph', token); named.push(root); }
 
   const done = () => {
     named.forEach((el) => unnameEl(el, token));
@@ -105,14 +119,15 @@ export function runPageTransition(plan, update) {
   };
   let vt;
   try {
-    vt = document.startViewTransition(() => {
+    vt = document.startViewTransition(async () => {
       // the old screen is captured: from here on the live page shows the new one
       named.forEach((el) => unnameEl(el, token)); named.length = 0;
       clearFinger();
       committing = true;
       try { update(); } finally { committing = false; }
-      if (plan.type === 'morph-open') { const el = main(); nameEl(el, 'vt-morph', token); named.push(el); }
+      if (plan.type === 'morph-open') { nameEl(root, 'vt-morph', token); named.push(root); }
       if (plan.type === 'morph-close') { const el = morphTarget(plan.key); nameEl(el, 'vt-morph', token); named.push(el); }
+      await settle();
     });
   } catch {
     done(); clearFinger(); update(); return;
