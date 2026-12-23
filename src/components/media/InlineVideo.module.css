@@ -77,7 +77,8 @@
 }
 .panelHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 40px; }
 /* the title keeps the pill's exact size, only its own background is now the panel's */
-a.panelLink { background: transparent; border-color: transparent; font-weight: 500; }
+/* (also on hover/active, where a phone can leave a sticky hover on the tapped link) */
+.panel a.panelLink, .panel a.panelLink:hover, .panel a.panelLink:active { background: transparent; border-color: transparent; text-decoration: none; font-weight: 500; opacity: 1; }
 a.panelLink svg { transition: transform 420ms cubic-bezier(0.34, 1.6, 0.64, 1); }
 .panel[data-state='open'] a.panelLink svg { transform: scale(1.15) rotate(90deg); }
 .panel .reveal { padding-inline: var(--space-1); }
