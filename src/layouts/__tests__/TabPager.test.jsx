@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { ClipboardList, GraduationCap, Home } from 'lucide-react';
 import { settleMs, swipeCommits } from '../useTabPager';
 
@@ -131,6 +131,27 @@ describe('finger swipe between bottom-bar destinations', () => {
     await waitFor(() => expect(pane().style.transform).toBe('translate3d(100vw, 0, 0)'), { timeout: 3000 });
     // every bottom-bar destination is kept ready, also the one on screen
     expect(r.container.querySelector('[data-pane="/teacher/classes"]')).toBeTruthy();
+  });
+
+  it('a prepared screen that redirects never moves the user, and a destination opens on its own main screen', async () => {
+    function Map() { const { courseId } = useParams(); return <p>מפה {courseId}</p>; }
+    const withPages = [
+      { ...items[0], page: () => <p>מסך הבית</p> },
+      { ...items[1], page: Map, home: '/teacher/classes/c1', params: { courseId: 'c1' } },
+      { ...items[2], page: () => <Navigate to="/teacher/classes" replace /> }, // redirects when it opens
+    ];
+    const r = render(<MemoryRouter initialEntries={['/teacher']}><Routes>
+      <Route path="/teacher" element={<AppShell items={withPages} />}><Route path="*" element={<Where />} /><Route index element={<Where />} /></Route>
+    </Routes></MemoryRouter>);
+    await waitFor(() => expect(r.container.querySelector('[data-pane="/teacher/assignments"]')).toBeTruthy(), { timeout: 3000 });
+    await new Promise((res) => { setTimeout(res, 50); });
+    expect(screen.getByTestId('where').textContent).toBe('/teacher'); // the redirecting screen did not take the user away
+    expect(r.container.querySelector('[data-pane="/teacher/classes"]').textContent).toContain('מפה c1');
+    const main = r.container.querySelector('main');
+    drag(main, { dx: 180 });
+    expect(screen.getByTestId('where').textContent).toBe('/teacher/classes/c1'); // straight to the screen it opens on
+    drag(main, { dx: -180 }); // and the swipe works from there too
+    expect(screen.getByTestId('where').textContent).toBe('/teacher');
   });
 
   it('commit rule', () => {

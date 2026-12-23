@@ -129,7 +129,7 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
       arriving.current = { withPane };
       lastArea.current = items[curItem]?.to ?? null;
       if (withPane) setCovering(to);
-      press(to); skipNextTransition(); navigate(to);
+      press(to); skipNextTransition(); navigate(tabs.find((t) => t.to === to)?.home ?? to);
     } });
   // Fetched once here (not inside NotificationBell): both the desktop
   // sidebar and the mobile topbar below always mount — only one is

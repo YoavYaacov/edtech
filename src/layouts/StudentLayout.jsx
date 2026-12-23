@@ -2,6 +2,7 @@ import { lazy, useMemo } from 'react';
 import StudentHomePage from '../features/dashboard/StudentHomePage';
 import SubjectsPage from '../features/student/SubjectsPage';
 import LibraryPage from '../features/student/LibraryPage';
+import SubjectMapPage from '../features/student/SubjectMapPage';
 import { pages } from '../routes/lazyPages';
 import { Home, BookOpen, Library, School } from 'lucide-react';
 import AppShell from './AppShell';
@@ -28,7 +29,10 @@ function StudentShell() {
   const kind = useMyClassKind(active?.id); // null: no class page in this course
   const chatClasses = useCourseClasses(active?.id); // the chat number counts only this course's chats
   const visible = useMemo(() => items.filter((i) => i.to !== '/student/board' || kind)
-    .map((i) => (i.to === '/student/board' && kind === 'personal' ? { ...i, label: nav.studentPersonal } : i)), [kind]);
+    .map((i) => (i.to === '/student/board' && kind === 'personal' ? { ...i, label: nav.studentPersonal } : i))
+    // with a course active, the subjects tab opens straight on that course's map (SubjectsPage redirects there)
+    .map((i) => (i.to === '/student/subjects' && active
+      ? { ...i, page: SubjectMapPage, home: `/student/subjects/${active.id}`, params: { courseId: active.id } } : i)), [kind, active]);
   return <AppShell items={visible} top={<CourseTabs />} outlet={<CourseGate />} chat={Boolean(active)} chatClasses={chatClasses} prepare={Boolean(active)} />;
 }
 

@@ -151,7 +151,7 @@ export function useTabPager({ mainRef, contentRef, ghostRef, items, tabs, pathna
       gst = null;
       if (!phone?.matches || e.touches.length !== 1 || busy.current) return;
       const { tabs: list, pathname: path } = live.current;
-      const i = list.findIndex((t) => t.to === path);
+      const i = list.findIndex((t) => t.to === path || t.home === path); // a destination's main screen
       if (i < 0 || list.length < 2) return;
       const t = e.touches[0];
       if (t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) return;
