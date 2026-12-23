@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Check, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, CirclePlay, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
 import { DragHandle, arrayMove, useDragSort, usePendingOrder } from '../../components/ui/DragSort';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Notice from '../../components/ui/Notice';
+import SmartLink from '../../components/media/SmartLink';
+import { parseYouTube } from '../../components/media/youtube';
 import TextField from '../../components/ui/TextField';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../lib/useAsync';
@@ -14,6 +16,7 @@ import { classEnv as t, errors } from '../../i18n/he';
 import styles from './classPage.module.css';
 
 // The class's fixed links (✅ Yoav 14.12, decision 7): the teacher manages them, students only open them.
+// A YouTube video plays in a window inside the app (Yoav 23.12); other links open in a new tab.
 // The teacher reorders by dragging the three-bar handle; edit and delete sit in each row's "more" menu.
 export default function ClassLinks({ classId, isTeacher, startAdding = false }) {
   const list = useAsync(() => listClassLinks(classId), [classId]);
@@ -61,8 +64,10 @@ export default function ClassLinks({ classId, isTeacher, startAdding = false }) 
           ) : (
             <li key={l.id} className={styles.row} {...sort.item('', i)}>
               {isTeacher && links.length > 1 && <DragHandle sort={sort} index={i} count={links.length} label={l.title} disabled={busy} />}
-              <ExternalLink size={16} aria-hidden="true" className={styles.linkIcon} />
-              <a className={`${styles.rowTitle} ${styles.clamp}`} href={l.url} target="_blank" rel="noopener noreferrer">{l.title}</a>
+              {parseYouTube(l.url)
+                ? <CirclePlay size={16} aria-hidden="true" className={styles.linkIcon} />
+                : <ExternalLink size={16} aria-hidden="true" className={styles.linkIcon} />}
+              <SmartLink className={`${styles.rowTitle} ${styles.clamp}`} href={l.url} title={l.title}>{l.title}</SmartLink>
               <span className={styles.date} dir="ltr">{hostOf(l.url)}</span>
               {isTeacher && (
                 <ActionMenu label={t.linkActions(l.title)} items={[

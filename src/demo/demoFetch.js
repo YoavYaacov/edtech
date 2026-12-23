@@ -12,7 +12,8 @@ db.links = { k1: [
   { id: 'ln1', title: 'אתר הספר', url: 'https://www.example.com/book' },
   { id: 'ln2', title: 'דף נוסחאות', url: 'https://www.example.com/formulas.pdf' },
   { id: 'ln3', title: 'התיקייה המשותפת של הכיתה', url: 'https://drive.example.com/class-11-1' },
-], kp48: [{ id: 'ln4', title: 'סרטון: סדרות חשבוניות', url: 'https://www.example.com/video/series' }] };
+  { id: 'ln5', title: 'סרטון: מבוא לסדרות חשבוניות', url: 'https://youtu.be/_cooC3yG_p0' },
+], kp48: [{ id: 'ln4', title: 'סרטון: סדרות חשבוניות', url: 'https://www.youtube.com/watch?v=_cooC3yG_p0&t=60s' }] };
 db.classFiles = { k1: [
   { id: 'cf1', title: 'דף נוסחאות לבגרות', path: 'k1/demo/f1.pdf', mime_type: 'application/pdf', size_bytes: 248000, created_at: '2026-12-11T09:00:00Z' },
   { id: 'cf2', title: 'שרטוט פרבולה מהשיעור', path: 'k1/demo/f2.png', mime_type: 'image/png', size_bytes: 61000, created_at: '2026-12-13T12:00:00Z' },

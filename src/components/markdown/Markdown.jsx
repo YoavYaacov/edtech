@@ -4,6 +4,7 @@ import rehypeKatex from 'rehype-katex';
 import remarkBreaks from './remarkBreaks';
 import remarkUnderline, { remarkStrike } from './remarkUnderline';
 import 'katex/dist/katex.min.css';
+import SmartLink from '../media/SmartLink';
 import styles from './Markdown.module.css';
 
 // Safe Markdown + math (decision 51: LaTeX inside Markdown, rendered by KaTeX).
@@ -23,7 +24,8 @@ const components = {
   li: ({ children }) => <li dir="auto">{children}</li>,
   pre: ({ children }) => <pre className={styles.pre} dir="ltr">{children}</pre>,
   code: ({ children, className }) => <code className={className} dir="ltr">{children}</code>,
-  a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
+  // a YouTube video plays in a window inside the app; any other link opens in a new tab
+  a: ({ href, children }) => <SmartLink href={href}>{children}</SmartLink>,
 };
 
 export default function Markdown({ children, empty = null, breaks = false }) {

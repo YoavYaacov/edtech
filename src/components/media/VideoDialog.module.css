@@ -1,0 +1,55 @@
+/* The in-app YouTube window. Computer: a centered card over a dimmed page. Phone: the whole screen, red X on top. */
+.dialog {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-pop);
+  padding: var(--space-3); width: min(960px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
+}
+.dialog:not([open]) { display: none; }
+.dialog::backdrop { background: var(--overlay); }
+
+.bar { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.title { flex: 1; min-width: 0; font-size: var(--fs-lg); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.icon {
+  position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+@media (hover: hover) { .icon:hover { background: var(--surface-hover); color: var(--text); text-decoration: none; } }
+/* the red X, as in the chat */
+.close {
+  position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
+  border-radius: 999px; background: var(--danger-tint, var(--rose-50)); color: var(--danger); cursor: pointer;
+}
+@media (hover: hover) { .close:hover { background: var(--danger); color: var(--on-danger, #fff); } }
+.icon:focus-visible, .close:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.stage { flex: 1; min-height: 0; display: grid; place-items: center; }
+.frame {
+  width: 100%; aspect-ratio: 16 / 9; max-height: calc(100dvh - 120px);
+  border-radius: var(--radius-md); overflow: hidden; background: #000;
+}
+/* a Short is upright: as tall as fits, 9:16 */
+.frame[data-vertical] { width: auto; height: min(78dvh, 720px); max-width: 100%; aspect-ratio: 9 / 16; }
+.frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+.blocked {
+  display: grid; justify-items: center; gap: var(--space-3); text-align: center; padding: var(--space-6) var(--space-4);
+  background: var(--lavender-50); border-radius: var(--radius-md); width: 100%;
+}
+.blocked p { color: var(--text-muted); }
+.openBtn {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-4);
+  border-radius: 999px; background: var(--primary); color: var(--on-primary); font-weight: 500;
+}
+@media (hover: hover) { .openBtn:hover { background: var(--primary-hover); text-decoration: none; } }
+
+@media (max-width: 800px) {
+  .dialog {
+    width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; inset: 0;
+    border: 0; border-radius: 0; box-shadow: none;
+    padding: max(var(--space-2), env(safe-area-inset-top)) var(--space-2) max(var(--space-2), env(safe-area-inset-bottom));
+  }
+  .frame { border-radius: 0; max-height: 100%; }
+  .frame[data-vertical] { height: 100%; max-height: 100%; border-radius: var(--radius-md); }
+}
