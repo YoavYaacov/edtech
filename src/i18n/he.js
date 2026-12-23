@@ -132,6 +132,13 @@ export const crash = {
   reload: 'רענון הדף',
 };
 
+// a YouTube link opens in a window inside the app (Yoav 23.12)
+export const video = {
+  openYouTube: 'פתיחה ביוטיוב',
+  close: 'סגירת הסרטון',
+  blocked: 'בעל הסרטון לא מאפשר לנגן אותו מחוץ ליוטיוב.',
+};
+
 export const common = {
   unsavedTitle: 'יש שינויים שלא נשמרו',
   unsavedBody: 'אם תעזבו עכשיו, השינויים יאבדו.',

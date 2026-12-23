@@ -67,3 +67,4 @@
 .arrangeFoot { display: flex; justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) { .arrangeRow { transition: none; } }
 .panelNarrow { max-width: 440px; }
+.playerRow { padding-block: 0 var(--space-2); }

@@ -4,6 +4,8 @@ import rehypeKatex from 'rehype-katex';
 import remarkBreaks from './remarkBreaks';
 import remarkUnderline, { remarkStrike } from './remarkUnderline';
 import 'katex/dist/katex.min.css';
+import SmartLink from '../media/SmartLink';
+import { InlinePlayer, InlineVideoContext, useInlineVideo } from '../media/InlineVideo';
 import styles from './Markdown.module.css';
 
 // Safe Markdown + math (decision 51: LaTeX inside Markdown, rendered by KaTeX).
@@ -23,16 +25,21 @@ const components = {
   li: ({ children }) => <li dir="auto">{children}</li>,
   pre: ({ children }) => <pre className={styles.pre} dir="ltr">{children}</pre>,
   code: ({ children, className }) => <code className={className} dir="ltr">{children}</code>,
-  a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
+  // a YouTube video opens in a frame under the text (InlineVideo); any other link opens in a new tab
+  a: ({ href, children }) => <SmartLink href={href}>{children}</SmartLink>,
 };
 
 export default function Markdown({ children, empty = null, breaks = false }) {
+  const player = useInlineVideo();
   if (!children || !children.trim()) return empty;
   return (
-    <div className={styles.md}>
-      <ReactMarkdown skipHtml remarkPlugins={breaks ? remarkPluginsBreaks : remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
-        {children}
-      </ReactMarkdown>
-    </div>
+    <InlineVideoContext.Provider value={player.ctx}>
+      <div className={styles.md}>
+        <ReactMarkdown skipHtml remarkPlugins={breaks ? remarkPluginsBreaks : remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
+          {children}
+        </ReactMarkdown>
+      </div>
+      {player.current && <InlinePlayer item={player.current} onClose={player.close} />}
+    </InlineVideoContext.Provider>
   );
 }
