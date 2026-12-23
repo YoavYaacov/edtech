@@ -89,7 +89,7 @@ export function CourseTabs() {
     pick(n.id); document.getElementById(`ctab-${n.id}`)?.focus();
   };
   return (
-    <div className={styles.tabsWrap}>
+    <div className={styles.tabsWrap} data-vt-part="coursetabs">
       <div role="tablist" aria-label={t.tabsLabel} className={styles.tabs}>
         {courses.map((c, i) => (
           <button key={c.id} id={`ctab-${c.id}`} type="button" role="tab" aria-selected={c.id === active.id}

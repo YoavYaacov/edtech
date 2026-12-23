@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BookOpen, ChevronDown } from 'lucide-react';
 import { useTooltip } from '../../components/ui/Tooltip';
+import Reveal from '../../components/ui/Reveal';
 import { lessonLibrary as t } from '../../i18n/he';
 import styles from './lessonTree.module.css';
 
@@ -43,15 +44,15 @@ function Unit({ unit, renderLesson, storageKey, headingLevel, expandAll }) {
   return (
     <li className={`${styles.unit} hued`} style={{ '--h': unit.hue }} data-open={open}>
       <Heading level={headingLevel} className={styles.unitHeading}>
-        <button type="button" className={styles.unitHead} aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
+        <button type="button" className={styles.unitHead} data-press="tint" aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
           <span className={styles.unitIcon} aria-hidden="true"><BookOpen size={18} /></span>
           <span className={styles.unitTitle}>{unit.title}</span>
           <span className={styles.count}>{t.count(unit.count)}</span>
           <ChevronDown size={20} className={styles.chev} aria-hidden="true" />
         </button>
       </Heading>
-      {open && (
-        <div id={bodyId} className={styles.unitBody}>
+      <Reveal open={open} id={bodyId} items={`.${styles.tile}, .${styles.unitLessons} > li`}>
+        <div className={styles.unitBody}>
           {unit.lessons.length > 0 && <ul className={`${styles.lessons} ${styles.unitLessons}`}>{unit.lessons.map((l) => renderLesson(l))}</ul>}
           {unit.children.length > 0 && (
             <div className={styles.grid}>
@@ -64,7 +65,7 @@ function Unit({ unit, renderLesson, storageKey, headingLevel, expandAll }) {
             </div>
           )}
         </div>
-      )}
+      </Reveal>
     </li>
   );
 }

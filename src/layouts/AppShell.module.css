@@ -143,6 +143,10 @@
 /* ---------- mobile: top bar + bottom tabs ---------- */
 @media (max-width: 800px) {
   .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+  /* The screen slides sideways by transform while the finger moves (useTabPager). In an RTL page whatever sticks out on
+     the left is scrollable overflow (the right side is not), so a screen moving left used to widen the whole document on
+     every frame: one swipe direction stuttered and the other did not. clip cuts that off without making a scroll box. */
+  .main { overflow-x: clip; }
   .sidebar { display: none; }
   /* z-index 20 (above the tab bar's 10): the notification panel is a
      position: fixed full-screen surface rendered inside this header, so it
@@ -203,3 +207,14 @@
 
 /* A student lesson in "interactive TV" mode fills the screen: less empty space around it, so the step gets the room. */
 .content:has([data-lesson-page] iframe[data-stage]) { padding-top: var(--space-2); padding-bottom: var(--space-2); }
+
+/* the incoming bottom-bar destination while the screens slide (TabGhost / useTabPager): one screen wide, between the
+   bars, below them in stacking; moved by transform only */
+.ghost { position: fixed; inset-inline: 0; top: 0; z-index: 5; overflow: hidden; background: var(--bg); will-change: transform; }
+.ghost[hidden] { display: none; }
+.pane { pointer-events: none; } /* taps reach the same page underneath while it covers it after a slide */
+.ghostTitle { display: inline-block; width: 9rem; height: 1.1em; border-radius: 8px; background: var(--hue-100, var(--surface-sunken)); vertical-align: middle; }
+.ghostRows { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); }
+.ghostRows span { display: block; height: 64px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); }
+.ghostRows span:nth-child(2) { opacity: 0.7; }
+.ghostRows span:nth-child(3) { opacity: 0.45; }

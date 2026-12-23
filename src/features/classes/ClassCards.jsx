@@ -18,7 +18,7 @@ const PREVIEW = 3;
 export function Card({ icon: Icon, hue, title, count, href, actions, children, loading }) {
   const id = useId();
   return (
-    <section className={`hued ${styles.card}`} style={hue != null ? { '--h': hue } : undefined} aria-labelledby={id}>
+    <section data-morph={String(href).split('?')[0].split('/').pop()} className={`hued ${styles.card}`} style={hue != null ? { '--h': hue } : undefined} aria-labelledby={id}>
       <div className={styles.cardHead}>
         <span className={styles.cardIcon} aria-hidden="true"><Icon size={18} /></span>
         <h2 id={id} className={styles.cardTitle}><Link to={href}>{title}</Link></h2>

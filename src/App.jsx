@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { pages } from './routes/lazyPages';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
+import AnimatedRouter from './lib/AnimatedRouter';
 import { AuthProvider } from './features/auth/AuthProvider';
 import RequireRole from './features/auth/RequireRole';
 import RootRedirect from './features/auth/RootRedirect';
@@ -52,7 +53,7 @@ import NotFoundPage from './pages/NotFoundPage';
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <AnimatedRouter>
         <DemoBanner />
         <NavHistory />
         <AppUpdate />
@@ -108,7 +109,7 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Suspense>
-      </BrowserRouter>
+      </AnimatedRouter>
     </AuthProvider>
   );
 }

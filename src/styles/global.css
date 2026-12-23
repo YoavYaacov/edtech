@@ -1,4 +1,5 @@
 @import './motion.css';
+@import './pageTransitions.css';
 @import "./tokens.css";
 
 *, *::before, *::after { box-sizing: border-box; }

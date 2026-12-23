@@ -1,0 +1,92 @@
+/* Screen-change animations (View Transitions), driven by src/lib/pageTransitions.js. html[data-vt] is set only while a
+   transition runs: then the app's frame (top bar, bottom bar, sidebar, demo banner, subject tabs) is captured on its own
+   and stays put, and only the screen moves. Everything animates transform / opacity only. Reduced motion never gets
+   here (no view transition is started). Names exist only during a transition, so they never change the live layout. */
+
+html[data-vt] [data-vt-part='topbar'] { view-transition-name: vt-topbar; }
+html[data-vt] [data-vt-part='tabbar'] { view-transition-name: vt-tabbar; }
+html[data-vt] [data-vt-part='sidebar'] { view-transition-name: vt-sidebar; }
+html[data-vt] [data-vt-part='demo'] { view-transition-name: vt-demo; }
+html[data-vt] [data-vt-part='coursetabs'] { view-transition-name: vt-coursetabs; }
+
+:root {
+  --vt-slide: 360ms;
+  --vt-push: 400ms;
+  --vt-morph: 460ms;
+  /* a phone-like curve: fast start, long soft landing */
+  --vt-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* the frame: shown live (the new state), so the bottom bar's marker keeps its own slide */
+::view-transition-group(vt-topbar), ::view-transition-group(vt-tabbar), ::view-transition-group(vt-sidebar),
+::view-transition-group(vt-demo), ::view-transition-group(vt-coursetabs) { animation: none; }
+::view-transition-old(vt-topbar), ::view-transition-old(vt-tabbar), ::view-transition-old(vt-sidebar),
+::view-transition-old(vt-demo), ::view-transition-old(vt-coursetabs) { display: none; }
+::view-transition-new(vt-topbar), ::view-transition-new(vt-tabbar), ::view-transition-new(vt-sidebar),
+::view-transition-new(vt-demo), ::view-transition-new(vt-coursetabs) { animation: none; }
+
+/* taps keep working during an animation: they reach the new screen underneath */
+::view-transition { pointer-events: none; }
+
+html[data-vt]::view-transition-old(root), html[data-vt]::view-transition-new(root) { mix-blend-mode: normal; }
+
+/* ---------- bottom-bar destinations: the whole screen slides sideways (phone) ----------
+   --vt-dx: where a finger swipe left the old screen; the slide continues from there. */
+html[data-vt='tab-r']::view-transition-old(root) { animation: vt-out-right var(--vt-slide) var(--vt-ease) both; }
+html[data-vt='tab-r']::view-transition-new(root) { animation: vt-in-from-left var(--vt-slide) var(--vt-ease) both; }
+html[data-vt='tab-l']::view-transition-old(root) { animation: vt-out-left var(--vt-slide) var(--vt-ease) both; }
+html[data-vt='tab-l']::view-transition-new(root) { animation: vt-in-from-right var(--vt-slide) var(--vt-ease) both; }
+@keyframes vt-out-right { from { transform: none; } to { transform: translateX(calc(100% - var(--vt-dx, 0px))); } }
+@keyframes vt-in-from-left { from { transform: translateX(calc(var(--vt-dx, 0px) - 100%)); } to { transform: none; } }
+@keyframes vt-out-left { from { transform: none; } to { transform: translateX(calc(-100% - var(--vt-dx, 0px))); } }
+@keyframes vt-in-from-right { from { transform: translateX(calc(100% + var(--vt-dx, 0px))); } to { transform: none; } }
+
+/* ---------- deeper into an area / back out: the new screen slides over the old one (RTL: forward comes from the left) */
+html[data-vt='fwd']::view-transition-old(root) { animation: vt-recede-right var(--vt-push) var(--vt-ease) both; }
+html[data-vt='fwd']::view-transition-new(root) { animation: vt-in-from-left var(--vt-push) var(--vt-ease) both; }
+html[data-vt='back']::view-transition-old(root) { z-index: 1; animation: vt-out-left var(--vt-push) var(--vt-ease) both; }
+html[data-vt='back']::view-transition-new(root) { animation: vt-return-from-right var(--vt-push) var(--vt-ease) both; }
+@keyframes vt-recede-right { from { transform: none; opacity: 1; } to { transform: translateX(28%); opacity: 0.55; } }
+@keyframes vt-return-from-right { from { transform: translateX(28%); opacity: 0.55; } to { transform: none; opacity: 1; } }
+
+html[data-vt='fade']::view-transition-old(root) { animation: vt-fade-out 160ms ease both; }
+html[data-vt='fade']::view-transition-new(root) { animation: vt-fade-in 220ms ease 40ms both; }
+
+/* ---------- a class-page card <-> its own screen: the card grows into the screen, and shrinks back ----------
+   The screen side of the pair is the whole page (one screen in size): the card grows until it IS the screen. */
+::view-transition-group(root) { z-index: 0; }
+::view-transition-group(vt-morph) { z-index: 1; }
+::view-transition-group(vt-topbar), ::view-transition-group(vt-tabbar), ::view-transition-group(vt-sidebar),
+::view-transition-group(vt-demo), ::view-transition-group(vt-coursetabs) { z-index: 2; }
+html[data-vt^='morph']::view-transition-group(vt-morph) { animation-duration: var(--vt-morph); animation-timing-function: var(--vt-ease); }
+html[data-vt^='morph']::view-transition-image-pair(vt-morph) { overflow: clip; }
+html[data-vt='morph-open']::view-transition-image-pair(vt-morph) { animation: vt-corners-open var(--vt-morph) var(--vt-ease) both; }
+html[data-vt='morph-close']::view-transition-image-pair(vt-morph) { animation: vt-corners-close var(--vt-morph) var(--vt-ease) both; }
+@keyframes vt-corners-open { from { border-radius: 16px; } to { border-radius: 0; } }
+@keyframes vt-corners-close { from { border-radius: 0; } to { border-radius: 16px; } }
+html[data-vt^='morph']::view-transition-old(vt-morph), html[data-vt^='morph']::view-transition-new(vt-morph) { mix-blend-mode: normal; }
+/* open: the card's face fades as it grows, the screen comes up inside it; the page behind steps back */
+html[data-vt='morph-open']::view-transition-old(vt-morph) { animation: vt-fade-out 200ms ease both; }
+html[data-vt='morph-open']::view-transition-new(vt-morph) { animation: vt-fade-in 260ms ease 40ms both; }
+html[data-vt='morph-open']::view-transition-old(root) { animation: vt-step-back var(--vt-morph) var(--vt-ease) both; }
+/* close: the screen fades as it shrinks, the card's face comes back; the page behind steps forward */
+html[data-vt='morph-close']::view-transition-old(vt-morph) { animation: vt-fade-out 220ms ease 60ms both; }
+html[data-vt='morph-close']::view-transition-new(vt-morph) { animation: vt-fade-in 220ms ease 120ms both; }
+html[data-vt='morph-close']::view-transition-new(root) { animation: vt-step-forward var(--vt-morph) var(--vt-ease) both; }
+@keyframes vt-step-back { from { transform: none; opacity: 1; } to { transform: scale(0.94); opacity: 0.4; } }
+@keyframes vt-step-forward { from { transform: scale(0.94); opacity: 0.4; } to { transform: none; opacity: 1; } }
+
+@keyframes vt-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vt-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* ---------- desktop: the menu is a sidebar, so the slides are shorter and softer (the sidebar itself stays) ---------- */
+@media (min-width: 801px) {
+  html[data-vt='tab-r']::view-transition-old(root), html[data-vt='fwd']::view-transition-old(root) { animation: vt-d-out-right 220ms var(--vt-ease) both; box-shadow: none; }
+  html[data-vt='tab-l']::view-transition-old(root), html[data-vt='back']::view-transition-old(root) { animation: vt-d-out-left 220ms var(--vt-ease) both; box-shadow: none; }
+  html[data-vt='tab-r']::view-transition-new(root), html[data-vt='fwd']::view-transition-new(root) { animation: vt-d-in-from-left 320ms var(--vt-ease) 40ms both; box-shadow: none; }
+  html[data-vt='tab-l']::view-transition-new(root), html[data-vt='back']::view-transition-new(root) { animation: vt-d-in-from-right 320ms var(--vt-ease) 40ms both; box-shadow: none; }
+  @keyframes vt-d-out-right { from { transform: none; opacity: 1; } to { transform: translateX(40px); opacity: 0; } }
+  @keyframes vt-d-out-left { from { transform: none; opacity: 1; } to { transform: translateX(-40px); opacity: 0; } }
+  @keyframes vt-d-in-from-left { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes vt-d-in-from-right { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+}

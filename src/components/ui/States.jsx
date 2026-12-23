@@ -5,7 +5,7 @@ import styles from './States.module.css';
 
 export function LoadingState({ label = common.loading, fullPage = false }) {
   return (
-    <div className={`${styles.state} ${fullPage ? styles.fullPage : ''}`} role="status">
+    <div className={`${styles.state} ${fullPage ? styles.fullPage : ''}`} role="status" data-loading="">
       <Loader2 className={styles.spin} size={28} aria-hidden="true" />
       <p className={styles.muted}>{label}</p>
     </div>

@@ -23,7 +23,7 @@ export default function Collapsible({
     <section className={`${styles.root} ${styles[variant]} ${styles[`tone-${tone}`] ?? ''} ${className}`} data-open={open || undefined}>
       <div className={`${styles.header} ${actions ? styles.hasActions : ''}`}>
         <Heading className={styles.heading}>
-          <button type="button" className={styles.toggle} aria-expanded={open} aria-controls={bodyId}
+          <button type="button" className={styles.toggle} data-press="tint" aria-expanded={open} aria-controls={bodyId}
             disabled={forceOpen} onClick={() => setOpen((o) => !o)}>
             <ChevronDown className={styles.chevron} size={18} aria-hidden="true" />
             <span className={styles.title}>{title}</span>

@@ -27,7 +27,7 @@ function Banner() {
     return () => { ro?.disconnect(); root.style.removeProperty('--demo-bar-h'); };
   }, []);
   return (
-    <div ref={ref} className={styles.banner} role="status" data-obstruct="top">
+    <div ref={ref} className={styles.banner} role="status" data-obstruct="top" data-vt-part="demo">
       <strong>{t.label}</strong>
       <span className={styles.note}>{t.note}</span>
       <button type="button" className={styles.exit} onClick={switchDemoPersona}>{demoPersona() === 'student' ? t.asTeacher : t.asStudent}</button>

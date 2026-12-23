@@ -53,7 +53,8 @@ function SideItem({ item, isActive, collapsed, itemClass, activeClass, press }) 
 // One sliding marker behind the active item (a segmented-control feel): it moves on the very frame of the press,
 // follows rapid presses by retargeting (CSS transition, no queue), and never remounts with the page.
 // variant="side": desktop sidebar (can be `collapsed` to icons). variant="tab": mobile bottom bar (max 5 slots + "more").
-export default function MenuNav({ items, activeTo, press, variant, label, itemClass, activeClass, collapsed = false }) {
+// onTabClick(to): the phone bar's own slide (useTabPager); returns true when it took over the navigation.
+export default function MenuNav({ items, activeTo, press, variant, label, itemClass, activeClass, collapsed = false, onTabClick }) {
   const navRef = useRef(null); const [box, setBox] = useState(null); const [ready, setReady] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false); const moreRef = useRef(null);
   const { shown, more } = variant === 'tab' ? splitForTabs(items) : { shown: items, more: [] };
@@ -76,7 +77,7 @@ export default function MenuNav({ items, activeTo, press, variant, label, itemCl
   useClickOutside(moreRef, () => setMoreOpen(false), moreOpen);
 
   return (
-    <nav ref={navRef} aria-label={label} data-tabbar={variant === 'tab' ? '' : undefined} className={variant === 'tab' ? styles.tabbar : `${styles.nav} ${collapsed ? styles.navCollapsed : ''}`}>
+    <nav ref={navRef} aria-label={label} data-tabbar={variant === 'tab' ? '' : undefined} data-vt-part={variant === 'tab' ? 'tabbar' : undefined} className={variant === 'tab' ? styles.tabbar : `${styles.nav} ${collapsed ? styles.navCollapsed : ''}`}>
       {box && <span aria-hidden="true" className={`hued ${styles.marker} ${ready ? styles.markerReady : ''}`}
         style={{ ...hueStyle(activeHue), width: box.w, height: box.h, transform: `translate(${box.x}px, ${box.y}px)` }} />}
       {variant === 'side' && shown.map((it) => (
@@ -86,7 +87,12 @@ export default function MenuNav({ items, activeTo, press, variant, label, itemCl
         const isActive = to === activeTo;
         return (
           <NavLink key={to} to={to} end={end} data-active={isActive} className={`hued ${itemClass} ${isActive ? activeClass : ''}`} style={hueStyle(hue)}
-            onPointerDown={(e) => { if (e.button === 0) press(to); }} onClick={() => press(to)} onPointerEnter={() => preloadPath(to)} onFocus={() => preloadPath(to)}>
+            onPointerDown={(e) => { if (e.button === 0) press(to); }} onPointerEnter={() => preloadPath(to)} onFocus={() => preloadPath(to)}
+            onClick={(e) => {
+              press(to);
+              if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              if (onTabClick?.(to)) e.preventDefault();
+            }}>
             <span className={styles.tabIcon} aria-hidden="true"><Icon size={20} /></span><span>{text}</span>
           </NavLink>
         );

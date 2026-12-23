@@ -186,7 +186,7 @@ export default function TeacherClassBoardPage() {
       )}
 
       {part && (
-        <div className="motion-fade-in">
+        <div>
           {part === 'assignments' && (asg.status === 'loading' || membersLoading ? <LoadingState />
             : asg.status === 'error' ? <ErrorState message={errors.generic} onRetry={asg.reload} />
               : <ClassAssignments classId={classId} rows={rows} />)}
