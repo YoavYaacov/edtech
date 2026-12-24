@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- חובה: הגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, מרווחי קריאה, מרוכך, הפחתת אנימציות) -->
+<meta name="hevanti-display" content="1">
+<!-- חובה: "טלוויזיה אינטראקטיבית". כל <section class="hv-step"> הוא מסך אחד; האפליקציה מציגה שלב אחד בכל פעם,
+     עם חיצים קבועים למטה ובלי גלילה. עד 7 שלבים. כל התוכן בתוך השלבים: מחוץ להם לא מוצג דבר. -->
+<meta name="hevanti-stage" content="1">
+<meta name="hevanti-code-langs" content="java,csharp">
+
+<title>מעקב אחר לולאות</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--hv-font,"Rubik","Segoe UI",Arial,sans-serif);font-size:1rem;line-height:1.5;color:var(--hv-text);background:var(--hv-surface)}
+  .hv-step{max-width:69rem;margin:0 auto;padding:clamp(.55rem,1.8vw,1.35rem);min-width:0;overflow-wrap:break-word}
+  h1,h2{font-weight:750;letter-spacing:-.018em;line-height:1.22;margin:0 0 .5rem}
+  h1{font-size:clamp(1.45rem,3vw,2.15rem)}h2{font-size:clamp(1.35rem,2.7vw,1.85rem)}
+  p{margin:0 0 .6rem;max-width:55rem}.lead{max-width:55rem;margin-bottom:.8rem}
+  .subtle{color:var(--hv-muted)}strong,b{font-weight:700}
+  .split{display:grid;align-items:center;gap:.65rem}.split>*{min-width:0}
+  @media(min-width:40rem){.split{grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);gap:1.5rem}.split.equal{grid-template-columns:1fr 1fr}.split .copy{padding:.25rem 0}}
+  figure{margin:0;padding:.65rem;border-radius:1rem;background:var(--hv-figure-bg);color:var(--hv-figure-ink);max-height:calc(var(--hv-stage-h,42rem)*.5);min-width:0}
+  figure svg{display:block;width:100%;height:auto;max-height:calc(var(--hv-stage-h,42rem)*.5)}
+  svg text{font-family:inherit;fill:var(--hv-figure-ink)}
+  .ink{stroke:var(--hv-figure-ink);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+  .blue{fill:color-mix(in srgb,var(--hv-c2) 65%,var(--hv-figure-bg))}
+  .mint{fill:color-mix(in srgb,var(--hv-c3) 65%,var(--hv-figure-bg))}
+  .gold{fill:color-mix(in srgb,var(--hv-c4) 80%,var(--hv-figure-bg))}
+  .lilac{fill:color-mix(in srgb,var(--hv-c5) 65%,var(--hv-figure-bg))}
+  .rose{fill:color-mix(in srgb,var(--hv-c6) 65%,var(--hv-figure-bg))}
+  .paper{fill:var(--hv-figure-bg)}
+  .tiny{font-size:.74rem}.small{font-size:.86rem}.big{font-size:1.14rem;font-weight:750}
+  code,pre,.mono{font-family:var(--hv-font-code,monospace);direction:ltr;unicode-bidi:isolate}
+  code{font-size:.94em;padding:.05em .18em;border-radius:.22rem;background:color-mix(in srgb,var(--hv-c2) 13%,var(--hv-sunken))}
+  pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35;font-size:.88rem;margin:.5rem 0;padding:.65rem .7rem;border-radius:.7rem;background:var(--hv-sunken);tab-size:4}
+  pre code{padding:0;background:none;font-size:inherit}
+  .code-line{display:block;padding:.04rem .18rem;border-inline-start:.19rem solid transparent;border-radius:.22rem}
+  .code-line.active{background:color-mix(in srgb,var(--hv-c4) 45%,var(--hv-sunken));border-inline-start-color:var(--hv-primary);font-weight:650}
+  .code-line.muted-line{opacity:.67}
+  .actionrow{display:flex;gap:.45rem;align-items:stretch;flex-wrap:wrap;margin:.35rem 0}
+  button,input,select{font:inherit;color:var(--hv-text);min-height:2.75rem}
+  button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;cursor:pointer;flex:1 1 auto;padding:.45rem .75rem;font-weight:650;border:1px solid var(--hv-border);border-radius:.72rem;background:color-mix(in srgb,var(--hv-c2) 26%,var(--hv-surface));transition:background .2s,transform .18s}
+  button.primary{background:color-mix(in srgb,var(--hv-c3) 47%,var(--hv-surface))}
+  button.yellow{background:color-mix(in srgb,var(--hv-c4) 50%,var(--hv-surface))}
+  button.icon-button{flex:0 0 auto;min-width:2.75rem;padding:0 .6rem;font-size:1.1rem}
+  button:hover:not(:disabled){background:color-mix(in srgb,var(--hv-c4) 55%,var(--hv-surface))}
+  button:active:not(:disabled){transform:scale(.98)}
+  button:disabled{opacity:.52;cursor:default}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:.16rem solid var(--hv-focus);outline-offset:.12rem}
+  label{font-weight:620;display:block}
+  input[type="range"]{width:100%;accent-color:var(--hv-primary);margin:0}
+  input[type="number"],select{background:var(--hv-surface);border:1px solid var(--hv-border);border-radius:.65rem;padding:.35rem .55rem;max-width:100%}
+  input[type="number"]{width:6.6rem;text-align:center;direction:ltr;font-family:var(--hv-font-code,monospace);font-weight:700;font-size:1.06rem}
+  select{flex:1;min-width:0}
+  .labelrow{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+  .labelrow output{font:700 1.06rem var(--hv-font-code,monospace);direction:ltr}
+  .feedback{font-size:.9rem;line-height:1.42;padding:.5rem .65rem;border-radius:.6rem;margin:.4rem 0 0;background:color-mix(in srgb,var(--hv-c5) 14%,var(--hv-surface));min-height:2.1rem}
+  .feedback.good{color:var(--hv-ok);background:color-mix(in srgb,var(--hv-ok) 9%,var(--hv-surface))}
+  .feedback.bad{color:var(--hv-bad);background:color-mix(in srgb,var(--hv-bad) 8%,var(--hv-surface))}
+  .readout{display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--hv-sunken);border-radius:.53rem;padding:.35rem .55rem;font-size:.82rem}
+  .readout output,.readout b{font:700 .97rem var(--hv-font-code,monospace);direction:ltr;unicode-bidi:isolate;min-width:0;overflow-wrap:anywhere}
+  .trace{width:100%;border-collapse:separate;border-spacing:0 .13rem;table-layout:fixed;direction:ltr;text-align:center;font-family:var(--hv-font-code,monospace);font-size:.83rem}
+  .trace th{font-weight:650;color:var(--hv-muted);font-size:.73rem;padding:.18rem .1rem;line-height:1.15}
+  .trace td{padding:.2rem .11rem;background:color-mix(in srgb,var(--hv-c2) 13%,var(--hv-figure-bg));line-height:1.18;overflow-wrap:anywhere}
+  .trace tbody tr td:first-child{border-radius:.26rem 0 0 .26rem}
+  .trace tbody tr td:last-child{border-radius:0 .26rem .26rem 0}
+  .trace tr.pending td{color:var(--hv-muted);background:var(--hv-sunken)}
+  .trace tr.selected td{background:color-mix(in srgb,var(--hv-c4) 44%,var(--hv-figure-bg))}
+  .trace tr.corrected td{background:color-mix(in srgb,var(--hv-c3) 35%,var(--hv-figure-bg))}
+  .trace .skip{color:var(--hv-muted)}
+  .trace .missing{font-weight:750;color:var(--hv-primary)}
+  .trace .yes{color:var(--hv-ok);font-weight:650}
+  .trace .no{color:var(--hv-bad);font-weight:650}
+  .pulse{animation:in .42s cubic-bezier(.2,.75,.2,1)}
+  @keyframes in{0%{opacity:.45;transform:translateY(.3rem)}100%{opacity:1;transform:translateY(0)}}
+  /* 1: scrub through time, with train, trace table and code tied to the same state. */
+  .train-lab{background:color-mix(in srgb,var(--hv-c2) 12%,var(--hv-figure-bg));display:grid;gap:.25rem;padding:.55rem .65rem}
+  .train-lab svg{max-height:7.5rem}
+  #train-car{transition:transform .55s cubic-bezier(.2,.8,.25,1);transform:translate(0px,0px)}
+  .station-dot{transition:fill .35s,opacity .35s}
+  .rail-trace{display:grid;gap:.15rem}
+  .range-wrap{padding:.2rem .1rem}
+  /* 2: the treasure ledger; coins only enter the running sum after the student accounts for them. */
+  .treasure{background:color-mix(in srgb,var(--hv-c4) 18%,var(--hv-figure-bg));display:grid;gap:.35rem}
+  .treasure svg{max-height:7rem}
+  .coin-move{transition:transform .55s cubic-bezier(.2,.7,.2,1),opacity .25s}
+  .treasure .trace td{background:color-mix(in srgb,var(--hv-c4) 15%,var(--hv-figure-bg))}
+  .treasure .trace tr.selected td{background:color-mix(in srgb,var(--hv-c4) 53%,var(--hv-figure-bg))}
+  .treasure .trace tr.corrected td{background:color-mix(in srgb,var(--hv-c3) 26%,var(--hv-figure-bg))}
+  /* 3: an actual shaft. The car's position follows x, even below ground. */
+  .elevator{background:color-mix(in srgb,var(--hv-c5) 15%,var(--hv-figure-bg));display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:.45rem;align-items:center}
+  .elevator svg{max-height:11.8rem}
+  #lift-car{transition:transform .53s cubic-bezier(.2,.8,.2,1)}
+  .lift-side{display:grid;gap:.45rem;min-width:0}
+  .floor-display{padding:.55rem .35rem;text-align:center;border-radius:.72rem;background:color-mix(in srgb,var(--hv-c4) 26%,var(--hv-figure-bg))}
+  .floor-display output{display:block;font:750 1.75rem var(--hv-font-code,monospace);direction:ltr}
+  .lift-tape{direction:ltr;display:flex;flex-wrap:wrap;gap:.2rem;min-height:2.3rem;align-content:flex-start}
+  .tape-token{display:flex;align-items:center;justify-content:center;min-width:1.5rem;min-height:1.7rem;padding:.15rem .3rem;border-radius:.34rem;background:color-mix(in srgb,var(--hv-c3) 42%,var(--hv-figure-bg));font:700 .85rem var(--hv-font-code,monospace);animation:in .35s ease}
+  .check-state{font-size:.79rem;min-height:1.4rem;font-weight:650}
+  /* 4: student physically classifies the candidate gem; positions follow the classification. */
+  .gem-board{background:color-mix(in srgb,var(--hv-c3) 10%,var(--hv-figure-bg));display:grid;gap:.25rem}
+  .gem-board svg{max-height:10rem}
+  .gem-shift{transition:transform .5s cubic-bezier(.2,.75,.2,1),opacity .3s}
+  .gem-active .gem-outline{stroke-width:3;stroke:var(--hv-primary)}
+  .gem-label{font-weight:750;font-size:14px}
+  .gem-bottom{display:flex;gap:.4rem;align-items:center;justify-content:space-between}
+  .counter-read{display:flex;align-items:center;gap:.5rem;font-size:.85rem}
+  .counter-read output{font:750 1.3rem var(--hv-font-code,monospace);background:color-mix(in srgb,var(--hv-c4) 40%,var(--hv-figure-bg));border-radius:.6rem;padding:.25rem .6rem}
+  .ledger{direction:ltr;font:650 .75rem var(--hv-font-code,monospace);display:flex;gap:.15rem;flex-wrap:wrap;justify-content:flex-start}
+  .ledger span{padding:.2rem .33rem;border-radius:.3rem;background:var(--hv-sunken)}
+  /* 5: digit disassembly, preserving zeros in the print tape. */
+  .digit-lab{background:color-mix(in srgb,var(--hv-c2) 14%,var(--hv-figure-bg));display:grid;gap:.4rem}
+  .digit-lab .machine-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.3rem}
+  .target,.source-digits{display:grid;gap:.2rem;justify-items:center;min-width:0;font-size:.76rem}
+  .digit-slots{display:flex;direction:ltr;gap:.18rem;justify-content:center}
+  .digit-slots span{display:flex;align-items:center;justify-content:center;width:clamp(1.45rem,4vw,2.5rem);height:2.25rem;border-radius:.45rem;background:color-mix(in srgb,var(--hv-c2) 33%,var(--hv-figure-bg));font:750 1.15rem var(--hv-font-code,monospace);transition:opacity .3s,transform .4s}
+  .digit-slots .picked{background:color-mix(in srgb,var(--hv-c4) 64%,var(--hv-figure-bg));transform:translateY(.25rem)}
+  .digit-slots .removed{opacity:.23;transform:scale(.74)}
+  .digit-slots.target-digits span{background:color-mix(in srgb,var(--hv-c5) 32%,var(--hv-figure-bg))}
+  .machine-neck{display:grid;justify-items:center;gap:.2rem}
+  .machine-neck svg{width:3.4rem;height:3.4rem}
+  .digit-readouts{display:grid;grid-template-columns:1fr 1fr;gap:.3rem}
+  .digit-cell{min-width:0;text-align:center;display:grid;gap:.12rem;padding:.4rem;background:var(--hv-sunken);border-radius:.55rem;font-size:.75rem}
+  .digit-cell b{font:700 1.03rem var(--hv-font-code,monospace);direction:ltr}
+  .digit-result{display:flex;gap:.35rem;align-items:center;justify-content:space-between}
+  .digit-result .digit-slots span{height:1.9rem;background:color-mix(in srgb,var(--hv-c3) 37%,var(--hv-figure-bg))}
+  /* 6: the repaired trace restores the missing box. */
+  .warehouse-wrap{background:color-mix(in srgb,var(--hv-c5) 11%,var(--hv-figure-bg));display:grid;gap:.2rem}
+  .warehouse-wrap svg{max-height:6.5rem}
+  .warehouse-wrap .trace td{padding:.12rem .1rem}
+  .warehouse-wrap .trace th{padding:.13rem .05rem}
+  .warehouse-wrap .trace tr.flagged td:first-child{font-weight:750;color:var(--hv-primary)}
+  #missing-box{opacity:.2;transition:opacity .5s,transform .5s;transform:translateY(-4px)}
+  #missing-box.repaired{opacity:1;transform:translateY(0)}
+  .answer-buttons button{min-width:0;flex:1}
+  .answer-buttons button[aria-pressed=true]{outline:2px solid var(--hv-primary)}
+  /* 7: exchange executable instructions; energy changes before or after telemetry. */
+  .launch-board{background:color-mix(in srgb,var(--hv-c4) 13%,var(--hv-figure-bg));display:grid;gap:.35rem}
+  .launch-board svg{max-height:9rem}
+  #rocket-rise{transition:transform .7s cubic-bezier(.2,.75,.15,1)}
+  .power-cell{transition:fill .3s,opacity .3s}
+  .launch-telemetry{display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1.35fr);gap:.45rem}
+  .launch-telemetry .readout{display:grid;gap:.15rem;text-align:center}
+  .launch-telemetry .readout output{font-size:1.1rem}
+  .swap-info{display:flex;align-items:center;gap:.4rem;padding:.2rem 0;font-size:.88rem;color:var(--hv-muted)}
+  .conclusion{font-size:.86rem;margin:.5rem 0 0;padding:.4rem .6rem;border-inline-start:.2rem solid var(--hv-c3);background:color-mix(in srgb,var(--hv-c3) 10%,var(--hv-surface));border-radius:.25rem}
+  @media(max-width:39.99rem){
+    .hv-step{padding:.5rem .6rem}
+    h1,h2{margin-bottom:.35rem}.lead{margin:0 0 .45rem}p{margin-bottom:.4rem}.split{gap:.35rem}
+    pre{font-size:.75rem;padding:.4rem .48rem;margin:.35rem 0;line-height:1.28}
+    .code-line{padding:.025rem .12rem}
+    figure{padding:.35rem .45rem}
+    .feedback{font-size:.83rem;padding:.38rem .45rem;min-height:1.85rem;margin:.3rem 0 0}
+    .actionrow{gap:.3rem;margin:.3rem 0}button{padding:.3rem .5rem;font-size:.86rem}
+    .trace{font-size:.74rem;border-spacing:0 .10rem}.trace th{font-size:.65rem}.trace td{padding:.14rem .07rem}
+    .train-lab svg{max-height:5.6rem}.treasure svg{max-height:5.2rem}
+    .elevator svg{max-height:9.3rem}.gem-board svg{max-height:8.3rem}
+    .warehouse-wrap svg{max-height:4.6rem}.launch-board svg{max-height:7.15rem}
+    .digit-lab .machine-neck svg{width:2.6rem;height:2.6rem}
+    .digit-slots span{height:1.85rem}.digit-cell{padding:.25rem}
+    .floor-display{padding:.3rem}.floor-display output{font-size:1.45rem}.lift-side{gap:.25rem}
+    .launch-telemetry .readout{padding:.25rem}
+    .conclusion{font-size:.8rem;margin-top:.25rem}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}
+
+  .train-lab .range-wrap{padding:.1rem .3rem}.train-lab input[type=range]{min-height:2.75rem}
+  .train-lab .labelrow{font-size:.84rem}
+  .treasure>label{font-size:.83rem;margin-top:.05rem}
+  .treasure .actionrow,.gem-board .actionrow,.warehouse-wrap .actionrow{margin:.1rem 0;gap:.28rem}
+  .treasure .actionrow button,.gem-board .actionrow button,.warehouse-wrap .actionrow button{font-size:.86rem;padding:.3rem .4rem}
+  .gem-board .ledger{font-size:.68rem}
+  .warehouse-wrap .answer-buttons button{background:color-mix(in srgb,var(--hv-c5) 29%,var(--hv-figure-bg))}
+  @media(min-width:40rem){
+    [data-layout=machine] .split{display:grid;grid-template-columns:1fr;gap:.45rem}
+    [data-layout=machine] .copy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"program entry" "program controls" "program response";gap:.25rem 1rem;align-items:center;padding:0}
+    [data-layout=machine] .copy>pre{grid-area:program;margin:0}
+    [data-layout=machine] .copy>label{grid-area:entry}
+    [data-layout=machine] .copy>.actionrow{grid-area:controls}
+    [data-layout=machine] .copy>.feedback{grid-area:response;margin:0}
+    [data-layout=machine] figure{width:100%;max-width:49rem;justify-self:center;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);grid-template-areas:"machine ledger" "memory ledger" "output ledger";align-items:center;padding:.65rem .85rem;column-gap:1rem}
+    [data-layout=machine] .machine-head{grid-area:machine}
+    [data-layout=machine] .digit-readouts{grid-area:memory}
+    [data-layout=machine] .digit-result{grid-area:output}
+    [data-layout=machine] .trace{grid-area:ledger}
+  }
+  @media(max-width:39.99rem){
+    .train-lab .range-wrap{padding:0 .1rem}.train-lab .labelrow{font-size:.75rem}
+    .train-lab svg{max-height:5.15rem}
+    .treasure svg{max-height:4.5rem}
+    .treasure>label{font-size:.75rem}
+    .gem-board svg{max-height:6.9rem}
+    .warehouse-wrap svg{max-height:4.15rem}
+    .gem-board .ledger{font-size:.68rem}
+    .warehouse-wrap .answer-buttons button{font-size:.8rem}
+  }
+
+
+html:not([data-hv-lang=csharp]) [data-lang=csharp],html[data-hv-lang=csharp] [data-lang=java]{display:none!important}
+</style>
+</head><body>
+
+<section class="hv-step" data-title="רכבת התחנות">
+  <h1>מעקב אחר לולאות</h1>
+  <p class="lead">רובי נוסע ברכבת שעוצרת בתחנות הזוגיות <code>2, 4, 6</code>. בכל עצירה המחשב מדפיס את מספר התחנה. בעזרת <strong>טבלת מעקב</strong> נשמור את הערכים בכל בדיקת תנאי, גם בבדיקה האחרונה שמסיימת את הלולאה.</p>
+  <div class="split">
+    <div class="copy">
+      <pre aria-label="קוד הלולאה בשפת Java"><code><span class="code-line" id="train-loop">for (int i = 2; i &lt;= 6; i += 2)</span><span class="code-line">{</span><span class="code-line" id="train-print">    <span data-lang="java">System.out.print</span><span data-lang="csharp">Console.Write</span>(i + " ");</span><span class="code-line">}</span></code></pre>
+      <p id="train-note" class="feedback" role="status" aria-live="polite">בבדיקה הראשונה התנאי נכון. התחנה הראשונה מודפסת.</p>
+    </div>
+    <figure class="train-lab">
+      <svg viewBox="0 0 400 116" role="img" aria-label="מסילת רכבת לאורך ארבע בדיקות. הרכבת מתקדמת מ־2 ל־4 ול־6 ונעצרת לפני הדפסת 8.">
+        <path d="M10 87H390" stroke="var(--hv-border)" stroke-width="9" stroke-linecap="round"></path>
+        <path d="M10 87H390" stroke="var(--hv-figure-ink)" stroke-width="1" stroke-dasharray="3 8"></path>
+        <path d="M40 80V63M140 80V63M240 80V63M340 80V63" stroke="var(--hv-figure-ink)" stroke-opacity=".45" stroke-width="2"></path>
+        <circle id="station0" class="station-dot mint" cx="40" cy="87" r="6"></circle>
+        <circle id="station1" class="station-dot blue" cx="140" cy="87" r="6"></circle>
+        <circle id="station2" class="station-dot blue" cx="240" cy="87" r="6"></circle>
+        <circle id="station3" class="station-dot rose" cx="340" cy="87" r="6"></circle>
+        <g id="train-car">
+          <rect x="8" y="19" width="64" height="39" rx="10" class="blue ink"></rect>
+          <rect x="14" y="26" width="32" height="19" rx="4" class="paper ink"></rect>
+          <rect x="49" y="26" width="16" height="19" rx="4" class="gold ink"></rect>
+          <path d="M8 48H72" stroke="var(--hv-figure-ink)" stroke-width="2"></path>
+          <circle cx="23" cy="59" r="6" class="lilac ink"></circle>
+          <circle cx="57" cy="59" r="6" class="lilac ink"></circle>
+          <path d="M33 17L36 9H44L47 17" class="gold ink"></path>
+        </g>
+        <g text-anchor="middle" font-size="15" font-weight="700">
+          <text x="40" y="109">2</text><text x="140" y="109">4</text><text x="240" y="109">6</text><text x="340" y="109">8</text>
+        </g>
+        <path d="M305 75V25" stroke="var(--hv-c6)" stroke-width="3" stroke-dasharray="3 3"></path>
+        <rect x="318" y="3" width="45" height="16" rx="5" class="rose"></rect>
+        <text x="340.5" y="14.5" font-size="10" font-weight="700" text-anchor="middle">STOP</text>
+      </svg>
+      <div class="range-wrap">
+        <label class="labelrow" for="train-time">גררו בזמן בין הבדיקות <output id="train-index">1 / 4</output></label>
+        <input id="train-time" type="range" min="0" max="3" value="0" step="1">
+      </div>
+      <div class="rail-trace">
+        <table class="trace" aria-label="טבלת מעקב של לולאת for">
+          <thead><tr><th scope="col">i</th><th scope="col">i &lt;= 6</th><th scope="col">print</th></tr></thead>
+          <tbody id="train-rows">
+            <tr><td>2</td><td>true</td><td>2</td></tr>
+            <tr class="pending"><td>4</td><td>?</td><td>?</td></tr>
+            <tr class="pending"><td>6</td><td>?</td><td>?</td></tr>
+            <tr class="pending"><td>8</td><td>?</td><td>?</td></tr>
+          </tbody>
+        </table>
+        <div class="readout"><span>הפלט שנאסף</span><output id="train-out">2</output></div>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section class="hv-step" data-title="קופת האוצר">
+  <h2>השלימו את יומן המטבעות</h2>
+  <p class="lead">במערה שלוש תיבות. בתיבה הראשונה מטבע אחד, בשנייה שניים ובשלישית שלושה. המחשב שומר את הסכום ב־<code>sum</code>. בכל שורה כתבו את הסכום החדש, ורק אז המטבעות יעברו לקופה.</p>
+  <div class="split equal">
+    <div class="copy">
+      <pre><code><span class="code-line">int sum = 0;</span><span class="code-line" id="sum-loop">for (int i = 1; i &lt;= 3; i++)</span><span class="code-line">{</span><span class="code-line" id="sum-add">    sum += i;</span><span class="code-line">}</span><span class="code-line" id="sum-print"><span data-lang="java">System.out.println</span><span data-lang="csharp">Console.WriteLine</span>(sum);</span></code></pre>
+      <p class="feedback" id="sum-feedback" role="status" aria-live="polite">מתחילים עם קופה ריקה: <code>sum = 0</code>.</p>
+    </div>
+    <figure class="treasure">
+      <svg viewBox="0 0 400 120" role="img" aria-label="שלוש תיבות עם מטבע אחד, שניים ושלושה. מטבעות עוברים לתוך הקופה לפי ערך הצובר.">
+        <g stroke="var(--hv-figure-ink)" stroke-width="1.5" stroke-linejoin="round">
+          <g id="chest0">
+            <path d="M17 42Q17 24 34 24H64Q81 24 81 42V47H17Z" class="gold"></path>
+            <rect x="17" y="47" width="64" height="43" rx="5" class="lilac"></rect>
+            <path d="M24 61H75M24 76H75" fill="none" opacity=".4"></path>
+            <rect x="43" y="44" width="12" height="14" rx="3" class="gold"></rect>
+          </g>
+          <g id="chest1">
+            <path d="M108 42Q108 24 125 24H155Q172 24 172 42V47H108Z" class="gold"></path>
+            <rect x="108" y="47" width="64" height="43" rx="5" class="lilac"></rect>
+            <path d="M115 61H165M115 76H165" fill="none" opacity=".4"></path>
+            <rect x="134" y="44" width="12" height="14" rx="3" class="gold"></rect>
+          </g>
+          <g id="chest2">
+            <path d="M199 42Q199 24 216 24H246Q263 24 263 42V47H199Z" class="gold"></path>
+            <rect x="199" y="47" width="64" height="43" rx="5" class="lilac"></rect>
+            <path d="M206 61H256M206 76H256" fill="none" opacity=".4"></path>
+            <rect x="225" y="44" width="12" height="14" rx="3" class="gold"></rect>
+          </g>
+          <path d="M303 49V92Q303 109 345 109Q387 109 387 92V49" class="mint"></path>
+          <ellipse cx="345" cy="49" rx="42" ry="15" class="paper"></ellipse>
+          <path d="M305 70Q345 90 385 70" fill="none" opacity=".5"></path>
+          <g data-coin="0" class="coin-move"><circle cx="49" cy="17" r="8" class="gold"></circle><path d="M49 13V21" stroke-width="2"></path></g>
+          <g data-coin="1" class="coin-move"><circle cx="130" cy="17" r="8" class="gold"></circle><circle cx="149" cy="17" r="8" class="gold"></circle></g>
+          <g data-coin="2" class="coin-move"><circle cx="213" cy="17" r="8" class="gold"></circle><circle cx="231" cy="17" r="8" class="gold"></circle><circle cx="249" cy="17" r="8" class="gold"></circle></g>
+        </g>
+        <g text-anchor="middle" font-size="12" font-weight="700"><text x="49" y="105">1</text><text x="140" y="105">2</text><text x="231" y="105">3</text></g>
+        <text x="345" y="91" text-anchor="middle" font-size="22" font-weight="750" id="coin-total">0</text>
+      </svg>
+      <table class="trace" aria-label="טבלת מעקב של הצובר">
+        <thead><tr><th scope="col">i</th><th scope="col">i &lt;= 3</th><th scope="col">sum לפני</th><th scope="col">sum אחרי</th></tr></thead>
+        <tbody id="sum-rows">
+          <tr class="selected"><td>1</td><td>true</td><td>0</td><td class="missing">?</td></tr>
+          <tr class="pending"><td>2</td><td>true</td><td>?</td><td>?</td></tr>
+          <tr class="pending"><td>3</td><td>true</td><td>?</td><td>?</td></tr>
+          <tr class="pending"><td>4</td><td>?</td><td>?</td><td>?</td></tr>
+        </tbody>
+      </table>
+      <div class="readout"><span>הפלט בסיום בלבד</span><output id="sum-out">?</output></div>
+      <label for="sum-answer" id="sum-label">ערך sum אחרי פתיחת תיבה 1</label>
+      <div class="actionrow">
+        <input id="sum-answer" type="number" inputmode="numeric" min="0" max="99" autocomplete="off" placeholder="?" aria-labelledby="sum-label">
+        <button id="sum-check" class="primary" type="button">בדיקה</button>
+        <button id="sum-reset" type="button" class="icon-button" aria-label="איפוס יומן המטבעות">↺</button>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section class="hv-step" data-title="מעלית החלל">
+  <h2>לאן המעלית תגיע?</h2>
+  <p class="lead">במעלית חלל יורדים <code>3</code> קומות בכל חזרה. לפני הירידה מודפס מספר הקומה. מתחילים בקומה <code>9</code> ועוצרים כשלא מתקיים התנאי <code>x &gt; 0</code>. נסו לשנות את קומת ההתחלה ולגרום למעלית לעצור מתחת לקומת הקרקע.</p>
+  <div class="split equal">
+    <div class="copy">
+      <pre><code><span class="code-line" id="lift-init">int x = 9;</span><span class="code-line" id="lift-test">while (x &gt; 0)</span><span class="code-line">{</span><span class="code-line" id="lift-print">    <span data-lang="java">System.out.print</span><span data-lang="csharp">Console.Write</span>(x + " ");</span><span class="code-line" id="lift-down">    x -= 3;</span><span class="code-line">}</span></code></pre>
+      <label for="lift-start">קומת התחלה</label>
+      <div class="actionrow">
+        <select id="lift-start" aria-label="קומת התחלה"><option>3</option><option>4</option><option selected="">9</option><option>10</option><option>11</option><option>12</option></select>
+        <button class="primary" id="lift-run" type="button">הפעילו מעלית</button>
+        <button type="button" class="icon-button" id="lift-reset" aria-label="איפוס מעלית">↺</button>
+      </div>
+      <p id="lift-feedback" class="feedback" role="status" aria-live="polite">האם אפשר להגיע לקומה <code>0</code> בלי להדפיס אותה?</p>
+    </div>
+    <figure class="elevator">
+      <svg viewBox="0 0 240 260" role="img" aria-label="מעלית יורדת לאורך פיר הקומות, מקומה 12 עד קומות מתחת לאפס.">
+        <rect x="60" y="8" width="111" height="244" rx="14" class="lilac"></rect>
+        <rect x="72" y="15" width="87" height="231" rx="9" class="paper ink"></rect>
+        <path d="M89 18V242M143 18V242" stroke="var(--hv-border)" stroke-width="3"></path>
+        <path d="M51 25H172M51 70H172M51 115H172M51 160H172M51 205H172M51 235H172" stroke="var(--hv-figure-ink)" stroke-width="1.3" stroke-opacity=".28"></path>
+        <path d="M49 205H181" stroke="var(--hv-c4)" stroke-width="3" stroke-dasharray="4 3"></path>
+        <g font-size="12" font-weight="700" text-anchor="end"><text x="46" y="29">12</text><text x="46" y="74">9</text><text x="46" y="119">6</text><text x="46" y="164">3</text><text x="46" y="209">0</text><text x="46" y="239">-2</text></g>
+        <g id="lift-car" transform="translate(0 70)">
+          <rect x="82" y="-15" width="66" height="30" rx="6" class="blue ink"></rect>
+          <rect x="88" y="-10" width="23" height="20" rx="2" class="paper ink"></rect>
+          <rect x="119" y="-10" width="23" height="20" rx="2" class="paper ink"></rect>
+          <circle cx="115" cy="0" r="2.5" class="gold"></circle>
+          <path d="M106 -19H124" stroke="var(--hv-figure-ink)" stroke-width="3" stroke-linecap="round"></path>
+        </g>
+        <g transform="translate(192 178)">
+          <circle cx="0" cy="0" r="12" class="gold ink"></circle><path d="M0 -6V2L5 5" fill="none" class="ink"></path>
+        </g>
+      </svg>
+      <div class="lift-side">
+        <div class="floor-display"><span class="tiny">הקומה הנוכחית</span><output id="lift-x">9</output><div class="check-state" id="lift-state">מוכנים</div></div>
+        <div><span class="tiny">מסך הפלט</span><div id="lift-tape" class="lift-tape" aria-label="מספרי הקומות שהודפסו"><span class="subtle tiny">מחכה להרצה</span></div></div>
+        <div class="readout"><span>בדיקת התנאי</span><b id="lift-cond">?</b></div>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section class="hv-step" data-title="מסננת היהלומים">
+  <h2>אתם אחראים על המונה</h2>
+  <p class="lead">רובי בודק חמישה יהלומים, שמספריהם <code>1</code> עד <code>5</code>. רק יהלום אי־זוגי מתאים לכתר. תפקידכם לקבוע בכל בדיקה אם להגדיל את <code>count</code>. גם כשמדלגים על יהלום, הלולאה ממשיכה.</p>
+  <div class="split">
+    <div class="copy">
+      <pre><code><span class="code-line">int count = 0;</span><span class="code-line" id="gem-loop">for (int i = 1; i &lt;= 5; i++)</span><span class="code-line">{</span><span class="code-line" id="gem-if">    if (i % 2 != 0)</span><span class="code-line" id="gem-count">        count++;</span><span class="code-line">}</span></code></pre>
+      <p class="feedback" id="gem-feedback" role="status" aria-live="polite">בדקו את היהלום הראשון: האם התנאי הפנימי מתקיים?</p>
+    </div>
+    <figure class="gem-board">
+      <svg viewBox="0 0 400 176" role="img" aria-label="חמישה יהלומים ממוספרים ממתינים לבדיקה. היהלומים שנבחרו עוברים לכתר, והאחרים למגש נפרד.">
+        <rect x="6" y="82" width="188" height="88" rx="12" class="mint"></rect>
+        <rect x="206" y="82" width="188" height="88" rx="12" class="rose"></rect>
+        <path d="M28 132L36 112L55 128L78 104L99 128L119 112L130 132L125 148H33Z" class="gold ink" opacity=".6"></path>
+        <text x="100" y="162" text-anchor="middle" font-size="11" font-weight="700">מתאימים לכתר</text>
+        <text x="300" y="162" text-anchor="middle" font-size="11" font-weight="700">לא מתאימים</text>
+        <rect x="12" y="8" width="376" height="57" rx="12" class="lilac" opacity=".55"></rect>
+        <g id="gem1" class="gem-shift" transform="translate(40 35)"><path class="blue ink gem-outline" d="M-18 -7L-9 -20H9L18 -7L0 17Z"></path><path d="M-18 -7H18M-9 -20L0 17L9 -20" fill="none" stroke="var(--hv-figure-ink)" stroke-width=".9"></path><text class="gem-label" text-anchor="middle" y="4">1</text></g>
+        <g id="gem2" class="gem-shift" transform="translate(120 35)"><path class="blue ink gem-outline" d="M-18 -7L-9 -20H9L18 -7L0 17Z"></path><path d="M-18 -7H18M-9 -20L0 17L9 -20" fill="none" stroke="var(--hv-figure-ink)" stroke-width=".9"></path><text class="gem-label" text-anchor="middle" y="4">2</text></g>
+        <g id="gem3" class="gem-shift" transform="translate(200 35)"><path class="blue ink gem-outline" d="M-18 -7L-9 -20H9L18 -7L0 17Z"></path><path d="M-18 -7H18M-9 -20L0 17L9 -20" fill="none" stroke="var(--hv-figure-ink)" stroke-width=".9"></path><text class="gem-label" text-anchor="middle" y="4">3</text></g>
+        <g id="gem4" class="gem-shift" transform="translate(280 35)"><path class="blue ink gem-outline" d="M-18 -7L-9 -20H9L18 -7L0 17Z"></path><path d="M-18 -7H18M-9 -20L0 17L9 -20" fill="none" stroke="var(--hv-figure-ink)" stroke-width=".9"></path><text class="gem-label" text-anchor="middle" y="4">4</text></g>
+        <g id="gem5" class="gem-shift" transform="translate(360 35)"><path class="blue ink gem-outline" d="M-18 -7L-9 -20H9L18 -7L0 17Z"></path><path d="M-18 -7H18M-9 -20L0 17L9 -20" fill="none" stroke="var(--hv-figure-ink)" stroke-width=".9"></path><text class="gem-label" text-anchor="middle" y="4">5</text></g>
+      </svg>
+      <div class="gem-bottom"><div class="counter-read"><code>count</code><output id="gem-total">0</output></div><div class="readout"><code>i</code><b id="gem-current">1</b></div></div>
+      <div class="tiny subtle">יומן: <code>i : if → count</code></div>
+      <div class="ledger" id="gem-ledger" aria-label="ערכי המונה לאחר כל בדיקה"><span>count: 0</span></div>
+      <div class="actionrow"><button id="gem-add" class="primary" type="button">הגדילו את המונה</button><button id="gem-skip" type="button">השאירו ללא שינוי</button><button id="gem-reset" class="icon-button" type="button" aria-label="איפוס מסננת היהלומים">↺</button></div>
+    </figure>
+  </div>
+</section>
+
+<section class="hv-step" data-title="מכונת הספרות" data-layout="machine">
+  <h2>פענחו את הקלט הסודי</h2>
+  <p class="lead">מכונה קוראת מספר חיובי בן שלוש ספרות, מדפיסה את הספרה הימנית ומסירה אותה. היא לא מדלגת על אפס. בידי החוקרים רק הפלט <code>704</code>. נסו לשחזר את הקלט ולבדוק אותו במכונה.</p>
+  <div class="split">
+    <div class="copy">
+      <pre><code><span class="code-line" id="digit-init">int num = scanner.nextInt();</span><span class="code-line" id="digit-test">while (num &gt; 0)</span><span class="code-line">{</span><span class="code-line" id="digit-print">    <span data-lang="java">System.out.print</span><span data-lang="csharp">Console.Write</span>(num % 10);</span><span class="code-line" id="digit-divide">    num /= 10;</span><span class="code-line">}</span></code></pre>
+      <label for="digit-input">קלט סודי (שלוש ספרות)</label>
+      <div class="actionrow"><input id="digit-input" type="number" inputmode="numeric" min="100" max="999" autocomplete="off" placeholder="???"><button class="primary" id="digit-run" type="button">בדקו במכונה</button><button class="icon-button" id="digit-reset" type="button" aria-label="איפוס מכונת הספרות">↺</button></div>
+      <p id="digit-feedback" class="feedback" role="status" aria-live="polite">רמז: איזו ספרה נקראת ראשונה?</p>
+    </div>
+    <figure class="digit-lab">
+      <div class="machine-head">
+        <div class="source-digits"><span>הקלט שלכם</span><div class="digit-slots" id="digit-source"><span>?</span><span>?</span><span>?</span></div></div>
+        <div class="machine-neck">
+          <svg viewBox="0 0 72 72" role="img" aria-label="מכונת שליפה מבודדת את הספרה האחרונה">
+            <path d="M10 12H62L52 37H20Z" class="lilac ink"></path>
+            <rect x="24" y="36" width="24" height="27" rx="6" class="blue ink"></rect>
+            <circle cx="36" cy="49" r="7" class="gold ink"></circle>
+            <path d="M29 49H43M36 42V56" stroke="var(--hv-figure-ink)" stroke-width="2"></path>
+          </svg>
+          <code>% 10</code>
+        </div>
+        <div class="target"><span>הפלט המבוקש</span><div class="digit-slots target-digits"><span>7</span><span>0</span><span>4</span></div></div>
+      </div>
+      <div class="digit-readouts"><div class="digit-cell"><span>המספר שנותר</span><b id="digit-left">?</b></div><div class="digit-cell"><span>הספרה שנשלפה</span><b id="digit-last">?</b></div></div>
+      <div class="digit-result"><span class="tiny">הפלט שלכם</span><div class="digit-slots" id="digit-output"><span>–</span><span>–</span><span>–</span></div></div>
+      <table class="trace" aria-label="טבלת מעקב של פירוק ספרות">
+        <thead><tr><th scope="col">num לפני</th><th scope="col">num % 10</th><th scope="col">num אחרי</th></tr></thead>
+        <tbody id="digit-rows"><tr class="pending"><td>?</td><td>?</td><td>?</td></tr><tr class="pending"><td>?</td><td>?</td><td>?</td></tr><tr class="pending"><td>?</td><td>?</td><td>?</td></tr><tr class="pending"><td>?</td><td>?</td><td>?</td></tr></tbody>
+      </table>
+    </figure>
+  </div>
+</section>
+
+<section class="hv-step" data-title="מחסן הרובוטים">
+  <h2>בלשי הקוד: מצאו את הטעות הראשונה</h2>
+  <p class="lead">במחסן שתי קומות ובכל קומה שני ארגזים. הקוד מדפיס קומה וארגז. בטבלת המעקב שרובי הכין חסר ארגז אחד, ובאחת השורות מתחילה הטעות. בחרו את השורה הראשונה שבה הטבלה לא תואמת את הקוד.</p>
+  <div class="split">
+    <div class="copy">
+      <pre><code><span class="code-line">for (int i = 1; i &lt;= 2; i++)</span><span class="code-line">{</span><span class="code-line" id="box-inner">    for (int j = 1; j &lt;= 2; j++)</span><span class="code-line">    {</span><span class="code-line">        <span data-lang="java">System.out.print</span><span data-lang="csharp">Console.Write</span>(i + ":" + j + " ");</span><span class="code-line">    }</span><span class="code-line">}</span></code></pre>
+      <p id="box-feedback" class="feedback" role="status" aria-live="polite">שימו לב מתי הלולאה הפנימית מתחילה מחדש.</p>
+    </div>
+    <figure class="warehouse-wrap">
+      <svg viewBox="0 0 400 115" role="img" aria-label="מדף בשתי קומות: בקומה הראשונה שני ארגזים ובשנייה אחד חסר לפי המעקב השגוי.">
+        <rect x="42" y="8" width="316" height="99" rx="10" class="lilac"></rect>
+        <path d="M50 53H350M50 105H350" stroke="var(--hv-figure-ink)" stroke-width="5" stroke-linecap="round"></path>
+        <g stroke="var(--hv-figure-ink)" stroke-width="1.5">
+          <g transform="translate(92 15)"><rect width="83" height="32" rx="5" class="gold"></rect><path d="M42 0V32M0 11H83" fill="none" opacity=".5"></path><rect x="31" y="9" width="22" height="16" rx="3" class="paper"></rect></g>
+          <g transform="translate(224 15)"><rect width="83" height="32" rx="5" class="mint"></rect><path d="M42 0V32M0 11H83" fill="none" opacity=".5"></path><rect x="31" y="9" width="22" height="16" rx="3" class="paper"></rect></g>
+          <rect x="92" y="66" width="83" height="32" rx="5" fill="none" stroke-dasharray="4 3"></rect>
+          <g id="missing-box"><g transform="translate(92 66)"><rect width="83" height="32" rx="5" class="gold"></rect><path d="M42 0V32M0 11H83" fill="none" opacity=".5"></path><rect x="31" y="9" width="22" height="16" rx="3" class="paper"></rect></g></g>
+          <g transform="translate(224 66)"><rect width="83" height="32" rx="5" class="mint"></rect><path d="M42 0V32M0 11H83" fill="none" opacity=".5"></path><rect x="31" y="9" width="22" height="16" rx="3" class="paper"></rect></g>
+        </g>
+        <g font-size="10" font-weight="750" text-anchor="middle"><text x="134" y="36">1:1</text><text x="266" y="36">1:2</text><text x="134" y="87" id="box-missing-label">?</text><text x="266" y="87">2:2</text></g>
+        <g font-size="12" font-weight="700" text-anchor="middle"><text x="22" y="34">1</text><text x="22" y="84">2</text></g>
+      </svg>
+      <table class="trace" aria-label="טבלת המעקב השגויה של רובי">
+        <thead><tr><th scope="col">סימון</th><th scope="col">i</th><th scope="col">j</th><th scope="col">j &lt;= 2</th><th scope="col">print</th></tr></thead>
+        <tbody id="box-rows">
+          <tr><td></td><td>1</td><td>1</td><td>true</td><td>1:1</td></tr>
+          <tr class="flagged"><td>א</td><td>1</td><td>2</td><td>true</td><td>1:2</td></tr>
+          <tr><td></td><td>1</td><td>3</td><td>false</td><td>–</td></tr>
+          <tr class="flagged"><td>ב</td><td>2</td><td>2</td><td>true</td><td>2:2</td></tr>
+          <tr class="flagged"><td>ג</td><td>2</td><td>3</td><td>false</td><td>–</td></tr>
+          <tr><td></td><td>3</td><td>–</td><td>–</td><td>–</td></tr>
+        </tbody>
+      </table>
+      <div class="actionrow answer-buttons"><button type="button" data-box-choice="a">סימון א</button><button type="button" data-box-choice="b">סימון ב</button><button type="button" data-box-choice="c">סימון ג</button></div>
+    </figure>
+  </div>
+</section>
+
+<section class="hv-step" data-title="אתגר השיגור">
+  <h2>תקנו את סדר ההוראות ושגרו</h2>
+  <p class="lead">מערכת השיגור מתחילה עם יחידת אנרגיה אחת. בכל חזרה היא מכפילה את האנרגיה ומדפיסה ערך. היעד: שהמסך יציג <code>2 4 8</code>, כלומר את האנרגיה <strong>אחרי</strong> כל הכפלה. החליפו את סדר שתי ההוראות לפי הצורך, ואז בדקו.</p>
+  <div class="split">
+    <div class="copy">
+      <pre><code><span class="code-line">int power = 1;</span><span class="code-line" id="rocket-test">while (power &lt; 8)</span><span class="code-line">{</span><span class="code-line" id="rocket-line1">    <span data-lang="java">System.out.print</span><span data-lang="csharp">Console.Write</span>(power + " ");</span><span class="code-line" id="rocket-line2">    power *= 2;</span><span class="code-line">}</span></code></pre>
+      <div class="actionrow"><button type="button" id="rocket-swap" class="yellow"><span aria-hidden="true">⇅</span> החליפו שורות</button><button type="button" id="rocket-run" class="primary">בדיקת שיגור</button><button id="rocket-reset" class="icon-button" type="button" aria-label="איפוס אתגר השיגור">↺</button></div>
+      <p id="rocket-feedback" class="feedback" role="status" aria-live="polite">בדקו האם ההכפלה מגיעה לפני ההדפסה או אחריה.</p>
+    </div>
+    <figure class="launch-board">
+      <svg viewBox="0 0 400 164" role="img" aria-label="חללית על כן שיגור ומד אנרגיה עם שמונה תאים. מד האנרגיה עולה בכל הכפלה, והחללית ממריאה רק כאשר הפלט מתאים.">
+        <path d="M6 140H394" stroke="var(--hv-border)" stroke-width="4" stroke-linecap="round"></path>
+        <rect x="36" y="128" width="98" height="11" rx="4" class="lilac ink"></rect>
+        <path d="M44 128V84H58V128M54 81H73" fill="none" class="ink" stroke-width="3"></path>
+        <g id="rocket-rise">
+          <path d="M88 24Q115 42 115 78V111H61V78Q61 42 88 24Z" class="blue ink"></path>
+          <path d="M88 24Q104 36 109 48H67Q72 36 88 24Z" class="rose ink"></path>
+          <circle cx="88" cy="68" r="13" class="paper ink"></circle><circle cx="88" cy="68" r="7" class="lilac"></circle>
+          <path d="M61 83L47 111H61M115 83L129 111H115" class="lilac ink"></path>
+          <path d="M72 112L88 129L104 112Z" class="gold ink"></path>
+        </g>
+        <rect x="167" y="35" width="216" height="98" rx="14" class="paper ink"></rect>
+        <text x="275" y="55" text-anchor="middle" font-size="12" font-weight="750">מד אנרגיה</text>
+        <g stroke="var(--hv-figure-ink)" stroke-width="1">
+          <rect class="power-cell mint" data-energy="1" x="182" y="69" width="21" height="44" rx="5"></rect>
+          <rect class="power-cell paper" data-energy="2" x="206" y="69" width="21" height="44" rx="5"></rect>
+          <rect class="power-cell paper" data-energy="3" x="230" y="69" width="21" height="44" rx="5"></rect>
+          <rect class="power-cell paper" data-energy="4" x="254" y="69" width="21" height="44" rx="5"></rect>
+          <rect class="power-cell paper" data-energy="5" x="278" y="69" width="21" height="44" rx="5"></rect>
+          <rect class="power-cell paper" data-energy="6" x="302" y="69" width="21" height="44" rx="5"></rect>
+          <rect class="power-cell paper" data-energy="7" x="326" y="69" width="21" height="44" rx="5"></rect>
+          <rect class="power-cell paper" data-energy="8" x="350" y="69" width="21" height="44" rx="5"></rect>
+        </g>
+        <g transform="translate(154 18)" opacity=".55"><circle cx="0" cy="0" r="3" class="gold"></circle><circle cx="204" cy="0" r="3" class="gold"></circle></g>
+      </svg>
+      <div class="launch-telemetry">
+        <div class="readout"><span>אנרגיה</span><output id="rocket-power">1</output></div>
+        <div class="readout"><span>פלט בפועל</span><output id="rocket-output">–</output></div>
+      </div>
+      <div class="readout"><span>בדיקת התנאי</span><b id="rocket-cond">?</b></div>
+    </figure>
+  </div>
+  <p class="conclusion"><strong>לזכור:</strong> בטבלת מעקב רושמים את הערכים לפי סדר הביצוע. אל תשכחו את הבדיקה האחרונה, שבה לא נכנסים לגוף הלולאה.</p>
+</section>
+
+<script>
+(function(){
+  "use strict";
+  const $=id=>document.getElementById(id);
+  const all=(sel,root=document)=>Array.from(root.querySelectorAll(sel));
+  const H=window.Hevanti;
+  const S=window.HevantiStage,lang=()=>(S&&S.lang?S.lang():"java"),cs=()=>lang()==="csharp";
+  const readLine=()=>cs()?"int num = int.Parse(Console.ReadLine());":"int num = scanner.nextInt();";
+  let reduced=false;
+  try{
+    const cfg=H&&H.display&&typeof H.display.get==="function"?H.display.get():null;
+    reduced=(cfg&&(cfg.motion===false||cfg.motion==="reduce"))||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }catch(_){}
+  if(reduced)document.body.classList.add("still");
+  function fit(){try{if(window.HevantiStage&&typeof window.HevantiStage.refit==="function")window.HevantiStage.refit()}catch(_){}}
+  function message(id,text,status){
+    const el=$(id);el.textContent=text;el.classList.remove("good","bad");if(status)el.classList.add(status);fit();
+  }
+  function mark(lines,active){lines.forEach(id=>$(id).classList.toggle("active",id===active))}
+  function flash(el){el.classList.remove("pulse");void el.offsetWidth;el.classList.add("pulse")}
+  function clear(el){while(el.firstChild)el.removeChild(el.firstChild)}
+  function cell(row,values){Array.from(row.cells).forEach((td,i)=>td.textContent=String(values[i]??""))}
+  function enable(buttons,enabled){buttons.forEach(el=>el.disabled=!enabled)}
+  function number(el,min,max){if(el.value.trim()==="")return null;const n=Number(el.value);return Number.isInteger(n)&&n>=min&&n<=max?n:null}
+  function chip(parent,val,cls="tape-token"){const e=document.createElement("span");e.className=cls;e.textContent=String(val);parent.appendChild(e);return e}
+  function listenEnter(el,fn){el.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();fn()}})}
+  // Animations are finite, cancellable and local. Reset an interrupted run when leaving a step.
+  function makeRunner(){
+    let sequence=0,timer=null,finish=null;
+    const stop=()=>{sequence++;if(timer!==null){clearTimeout(timer);timer=null}finish=null};
+    const play=(frames,draw,done,ms=650)=>{
+      stop();const token=sequence;let index=0;
+      finish=done;
+      const next=()=>{
+        if(token!==sequence)return;
+        if(index===frames.length){timer=null;finish=null;done();return}
+        draw(frames[index],index);index++;
+        timer=setTimeout(next,reduced?30:ms);
+      };
+      next();
+    };
+    return {stop,play,running:()=>finish!==null};
+  }
+
+  // 1: temporal scrubber. Each position corresponds to an actual loop-condition check.
+  const trainRows=all("#train-rows tr");
+  function drawTrain(){
+    const k=Number($("train-time").value),n=2*(k+1),done=k===3;
+    $("train-index").textContent=(k+1)+" / 4";
+    $("train-car").style.transform="translate("+(k*100)+"px,0px)";
+    trainRows.forEach((row,i)=>{
+      const x=2*(i+1),seen=i<=k;
+      row.classList.toggle("pending",!seen);row.classList.toggle("selected",i===k);
+      cell(row,[x,seen?(x<=6?"true":"false"):"?",seen?(x<=6?x:"–"):"?"]);
+      const dot=$("station"+i);dot.classList.toggle("mint",seen&&i<3);dot.classList.toggle("blue",!seen&&i<3);
+    });
+    $("train-out").textContent=[2,4,6].slice(0,Math.min(k+1,3)).join(" ");
+    mark(["train-loop","train-print"],done?"train-loop":"train-print");
+    message("train-note",done?"i הגיע ל־8. התנאי שגוי, ולכן אין הדפסה. זאת שורת העצירה.":k===0?"i מתחיל ב־2. התנאי נכון, ולכן מודפס 2.":"אחרי העדכון i שווה "+n+". התנאי עדיין נכון, ולכן מודפס "+n+".");
+  }
+  $("train-time").addEventListener("input",drawTrain);drawTrain();
+
+  // 2: treasure ledger. Learner supplies the running sum; the final check is separate from body execution.
+  let sumIndex=0,sumValue=0;
+  const sums=all("#sum-rows tr");
+  function resetSum(){
+    sumIndex=0;sumValue=0;$("coin-total").textContent="0";$("sum-out").textContent="?";$("sum-answer").value="";
+    enable([$("sum-answer"),$("sum-check")],true);
+    sums.forEach((row,i)=>{row.classList.toggle("selected",i===0);row.classList.toggle("pending",i!==0);row.classList.remove("corrected");cell(row,[i+1,i<3?"true":"?",i===0?0:"?","?"])});
+    all("[data-coin]").forEach(e=>{e.style.transform="translate(0px,0px)";e.style.opacity="1"});
+    $("sum-label").textContent="ערך sum אחרי פתיחת תיבה 1";
+    mark(["sum-loop","sum-add","sum-print"],"sum-add");message("sum-feedback","מתחילים עם קופה ריקה: sum = 0.");
+  }
+  function checkSum(){
+    if(sumIndex>=4)return;
+    const answer=number($("sum-answer"),0,99);
+    if(answer===null){message("sum-feedback","כתבו מספר לפני הבדיקה.","bad");return}
+    const expected=sumIndex<3?sumValue+sumIndex+1:sumValue;
+    if(answer!==expected){message("sum-feedback",sumIndex<3?"לא בדיוק. מוסיפים "+(sumIndex+1)+" ל־"+sumValue+", לא מחליפים את הסכום.":"לא בדיוק. התנאי שגוי; הסכום האחרון נשאר "+sumValue+".","bad");return}
+    if(sumIndex<3){
+      const i=sumIndex+1,before=sumValue;sumValue=answer;
+      cell(sums[sumIndex],[i,"true",before,sumValue]);sums[sumIndex].classList.remove("selected","pending");sums[sumIndex].classList.add("corrected");flash(sums[sumIndex]);
+      const coins=all("[data-coin]")[sumIndex];
+      coins.style.transform="translate("+(296-91*sumIndex)+"px,"+(sumIndex*9+34)+"px)";coins.style.opacity=".72";
+      $("coin-total").textContent=sumValue;
+      sumIndex++;
+      sums[sumIndex].classList.remove("pending");sums[sumIndex].classList.add("selected");
+      cell(sums[sumIndex],[sumIndex+1,sumIndex===3?"false":"true",sumValue,"?"]);
+      $("sum-label").textContent=sumIndex===3?"מה יודפס לאחר הלולאה?":"ערך sum אחרי פתיחת תיבה "+(sumIndex+1);
+      mark(["sum-loop","sum-add","sum-print"],sumIndex===3?"sum-loop":"sum-add");
+      message("sum-feedback",sumIndex===3?"נכון! i הגיע ל־4. התנאי שגוי. עכשיו בדקו מה מודפס מחוץ ללולאה.":"נכון! הסכום המצטבר הוא "+sumValue+". עברו לתיבה הבאה.","good");
+    }else{
+      cell(sums[3],[4,"false",sumValue,sumValue]);sums[3].classList.remove("selected");sums[3].classList.add("corrected");
+      $("sum-out").textContent=sumValue;sumIndex=4;enable([$("sum-answer"),$("sum-check")],false);
+      mark(["sum-loop","sum-add","sum-print"],"sum-print");
+      $("sum-label").textContent="יומן המטבעות הושלם";
+      message("sum-feedback","נכון! הסכום 6 מודפס פעם אחת, רק אחרי שהלולאה מסתיימת.","good");
+    }
+    $("sum-answer").value="";
+  }
+  $("sum-check").addEventListener("click",checkSum);listenEnter($("sum-answer"),checkSum);$("sum-reset").addEventListener("click",resetSum);resetSum();
+
+  // 3: elevator lab. The algorithm computes the full trace; animation moves the car before the next condition check.
+  const liftRunner=makeRunner();
+  const liftControls=[$("lift-start"),$("lift-run")];
+  function liftPosition(x){$("lift-x").textContent=x;$("lift-car").style.transform="translate(0px,"+(205-15*x)+"px)"}
+  function resetLift(){
+    liftRunner.stop();enable(liftControls,true);
+    const x=Number($("lift-start").value);
+    $("lift-init").textContent="int x = "+x+";";liftPosition(x);clear($("lift-tape"));
+    const placeholder=chip($("lift-tape"),"מחכה להרצה","subtle tiny");
+    $("lift-state").textContent="מוכנים";$("lift-cond").textContent="?";
+    mark(["lift-test","lift-print","lift-down"],"");
+    message("lift-feedback","האם אפשר להגיע מתחת לקומה 0? שנו את קומת ההתחלה ונסו.");
+  }
+  function runLift(){
+    if(liftRunner.running())return;
+    resetLift();enable(liftControls,false);clear($("lift-tape"));
+    const frames=[];let x=Number($("lift-start").value);
+    while(x>0){
+      frames.push({x,kind:"print"});
+      x-=3;frames.push({x,kind:"down"});
+    }
+    frames.push({x,kind:"stop"});
+    liftRunner.play(frames,f=>{
+      liftPosition(f.x);
+      if(f.kind==="print"){
+        $("lift-state").textContent="מדפיסים";$("lift-cond").textContent="true";chip($("lift-tape"),f.x);
+        mark(["lift-test","lift-print","lift-down"],"lift-print");
+      }else if(f.kind==="down"){
+        $("lift-state").textContent="יורדים 3";$("lift-cond").textContent="–";
+        mark(["lift-test","lift-print","lift-down"],"lift-down");
+      }else{
+        $("lift-state").textContent="נעצרנו";$("lift-cond").textContent="false";mark(["lift-test","lift-print","lift-down"],"lift-test");
+      }
+    },()=>{
+      enable(liftControls,true);
+      message("lift-feedback",x<0?"הצלחתם! המעלית הגיעה ל־"+x+". התנאי שגוי ולכן הקומה הזאת אינה מודפסת.":"המעלית הגיעה לקומה 0. היא לא הודפסה, כי התנאי נבדק לפני הגוף. נסו קומת התחלה אחרת.",x<0?"good":null);
+    },570);
+  }
+  $("lift-start").addEventListener("change",resetLift);$("lift-run").addEventListener("click",runLift);$("lift-reset").addEventListener("click",resetLift);resetLift();
+
+  // 4: classifier. One decision per i, not one click to reveal a given answer.
+  let gemIndex=1,gemCount=0,gemRejected=0;
+  const gems=[1,2,3,4,5].map(i=>$("gem"+i));
+  function activeGem(){
+    gems.forEach((el,k)=>el.classList.toggle("gem-active",k+1===gemIndex));
+    $("gem-current").textContent=gemIndex;$("gem-total").textContent=gemCount;
+    mark(["gem-loop","gem-if","gem-count"],gemIndex===6?"gem-loop":"gem-if");
+  }
+  function resetGem(){
+    gemIndex=1;gemCount=0;gemRejected=0;
+    gems.forEach((el,k)=>{el.style.transform="translate("+(40+80*k)+"px,35px)";el.classList.remove("gem-active")});
+    enable([$("gem-add"),$("gem-skip")],true);clear($("gem-ledger"));chip($("gem-ledger"),"count: 0","");
+    activeGem();message("gem-feedback","בדקו את היהלום הראשון: האם התנאי הפנימי מתקיים?");
+  }
+  function classifyGem(take){
+    if(gemIndex>5)return;
+    const odd=gemIndex%2!==0;
+    if(odd!==take){
+      message("gem-feedback","לא בדיוק. השארית של "+gemIndex+" בחלוקה ב־2 היא "+gemIndex%2+". בדקו את התנאי i % 2 != 0.","bad");return;
+    }
+    const current=gemIndex,el=gems[current-1];
+    if(take){gemCount++;el.style.transform="translate("+(38+(gemCount-1)*53)+"px,115px)"}
+    else{gemRejected++;el.style.transform="translate("+(244+(gemRejected-1)*68)+"px,115px)"}
+    chip($("gem-ledger"),current+":"+String(odd)+"→"+gemCount,"");gemIndex++;activeGem();
+    if(gemIndex===6){
+      enable([$("gem-add"),$("gem-skip")],false);
+      chip($("gem-ledger"),"6: stop","");
+      message("gem-feedback","נכון! המונה הגיע ל־3. כאשר i = 6, התנאי החיצוני שגוי; אפילו ה־if הפנימי לא נבדק.","good");
+    }else message("gem-feedback",take?"נכון! המונה גדל באחד. עברו ליהלום הבא.":"נכון! המונה נשאר "+gemCount+". ממשיכים ליהלום הבא.","good");
+  }
+  $("gem-add").addEventListener("click",()=>classifyGem(true));$("gem-skip").addEventListener("click",()=>classifyGem(false));$("gem-reset").addEventListener("click",resetGem);resetGem();
+
+  // 5: reverse input investigation. Every print and integer division is computed from student input.
+  const digitRunner=makeRunner(),digitControls=[$("digit-input"),$("digit-run")],digitRows=all("#digit-rows tr");
+  const digitSource=all("#digit-source span"),digitOut=all("#digit-output span");
+  function resetDigit(clearInput=false){
+    digitRunner.stop();enable(digitControls,true);
+    if(clearInput)$("digit-input").value="";
+    $("digit-init").textContent=readLine();
+    digitSource.forEach(e=>{e.textContent="?";e.classList.remove("picked","removed")});
+    digitOut.forEach(e=>e.textContent="–");$("digit-left").textContent="?";$("digit-last").textContent="?";
+    digitRows.forEach(r=>{cell(r,["?","?","?"]);r.classList.add("pending");r.classList.remove("corrected","selected")});
+    mark(["digit-test","digit-print","digit-divide"],"");
+    message("digit-feedback","רמז: איזו ספרה נקראת ראשונה?");
+  }
+  function runDigit(){
+    if(digitRunner.running())return;
+    const start=number($("digit-input"),100,999);
+    if(start===null){message("digit-feedback","הכניסו מספר שלם חיובי בן שלוש ספרות.","bad");return}
+    resetDigit();enable(digitControls,false);$("digit-init").textContent="int num = "+start+";";$("digit-left").textContent=start;
+    String(start).split("").forEach((v,i)=>digitSource[i].textContent=v);
+    const frames=[];let num=start,idx=0,out="";
+    while(num>0){
+      const before=num,d=num%10,after=Math.floor(num/10);
+      out+=String(d);frames.push({phase:"print",idx,before,d,after});frames.push({phase:"divide",idx,before,d,after});num=after;idx++;
+    }
+    digitRunner.play(frames,f=>{
+      const pos=2-f.idx;
+      if(f.phase==="print"){
+        digitSource[pos].classList.add("picked");$("digit-last").textContent=f.d;digitOut[f.idx].textContent=f.d;flash(digitOut[f.idx]);
+        mark(["digit-test","digit-print","digit-divide"],"digit-print");
+        digitRows[f.idx].classList.remove("pending");digitRows[f.idx].classList.add("selected");cell(digitRows[f.idx],[f.before,f.d,"?"]);
+      }else{
+        digitSource[pos].classList.remove("picked");digitSource[pos].classList.add("removed");$("digit-left").textContent=f.after;
+        cell(digitRows[f.idx],[f.before,f.d,f.after]);digitRows[f.idx].classList.remove("selected");digitRows[f.idx].classList.add("corrected");
+        mark(["digit-test","digit-print","digit-divide"],"digit-divide");
+      }
+    },()=>{
+      enable(digitControls,true);mark(["digit-test","digit-print","digit-divide"],"digit-test");
+      cell(digitRows[3],[0,"–",0]);digitRows[3].classList.remove("pending");digitRows[3].classList.add("corrected");
+      const ok=out==="704";
+      message("digit-feedback",ok?"פיצחתם! הפלט הוא 704. גם 0 הודפס; כש־num הגיע ל־0, הלולאה נעצרה.":"הפלט שהתקבל הוא "+out+". לא בדיוק. המכונה מתחילה מימין, והספרה 0 אינה נעלמת מהפלט.",ok?"good":"bad");
+    },500);
+  }
+  $("digit-run").addEventListener("click",runDigit);listenEnter($("digit-input"),runDigit);$("digit-reset").addEventListener("click",()=>resetDigit(true));resetDigit();
+
+  // 6: trace detective. Repair only after locating the first incorrect entry.
+  const boxChoices=all("[data-box-choice]"),boxRows=$("box-rows");let repaired=false;
+  boxChoices.forEach(b=>b.addEventListener("click",()=>{
+    if(repaired){
+      if(b.dataset.boxChoice==="b"){
+        repaired=false;boxRows.deleteRow(4);cell(boxRows.rows[3],["ב",2,2,"true","2:2"]);boxRows.rows[3].classList.remove("corrected");
+        $("missing-box").classList.remove("repaired");$("box-missing-label").textContent="?";$("box-inner").classList.remove("active");
+        b.textContent="סימון ב";enable(boxChoices,true);boxChoices.forEach(x=>x.setAttribute("aria-pressed","false"));
+        message("box-feedback","שימו לב מתי הלולאה הפנימית מתחילה מחדש.");
+      }
+      return;
+    }
+    const key=b.dataset.boxChoice;
+    boxChoices.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+    if(key!=="b"){
+      message("box-feedback",key==="a"?"לא בדיוק: בקומה 1 עוברים מארגז 1 לארגז 2 כרגיל. חפשו מה קורה כש־i משתנה.":"זאת בדיקת עצירה תקינה עבור j = 3. חפשו את השורה המוקדמת יותר שבה חסר ארגז.","bad");return;
+    }
+    repaired=true;
+    const row=boxRows.rows[3];cell(row,["ב",2,1,"true","2:1"]);row.classList.add("corrected");flash(row);
+    const added=boxRows.insertRow(4);["",2,2,"true","2:2"].forEach(v=>{const td=added.insertCell();td.textContent=v});added.classList.add("corrected");flash(added);
+    $("missing-box").classList.add("repaired");$("box-missing-label").textContent="2:1";$("box-inner").classList.add("active");
+    enable(boxChoices,false);b.disabled=false;b.textContent="↺ איפוס";
+    message("box-feedback","נכון! בקומה 2 המשתנה j חייב להתחיל מחדש ב־1. תיקנו את השורה והארגז החסר חזר למעקב.","good");
+  }));
+
+  // 7: code experiment. The exact instruction order determines which value is printed, then the same test is repeated.
+  const rocketRunner=makeRunner(),rocketControls=[$("rocket-swap"),$("rocket-run")];let multiplyFirst=false;
+  function rocketEnergy(power){
+    $("rocket-power").textContent=power;
+    all("[data-energy]").forEach(e=>{const on=Number(e.dataset.energy)<=power;e.classList.toggle("mint",on);e.classList.toggle("paper",!on)});
+  }
+  function rocketCode(){
+    const print='    '+(cs()?'Console.Write':'System.out.print')+'(power + " ");',mult='    power *= 2;';
+    $("rocket-line1").textContent=multiplyFirst?mult:print;
+    $("rocket-line2").textContent=multiplyFirst?print:mult;
+  }
+  function resetRocket(restoreOrder=false){
+    rocketRunner.stop();if(restoreOrder)multiplyFirst=false;enable(rocketControls,true);
+    rocketCode();rocketEnergy(1);$("rocket-rise").style.transform="translate(0px,0px)";
+    $("rocket-output").textContent="–";$("rocket-cond").textContent="?";mark(["rocket-test","rocket-line1","rocket-line2"],"");
+    message("rocket-feedback","בדקו האם ההכפלה מגיעה לפני ההדפסה או אחריה.");
+  }
+  function runRocket(){
+    if(rocketRunner.running())return;
+    resetRocket();enable(rocketControls,false);
+    let power=1,output=[];const frames=[];
+    while(power<8){
+      if(multiplyFirst){
+        power*=2;frames.push({kind:"mult",power,line:1});
+        output.push(power);frames.push({kind:"print",power,line:2,out:output.join(" ")});
+      }else{
+        output.push(power);frames.push({kind:"print",power,line:1,out:output.join(" ")});
+        power*=2;frames.push({kind:"mult",power,line:2});
+      }
+    }
+    frames.push({kind:"stop",power});
+    rocketRunner.play(frames,f=>{
+      rocketEnergy(f.power);
+      if(f.kind==="stop"){$("rocket-cond").textContent="false";mark(["rocket-test","rocket-line1","rocket-line2"],"rocket-test")}
+      else{$("rocket-cond").textContent="true";mark(["rocket-test","rocket-line1","rocket-line2"],"rocket-line"+f.line);if(f.kind==="print"){$("rocket-output").textContent=f.out;flash($("rocket-output"))}}
+    },()=>{
+      enable(rocketControls,true);
+      const ok=output.join(" ")==="2 4 8";
+      if(ok)$("rocket-rise").style.transform="translate(0px,-22px)";
+      message("rocket-feedback",ok?"השיגור הצליח! הערך 8 הודפס אחרי ההכפלה, ורק בבדיקה הבאה הלולאה נעצרה.":"לא בדיוק. הפלט "+output.join(" ")+" נוצר כי מדפיסים לפני שמכפילים. החליפו שורות ונסו שוב.",ok?"good":"bad");
+    },540);
+  }
+  $("rocket-swap").addEventListener("click",()=>{if(!rocketRunner.running()){multiplyFirst=!multiplyFirst;resetRocket();message("rocket-feedback","סדר ההוראות השתנה. חזו את הפלט לפני הבדיקה.")}});
+  $("rocket-run").addEventListener("click",runRocket);$("rocket-reset").addEventListener("click",()=>resetRocket(true));resetRocket();
+
+  // code language (Java / C#): swap only the code text, keep every lab's state
+  if(S&&S.onLang)S.onLang(()=>{
+    rocketCode();
+    const di=$("digit-init");if(/nextInt|ReadLine/.test(di.textContent))di.textContent=readLine();
+    const pre=document.querySelector("pre[aria-label]");if(pre)pre.setAttribute("aria-label","קוד הלולאה בשפת "+(cs()?"C#":"Java"));
+  });
+
+  try{
+    if(window.HevantiStage&&typeof window.HevantiStage.onChange==="function"){
+      window.HevantiStage.onChange(()=>{
+        if(liftRunner.running())resetLift();
+        if(digitRunner.running())resetDigit(false);
+        if(rocketRunner.running())resetRocket(false);
+      });
+    }
+  }catch(_){}
+})();
+</script>
+
+
+</body></html>

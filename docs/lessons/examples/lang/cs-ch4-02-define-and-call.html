@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="hevanti-display" content="1">
+<meta name="hevanti-stage" content="1">
+<meta name="hevanti-code-langs" content="java,csharp">
+<title>הגדרת פעולה וקריאה אליה · הקפטריה</title>
+
+<style>
+  * { box-sizing: border-box; }
+  button, [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    font-family: var(--hv-font, "Rubik", "Segoe UI", "Arial Hebrew", Arial, sans-serif);
+    font-size: 1rem;
+    line-height: var(--hv-lh, 1.42);
+    color: var(--hv-text);
+  }
+  .hv-step {
+    width: 100%;
+    max-width: 58rem;
+    margin: 0 auto;
+    background: var(--hv-surface);
+    border: 1px solid var(--hv-border);
+    border-radius: 1.15rem;
+    padding: clamp(.65rem, 1.5vw, 1.1rem);
+    overflow: hidden;
+  }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); line-height: 1.2; }
+  h2 { font-size: clamp(1.12rem, 2vw, 1.42rem); line-height: 1.22; }
+  .lead { font-size: .9rem; margin: .22rem 0 .48rem; color: var(--hv-text); }
+  .muted { color: var(--hv-muted); font-size: .8rem; }
+
+  /* כותרת אחידה + מתג Java / C# בגוון פסטל צהוב נקי (--hv-c5) וטקסט כהה קריא */
+  .step-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .35rem;
+    min-width: 0;
+  }
+  .lang-bar {
+    display: inline-flex;
+    padding: .14rem;
+    border-radius: 999rem;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    direction: ltr;
+    flex-shrink: 0;
+  }
+  .lang-btn {
+    min-height: 1.95rem;
+    min-width: 3rem;
+    padding: .08rem .58rem;
+    border: 0;
+    border-radius: 999rem;
+    background: transparent;
+    color: var(--hv-muted);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .lang-btn.on {
+    background: color-mix(in srgb, var(--hv-c5) 42%, var(--hv-surface));
+    color: var(--hv-text);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hv-c5) 88%, var(--hv-text));
+  }
+
+  /* בידוד LTR מוחלט לקוד — ניגודיות גבוהה (ללא צהוב כצבע טקסט!) */
+  .ci, .code-card {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: var(--hv-font-code, ui-monospace, "Cascadia Mono", "Roboto Mono", monospace);
+    font-variant-numeric: tabular-nums;
+  }
+  .ci {
+    display: inline-block;
+    padding: .01rem .28rem;
+    border-radius: .3rem;
+    background: var(--hv-sunken);
+    color: var(--hv-text);
+    font-size: .88em;
+    font-weight: 600;
+    max-width: 100%;
+  }
+  .code-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    text-align: left;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    border-radius: .75rem;
+    padding: .42rem .62rem;
+    font-size: .8rem;
+    font-weight: 500;
+    line-height: 1.42;
+    overflow-x: auto;
+    white-space: pre;
+    color: var(--hv-text);
+  }
+  .kw  { color: var(--hv-primary); font-weight: 700; }
+  .fn  { color: var(--hv-c1); font-weight: 700; }
+  .str { color: color-mix(in srgb, var(--hv-c2) 78%, var(--hv-text)); font-weight: 600; }
+  .num { color: var(--hv-c1); font-weight: 700; }
+  .cm  { color: var(--hv-muted); }
+
+  /* פריסות עם minmax(0,1fr) למניעת חיתוך צד שמאל ב-RTL */
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: .75rem;
+    align-items: start;
+    min-width: 0;
+  }
+  .stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .42rem;
+    min-width: 0;
+  }
+  @media (max-width: 42rem) {
+    .split { grid-template-columns: minmax(0, 1fr); gap: .46rem; }
+    .lead { font-size: .86rem; margin: .18rem 0 .4rem; }
+    .code-card { font-size: .76rem; padding: .36rem .52rem; }
+  }
+
+  /* Zero Layout Shift: שכבות שקופות + צהוב פסטל נעים (--hv-c5) ללא חום-זית */
+  .stable-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    border-radius: .75rem;
+    padding: .46rem .7rem;
+    background: var(--hv-sunken);
+    border: 1.5px solid var(--hv-border);
+    text-align: start;
+    font-size: .85rem;
+    line-height: 1.4;
+    transition: background-color .18s ease, border-color .18s ease;
+  }
+  .stable-box > * { grid-area: 1 / 1; min-width: 0; }
+  .stable-ghost { visibility: hidden; pointer-events: none; user-select: none; }
+  .stable-box.ok {
+    background: color-mix(in srgb, var(--hv-c3) 26%, var(--hv-surface));
+    border-color: var(--hv-ok);
+  }
+  .stable-box.warn {
+    background: color-mix(in srgb, var(--hv-c5) 30%, var(--hv-surface));
+    border-color: color-mix(in srgb, var(--hv-c5) 82%, var(--hv-text));
+  }
+  .stable-box.bad {
+    background: color-mix(in srgb, var(--hv-bad) 12%, var(--hv-surface));
+    border-color: var(--hv-bad);
+  }
+  .st-t { font-weight: 700; margin-inline-end: .3rem; color: var(--hv-text); }
+  .c-ok  { color: color-mix(in srgb, var(--hv-ok) 85%, var(--hv-text)); }
+  .c-bad { color: var(--hv-bad); }
+  .c-pri { color: var(--hv-primary); }
+  .c1    { color: var(--hv-c1); }
+
+  /* סרגל כפתורי פעולה עגולים/סמליליים (מופרד לחלוטין ממדבקות) */
+  .act-bar { display: flex; align-items: center; gap: .32rem; flex-shrink: 0; }
+  .ico-btn {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0 .5rem;
+    border-radius: 999rem;
+    border: 1.5px solid var(--hv-border);
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color .15s ease, border-color .15s ease, transform .12s ease;
+  }
+  .ico-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--hv-primary) 10%, var(--hv-surface)); }
+  .ico-btn:active:not(:disabled) { transform: scale(.95); }
+  .ico-btn:disabled { opacity: .38; cursor: default; }
+  .ico-btn.primary { background: var(--hv-primary); color: var(--hv-on-primary); border-color: var(--hv-primary); }
+  .ico-btn.warm {
+    background: color-mix(in srgb, var(--hv-c5) 38%, var(--hv-surface));
+    border-color: color-mix(in srgb, var(--hv-c5) 85%, var(--hv-text));
+    color: var(--hv-text);
+  }
+  .ico-btn.sm { padding: 0; font-size: 1.05rem; }
+  button:focus-visible { outline: .18rem solid var(--hv-focus); outline-offset: .12rem; }
+
+  /* מגש מדבקות פסטלי בהיר ונקי (נפרד מכפתורי הפעולה) */
+  .tray {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    background: color-mix(in srgb, var(--hv-c5) 16%, var(--hv-sunken));
+    border: 1.5px dashed color-mix(in srgb, var(--hv-c5) 75%, var(--hv-border));
+    border-radius: .85rem;
+    padding: .36rem .46rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .34rem;
+    direction: ltr;
+  }
+  .tray-tag {
+    direction: rtl;
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--hv-muted);
+    margin-inline-end: .15rem;
+  }
+  .sticker {
+    min-height: 2.35rem;
+    max-width: 100%;
+    padding: .18rem .56rem;
+    border-radius: .6rem;
+    border: 1.5px solid color-mix(in srgb, var(--hv-c1) 52%, var(--hv-border));
+    border-bottom-width: 3px;
+    background: color-mix(in srgb, var(--hv-c1) 12%, var(--hv-surface));
+    color: var(--hv-text);
+    font-family: var(--hv-font-code, ui-monospace, "Cascadia Mono", "Roboto Mono", monospace);
+    font-size: .8rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    direction: ltr;
+    unicode-bidi: isolate;
+    white-space: normal;
+    word-break: break-word;
+    text-align: left;
+    transition: transform .12s ease, opacity .15s ease, background-color .15s ease;
+  }
+  .sticker.s-y {
+    border-color: color-mix(in srgb, var(--hv-c5) 85%, var(--hv-text));
+    background: color-mix(in srgb, var(--hv-c5) 30%, var(--hv-surface));
+  }
+  .sticker.s-p {
+    border-color: color-mix(in srgb, var(--hv-primary) 50%, var(--hv-border));
+    background: color-mix(in srgb, var(--hv-primary) 11%, var(--hv-surface));
+  }
+  .sticker.s-g {
+    border-color: color-mix(in srgb, var(--hv-ok) 58%, var(--hv-border));
+    background: color-mix(in srgb, var(--hv-c3) 26%, var(--hv-surface));
+  }
+  .sticker:hover:not(:disabled) { transform: translateY(-1px); }
+  .sticker:active:not(:disabled) { transform: translateY(1px); }
+  .sticker:disabled { opacity: .3; cursor: default; transform: none; }
+  .sticker.selected {
+    box-shadow: 0 0 0 2px var(--hv-primary);
+    border-color: var(--hv-primary);
+  }
+
+  /* כרטיס עבודה */
+  .work-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    border-radius: .85rem;
+    padding: .45rem .55rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .38rem;
+  }
+  .work-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .35rem;
+    min-width: 0;
+  }
+  .work-title { font-size: .82rem; font-weight: 700; color: var(--hv-muted); }
+
+  /* תגיות ניווט פנימי */
+  .pills { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+  .pill {
+    padding: .15rem .58rem;
+    border-radius: 999rem;
+    font-size: .78rem;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    font-weight: 600;
+    color: var(--hv-text);
+  }
+  .pill.warm {
+    background: color-mix(in srgb, var(--hv-c5) 36%, var(--hv-surface));
+    border-color: color-mix(in srgb, var(--hv-c5) 84%, var(--hv-text));
+  }
+  .pill.done {
+    background: color-mix(in srgb, var(--hv-c3) 30%, var(--hv-surface));
+    border-color: var(--hv-ok);
+  }
+  button.pill { font: inherit; font-size: .8rem; color: var(--hv-text); cursor: pointer; min-height: 2.1rem; min-width: 2.2rem; }
+
+  /* פתק הזמנה פסטל צהוב בהיר */
+  .ticket {
+    background: color-mix(in srgb, var(--hv-c5) 28%, var(--hv-surface));
+    border: 1.5px solid color-mix(in srgb, var(--hv-c5) 80%, var(--hv-text));
+    border-radius: .75rem;
+    padding: .36rem .68rem;
+    font-size: .86rem;
+    font-weight: 600;
+    color: var(--hv-text);
+  }
+
+  /* אזור שרטוטים קומפקטי למניעת גלילה */
+  figure {
+    margin: 0;
+    padding: .35rem;
+    background: var(--hv-figure-bg);
+    color: var(--hv-figure-ink);
+    border: 1px solid var(--hv-border);
+    border-radius: .85rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: calc(var(--hv-stage-h, 30rem) * .31);
+    margin: auto;
+  }
+  @media (max-width: 42rem) {
+    figure svg { max-height: 7.4rem; }
+    figure svg.slim { max-height: 5.5rem; }
+    figure svg.ultra { max-height: 3.4rem; }
+  }
+  figcaption { font-size: .78rem; color: var(--hv-muted); text-align: center; margin-top: .16rem; }
+  svg text { font-family: inherit; }
+
+  /* סגנונות וקטור קפטריה בפסטלים בהירים עם ניגודיות חדה */
+  .ink { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .f-surf { fill: var(--hv-surface); }
+  .f-c1 { fill: var(--hv-c1); }
+  .f-c2 { fill: var(--hv-c2); }
+  .f-c4 { fill: var(--hv-c4); }
+  .p-y { fill: color-mix(in srgb, var(--hv-c5) 36%, var(--hv-figure-bg)); }
+  .p-1 { fill: color-mix(in srgb, var(--hv-c1) 18%, var(--hv-figure-bg)); }
+  .p-2 { fill: color-mix(in srgb, var(--hv-c2) 22%, var(--hv-figure-bg)); }
+  .p-3 { fill: color-mix(in srgb, var(--hv-c3) 26%, var(--hv-figure-bg)); }
+  .p-p { fill: color-mix(in srgb, var(--hv-primary) 16%, var(--hv-figure-bg)); }
+
+  @keyframes popIn { 0% { transform: scale(.78); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: none; opacity: 1; } }
+  @keyframes steamRise { 0% { transform: translateY(4px); opacity: .2; } 50% { opacity: .88; } 100% { transform: translateY(-5px); opacity: .15; } }
+  @keyframes flyIn { 0% { transform: translateX(-12px); opacity: .25; } 100% { transform: none; opacity: 1; } }
+  .anim-pop { animation: popIn .28s ease both; transform-box: fill-box; transform-origin: center; }
+  .anim-steam { animation: steamRise 1.5s ease-in-out infinite; }
+  .anim-fly { animation: flyIn .3s ease both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+
+  /* מסך 2: תחביר לחיץ + כרטיס מתכון HTML קריא ברוחב מלא */
+  .syn-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    direction: ltr;
+    text-align: left;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    border-radius: .85rem;
+    padding: .45rem .55rem;
+    font-family: var(--hv-font-code, ui-monospace, "Cascadia Mono", "Roboto Mono", monospace);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .35rem;
+  }
+  .syn-row { display: flex; flex-wrap: wrap; gap: .28rem; align-items: center; }
+  .syn-btn {
+    min-height: 2.2rem;
+    padding: .16rem .5rem;
+    border-radius: .5rem;
+    border: 1.5px solid var(--hv-border);
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    font: inherit;
+    font-size: .84rem;
+    font-weight: 700;
+    cursor: pointer;
+    max-width: 100%;
+  }
+  .syn-btn.on {
+    background: color-mix(in srgb, var(--hv-c5) 42%, var(--hv-surface));
+    border-color: color-mix(in srgb, var(--hv-c5) 85%, var(--hv-text));
+    color: var(--hv-text);
+  }
+  .syn-btn.body {
+    width: 100%;
+    text-align: left;
+    font-size: .79rem;
+    font-weight: 600;
+    padding: .34rem .55rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.35;
+  }
+  .recipe-map {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .4rem;
+    background: var(--hv-figure-bg);
+    border: 1px solid var(--hv-border);
+    border-radius: .85rem;
+    padding: .48rem;
+  }
+  .rm-cell {
+    border-radius: .65rem;
+    border: 1.5px solid var(--hv-border);
+    padding: .38rem .5rem;
+    text-align: center;
+    display: grid;
+    gap: .1rem;
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    cursor: pointer;
+    font: inherit;
+    transition: background-color .15s ease, border-color .15s ease;
+  }
+  .rm-cell.wide { grid-column: 1 / -1; }
+  .rm-cell.t-p { background: color-mix(in srgb, var(--hv-primary) 11%, var(--hv-surface)); }
+  .rm-cell.t-1 { background: color-mix(in srgb, var(--hv-c1) 14%, var(--hv-surface)); }
+  .rm-cell.t-2 { background: color-mix(in srgb, var(--hv-c2) 16%, var(--hv-surface)); }
+  .rm-cell.t-3 { background: color-mix(in srgb, var(--hv-c3) 22%, var(--hv-surface)); }
+  .rm-cell.on {
+    background: color-mix(in srgb, var(--hv-c5) 40%, var(--hv-surface));
+    border-color: color-mix(in srgb, var(--hv-c5) 86%, var(--hv-text));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--hv-c5) 86%, var(--hv-text));
+  }
+  .rm-cell small { font-size: .74rem; color: var(--hv-muted); font-weight: 600; }
+  .rm-cell strong { font-size: .88rem; direction: ltr; unicode-bidi: isolate; font-family: var(--hv-font-code, monospace); }
+
+  /* מסך 3: מעקב קפיצה — פאנלים זה לצד זה גם במובייל */
+  .trace-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: .4rem;
+    direction: ltr;
+    min-width: 0;
+  }
+  .trace-pane {
+    min-width: 0;
+    background: var(--hv-surface);
+    border: 1.5px solid var(--hv-border);
+    border-radius: .7rem;
+    padding: .32rem .4rem;
+    font-family: var(--hv-font-code, ui-monospace, monospace);
+    font-size: .73rem;
+  }
+  .trace-pane.on { border-color: var(--hv-primary); }
+  .trace-hdr { font-weight: 700; color: var(--hv-muted); font-size: .72rem; margin-bottom: .14rem; }
+  .tline { padding: .1rem .28rem; border-radius: .3rem; white-space: nowrap; overflow-x: auto; }
+  .tline.cur { background: color-mix(in srgb, var(--hv-c5) 44%, var(--hv-surface)); font-weight: 700; color: var(--hv-text); }
+  .tline.wait { background: color-mix(in srgb, var(--hv-primary) 14%, var(--hv-surface)); }
+  .out-line {
+    direction: ltr;
+    height: 2.05rem;
+    padding: 0 .5rem;
+    border-radius: .6rem;
+    background: var(--hv-surface);
+    border: 1px solid var(--hv-border);
+    font-family: var(--hv-font-code, monospace);
+    font-size: .76rem;
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .out-tag {
+    flex: 0 0 auto;
+    padding: .05rem .36rem;
+    border-radius: .32rem;
+    background: color-mix(in srgb, var(--hv-c3) 30%, var(--hv-surface));
+    border: 1px solid var(--hv-ok);
+    font-weight: 700;
+  }
+
+  /* מסך 4: 5 משבצות בגובה קבוע */
+  .slot-grid {
+    direction: ltr;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .3rem;
+    min-width: 0;
+  }
+  @media (max-width: 34rem) { .slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .slot-box {
+    height: 2.35rem;
+    min-width: 0;
+    padding: 0 .38rem;
+    border-radius: .55rem;
+    border: 1.5px dashed var(--hv-border);
+    background: var(--hv-surface);
+    color: var(--hv-muted);
+    font-family: var(--hv-font-code, monospace);
+    font-size: .78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .slot-box.wide { grid-column: 1 / -1; justify-content: flex-start; padding: 0 .55rem; }
+  .slot-box.filled { border-style: solid; border-color: var(--hv-c1); color: var(--hv-text); background: color-mix(in srgb, var(--hv-c1) 11%, var(--hv-surface)); }
+  .slot-box.ok { border-color: var(--hv-ok); background: color-mix(in srgb, var(--hv-c3) 28%, var(--hv-surface)); color: var(--hv-text); }
+  .slot-box.bad { border-color: var(--hv-bad); background: color-mix(in srgb, var(--hv-bad) 13%, var(--hv-surface)); color: var(--hv-text); }
+
+  /* מסך 5 ומסך 7: משבצות קריאה קומפקטיות ב-2×2 או 3 טורים ללא גלילה */
+  .calls-2x2 {
+    direction: ltr;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .3rem;
+    min-width: 0;
+  }
+  .calls-3 {
+    direction: ltr;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .28rem;
+    min-width: 0;
+  }
+  .call-slot {
+    height: 2.25rem;
+    min-width: 0;
+    width: 100%;
+    padding: 0 .42rem;
+    border-radius: .52rem;
+    border: 1.5px dashed var(--hv-border);
+    background: var(--hv-surface);
+    color: var(--hv-muted);
+    font-family: var(--hv-font-code, monospace);
+    font-size: .76rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .2rem;
+  }
+  .call-slot > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .call-slot.filled { border-style: solid; border-color: var(--hv-c1); color: var(--hv-c1); background: color-mix(in srgb, var(--hv-c1) 10%, var(--hv-surface)); }
+  .call-slot.ok { border-color: var(--hv-ok); background: color-mix(in srgb, var(--hv-c3) 26%, var(--hv-surface)); color: var(--hv-text); }
+  .call-slot.bad { border-color: var(--hv-bad); background: color-mix(in srgb, var(--hv-bad) 13%, var(--hv-surface)); color: var(--hv-text); }
+  html:not([data-hv-lang=csharp]) [data-lang=csharp],html[data-hv-lang=csharp] [data-lang=java]{display:none!important}
+</style>
+</head><body>
+<main>
+
+  <!-- ==================== מסך 1: המתכון תלוי, הטוסטר כבוי ==================== -->
+  <section class="hv-step" data-hv-code="1" data-title="הגדרה והפעלה">
+    <div class="step-head">
+      <h1>הגדרת פעולה וקריאה אליה</h1>
+    </div>
+    <p class="lead">המתכון תלוי אבל הטוסטר כבוי. הפעילו (<span class="ci">▶</span>), ואז הדביקו קריאה ב־<span class="ci" id="s1MainLbl">main</span>.</p>
+
+    <div class="split">
+      <div class="stack">
+        <figure>
+          <svg id="s1Svg" viewBox="0 0 320 128" role="img" aria-label="מתכון תלוי בקפטריה לצד טוסטר המופעל רק בקריאה"></svg>
+          <figcaption id="s1Cap">טוסטר כבוי · 0 טוסטים</figcaption>
+        </figure>
+        <div class="tray">
+          <span class="tray-tag">🧩 הדביקו ב־<span class="ci" id="s1TrayLbl">main</span>:</span>
+          <button type="button" class="sticker s-y" id="s1CallSticker">🥪 prepareToast();</button>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="work-card">
+          <div class="work-hdr">
+            <span class="work-title">התוכנית</span>
+            <div class="act-bar">
+              <button type="button" class="ico-btn primary sm" id="s1RunBtn" title="הרצת התוכנית" aria-label="הרצת התוכנית">▶</button>
+              <button type="button" class="ico-btn sm" id="s1ResetBtn" title="איפוס" aria-label="איפוס">↺</button>
+            </div>
+          </div>
+          <div class="code-card" id="s1Code"></div>
+        </div>
+        <div class="stable-box" id="s1Box" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 2: פירוק התחביר לחלקים ==================== -->
+  <section class="hv-step" data-hv-code="1" data-title="מבנה הפעולה">
+    <div class="step-head">
+      <h2>ממה בנויה פעולה?</h2>
+      <div class="row" style="display:flex;align-items:center;gap:.35rem">
+        <span class="pill warm" id="s2Count">1 / 4</span>
+      </div>
+    </div>
+    <p class="lead">לחצו על כל אחד מ־4 חלקי הפעולה כדי לראות את תפקידו במתכון:</p>
+
+    <div class="split">
+      <div class="stack">
+        <div class="syn-wrap" id="s2Syntax" role="group" aria-label="חלקי התחביר של הפעולה"></div>
+        <div class="stable-box" id="s2Box" aria-live="polite"></div>
+      </div>
+      <div class="recipe-map" id="s2Map" role="group" aria-label="כרטיס מתכון הפעולה"></div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 3: אנימציית מעבר מ-main לפעולה ובחזרה ==================== -->
+  <section class="hv-step" data-hv-code="1" data-title="קפיצה וחזרה">
+    <div class="step-head">
+      <h2>קפיצה לפעולה וחזרה לשורה הבאה</h2>
+    </div>
+    <p class="lead">המחשב קופץ לפעולה, מסיים אותה, וחוזר בדיוק לשורה שאחרי הקריאה:</p>
+
+    <div class="stack">
+      <div class="work-card">
+        <div class="work-hdr">
+          <span class="work-title">מסלול הריצה</span>
+          <div class="act-bar">
+            <button type="button" class="ico-btn primary sm" id="s3PlayBtn" title="הרצה אוטומטית" aria-label="הרצה אוטומטית">▶</button>
+            <button type="button" class="ico-btn warm sm" id="s3StepBtn" title="צעד הבא" aria-label="צעד הבא">⏭</button>
+            <button type="button" class="ico-btn sm" id="s3ResetBtn" title="איפוס" aria-label="איפוס">↺</button>
+          </div>
+        </div>
+        <figure style="padding:.2rem .35rem">
+          <svg id="s3Svg" class="ultra" viewBox="0 0 400 54" role="img" aria-label="חץ קפיצה לפעולה וחזרה לשורה הבאה"></svg>
+        </figure>
+        <div class="trace-cols" id="s3Panes"></div>
+        <div class="out-line" id="s3Out" aria-live="polite"></div>
+      </div>
+      <div class="stable-box" id="s3Box" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 4: הרכבת פעולה תקינה ממדבקות ==================== -->
+  <section class="hv-step" data-hv-code="1" data-title="הרכבת פעולה">
+    <div class="step-head">
+      <h2>הרכיבו פעולה תקינה</h2>
+    </div>
+    <p class="lead">שבצו 5 מדבקות מהמגש (יש 2 מסיחים) להרכבת <span class="ci" id="s4Target">prepareToast</span>:</p>
+
+    <div class="stack">
+      <div class="work-card">
+        <div class="work-hdr">
+          <span class="work-title">תבנית הפעולה (5 משבצות)</span>
+          <div class="act-bar">
+            <button type="button" class="ico-btn primary sm" id="s4CheckBtn" title="בדיקה" aria-label="בדיקה">✓</button>
+            <button type="button" class="ico-btn sm" id="s4ResetBtn" title="איפוס" aria-label="איפוס">↺</button>
+          </div>
+        </div>
+        <div class="slot-grid" id="s4Slots" aria-label="משבצות להרכבת הפעולה"></div>
+      </div>
+
+      <div class="tray" id="s4Tray" role="group" aria-label="מגש מדבקות קוד"></div>
+      <div class="stable-box" id="s4Box" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 5: בניית רצף הזמנות מקריאות ==================== -->
+  <section class="hv-step" data-hv-code="1" data-title="רצף הזמנות">
+    <div class="step-head">
+      <h2>רצף קריאות להזמנה</h2>
+    </div>
+    <p class="lead">שבצו 4 קריאות לפי הפתק (מותר לקרוא לאותה פעולה פעמיים!) והפעילו (<span class="ci">▶</span>):</p>
+
+    <div class="split">
+      <div class="stack">
+        <div class="ticket">🧾 שולחן 4: פתיחה ← <strong>2 טוסטים</strong> ← קבלה</div>
+        <div class="work-card">
+          <div class="work-hdr">
+            <span class="work-title ci" id="s5MainHdr">main()</span>
+            <div class="act-bar">
+              <button type="button" class="ico-btn primary sm" id="s5RunBtn" title="הגשת הזמנה" aria-label="הגשת הזמנה">▶</button>
+              <button type="button" class="ico-btn sm" id="s5ClearBtn" title="איפוס" aria-label="איפוס">↺</button>
+            </div>
+          </div>
+          <div class="calls-2x2" id="s5Slots" aria-label="4 משבצות לקריאות"></div>
+        </div>
+        <div class="tray" id="s5Tray" role="group" aria-label="מדבקות קריאה לפעולות"></div>
+      </div>
+
+      <div class="stack">
+        <figure>
+          <svg id="s5Svg" class="slim" viewBox="0 0 320 105" role="img" aria-label="מגש שולחן 4 המתמלא לפי הקריאות"></svg>
+        </figure>
+        <div class="stable-box" id="s5Box" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 6: תיקון קריאות שגויות ==================== -->
+  <section class="hv-step" data-hv-code="1" data-title="תיקון קריאות">
+    <div class="step-head">
+      <h2>תקנו 3 קריאות שגויות</h2>
+    </div>
+    <p class="lead">הפעולה <span class="ci" id="s6DefName">prepareToast()</span> תקינה, אבל הקריאה שבורה. הדביקו תיקון:</p>
+
+    <div class="split">
+      <div class="stack">
+        <div class="pills" id="s6Pills" role="group" aria-label="בחירת תקלה"></div>
+        <div class="code-card" id="s6Broken"></div>
+        <div class="tray" id="s6Tray" role="group" aria-label="מדבקות תיקון"></div>
+      </div>
+
+      <div class="stack">
+        <figure>
+          <svg id="s6Svg" class="slim" viewBox="0 0 300 84" role="img" aria-label="מסך בדיקת קומפילציה בקפטריה"></svg>
+        </figure>
+        <div class="stable-box" id="s6Box" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 7: תוכנית קטנה לניהול הזמנה ==================== -->
+  <section class="hv-step" data-hv-code="1" data-title="ניהול הזמנה">
+    <div class="step-head">
+      <h2>תוכנית מלאה לקפטריה</h2>
+    </div>
+    <p class="lead">השלימו את <span class="ci" id="s7JuiceLbl">makeJuice()</span>, שבצו 3 קריאות (🥪 ← 🧃 ← 🧾) והפעילו (<span class="ci">▶</span>):</p>
+
+    <div class="split">
+      <div class="stack">
+        <div class="tray" id="s7BodyTray" role="group" aria-label="בחירת גוף הפעולה"></div>
+
+        <div class="work-card">
+          <div class="work-hdr">
+            <span class="work-title">קריאות ב־<span class="ci" id="s7MainHdr">main()</span></span>
+            <div class="act-bar">
+              <button type="button" class="ico-btn primary sm" id="s7RunBtn" title="הפעלת הקפטריה" aria-label="הפעלת הקפטריה">▶</button>
+              <button type="button" class="ico-btn sm" id="s7ResetBtn" title="איפוס" aria-label="איפוס">↺</button>
+            </div>
+          </div>
+          <div class="calls-3" id="s7Slots" aria-label="3 משבצות לקריאות"></div>
+        </div>
+        <div class="tray" id="s7CallTray" role="group" aria-label="מדבקות קריאה"></div>
+      </div>
+
+      <div class="stack">
+        <figure>
+          <svg id="s7Svg" class="slim" viewBox="0 0 320 100" role="img" aria-label="דלפק הקפטריה עם טוסט, מיץ וקבלה"></svg>
+        </figure>
+        <div class="stable-box" id="s7Box" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+<script>
+(function () {
+  'use strict';
+  var H = window.Hevanti || null;
+  function $(id) { return document.getElementById(id); }
+  function reduced() {
+    try { if (H && H.display && H.display.get().motion) return true; } catch (e) {}
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /* שפת הקוד ('java' / 'csharp') נבחרת במתג של האפליקציה (HevantiStage) ונשמרת שם */
+  var S = window.HevantiStage || null;
+  var lang = (S && S.lang) ? S.lang() : 'java';
+
+  function L() {
+    if (lang === 'csharp') {
+      return {
+        pr: 'Console.WriteLine',
+        fnToast: 'PrepareToast',
+        fnOpen: 'OpenOrder',
+        fnReceipt: 'PrintReceipt',
+        fnJuice: 'MakeJuice',
+        mainName: 'Main',
+        mainHdr: 'public static void Main(string[] args)',
+        wrongCase: 'prepareToast();'
+      };
+    }
+    return {
+      pr: 'System.out.println',
+      fnToast: 'prepareToast',
+      fnOpen: 'openOrder',
+      fnReceipt: 'printReceipt',
+      fnJuice: 'makeJuice',
+      mainName: 'main',
+      mainHdr: 'public static void main(String[] args)',
+      wrongCase: 'PrepareToast();'
+    };
+  }
+
+  var boxes = [];
+  function makeStableBox(id, ghosts) {
+    var box = $(id);
+    box.innerHTML = '';
+    ghosts.forEach(function (g) {
+      var d = document.createElement('div');
+      d.className = 'stable-ghost';
+      d.setAttribute('aria-hidden', 'true');
+      d.setAttribute('data-lang-neutral', '');
+      d.innerHTML = g;
+      box.appendChild(d);
+    });
+    var live = document.createElement('div');
+    box.appendChild(live);
+    var last = null;
+    function set(tone, html) {
+      last = [tone, html];
+      box.className = 'stable-box' + (tone ? ' ' + tone : '');
+      live.innerHTML = typeof html === 'function' ? html() : html;
+    }
+    boxes.push(function () { if (last) set(last[0], last[1]); });
+    return set;
+  }
+
+  var timers = [];
+  function clearTimers() { while (timers.length) clearInterval(timers.pop()); }
+
+  /* ==================== מסך 1 ==================== */
+  var s1HasCall = false, s1Ran = false, s1Toasts = 0;
+  var setS1Box = makeStableBox('s1Box', [
+    '<span class="st-t">כלום לא קרה!</span>הגדרה רק תולה מתכון — בלי קריאה ב־<span class="ci">Main</span> הטוסטר נשאר כבוי.',
+    '<span class="st-t c-ok">יש טוסט!</span>הקריאה <span class="ci">PrepareToast();</span> הפעילה את המתכון והדליקה את הטוסטר.'
+  ]);
+
+  function drawS1() {
+    var c = L();
+    $('s1MainLbl').textContent = c.mainName;
+    $('s1TrayLbl').textContent = c.mainName;
+    $('s1CallSticker').textContent = '🥪 ' + c.fnToast + '();';
+    $('s1CallSticker').disabled = s1HasCall;
+
+    var on = s1Ran && s1HasCall;
+    var m = '';
+    m += '<rect x="14" y="12" width="122" height="84" rx="10" class="p-y ink"/>';
+    m += '<circle cx="75" cy="19" r="3" class="f-c2"/>';
+    m += '<text x="75" y="36" font-size="10.5" font-weight="700" text-anchor="middle" fill="currentColor">מתכון תלוי</text>';
+    m += '<text x="75" y="56" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--hv-c1)" direction="ltr" unicode-bidi="isolate">' + c.fnToast + '()</text>';
+    m += '<text x="75" y="76" font-size="10" text-anchor="middle" fill="currentColor">לחם + גבינה</text>';
+    if (on) m += '<path d="M140 54 H174 m-6-6 6 6 -6 6" fill="none" stroke="var(--hv-ok)" stroke-width="3" stroke-linecap="round"/>';
+
+    m += '<rect x="164" y="102" width="144" height="16" rx="5" class="p-1 ink"/>';
+    m += '<g transform="translate(188 30)">';
+    if (on) {
+      m += '<path d="M28 -6 Q22 -14 28 -20 M48 -6 Q42 -14 48 -20 M68 -6 Q62 -14 68 -20" fill="none" stroke="var(--hv-c2)" stroke-width="2" stroke-linecap="round" class="anim-steam"/>';
+      m += '<rect x="22" y="-10" width="52" height="24" rx="6" class="p-y ink anim-pop"/>';
+      m += '<polygon points="28,-4 68,-4 63,8 33,8" class="f-c4 ink anim-pop"/>';
+    }
+    m += '<rect x="6" y="10" width="84" height="62" rx="11" class="' + (on ? 'p-3' : 'f-surf') + ' ink"/>';
+    m += '<rect x="18" y="18" width="60" height="8" rx="3" class="f-surf ink"/>';
+    m += '<circle cx="72" cy="45" r="5" fill="' + (on ? 'var(--hv-ok)' : 'var(--hv-muted)') + '" class="ink"/>';
+    m += '<text x="48" y="61" font-size="10.5" font-weight="700" text-anchor="middle" fill="currentColor">' + (on ? 'פועל!' : 'כבוי') + '</text>';
+    m += '</g>';
+    $('s1Svg').innerHTML = m;
+
+    $('s1Cap').textContent = on ? 'טוסטר הופעל! · טוסטים: ' + s1Toasts : 'טוסטר כבוי · 0 טוסטים';
+    $('s1Code').innerHTML =
+      '<span class="kw">' + c.mainHdr + '</span> {\n' +
+      (s1HasCall ? '  <strong class="c-ok">' + c.fnToast + '();</strong>\n' : '  <span class="cm">// [אין קריאה]</span>\n') +
+      '}\n' +
+      '<span class="kw">public static void</span> <span class="fn">' + c.fnToast + '</span>() {\n' +
+      '  ' + c.pr + '(<span class="str">"Toast!"</span>);\n}';
+  }
+  $('s1CallSticker').addEventListener('click', function () {
+    s1HasCall = true; s1Ran = false; drawS1();
+    setS1Box('', 'הקריאה בפנים! לחצו עכשיו <span class="ci">▶</span> להרצה.');
+  });
+  $('s1RunBtn').addEventListener('click', function () {
+    s1Ran = true;
+    var c = L();
+    if (s1HasCall) {
+      s1Toasts++;
+      setS1Box('ok', function () { var c = L(); return '<span class="st-t c-ok">יש טוסט!</span>הקריאה <span class="ci">' + c.fnToast + '();</span> הפעילה את המתכון והדליקה את הטוסטר.'; });
+    } else {
+      setS1Box('warn', function () { var c = L(); return '<span class="st-t">כלום לא קרה!</span>הגדרה רק תולה מתכון — בלי קריאה ב־<span class="ci">' + c.mainName + '</span> הטוסטר נשאר כבוי.'; });
+    }
+    drawS1();
+  });
+  $('s1ResetBtn').addEventListener('click', function () {
+    s1HasCall = false; s1Ran = false; s1Toasts = 0; drawS1();
+    setS1Box('', 'לחצו <span class="ci">▶</span> בלי קריאה, ואז הדביקו קריאה והריצו שוב.');
+  });
+
+  /* ==================== מסך 2: תחביר + כרטיס מתכון HTML קריא ==================== */
+  var s2Part = 'mod';
+  var s2Seen = { mod: true, ret: false, name: false, body: false };
+
+  function s2Texts() {
+    var c = L();
+    return {
+      mod: '<span class="st-t c-pri">public static:</span>פתיח קבוע שמאפשר לקרוא לפעולה מתוך <span class="ci">' + c.mainName + '</span>.',
+      ret: '<span class="st-t c1">void:</span>אין ערך מוחזר — הפעולה רק מבצעת משימה.',
+      name: '<span class="st-t c1">' + c.fnToast + ':</span>שם ברור למשימה (' + (lang === 'csharp' ? 'ב־C# אות גדולה בהתחלה' : 'ב־Java אות קטנה בהתחלה') + ').',
+      body: '<span class="st-t c-ok">() ו־{ ... }:</span>סוגריים לנתונים נכנסים וגוף הוראות שרץ רק בקריאה.'
+    };
+  }
+  var setS2Box = makeStableBox('s2Box', [
+    '<span class="st-t c-ok">() ו־{ ... }:</span>סוגריים לנתונים נכנסים וגוף הוראות שרץ רק בקריאה.',
+    '<span class="st-t c1">PrepareToast:</span>שם ברור למשימה (ב־Java אות קטנה בהתחלה).'
+  ]);
+
+  function drawS2() {
+    var c = L(), tx = s2Texts();
+    var syn = $('s2Syntax');
+    syn.innerHTML =
+      '<div class="syn-row">' +
+        '<button type="button" class="syn-btn' + (s2Part === 'mod' ? ' on' : '') + '" data-p="mod"><span class="kw">public static</span></button>' +
+        '<button type="button" class="syn-btn' + (s2Part === 'ret' ? ' on' : '') + '" data-p="ret"><span class="kw">void</span></button>' +
+        '<button type="button" class="syn-btn' + (s2Part === 'name' ? ' on' : '') + '" data-p="name"><span class="fn">' + c.fnToast + '</span></button>' +
+        '<button type="button" class="syn-btn' + (s2Part === 'body' ? ' on' : '') + '" data-p="body">()</button>' +
+      '</div>' +
+      '<button type="button" class="syn-btn body' + (s2Part === 'body' ? ' on' : '') + '" data-p="body">{\n  ' + c.pr + '("Toast!");\n}</button>';
+
+    var map = $('s2Map');
+    map.innerHTML =
+      '<button type="button" class="rm-cell t-p' + (s2Part === 'mod' ? ' on' : '') + '" data-p="mod"><small>פתיח קבוע</small><strong>public static</strong></button>' +
+      '<button type="button" class="rm-cell t-1' + (s2Part === 'ret' ? ' on' : '') + '" data-p="ret"><small>ללא החזרה</small><strong>void</strong></button>' +
+      '<button type="button" class="rm-cell wide t-2' + (s2Part === 'name' ? ' on' : '') + '" data-p="name"><small>שם הפעולה במתכון</small><strong class="c1">' + c.fnToast + '</strong></button>' +
+      '<button type="button" class="rm-cell wide t-3' + (s2Part === 'body' ? ' on' : '') + '" data-p="body"><small>סוגריים וגוף ההוראות</small><strong>( )  { ... }</strong></button>';
+
+    [syn, map].forEach(function (root) {
+      root.querySelectorAll('[data-p]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          s2Part = b.getAttribute('data-p');
+          s2Seen[s2Part] = true;
+          drawS2();
+        });
+      });
+    });
+
+    var cnt = Object.keys(s2Seen).filter(function (k) { return s2Seen[k]; }).length;
+    $('s2Count').textContent = cnt + ' / 4';
+    $('s2Count').className = 'pill ' + (cnt === 4 ? 'done' : 'warm');
+    setS2Box(s2Part === 'body' ? 'ok' : 'warn', tx[s2Part]);
+  }
+
+  /* ==================== מסך 3: קפיצה וחזרה ==================== */
+  var TRACE = [
+    { pane: 'm', line: 0, jump: 'none', out: 'Open',   msg: 'שורה 1 בראשית: מדפיסים Open.' },
+    { pane: 'm', line: 1, jump: 'to',   out: null,     msg: 'קריאה #1: עוצרים בשורה 2 וקופצים לפעולה.' },
+    { pane: 'f', line: 0, wait: 1, jump: 'in', out: 'Cheese', msg: 'בתוך הפעולה (שורה 1): שמים גבינה.' },
+    { pane: 'f', line: 1, wait: 1, jump: 'in', out: 'Toast!', msg: 'בתוך הפעולה (שורה 2): הטוסט מוכן.' },
+    { pane: 'm', line: 2, jump: 'back', out: 'Break',  msg: 'חזרה מדויקת לשורה 3 (אחרי קריאה #1): Break.' },
+    { pane: 'm', line: 3, jump: 'to',   out: null,     msg: 'קריאה #2: עוצרים בשורה 4 וקופצים שוב לפעולה.' },
+    { pane: 'f', line: 0, wait: 3, jump: 'in', out: 'Cheese', msg: 'שוב בתוך הפעולה (שורה 1): גבינה.' },
+    { pane: 'f', line: 1, wait: 3, jump: 'in', out: 'Toast!', msg: 'מסיימים את הפעולה בפעם השנייה.' },
+    { pane: 'm', line: 4, jump: 'back', out: 'Close',  msg: 'חזרה לשורה 5 (לא להתחלה!), Close וסיום.' }
+  ];
+  var s3Idx = -1;
+  var setS3Box = makeStableBox('s3Box', [
+    '<span class="st-t">צעד 5/9:</span>חזרה מדויקת לשורה 3 (אחרי קריאה #1): Break.',
+    '<span class="st-t">צעד 9/9:</span>חזרה לשורה 5 (לא להתחלה!), Close וסיום.'
+  ]);
+
+  function drawS3() {
+    var c = L(), st = s3Idx >= 0 ? TRACE[s3Idx] : null, jump = st ? st.jump : 'none';
+    var toOn = jump === 'to' || jump === 'in', bkOn = jump === 'back';
+    var m = '';
+    m += '<rect x="14" y="8" width="126" height="38" rx="9" class="' + (st && st.pane === 'm' ? 'p-y' : 'p-1') + ' ink"/>' +
+         '<text x="77" y="32" font-size="12.5" font-weight="700" text-anchor="middle" fill="currentColor" direction="ltr" unicode-bidi="isolate">' + c.mainName + '()</text>';
+    m += '<rect x="260" y="8" width="126" height="38" rx="9" class="' + (st && st.pane === 'f' ? 'p-y' : 'p-p') + ' ink"/>' +
+         '<text x="323" y="32" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor" direction="ltr" unicode-bidi="isolate">' + c.fnToast + '()</text>';
+    m += '<path d="M144 19 Q200 2 254 19" fill="none" stroke="' + (toOn ? 'var(--hv-primary)' : 'currentColor') + '" stroke-opacity="' + (toOn ? '1' : '.28') + '" stroke-width="' + (toOn ? '3' : '1.8') + '"/>' +
+         '<polygon points="257,20 247,14 249,24" fill="' + (toOn ? 'var(--hv-primary)' : 'currentColor') + '" fill-opacity="' + (toOn ? '1' : '.28') + '"/>' +
+         '<text x="200" y="11" font-size="10" font-weight="700" text-anchor="middle" fill="' + (toOn ? 'var(--hv-primary)' : 'var(--hv-muted)') + '">קריאה</text>';
+    m += '<path d="M256 35 Q200 52 146 35" fill="none" stroke="' + (bkOn ? 'var(--hv-ok)' : 'currentColor') + '" stroke-opacity="' + (bkOn ? '1' : '.28') + '" stroke-width="' + (bkOn ? '3' : '1.8') + '"/>' +
+         '<polygon points="143,34 153,40 151,30" fill="' + (bkOn ? 'var(--hv-ok)' : 'currentColor') + '" fill-opacity="' + (bkOn ? '1' : '.28') + '"/>' +
+         '<text x="200" y="51" font-size="10" font-weight="700" text-anchor="middle" fill="' + (bkOn ? 'var(--hv-ok)' : 'var(--hv-muted)') + '">חזרה</text>';
+    $('s3Svg').innerHTML = m;
+
+    var prShort = lang === 'csharp' ? 'WriteLine' : 'println';
+    var mL = ['1. ' + prShort + '("Open");', '2. ' + c.fnToast + '();', '3. ' + prShort + '("Break");', '4. ' + c.fnToast + '();', '5. ' + prShort + '("Close");'];
+    var fL = ['1. ' + prShort + '("Cheese");', '2. ' + prShort + '("Toast!");'];
+    function pane(title, arr, key) {
+      var h = '<div class="trace-pane' + (st && st.pane === key ? ' on' : '') + '"><div class="trace-hdr">' + title + '</div>';
+      arr.forEach(function (ln, i) {
+        var cur = st && st.pane === key && st.line === i;
+        var wait = st && key === 'm' && st.wait === i;
+        h += '<div class="tline' + (cur ? ' cur' : (wait ? ' wait' : '')) + '">' + (cur ? '▶ ' : (wait ? '⏸ ' : '  ')) + ln + '</div>';
+      });
+      return h + '</div>';
+    }
+    $('s3Panes').innerHTML = pane(c.mainName + '()', mL, 'm') + pane(c.fnToast + '()', fL, 'f');
+
+    var outs = [];
+    for (var i = 0; i <= s3Idx; i++) if (TRACE[i].out) outs.push(TRACE[i].out);
+    $('s3Out').innerHTML = '<span class="muted">פלט:</span>' + (outs.length
+      ? outs.map(function (o) { return '<span class="out-tag">' + o + '</span>'; }).join('')
+      : '<span class="muted">—</span>');
+
+    if (!st) setS3Box('', 'לחצו <span class="ci">▶</span> להרצה או <span class="ci">⏭</span> צעד אחר צעד.');
+    else setS3Box(bkOn ? 'ok' : (jump === 'to' ? 'warn' : ''), '<span class="st-t">צעד ' + (s3Idx + 1) + '/9:</span>' + st.msg);
+  }
+  function advS3() {
+    if (s3Idx >= TRACE.length - 1) { clearTimers(); $('s3PlayBtn').disabled = false; return; }
+    s3Idx++; drawS3();
+    if (s3Idx >= TRACE.length - 1) { clearTimers(); $('s3PlayBtn').disabled = false; }
+  }
+  $('s3StepBtn').addEventListener('click', function () { clearTimers(); $('s3PlayBtn').disabled = false; advS3(); });
+  $('s3PlayBtn').addEventListener('click', function () {
+    clearTimers();
+    if (s3Idx >= TRACE.length - 1) s3Idx = -1;
+    if (reduced()) { s3Idx = TRACE.length - 1; drawS3(); return; }
+    $('s3PlayBtn').disabled = true; advS3();
+    timers.push(setInterval(advS3, 880));
+  });
+  $('s3ResetBtn').addEventListener('click', function () { clearTimers(); $('s3PlayBtn').disabled = false; s3Idx = -1; drawS3(); });
+
+  /* ==================== מסך 4: הרכבת פעולה ==================== */
+  var s4Placed = [null, null, null, null, null], s4State = null;
+  var setS4Box = makeStableBox('s4Box', [
+    '<span class="st-t c-ok">פעולה תקינה!</span>כותרת מלאה (<span class="ci">public static void PrepareToast()</span>) וגוף עטוף ב־<span class="ci">{ }</span>.',
+    '<span class="st-t c-bad">לא שמים נקודה־פסיק בכותרת!</span>הסימן <span class="ci">;</span> שייך לקריאה, לא להגדרת הפעולה.'
+  ]);
+
+  function s4Pool() {
+    var c = L();
+    return [
+      { id: 'name', text: c.fnToast, cls: '' },
+      { id: 'semi', text: c.fnToast + ';', cls: 's-p' },
+      { id: 'void', text: 'void', cls: 's-y' },
+      { id: 'body', text: '{ ' + c.pr + '("Toast!"); }', cls: 's-g' },
+      { id: 'mod',  text: 'public static', cls: 's-p' },
+      { id: 'int',  text: 'int', cls: 's-y' },
+      { id: 'par',  text: '()', cls: '' }
+    ];
+  }
+  function drawS4() {
+    var c = L(), pool = s4Pool(), byId = {}, exp = ['mod', 'void', 'name', 'par', 'body'];
+    pool.forEach(function (p) { byId[p.id] = p; });
+    $('s4Target').textContent = c.fnToast;
+
+    var sl = $('s4Slots');
+    sl.innerHTML = '';
+    s4Placed.forEach(function (pid, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'slot-box' + (i === 4 ? ' wide' : '') + (pid ? ' filled' : '') + (s4State === 'ok' ? ' ok' : (s4State === 'bad' && pid !== exp[i] ? ' bad' : ''));
+      b.textContent = pid ? byId[pid].text : (i + 1) + '. ...';
+      b.addEventListener('click', function () {
+        if (!s4Placed[i]) return;
+        s4Placed[i] = null; s4State = null; drawS4();
+      });
+      sl.appendChild(b);
+    });
+
+    var tr = $('s4Tray');
+    tr.innerHTML = '<span class="tray-tag">🧩 מדבקות:</span>';
+    pool.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sticker ' + it.cls;
+      b.textContent = it.text;
+      b.disabled = s4Placed.indexOf(it.id) >= 0;
+      b.addEventListener('click', function () {
+        var idx = s4Placed.indexOf(null);
+        if (idx < 0) return;
+        s4Placed[idx] = it.id; s4State = null; drawS4();
+      });
+      tr.appendChild(b);
+    });
+  }
+  $('s4CheckBtn').addEventListener('click', function () {
+    var c = L(), exp = ['mod', 'void', 'name', 'par', 'body'];
+    if (s4Placed.indexOf(null) >= 0) {
+      setS4Box('warn', '<span class="st-t">חסרות מדבקות.</span>מלאו את כל 5 המשבצות ולחצו <span class="ci">✓</span>.');
+      return;
+    }
+    if (exp.every(function (id, i) { return s4Placed[i] === id; })) {
+      s4State = 'ok';
+      setS4Box('ok', function () { var c = L(); return '<span class="st-t c-ok">פעולה תקינה!</span>כותרת מלאה (<span class="ci">public static void ' + c.fnToast + '()</span>) וגוף עטוף ב־<span class="ci">{ }</span>.'; });
+    } else {
+      s4State = 'bad';
+      if (s4Placed.indexOf('semi') >= 0) setS4Box('bad', '<span class="st-t c-bad">לא שמים נקודה־פסיק בכותרת!</span>הסימן <span class="ci">;</span> שייך לקריאה, לא להגדרת הפעולה.');
+      else if (s4Placed.indexOf('int') >= 0) setS4Box('bad', '<span class="st-t c-bad">טיפוס שגוי.</span>הפעולה רק מדפיסה ולכן הטיפוס הוא <span class="ci">void</span>.');
+      else setS4Box('bad', '<span class="st-t c-bad">בדקו את הסדר:</span><span class="ci">public static</span> ← <span class="ci">void</span> ← שם ← <span class="ci">()</span> ← גוף.');
+    }
+    drawS4();
+  });
+  $('s4ResetBtn').addEventListener('click', function () {
+    s4Placed = [null, null, null, null, null]; s4State = null; drawS4();
+    setS4Box('', 'שבצו 5 מדבקות לפי הסדר ולחצו <span class="ci">✓</span> לבדיקה.');
+  });
+
+  /* ==================== מסך 5: רצף הזמנות (2×2 קומפקטי) ==================== */
+  var s5Slots = [null, null, null, null], s5State = null;
+  var setS5Box = makeStableBox('s5Box', [
+    '<span class="st-t c-ok">הזמנה מדויקת לשולחן 4!</span>קראתם ל־<span class="ci">PrepareToast()</span> פעמיים ברצף כדי להכין 2 טוסטים.',
+    '<span class="st-t c-bad">לא תואם לפתק.</span>הסדר הנכון: פתיחה ← טוסט ← טוסט ← קבלה.'
+  ]);
+
+  function drawS5() {
+    var c = L(), exp = ['open', 'toast', 'toast', 'receipt'];
+    $('s5MainHdr').textContent = c.mainName + '()';
+    var map = { open: '📋 ' + c.fnOpen + '()', toast: '🥪 ' + c.fnToast + '()', receipt: '🧾 ' + c.fnReceipt + '()' };
+
+    var sl = $('s5Slots');
+    sl.innerHTML = '';
+    s5Slots.forEach(function (cid, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'call-slot' + (cid ? ' filled' : '') + (s5State === 'ok' ? ' ok' : (s5State === 'bad' && cid !== exp[i] ? ' bad' : ''));
+      b.innerHTML = '<span>' + (i + 1) + '. ' + (cid ? map[cid] : '...') + '</span><span>' + (cid ? '×' : '') + '</span>';
+      b.addEventListener('click', function () {
+        if (!s5Slots[i]) return;
+        s5Slots[i] = null; s5State = null; drawS5();
+      });
+      sl.appendChild(b);
+    });
+
+    var tr = $('s5Tray');
+    tr.innerHTML = '<span class="tray-tag">🧩 קריאות:</span>';
+    [
+      { id: 'open',    txt: '📋 ' + c.fnOpen + '()',    cls: 's-p' },
+      { id: 'toast',   txt: '🥪 ' + c.fnToast + '()',   cls: 's-y' },
+      { id: 'receipt', txt: '🧾 ' + c.fnReceipt + '()', cls: 's-g' }
+    ].forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sticker ' + it.cls;
+      b.textContent = it.txt;
+      b.disabled = s5Slots.indexOf(null) < 0;
+      b.addEventListener('click', function () {
+        var idx = s5Slots.indexOf(null);
+        if (idx < 0) return;
+        s5Slots[idx] = it.id; s5State = null; drawS5();
+      });
+      tr.appendChild(b);
+    });
+
+    var hasOpen = s5Slots.indexOf('open') >= 0;
+    var toasts = s5Slots.filter(function (x) { return x === 'toast'; }).length;
+    var hasRec = s5Slots.indexOf('receipt') >= 0;
+    var m = '<rect x="14" y="80" width="292" height="16" rx="5" class="' + (s5State === 'ok' ? 'p-3' : 'p-1') + ' ink"/>';
+    m += '<text x="160" y="18" font-size="11.5" font-weight="700" text-anchor="middle" fill="currentColor">' + (hasOpen ? '✓ הזמנה נפתחה · מגש שולחן 4' : 'מגש שולחן 4 (ממתין לפתיחה)') + '</text>';
+    for (var t = 0; t < Math.min(toasts, 3); t++) {
+      var tx = 36 + t * 58;
+      m += '<g transform="translate(' + tx + ' 28)" class="anim-pop"><rect x="0" y="0" width="44" height="50" rx="8" class="p-y ink"/><polygon points="8,14 36,14 32,32 12,32" class="f-c4 ink"/><text x="22" y="45" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">#' + (t + 1) + '</text></g>';
+    }
+    if (hasRec) {
+      m += '<g transform="translate(242 26)" class="anim-pop"><path d="M0 0 H44 V54 L36 49 L28 54 L22 49 L14 54 L7 49 L0 54 Z" class="f-surf ink"/><path d="M8 14 H36 M8 24 H36 M8 34 H26" class="ink" fill="none"/><text x="22" y="46" font-size="9.5" font-weight="700" text-anchor="middle" fill="var(--hv-ok)">קבלה</text></g>';
+    }
+    $('s5Svg').innerHTML = m;
+  }
+  $('s5RunBtn').addEventListener('click', function () {
+    var c = L(), exp = ['open', 'toast', 'toast', 'receipt'];
+    if (s5Slots.indexOf(null) >= 0) {
+      setS5Box('warn', '<span class="st-t">חסרות קריאות.</span>שבצו 4 משבצות ולחצו <span class="ci">▶</span>.');
+      return;
+    }
+    if (exp.every(function (id, i) { return s5Slots[i] === id; })) {
+      s5State = 'ok';
+      setS5Box('ok', function () { var c = L(); return '<span class="st-t c-ok">הזמנה מדויקת לשולחן 4!</span>קראתם ל־<span class="ci">' + c.fnToast + '()</span> פעמיים ברצף כדי להכין 2 טוסטים.'; });
+    } else {
+      s5State = 'bad';
+      setS5Box('bad', '<span class="st-t c-bad">לא תואם לפתק.</span>הסדר הנכון: פתיחה ← טוסט ← טוסט ← קבלה.');
+    }
+    drawS5();
+  });
+  $('s5ClearBtn').addEventListener('click', function () {
+    s5Slots = [null, null, null, null]; s5State = null; drawS5();
+    setS5Box('', 'שבצו 4 מדבקות קריאה לפי הפתק ולחצו <span class="ci">▶</span>.');
+  });
+
+  /* ==================== מסך 6: תיקון קריאות ==================== */
+  var s6Cur = 0, s6Fixed = [false, false, false];
+  var setS6Box = makeStableBox('s6Box', [
+    '<span class="st-t c-ok">תוקן!</span><span data-lang-neutral>ב־Java וב־C#</span> אותיות גדולות וקטנות חייבות להתאים בדיוק לשם הפעולה.',
+    '<span class="st-t c-bad">עדיין שגיאה!</span>חפשו שם מדויק, סוגריים עגולים <span class="ci">()</span> ונקודה־פסיק <span class="ci">;</span>.'
+  ]);
+
+  function s6Data() {
+    var c = L();
+    return [
+      { broken: c.fnToast + ';', err: 'חסרים סוגריים', opts: [c.fnToast + '();', 'void ' + c.fnToast + ';', c.fnToast + '{}'], okIdx: 0,
+        why: 'בכל קריאה לפעולה חובה לכתוב סוגריים עגולים <span class="ci">()</span>.' },
+      { broken: c.wrongCase, err: 'אות גדולה/קטנה שגויה', opts: [c.wrongCase.replace(';', ''), c.fnToast + '();', 'call ' + c.fnToast + '();'], okIdx: 1,
+        why: '<span data-lang-neutral>ב־Java וב־C#</span> אותיות גדולות וקטנות חייבות להתאים בדיוק לשם הפעולה.' },
+      { broken: c.fnToast + '()', err: 'חסרה נקודה־פסיק', opts: [c.fnToast + '():', c.fnToast + '();', c.fnToast + ';()'], okIdx: 1,
+        why: 'קריאה לפעולה היא פקודה ולכן מסתיימת בנקודה־פסיק <span class="ci">;</span>.' }
+    ];
+  }
+  function drawS6() {
+    var c = L(), list = s6Data(), cur = list[s6Cur], ok = s6Fixed[s6Cur];
+    $('s6DefName').textContent = c.fnToast + '()';
+
+    var pl = $('s6Pills');
+    pl.innerHTML = '';
+    list.forEach(function (_, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill' + (i === s6Cur ? ' warm' : (s6Fixed[i] ? ' done' : ''));
+      b.textContent = (s6Fixed[i] ? '✓ ' : '') + 'תקלה ' + (i + 1);
+      b.addEventListener('click', function () { s6Cur = i; drawS6(); });
+      pl.appendChild(b);
+    });
+
+    $('s6Broken').innerHTML =
+      '<span class="cm">// ' + c.mainName + '():</span>\n' +
+      (ok ? '<strong class="c-ok">' + c.fnToast + '();  // ✓</strong>' : '<strong class="c-bad">' + cur.broken + '  // ✗</strong>');
+
+    var tr = $('s6Tray');
+    tr.innerHTML = '<span class="tray-tag">🩹 תיקון:</span>';
+    cur.opts.forEach(function (txt, idx) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sticker ' + (ok && idx === cur.okIdx ? 's-g selected' : 's-y');
+      b.textContent = txt;
+      b.addEventListener('click', function () {
+        if (idx === cur.okIdx) { s6Fixed[s6Cur] = true; drawS6(); }
+        else setS6Box('bad', '<span class="st-t c-bad">עדיין שגיאה!</span>חפשו שם מדויק, סוגריים עגולים <span class="ci">()</span> ונקודה־פסיק <span class="ci">;</span>.');
+      });
+      tr.appendChild(b);
+    });
+
+    $('s6Svg').innerHTML =
+      '<rect x="14" y="8" width="272" height="68" rx="11" class="' + (ok ? 'p-3' : 'p-2') + ' ink"/>' +
+      '<rect x="24" y="16" width="252" height="52" rx="7" class="f-surf ink"/>' +
+      '<text x="150" y="38" font-size="16" font-weight="700" text-anchor="middle" fill="' + (ok ? 'var(--hv-ok)' : 'var(--hv-bad)') + '">' + (ok ? '✓ תקין' : '✗ שגיאה') + '</text>' +
+      '<text x="150" y="59" font-size="11.5" font-weight="600" text-anchor="middle" fill="currentColor">' + (ok ? 'הקריאה תוקנה!' : cur.err) + '</text>';
+
+    if (ok) setS6Box('ok', '<span class="st-t c-ok">תוקן!</span>' + cur.why);
+    else setS6Box('', 'הדביקו מהמגש את הקריאה התקינה.');
+  }
+
+  /* ==================== מסך 7: תוכנית מלאה ==================== */
+  var s7Body = null, s7Slots = [null, null, null], s7State = null;
+  var setS7Box = makeStableBox('s7Box', [
+    '<span class="st-t c-ok">הקפטריה פועלת!</span>השלמתם את <span class="ci">MakeJuice()</span> וקראתם ל־3 הפעולות בסדר הנכון.',
+    '<span class="st-t c-bad">קריאה עצמית אינסופית!</span>אם <span class="ci">MakeJuice</span> קוראת לעצמה בלי סוף היא תיתקע — בחרו את שורת ההדפסה.'
+  ]);
+
+  function drawS7() {
+    var c = L(), exp = ['toast', 'juice', 'receipt'];
+    $('s7JuiceLbl').textContent = c.fnJuice + '()';
+    $('s7MainHdr').textContent = c.mainName + '()';
+
+    var bt = $('s7BodyTray');
+    bt.innerHTML = '<span class="tray-tag">🧩 גוף <span class="ci">' + c.fnJuice + '</span>:</span>';
+    [
+      { id: 'ok',    txt: c.pr + '("Juice!");', cls: 's-g' },
+      { id: 'empty', txt: '// ריק', cls: 's-y' },
+      { id: 'bad',   txt: c.fnJuice + '();', cls: 's-p' }
+    ].forEach(function (op) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sticker ' + op.cls + (s7Body === op.id ? ' selected' : '');
+      b.textContent = op.txt;
+      b.addEventListener('click', function () { s7Body = op.id; s7State = null; drawS7(); });
+      bt.appendChild(b);
+    });
+
+    var cmap = { toast: '🥪 ' + c.fnToast, juice: '🧃 ' + c.fnJuice, receipt: '🧾 ' + c.fnReceipt };
+    var sl = $('s7Slots');
+    sl.innerHTML = '';
+    s7Slots.forEach(function (cid, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'call-slot' + (cid ? ' filled' : '') + (s7State === 'ok' ? ' ok' : (s7State === 'bad' && cid !== exp[i] ? ' bad' : ''));
+      b.innerHTML = '<span>' + (i + 1) + '. ' + (cid ? cmap[cid] : '...') + '</span><span>' + (cid ? '×' : '') + '</span>';
+      b.addEventListener('click', function () {
+        if (!s7Slots[i]) return;
+        s7Slots[i] = null; s7State = null; drawS7();
+      });
+      sl.appendChild(b);
+    });
+
+    var ct = $('s7CallTray');
+    ct.innerHTML = '<span class="tray-tag">🧩 קריאות:</span>';
+    [
+      { id: 'toast',   txt: '🥪 ' + c.fnToast + '()',   cls: 's-y' },
+      { id: 'juice',   txt: '🧃 ' + c.fnJuice + '()',   cls: 's-p' },
+      { id: 'receipt', txt: '🧾 ' + c.fnReceipt + '()', cls: 's-g' }
+    ].forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sticker ' + it.cls;
+      b.textContent = it.txt;
+      b.disabled = s7Slots.indexOf(it.id) >= 0;
+      b.addEventListener('click', function () {
+        var idx = s7Slots.indexOf(null);
+        if (idx < 0) return;
+        s7Slots[idx] = it.id; s7State = null; drawS7();
+      });
+      ct.appendChild(b);
+    });
+
+    var hasT = s7State === 'ok' || s7Slots.indexOf('toast') >= 0;
+    var hasJ = s7State === 'ok' || (s7Body === 'ok' && s7Slots.indexOf('juice') >= 0);
+    var hasR = s7State === 'ok' || s7Slots.indexOf('receipt') >= 0;
+    var m = '<rect x="14" y="78" width="292" height="16" rx="5" class="' + (s7State === 'ok' ? 'p-3' : 'p-1') + ' ink"/>';
+    m += '<g transform="translate(34 22)" opacity="' + (hasT ? '1' : '.24') + '"><rect x="0" y="0" width="52" height="54" rx="9" class="p-y ink"/><polygon points="10,15 42,15 37,34 15,34" class="f-c4 ink"/><text x="26" y="48" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">טוסט</text></g>';
+    m += '<g transform="translate(134 18)" opacity="' + (hasJ ? '1' : '.24') + '"><line x1="34" y1="-6" x2="26" y2="12" stroke="var(--hv-c1)" stroke-width="2.8" stroke-linecap="round"/><polygon points="6,8 46,8 40,58 12,58" class="f-surf ink"/>' + (hasJ ? '<polygon points="9,20 43,20 39,56 13,56" class="f-c2 anim-pop"/>' : '') + '<text x="26" y="48" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">מיץ</text></g>';
+    m += '<g transform="translate(232 20)" opacity="' + (hasR ? '1' : '.24') + '"><path d="M0 0 H50 V56 L42 51 L34 56 L25 51 L17 56 L8 51 L0 56 Z" class="f-surf ink"/><path d="M9 14 H41 M9 24 H41 M9 34 H30" class="ink" fill="none"/><text x="25" y="48" font-size="10" font-weight="700" text-anchor="middle" fill="var(--hv-ok)">קבלה</text></g>';
+    $('s7Svg').innerHTML = m;
+  }
+  $('s7RunBtn').addEventListener('click', function () {
+    var c = L(), exp = ['toast', 'juice', 'receipt'];
+    var callsOk = exp.every(function (id, i) { return s7Slots[i] === id; });
+    if (s7Body === 'bad') {
+      s7State = 'bad';
+      setS7Box('bad', function () { var c = L(); return '<span class="st-t c-bad">קריאה עצמית אינסופית!</span>אם <span class="ci">' + c.fnJuice + '</span> קוראת לעצמה בלי סוף היא תיתקע — בחרו את שורת ההדפסה.'; });
+    } else if (s7Body === 'ok' && callsOk) {
+      s7State = 'ok';
+      setS7Box('ok', function () { var c = L(); return '<span class="st-t c-ok">הקפטריה פועלת!</span>השלמתם את <span class="ci">' + c.fnJuice + '()</span> וקראתם ל־3 הפעולות בסדר הנכון.'; });
+    } else {
+      s7State = 'bad';
+      setS7Box('bad', '<span class="st-t c-bad">חסר חלק בהזמנה.</span>בחרו הדפסת מיץ לגוף, ושבצו: 🥪 ← 🧃 ← 🧾.');
+    }
+    drawS7();
+  });
+  $('s7ResetBtn').addEventListener('click', function () {
+    s7Body = null; s7Slots = [null, null, null]; s7State = null; drawS7();
+    setS7Box('', 'בחרו גוף לפעולה, שבצו 3 קריאות ולחצו <span class="ci">▶</span>.');
+  });
+
+  /* סנכרון Java / C#: המתג בסרגל התחתון של האפליקציה */
+  function syncLang() {
+    drawS1(); drawS2(); drawS3(); drawS4(); drawS5(); drawS6(); drawS7();
+    boxes.forEach(function (redraw) { redraw(); });
+  }
+  if (S && S.onLang) S.onLang(function (l) { if (l === lang) return; lang = l; syncLang(); });
+  if (window.HevantiStage && window.HevantiStage.onChange) {
+    window.HevantiStage.onChange(function () { clearTimers(); $('s3PlayBtn').disabled = false; });
+  }
+
+  setS1Box('', 'לחצו <span class="ci">▶</span> בלי קריאה, ואז הדביקו קריאה והריצו שוב.');
+  setS4Box('', 'שבצו 5 מדבקות לפי הסדר ולחצו <span class="ci">✓</span> לבדיקה.');
+  setS5Box('', 'שבצו 4 מדבקות קריאה לפי הפתק ולחצו <span class="ci">▶</span>.');
+  setS7Box('', 'בחרו גוף לפעולה, שבצו 3 קריאות ולחצו <span class="ci">▶</span>.');
+  syncLang();
+})();
+</script>
+
+
+</body></html>
