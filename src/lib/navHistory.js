@@ -64,7 +64,7 @@ function restore(y) {
   const step = () => {
     if (stop) return;
     scrollToY(y); tries += 1;
-    if (Math.abs(getScrollY() - y) > 2 && tries < 30) setTimeout(step, 50);
+    if (Math.abs(getScrollY() - y) > 2 && tries < 60) setTimeout(step, 50);
   };
   step();
 }

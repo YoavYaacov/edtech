@@ -83,15 +83,20 @@ html{font-size:calc(100% * var(--hv-font-scale))}
 `.replace(/\n/g, '').trim();
 
 export const MAX_PROGRESS_BYTES = 64 * 1024;
+export const CODE_LANGS = ['java', 'csharp'];
+// A course or enrollment language as the lessons know it (anything else, or nothing, is Java).
+export const normalizeCodeLang = (v) => (v === 'csharp' ? 'csharp' : 'java');
 export const MIN_FRAME_HEIGHT = 200;
 export const MAX_FRAME_HEIGHT = 40000;
 
-// Runs inside the lesson. Exposes window.Hevanti = { progress.get/set, scrollTo(elOrY), viewportHeight, display, stageProgress }.
+// Runs inside the lesson. Exposes window.Hevanti = { progress.get/set, scrollTo(elOrY), viewportHeight, display, stageProgress,
+// codeLang.get/set ('java' | 'csharp': the code language the app remembers for this user and course), done() (the lesson's
+// ✓ on its last step: the app goes back to where the user came from) }.
 // Stage lessons (<meta name="hevanti-stage" content="1">) keep the current step next to the lesson's own value:
 // stored { __hvStage: 1, s: {step, seen}, v: <lesson value> }; Hevanti.progress still reads and writes only <lesson value>.
 // --hv-vh (CSS var) = visible height available to the lesson: use it instead of 100vh (avoids height feedback loops).
 const BRIDGE = `(function(){
-var INIT=__INIT__,P=window.parent,STG=INIT.stage===true,raw=INIT.progress,progress=raw,sp=null;
+var INIT=__INIT__,P=window.parent,STG=INIT.stage===true,raw=INIT.progress,progress=raw,sp=null,CL=INIT.codeLang==='csharp'?'csharp':'java';
 if(STG&&raw&&typeof raw==='object'&&raw.__hvStage===1){progress=raw.v===undefined?null:raw.v;sp=raw.s===undefined?null:raw.s;}
 function post(m){m.hevanti=1;m.token=INIT.token;P.postMessage(m,'*');}
 function clone(v){return v===undefined?null:JSON.parse(JSON.stringify(v));}
@@ -107,6 +112,8 @@ window.Hevanti=Object.freeze({version:1,
 progress:Object.freeze({get:function(){return clone(progress);},set:function(v){progress=clone(v);saveP();}}),
 stageProgress:STG?Object.freeze({get:function(){return clone(sp);},set:function(v){sp=clone(v);saveP();}}):null,
 scrollTo:function(t){var y=typeof t==='number'?t:(t&&t.getBoundingClientRect?t.getBoundingClientRect().top+window.pageYOffset:0);post({type:'scroll',y:y});},
+codeLang:Object.freeze({get:function(){return CL;},set:function(v){if(v!=='java'&&v!=='csharp'||v===CL)return;CL=v;post({type:'codeLang',value:v});}}),
+done:function(){post({type:'done'});},
 viewportHeight:function(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hv-vh'))||INIT.vh;},\ndisplay:Object.freeze({get:function(){return clone(cur);},onChange:function(f){if(typeof f==='function')subs.push(f);}})});
 window.addEventListener('message',function(e){var d=e.data;if(!(e.source===P&&d&&d.hevanti===1&&d.token===INIT.token))return;if(d.type==='viewport'&&typeof d.vh==='number')setVh(d.vh);else if(d.type==='display'&&INIT.display)applyDisplay(d.value);});
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a');if(!a)return;e.preventDefault();var h=a.getAttribute('href');if(h&&h.charAt(0)==='#'&&h.length>1){var el=document.getElementById(decodeURIComponent(h.slice(1)));if(el)window.Hevanti.scrollTo(el);}},true);
@@ -156,6 +163,8 @@ export function readFrameMessage(event, frameWindow, token) {
     return { type: 'progress', value: d.value ?? null };
   }
   if (d.type === 'scroll' && Number.isFinite(d.y)) return { type: 'scroll', y: Math.max(0, d.y) };
+  if (d.type === 'codeLang' && CODE_LANGS.includes(d.value)) return { type: 'codeLang', value: d.value };
+  if (d.type === 'done') return { type: 'done' };
   return null;
 }
 

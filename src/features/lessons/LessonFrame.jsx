@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { buildSrcdoc, displayMessage, isStageLesson, newToken, readFrameMessage, SANDBOX } from './lessonSandbox';
+import { buildSrcdoc, displayMessage, isStageLesson, newToken, normalizeCodeLang, readFrameMessage, SANDBOX } from './lessonSandbox';
 import { useDisplayPrefs } from '../../lib/useDisplayPrefs';
 import { resolveTheme } from '../../lib/displayPrefs';
 import { readProgress, writeProgress } from './lessonProgress';
@@ -45,9 +45,12 @@ export function stageHeight(frame, fill) {
 //   html          stored, sanitised bundle
 //   storageKey    local progress key (user + lesson + published version). null = no progress (previews)
 //   fill          stage lessons only: fill the rest of the screen (the student's page) instead of a preview height
+//   codeLang      'java' | 'csharp': the code language a bilingual lesson opens in (read once per load)
+//   onCodeLang    (lang) => void: the user switched language inside the lesson (the page remembers it)
+//   onDone        () => void: the user pressed the ✓ on the lesson's last step
 // Stage lessons (<meta name="hevanti-stage" content="1">, "interactive TV") are the exception: the frame is sized to the
 // screen, the lesson shows one step at a time inside it, and its height/scroll messages are ignored.
-export default function LessonFrame({ html, storageKey = null, title, fill = false }) {
+export default function LessonFrame({ html, storageKey = null, title, fill = false, codeLang = 'java', onCodeLang, onDone }) {
   const ref = useRef(null);
   const token = useMemo(() => newToken(), [html, storageKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [height, setHeight] = useState(null);
@@ -59,9 +62,12 @@ export default function LessonFrame({ html, storageKey = null, title, fill = fal
   const display = { theme: resolveTheme(prefs), font: prefs.font, contrast: prefs.contrast, soft: prefs.soft, reading: prefs.reading, motion: prefs.motion };
   const displayRef = useRef(display);
   displayRef.current = display;
+  // the language and the callbacks are not dependencies of srcDoc either: the lesson owns the language once it is open
+  const langRef = useRef(codeLang); langRef.current = codeLang;
+  const cbRef = useRef({ onCodeLang, onDone }); cbRef.current = { onCodeLang, onDone };
   // progress is read ONCE per bundle/version: the frame owns it afterwards
   const srcDoc = useMemo(
-    () => buildSrcdoc(html, { token, progress: storageKey ? readProgress(storageKey) : null, vh: window.innerHeight, display: displayRef.current }),
+    () => buildSrcdoc(html, { token, progress: storageKey ? readProgress(storageKey) : null, vh: window.innerHeight, display: displayRef.current, codeLang: normalizeCodeLang(langRef.current) }),
     [html, token, storageKey],
   );
 
@@ -71,6 +77,8 @@ export default function LessonFrame({ html, storageKey = null, title, fill = fal
       if (!msg) return;
       if (msg.type === 'height') { if (!stage) setHeight(msg.h); }
       else if (msg.type === 'progress') { if (storageKey) writeProgress(storageKey, msg.value); }
+      else if (msg.type === 'codeLang') cbRef.current.onCodeLang?.(msg.value);
+      else if (msg.type === 'done') cbRef.current.onDone?.();
       else if (msg.type === 'scroll' && !stage) {
         const f = ref.current; if (!f) return;
         const sp = scrollParent(f);

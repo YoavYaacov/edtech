@@ -59,8 +59,8 @@ describe('stage lessons ("interactive TV")', () => {
     expect(visible(steps)).toBe(1);
     window.HevantiStage.go(4);
     expect(visible(steps)).toBe(4);
-    expect(next.disabled).toBe(true);
-    expect(next.getAttribute('aria-label')).toBe('סוף השיעורון');
+    expect(next.disabled).toBe(false);   // the ✓ finishes the lesson
+    expect(next.getAttribute('aria-label')).toBe('סיום השיעורון');
   });
   it('arrow keys move in reading direction (RTL), but not while typing in a field', () => {
     const steps = mountStage(3);
