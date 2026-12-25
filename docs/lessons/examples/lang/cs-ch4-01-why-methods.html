@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="hevanti-display" content="1">
+<meta name="hevanti-stage" content="1">
+<meta name="hevanti-code-langs" content="java,csharp">
+<title>למה צריך פעולות? · הקפטריה של בית הספר</title>
+
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--hv-font, "Rubik", "Segoe UI", "Arial Hebrew", Arial, sans-serif);
+    font-size: 1rem;
+    line-height: var(--hv-lh, 1.5);
+    color: var(--hv-text);
+  }
+  .hv-step {
+    max-width: 64rem;
+    margin: auto;
+    background: var(--hv-surface);
+    border: 1px solid var(--hv-border);
+    border-radius: 1.25rem;
+    padding: clamp(.85rem, 2vw, 1.35rem);
+  }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(1.38rem, 2.5vw, 1.82rem); line-height: 1.22; }
+  h2 { font-size: clamp(1.22rem, 2.2vw, 1.58rem); line-height: 1.25; }
+  .lead { font-size: .96rem; margin: .35rem 0 .65rem; max-width: 48rem; }
+  .muted { color: var(--hv-muted); font-size: .85rem; }
+
+  /* כותרת שלב אחידה */
+  .step-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+  }
+
+  /* בידוד LTR לקוד ושמות באנגלית */
+  .code-inl, .code-box {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: var(--hv-font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-variant-numeric: tabular-nums;
+  }
+  .code-inl {
+    display: inline-block;
+    padding: .02rem .35rem;
+    border-radius: .35rem;
+    background: var(--hv-sunken);
+    font-size: .92em;
+    font-weight: 600;
+  }
+  .code-box {
+    text-align: left;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    border-radius: .85rem;
+    padding: .55rem .75rem;
+    font-size: .84rem;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .kw { color: var(--hv-c5); font-weight: 700; }
+  .fn { color: var(--hv-c1); font-weight: 700; }
+  .str { color: var(--hv-c2); }
+  .cm { color: var(--hv-muted); }
+
+  /* פריסות יציבות */
+  .split-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  .stack { display: grid; gap: .55rem; min-width: 0; }
+  @media (max-width: 42rem) {
+    .split-top { grid-template-columns: 1fr; gap: .65rem; }
+    .lead { font-size: .92rem; margin: .28rem 0 .5rem; }
+  }
+
+  /* Zero Layout Shift: תיבת משוב בגובה קבוע למקסימום */
+  .stable-box {
+    display: grid;
+    border-radius: .85rem;
+    padding: .6rem .85rem;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    text-align: start;
+    font-size: .92rem;
+    transition: background-color .2s ease, border-color .2s ease;
+  }
+  .stable-box > * { grid-area: 1 / 1; }
+  .stable-ghost { visibility: hidden; pointer-events: none; user-select: none; }
+  .stable-box.ok {
+    background: color-mix(in srgb, var(--hv-ok) 14%, var(--hv-surface));
+    border-color: var(--hv-ok);
+  }
+  .stable-box.warn {
+    background: color-mix(in srgb, var(--hv-warn) 22%, var(--hv-surface));
+    border-color: var(--hv-warn);
+  }
+  .stable-box.bad {
+    background: color-mix(in srgb, var(--hv-bad) 13%, var(--hv-surface));
+    border-color: var(--hv-bad);
+  }
+  .st-t { display: block; font-weight: 700; margin-bottom: .1rem; }
+  .c-ok { color: var(--hv-ok); }
+  .c-bad { color: var(--hv-bad); }
+  .c-warn { color: color-mix(in srgb, var(--hv-warn) 65%, var(--hv-text)); }
+  .c1 { color: var(--hv-c1); }
+  .c5 { color: var(--hv-c5); }
+
+  /* כפתורים ותגיות */
+  .row { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+  .btn {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding: .35rem .85rem;
+    border-radius: .8rem;
+    border: 1px solid var(--hv-border);
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    transition: background-color .16s ease, border-color .16s ease, transform .12s ease;
+  }
+  .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--hv-primary) 9%, var(--hv-surface)); }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.primary { background: var(--hv-primary); color: var(--hv-on-primary); border-color: var(--hv-primary); }
+  .btn.warm {
+    background: color-mix(in srgb, var(--hv-warn) 24%, var(--hv-surface));
+    border-color: color-mix(in srgb, var(--hv-warn) 66%, var(--hv-border));
+    font-weight: 600;
+  }
+  .btn.pulse-next {
+    border-color: var(--hv-warn);
+    background: color-mix(in srgb, var(--hv-warn) 22%, var(--hv-surface));
+    font-weight: 600;
+  }
+  button:focus-visible { outline: .18rem solid var(--hv-focus); outline-offset: .14rem; }
+
+  .pills { display: flex; flex-wrap: wrap; gap: .38rem; }
+  .pill {
+    padding: .2rem .7rem;
+    border-radius: 999rem;
+    font-size: .84rem;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    font-weight: 500;
+  }
+  .pill.warm {
+    background: color-mix(in srgb, var(--hv-warn) 25%, var(--hv-surface));
+    border-color: color-mix(in srgb, var(--hv-warn) 62%, var(--hv-border));
+    font-weight: 600;
+  }
+  .pill.done {
+    background: color-mix(in srgb, var(--hv-ok) 18%, var(--hv-surface));
+    border-color: var(--hv-ok);
+    font-weight: 600;
+  }
+  button.pill { font: inherit; font-size: .85rem; color: var(--hv-text); cursor: pointer; min-height: 2.3rem; }
+
+  /* אזור שרטוטי SVG ואיורים מונפשים */
+  figure {
+    margin: 0;
+    padding: .5rem;
+    background: var(--hv-figure-bg);
+    color: var(--hv-figure-ink);
+    border: 1px solid var(--hv-border);
+    border-radius: 1rem;
+    min-width: 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: calc(var(--hv-stage-h, 34rem) * .43);
+    margin: auto;
+  }
+  @media (max-width: 42rem) { figure svg { max-height: 10.5rem; } }
+  figcaption { font-size: .83rem; color: var(--hv-muted); text-align: center; margin-top: .28rem; }
+  svg text { font-family: inherit; }
+
+  /* סגנונות וקטור אחידים לקפטריה */
+  .ink { stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .f-surf { fill: var(--hv-surface); }
+  .f-c1 { fill: var(--hv-c1); }
+  .f-c2 { fill: var(--hv-c2); }
+  .f-c3 { fill: var(--hv-c3); }
+  .f-c4 { fill: var(--hv-c4); }
+  .f-c5 { fill: var(--hv-c5); }
+  .p-y { fill: color-mix(in srgb, var(--hv-warn) 26%, var(--hv-figure-bg)); }
+  .p-1 { fill: color-mix(in srgb, var(--hv-c1) 18%, var(--hv-figure-bg)); }
+  .p-2 { fill: color-mix(in srgb, var(--hv-c2) 20%, var(--hv-figure-bg)); }
+  .p-3 { fill: color-mix(in srgb, var(--hv-c3) 22%, var(--hv-figure-bg)); }
+  .p-5 { fill: color-mix(in srgb, var(--hv-c5) 18%, var(--hv-figure-bg)); }
+
+  @keyframes popIn { 0% { transform: scale(.75); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: none; opacity: 1; } }
+  @keyframes steamRise { 0% { transform: translateY(4px); opacity: .2; } 50% { opacity: .85; } 100% { transform: translateY(-6px); opacity: .15; } }
+  @keyframes sauceDrop { 0% { transform: translateY(-6px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .anim-pop { animation: popIn .32s ease both; transform-box: fill-box; transform-origin: center; }
+  .anim-steam { animation: steamRise 1.6s ease-in-out infinite; }
+  .anim-sauce { animation: sauceDrop .35s ease both; }
+
+  /* שלב 1: לוג קוד חי בגובה יציב */
+  .code-log {
+    height: 11.4rem;
+    overflow-y: auto;
+    direction: ltr;
+    text-align: left;
+    font-family: var(--hv-font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-size: .8rem;
+    line-height: 1.42;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    border-radius: .8rem;
+    padding: .5rem .65rem;
+  }
+  .log-line { white-space: nowrap; }
+  .log-head { color: var(--hv-muted); font-weight: 700; margin-top: .2rem; }
+  .log-head:first-child { margin-top: 0; }
+
+  /* שלב 2: שורות קוד לחיצות לזיהוי דפוס */
+  .pick-code {
+    direction: ltr;
+    text-align: left;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    border-radius: .9rem;
+    padding: .45rem;
+    display: grid;
+    gap: .22rem;
+    font-family: var(--hv-font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-size: .82rem;
+  }
+  .pick-line {
+    width: 100%;
+    text-align: left;
+    direction: ltr;
+    min-height: 2.15rem;
+    padding: .2rem .6rem;
+    border-radius: .5rem;
+    border: 1px solid transparent;
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    font: inherit;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .pick-line:hover { border-color: var(--hv-primary); }
+  .pick-line.hit {
+    background: color-mix(in srgb, var(--hv-warn) 26%, var(--hv-surface));
+    border-color: var(--hv-warn);
+    font-weight: 700;
+  }
+  .pick-line.miss {
+    background: color-mix(in srgb, var(--hv-bad) 13%, var(--hv-surface));
+    border-color: var(--hv-bad);
+  }
+  .pick-line.static {
+    background: transparent;
+    color: var(--hv-muted);
+    cursor: default;
+    min-height: 1.6rem;
+    font-size: .78rem;
+  }
+
+  /* שלב 3: כרטיס מתכון + קריאות מקושרות */
+  .recipe-card {
+    background: color-mix(in srgb, var(--hv-warn) 18%, var(--hv-surface));
+    border: 2px solid color-mix(in srgb, var(--hv-warn) 62%, var(--hv-border));
+    border-radius: 1rem;
+    padding: .65rem .85rem;
+    transition: box-shadow .2s ease, transform .2s ease;
+  }
+  .recipe-card.glow {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--hv-warn) 45%, transparent);
+  }
+  .call-chip {
+    display: block;
+    width: 100%;
+    text-align: left;
+    direction: ltr;
+    min-height: 2.3rem;
+    padding: .25rem .65rem;
+    border-radius: .55rem;
+    border: 1px solid var(--hv-border);
+    background: var(--hv-surface);
+    color: var(--hv-c1);
+    font-family: var(--hv-font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-size: .88rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin: .22rem 0;
+  }
+  .call-chip.active {
+    background: color-mix(in srgb, var(--hv-warn) 28%, var(--hv-surface));
+    border-color: var(--hv-warn);
+  }
+
+  /* שלב 4: מצב השוואת תחזוקה */
+  .mode-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .order-edit-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+
+  /* שלב 5: כרטיס תרחיש */
+  .scenario-card {
+    background: color-mix(in srgb, var(--hv-warn) 16%, var(--hv-surface));
+    border: 1.5px solid color-mix(in srgb, var(--hv-warn) 50%, var(--hv-border));
+    border-radius: 1rem;
+    padding: .75rem .95rem;
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+  }
+  .scenario-card svg { width: 4rem; height: 4rem; flex-shrink: 0; }
+  .choice-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+  @media (max-width: 36rem) { .choice-3 { grid-template-columns: 1fr; } }
+
+  /* שלב 6: משבצות סדר ביצוע */
+  .order-slots {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .45rem;
+  }
+  @media (max-width: 38rem) { .order-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .slot-btn {
+    min-height: 3.35rem;
+    padding: .4rem .5rem;
+    border-radius: .85rem;
+    border: 1.5px dashed var(--hv-border);
+    background: var(--hv-sunken);
+    color: var(--hv-muted);
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    text-align: center;
+  }
+  .slot-btn.filled {
+    border-style: solid;
+    border-color: var(--hv-primary);
+    background: color-mix(in srgb, var(--hv-primary) 12%, var(--hv-surface));
+    color: var(--hv-text);
+  }
+  .slot-btn.ok { border-color: var(--hv-ok); background: color-mix(in srgb, var(--hv-ok) 15%, var(--hv-surface)); }
+  .slot-btn.bad { border-color: var(--hv-bad); background: color-mix(in srgb, var(--hv-bad) 14%, var(--hv-surface)); }
+
+  /* שלב 7: חלוקת תהליך לפעולות עצמאיות */
+  .block-card {
+    background: color-mix(in srgb, var(--hv-warn) 18%, var(--hv-surface));
+    border: 1.5px solid color-mix(in srgb, var(--hv-warn) 58%, var(--hv-border));
+    border-radius: .95rem;
+    padding: .65rem .85rem;
+  }
+  .stations-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .5rem;
+  }
+  @media (max-width: 38rem) { .stations-grid { grid-template-columns: 1fr; } }
+  .station-box {
+    border-radius: .85rem;
+    padding: .55rem .65rem;
+    border: 1.5px solid var(--hv-border);
+    background: var(--hv-sunken);
+    text-align: center;
+    display: grid;
+    gap: .25rem;
+  }
+  .station-box.done {
+    border-color: var(--hv-ok);
+    background: color-mix(in srgb, var(--hv-ok) 13%, var(--hv-surface));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+  html:not([data-hv-lang=csharp]) [data-lang=csharp],html[data-hv-lang=csharp] [data-lang=java]{display:none!important}
+</style>
+</head><body>
+<main>
+
+  <!-- ==================== מסך 1: הכנת 3 טוסטים בחזרה ידנית ==================== -->
+  <section class="hv-step" data-title="3 טוסטים" data-hv-code="1">
+    <div class="step-head">
+      <h1>למה צריך פעולות? · הקפטריה</h1>
+    </div>
+    <p class="lead">ההפסקה התחילה ויש 3 הזמנות טוסט. הכינו את כל שלושת הטוסטים לפי הסדר (לחם ← גבינה ← קלייה) וראו מה קורה לקוד בצד.</p>
+
+    <div class="split-top">
+      <div class="stack">
+        <figure>
+          <svg id="s1Svg" viewBox="0 0 320 185" role="img" aria-label="עמדת טוסטר בקפטריה עם מגש הזמנות"></svg>
+          <figcaption id="s1Cap">הזמנה 1 מתוך 3 · מוכנים: 0</figcaption>
+        </figure>
+        <div class="row" role="group" aria-label="שלבי הכנת טוסט">
+          <button type="button" class="btn pulse-next" id="s1B0">1. הנח לחם</button>
+          <button type="button" class="btn" id="s1B1">2. הוסף גבינה</button>
+          <button type="button" class="btn" id="s1B2">3. קלה בטוסטר</button>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="code-log" id="s1Log" aria-live="polite"></div>
+        <div class="stable-box" id="s1Box" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 2: זיהוי ההוראות שחוזרות ==================== -->
+  <section class="hv-step" data-title="זיהוי חזרות" data-hv-code="1">
+    <div class="step-head">
+      <h2>אילו הוראות חוזרות בדיוק?</h2>
+    </div>
+    <p class="lead">לפניכם הקוד של שתי הזמנות בקפטריה. לחצו על <strong>3 ההוראות שחוזרות בדיוק אותו דבר</strong> בכל הכנת טוסט (היזהרו מהשורות שמשתנות בין הזמנה להזמנה).</p>
+
+    <div class="split-top">
+      <div class="pick-code" id="s2Code" role="group" aria-label="בחירת שורות קוד חוזרות"></div>
+      <div class="stack">
+        <figure>
+          <svg id="s2Svg" viewBox="0 0 280 155" role="img" aria-label="המחשת זיהוי הדפוס החוזר בשתי הזמנות"></svg>
+          <figcaption>דפוס קבוע = מועמד מושלם להפוך לפעולה</figcaption>
+        </figure>
+        <div class="pills">
+          <span class="pill warm" id="s2Count">זוהו: 0 / 3 הוראות חוזרות</span>
+        </div>
+        <div class="stable-box" id="s2Box" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 3: איגוד למתכון קבוע prepareToast ==================== -->
+  <section class="hv-step" data-title="אריזה למתכון" data-hv-code="1">
+    <div class="step-head">
+      <h2>אורזים למתכון אחד: <span class="code-inl" id="s3NameHead">prepareToast</span></h2>
+    </div>
+    <p class="lead">במקום לכתוב 9 שורות שוב ושוב, תולים על קיר הקפטריה מתכון קבוע בשם <span class="code-inl" id="s3NameLead">prepareToast</span> וקוראים לו 3 פעמים.</p>
+
+    <div class="stack">
+      <div class="row">
+        <button type="button" class="btn primary" id="s3PackBtn">ארוז 9 שורות לפעולה אחת</button>
+        <span class="pill warm" id="s3Metric">לפני: 9 שורות משוכפלות</span>
+      </div>
+
+      <div class="split-top">
+        <div class="stack">
+          <strong class="muted" id="s3LeftTitle">התוכנית הראשית:</strong>
+          <div id="s3MainArea"></div>
+        </div>
+        <div class="stack">
+          <strong class="muted" id="s3RightTitle">קיר המתכונים בקפטריה:</strong>
+          <div class="recipe-card" id="s3RecipeCard"></div>
+        </div>
+      </div>
+
+      <div class="stable-box" id="s3Box" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 4: שינוי המתכון במקום אחד ==================== -->
+  <section class="hv-step" data-title="שינוי אחד" data-hv-code="1">
+    <div class="step-head">
+      <h2>הטבח משדרג: מוסיפים רוטב פיצה!</h2>
+    </div>
+    <p class="lead">התלמידים מבקשים רוטב פיצה בכל טוסט. בדקו כמה מקומות צריך לשנות בקוד משוכפל לעומת קוד עם פעולה.</p>
+
+    <div class="split-top">
+      <figure>
+        <svg id="s4Svg" viewBox="0 0 320 175" role="img" aria-label="שלושה מגשי טוסט בקפטריה המציגים אם הוסף רוטב פיצה לכל טוסט"></svg>
+        <figcaption>יעד: רוטב פיצה בכל שלוש ההזמנות</figcaption>
+      </figure>
+
+      <div class="stack">
+        <div class="mode-tabs" role="group" aria-label="מצב קוד">
+          <button type="button" class="btn warm" id="s4ModeDup">בלי פעולה (משוכפל)</button>
+          <button type="button" class="btn" id="s4ModeFn">עם פעולה</button>
+        </div>
+
+        <div id="s4Controls"></div>
+        <div class="code-box" id="s4Code" style="font-size:.8rem"></div>
+        <div class="stable-box" id="s4Box" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 5: לולאה, פעולה או שתיהן? ==================== -->
+  <section class="hv-step" data-title="לולאה או פעולה" data-hv-code="1">
+    <div class="step-head">
+      <h2>לולאה, פעולה או שתיהן?</h2>
+    </div>
+    <p class="lead">גם לולאות וגם פעולות חוסכות כתיבה, אבל לכל אחת תפקיד אחר. התאימו כלי לכל משימה בקפטריה:</p>
+
+    <div class="stack">
+      <div class="pills" id="s5Pills" role="group" aria-label="בחירת תרחיש"></div>
+
+      <div class="scenario-card">
+        <svg id="s5Icon" viewBox="0 0 70 70" role="img" aria-label="אייקון תרחיש קפטריה"></svg>
+        <div class="stack" style="gap:.2rem">
+          <strong id="s5Title" style="font-size:1.02rem"></strong>
+          <p id="s5Desc" style="font-size:.94rem"></p>
+        </div>
+      </div>
+
+      <div class="choice-3" role="group" aria-label="בחירת כלי תכנות">
+        <button type="button" class="btn" data-tool="fn">רק פעולה</button>
+        <button type="button" class="btn" data-tool="loop">רק לולאה</button>
+        <button type="button" class="btn" data-tool="both">לולאה + פעולה</button>
+      </div>
+
+      <div class="code-box" id="s5Preview" style="min-height:4.4rem"></div>
+      <div class="stable-box" id="s5Box" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 6: סידור משימות הקפטריה לפי סדר ביצוע ==================== -->
+  <section class="hv-step" data-title="סדר המשימות">
+    <div class="step-head">
+      <h2>סדרו את תהליך ההזמנה</h2>
+    </div>
+    <p class="lead">לחצו על 4 תחנות הקפטריה לפי סדר הביצוע הנכון (לחיצה על משבצת מסירה אותה), ואז הפעילו את הקפטריה לבדיקה.</p>
+
+    <div class="stack">
+      <figure>
+        <svg id="s6Svg" viewBox="0 0 420 120" role="img" aria-label="מסלול ארבע תחנות הקפטריה להמחשת סדר ההזמנה"></svg>
+      </figure>
+
+      <div class="order-slots" id="s6Slots" aria-label="סדר המשימות שנבחר"></div>
+
+      <div class="row" id="s6Bank" role="group" aria-label="בנק משימות הקפטריה"></div>
+
+      <div class="row">
+        <button type="button" class="btn primary" id="s6RunBtn">▶ הפעל הזמנה</button>
+        <button type="button" class="btn" id="s6ResetBtn">נקה סדר</button>
+      </div>
+
+      <div class="stable-box" id="s6Box" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ==================== מסך 7: חלוקת תהליך ההזמנה לפעולות עצמאיות ==================== -->
+  <section class="hv-step" data-title="חלוקה לפעולות" data-hv-code="1">
+    <div class="step-head">
+      <h2>חלוקת הקפטריה לפעולות עצמאיות</h2>
+    </div>
+    <p class="lead">כל קטע קוד למטה שייך לתחנה אחרת בקפטריה. שייכו את 3 הקטעים לפעולות עצמאיות וקבלו תוכנית ראשית נקייה:</p>
+
+    <div class="stack">
+      <div class="block-card" id="s7Card">
+        <div class="row" style="justify-content:space-between;margin-bottom:.35rem">
+          <strong id="s7CardLabel">קטע 1 מתוך 3 לשיוך:</strong>
+          <button type="button" class="btn" id="s7ResetBtn" style="min-height:2.2rem;padding:.2rem .7rem;font-size:.86rem">איפוס</button>
+        </div>
+        <div class="code-box" id="s7Snippet"></div>
+      </div>
+
+      <div class="stations-grid" role="group" aria-label="שיוך לתחנת קפטריה">
+        <button type="button" class="station-box btn" data-st="toast" id="s7StToast" style="height:auto">
+          <span class="code-inl" id="s7LblToast">prepareToast()</span>
+          <span class="muted">תחנת הטוסטר</span>
+        </button>
+        <button type="button" class="station-box btn" data-st="price" id="s7StPrice" style="height:auto">
+          <span class="code-inl" id="s7LblPrice">calcPrice()</span>
+          <span class="muted">תחנת הקופה</span>
+        </button>
+        <button type="button" class="station-box btn" data-st="receipt" id="s7StReceipt" style="height:auto">
+          <span class="code-inl" id="s7LblReceipt">printReceipt()</span>
+          <span class="muted">מדפסת קבלות</span>
+        </button>
+      </div>
+
+      <div class="stable-box" id="s7Box" aria-live="polite"></div>
+    </div>
+  </section>
+
+</main>
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+
+  /* שפת התכנות (Java / C#) מגיעה מהאפליקציה, שגם זוכרת את הבחירה */
+  var S = window.HevantiStage;
+  var lang = 'java';
+  function readLang() { lang = (S && S.lang && S.lang() === 'csharp') ? 'cs' : 'java'; }
+  readLang();
+
+  function L() {
+    if (lang === 'cs') {
+      return {
+        pr: 'Console.WriteLine',
+        fnToast: 'PrepareToast',
+        fnPrice: 'CalcPrice',
+        fnReceipt: 'PrintReceipt',
+        fnOrder: 'TakeOrder',
+        mainHdr: 'public static void Main(string[] args)',
+        toastHdr: 'public static void PrepareToast()'
+      };
+    }
+    return {
+      pr: 'System.out.println',
+      fnToast: 'prepareToast',
+      fnPrice: 'calcPrice',
+      fnReceipt: 'printReceipt',
+      fnOrder: 'takeOrder',
+      mainHdr: 'public static void main(String[] args)',
+      toastHdr: 'public static void prepareToast()'
+    };
+  }
+
+  function makeStableBox(id, ghosts) {
+    var box = $(id);
+    box.innerHTML = '';
+    ghosts.forEach(function (g) {
+      var d = document.createElement('div');
+      d.className = 'stable-ghost';
+      d.setAttribute('aria-hidden', 'true');
+      d.innerHTML = g;
+      box.appendChild(d);
+    });
+    var live = document.createElement('div');
+    box.appendChild(live);
+    return function (tone, html) {
+      box.className = 'stable-box' + (tone ? ' ' + tone : '');
+      live.innerHTML = html;
+    };
+  }
+
+  /* =========================================================
+     מסך 1: הכנת 3 טוסטים בחזרה ידנית
+     ========================================================= */
+  var s1Done = 0, s1Step = 0; /* s1Done: 0..3 טוסטים, s1Step: 0=לחם,1=גבינה,2=קלייה */
+  var setS1Box = makeStableBox('s1Box', [
+    '<span class="st-t c-ok">3 טוסטים מוכנים — ו־9 שורות כמעט זהות!</span>שמתם לב? חזרנו על אותן 3 הוראות שוב ושוב. כשיהיו 30 הזמנות הקוד יהיה ארוך ומסורבל.',
+    '<span class="st-t c-bad">לא לפי הסדר!</span>קודם מניחים לחם, אחר כך מוסיפים גבינה, ורק בסוף קולים בטוסטר.'
+  ]);
+
+  function drawS1() {
+    var c = L();
+    var svg = $('s1Svg');
+    var breadIn = s1Step >= 1;
+    var cheeseIn = s1Step >= 2;
+    var toasting = s1Step === 0 && s1Done > 0;
+
+    var m = '';
+    /* דלפק */
+    m += '<rect x="10" y="148" width="300" height="24" rx="8" class="p-1 ink"/>';
+    /* טוסטר */
+    m += '<g transform="translate(30 48)">';
+    if (toasting) {
+      m += '<path d="M32 -8 Q26 -18 32 -26 M52 -8 Q46 -18 52 -26 M72 -8 Q66 -18 72 -26" fill="none" stroke="var(--hv-c2)" stroke-width="2.2" stroke-linecap="round" class="anim-steam"/>';
+    }
+    /* לחם וגבינה מציצים מעל הטוסטר */
+    if (breadIn) {
+      m += '<rect x="20" y="-12" width="64" height="32" rx="9" class="p-y ink anim-pop"/>';
+    }
+    if (cheeseIn) {
+      m += '<polygon points="26,-4 78,-4 72,14 32,14" class="f-c4 ink anim-pop"/>';
+    }
+    m += '<rect x="6" y="14" width="92" height="86" rx="14" class="p-5 ink"/>';
+    m += '<rect x="18" y="26" width="68" height="12" rx="5" class="f-surf ink"/>';
+    m += '<circle cx="80" cy="64" r="7" fill="' + (cheeseIn ? 'var(--hv-warn)' : 'var(--hv-c1)') + '" class="ink"/>';
+    m += '<text x="52" y="88" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor">טוסטר</text>';
+    m += '</g>';
+
+    /* מגש טוסטים מוכנים */
+    m += '<rect x="152" y="132" width="144" height="16" rx="6" class="f-surf ink"/>';
+    m += '<text x="224" y="34" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">מגש הזמנות מוכנות</text>';
+    for (var i = 0; i < 3; i++) {
+      var tx = 166 + i * 44;
+      if (i < s1Done) {
+        m += '<g transform="translate(' + tx + ' 82)" class="anim-pop">' +
+          '<rect x="0" y="0" width="34" height="44" rx="7" class="p-y ink"/>' +
+          '<path d="M5 14 L29 14 L25 28 L9 28 Z" class="f-c4 ink"/>' +
+          '<text x="17" y="40" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">#' + (i + 1) + '</text>' +
+          '</g>';
+      } else {
+        m += '<rect x="' + tx + '" y="82" width="34" height="44" rx="7" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-dasharray="4 3"/>';
+      }
+    }
+    svg.innerHTML = m;
+
+    /* עדכון כפתורים */
+    var btns = [$('s1B0'), $('s1B1'), $('s1B2')];
+    btns.forEach(function (b, idx) {
+      b.disabled = s1Done >= 3;
+      b.className = 'btn' + (s1Done < 3 && idx === s1Step ? ' pulse-next' : '');
+    });
+    $('s1Cap').textContent = s1Done >= 3
+      ? 'כל 3 הטוסטים מוכנים! (9 הוראות בוצעו)'
+      : 'הזמנה ' + (s1Done + 1) + ' מתוך 3 · מוכנים: ' + s1Done;
+
+    /* בניית לוג הקוד */
+    var lines = [];
+    var stepTexts = ['"Put bread"', '"Add cheese"', '"Toast!"'];
+    for (var o = 0; o < 3; o++) {
+      var count = o < s1Done ? 3 : (o === s1Done ? s1Step : 0);
+      if (count > 0) {
+        lines.push('<div class="log-head">// Order #' + (o + 1) + '</div>');
+        for (var j = 0; j < count; j++) {
+          lines.push('<div class="log-line">' + c.pr + '(<span class="str">' + stepTexts[j] + '</span>);</div>');
+        }
+      }
+    }
+    if (!lines.length) {
+      $('s1Log').innerHTML = '<span class="cm">// לחצו על שלבי ההכנה משמאל כדי לראות את הקוד נבנה...</span>';
+    } else {
+      $('s1Log').innerHTML = lines.join('');
+      $('s1Log').scrollTop = $('s1Log').scrollHeight;
+    }
+  }
+
+  function clickS1(idx) {
+    if (s1Done >= 3) return;
+    if (idx !== s1Step) {
+      setS1Box('bad', '<span class="st-t c-bad">לא לפי הסדר!</span>קודם מניחים לחם, אחר כך מוסיפים גבינה, ורק בסוף קולים בטוסטר.');
+      return;
+    }
+    s1Step++;
+    if (s1Step === 3) {
+      s1Done++;
+      s1Step = 0;
+      if (s1Done === 3) {
+        setS1Box('ok', '<span class="st-t c-ok">3 טוסטים מוכנים — ו־9 שורות כמעט זהות!</span>שמתם לב? חזרנו על אותן 3 הוראות שוב ושוב. כשיהיו 30 הזמנות הקוד יהיה ארוך ומסורבל.');
+      } else {
+        setS1Box('warn', '<span class="st-t c-warn">טוסט #' + s1Done + ' מוכן!</span>עכשיו הכינו גם את טוסט #' + (s1Done + 1) + ' — שימו לב איך אותן שורות משוכפלות בקוד.');
+      }
+    } else {
+      setS1Box('', 'מצוין, המשיכו לשלב הבא בהכנת טוסט #' + (s1Done + 1) + '.');
+    }
+    drawS1();
+  }
+  $('s1B0').addEventListener('click', function () { clickS1(0); });
+  $('s1B1').addEventListener('click', function () { clickS1(1); });
+  $('s1B2').addEventListener('click', function () { clickS1(2); });
+
+  /* =========================================================
+     מסך 2: זיהוי ההוראות שחוזרות בכל הכנה
+     ========================================================= */
+  var s2Found = { bread: false, cheese: false, toast: false };
+  var s2WrongIdx = -1;
+  var setS2Box = makeStableBox('s2Box', [
+    '<span class="st-t c-ok">זיהיתם את כל הדפוס החוזר!</span>שלוש ההוראות המודגשות בצהוב זהות בכל הזמנה — אותן בדיוק נארוז לפעולה אחת.',
+    '<span class="st-t c-bad">השורה הזו משתנה בין הזמנה להזמנה.</span>מספר ההזמנה (<span class="code-inl">#1</span> מול <span class="code-inl">#2</span>) שונה — חפשו את השורות הזהות לחלוטין.'
+  ]);
+
+  function drawS2() {
+    var c = L();
+    var items = [
+      { kind: 'unique', text: c.pr + '("Order #1");' },
+      { kind: 'bread',  text: c.pr + '("Put bread");' },
+      { kind: 'cheese', text: c.pr + '("Add cheese");' },
+      { kind: 'toast',  text: c.pr + '("Toast!");' },
+      { kind: 'sep',    text: '// --- next customer ---' },
+      { kind: 'unique', text: c.pr + '("Order #2");' },
+      { kind: 'bread',  text: c.pr + '("Put bread");' },
+      { kind: 'cheese', text: c.pr + '("Add cheese");' },
+      { kind: 'toast',  text: c.pr + '("Toast!");' }
+    ];
+    var wrap = $('s2Code');
+    wrap.innerHTML = '';
+    items.forEach(function (it, idx) {
+      if (it.kind === 'sep') {
+        var d = document.createElement('div');
+        d.className = 'pick-line static';
+        d.textContent = it.text;
+        wrap.appendChild(d);
+        return;
+      }
+      var b = document.createElement('button');
+      b.type = 'button';
+      var isHit = it.kind !== 'unique' && s2Found[it.kind];
+      b.className = 'pick-line' + (isHit ? ' hit' : (s2WrongIdx === idx ? ' miss' : ''));
+      b.innerHTML = '<span>' + it.text + '</span><span>' + (isHit ? '✓ חוזר' : '') + '</span>';
+      b.addEventListener('click', function () {
+        if (it.kind === 'unique') {
+          s2WrongIdx = idx;
+          setS2Box('bad', '<span class="st-t c-bad">השורה הזו משתנה בין הזמנה להזמנה.</span>מספר ההזמנה (<span class="code-inl">#1</span> מול <span class="code-inl">#2</span>) שונה — חפשו את השורות הזהות לחלוטין.');
+        } else {
+          s2WrongIdx = -1;
+          s2Found[it.kind] = true;
+          var n = (s2Found.bread ? 1 : 0) + (s2Found.cheese ? 1 : 0) + (s2Found.toast ? 1 : 0);
+          if (n === 3) {
+            setS2Box('ok', '<span class="st-t c-ok">זיהיתם את כל הדפוס החוזר!</span>שלוש ההוראות המודגשות בצהוב זהות בכל הזמנה — אותן בדיוק נארוז לפעולה אחת.');
+          } else {
+            setS2Box('warn', '<span class="st-t c-warn">בול! מצאתם הוראה חוזרת (' + n + ' מתוך 3).</span>סמנו את שאר ההוראות שחוזרות בדיוק אותו דבר.');
+          }
+        }
+        drawS2();
+      });
+      wrap.appendChild(b);
+    });
+
+    var cnt = (s2Found.bread ? 1 : 0) + (s2Found.cheese ? 1 : 0) + (s2Found.toast ? 1 : 0);
+    $('s2Count').textContent = 'זוהו: ' + cnt + ' / 3 הוראות חוזרות';
+    $('s2Count').className = 'pill ' + (cnt === 3 ? 'done' : 'warm');
+
+    /* SVG דפוס חזותי */
+    var bars = [
+      { key: 'bread',  lbl: 'לחם',   y: 34 },
+      { key: 'cheese', lbl: 'גבינה', y: 72 },
+      { key: 'toast',  lbl: 'קלייה', y: 110 }
+    ];
+    var m = '<rect x="12" y="14" width="108" height="128" rx="10" class="p-1 ink"/>' +
+            '<rect x="160" y="14" width="108" height="128" rx="10" class="p-1 ink"/>' +
+            '<text x="66" y="28" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor">הזמנה 1</text>' +
+            '<text x="214" y="28" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor">הזמנה 2</text>';
+    bars.forEach(function (br) {
+      var on = s2Found[br.key];
+      var cls = on ? 'p-y ink' : 'f-surf ink';
+      m += '<rect x="24" y="' + br.y + '" width="84" height="24" rx="6" class="' + cls + '"/>' +
+           '<text x="66" y="' + (br.y + 16) + '" font-size="11" font-weight="600" text-anchor="middle" fill="currentColor">' + br.lbl + '</text>' +
+           '<rect x="172" y="' + br.y + '" width="84" height="24" rx="6" class="' + cls + '"/>' +
+           '<text x="214" y="' + (br.y + 16) + '" font-size="11" font-weight="600" text-anchor="middle" fill="currentColor">' + br.lbl + '</text>';
+      if (on) {
+        m += '<line x1="110" y1="' + (br.y + 12) + '" x2="170" y2="' + (br.y + 12) + '" stroke="var(--hv-warn)" stroke-width="3" stroke-dasharray="4 3"/>';
+      }
+    });
+    $('s2Svg').innerHTML = m;
+  }
+
+  /* =========================================================
+     מסך 3: איגוד למתכון קבוע prepareToast / PrepareToast
+     ========================================================= */
+  var s3Packed = false, s3ActiveCall = -1;
+  var setS3Box = makeStableBox('s3Box', [
+    '<span class="st-t c-ok">9 שורות התכווצו ל־3 קריאות ברורות!</span>לחצו על כל אחת מ־3 הקריאות כדי לראות איך היא מפעילה את אותו מתכון שעל הקיר.',
+    '<span class="st-t c-warn">קריאה #2 מפעילה את המתכון!</span>המחשב ניגש אל <span class="code-inl">PrepareToast()</span>, מבצע את 3 ההוראות, וחוזר לתוכנית הראשית.'
+  ]);
+
+  function drawS3() {
+    var c = L();
+    $('s3NameHead').textContent = c.fnToast;
+    $('s3NameLead').textContent = c.fnToast;
+    $('s3PackBtn').textContent = s3Packed ? 'הצג שוב לפני האריזה' : 'ארוז 9 שורות לפעולה אחת';
+    $('s3Metric').textContent = s3Packed ? 'אחרי: מתכון אחד + 3 קריאות' : 'לפני: 9 שורות משוכפלות';
+    $('s3Metric').className = 'pill ' + (s3Packed ? 'done' : 'warm');
+
+    if (!s3Packed) {
+      $('s3MainArea').innerHTML =
+        '<div class="code-box" style="font-size:.78rem">' +
+        '<span class="cm">// Order 1</span>\n' +
+        c.pr + '(<span class="str">"Put bread"</span>);\n' +
+        c.pr + '(<span class="str">"Add cheese"</span>);\n' +
+        c.pr + '(<span class="str">"Toast!"</span>);\n' +
+        '<span class="cm">// Order 2 + Order 3 (עוד 6 שורות זהות...)</span>\n' +
+        c.pr + '(<span class="str">"Put bread"</span>); ...</div>';
+      $('s3RecipeCard').className = 'recipe-card';
+      $('s3RecipeCard').innerHTML = '<p class="muted" style="text-align:center;padding:1.4rem 0">הקיר עדיין ריק — לחצו "ארוז 9 שורות לפעולה אחת" כדי לתלות כאן מתכון קבוע.</p>';
+      setS3Box('', 'כרגע כל ההוראות משוכפלות בתוך התוכנית הראשית. לחצו על הכפתור כדי לארוז אותן לפעולה.');
+    } else {
+      var callsHtml = '<div class="code-box" style="white-space:normal">' +
+        '<div style="margin-bottom:.3rem"><span class="kw">' + c.mainHdr + '</span> {</div>';
+      for (var i = 0; i < 3; i++) {
+        callsHtml += '<button type="button" class="call-chip' + (s3ActiveCall === i ? ' active' : '') + '" data-call="' + i + '">    ' + c.fnToast + '();   // הזמנה #' + (i + 1) + '</button>';
+      }
+      callsHtml += '<div>}</div></div>';
+      $('s3MainArea').innerHTML = callsHtml;
+
+      $('s3RecipeCard').className = 'recipe-card' + (s3ActiveCall >= 0 ? ' glow' : '');
+      $('s3RecipeCard').innerHTML =
+        '<div style="font-weight:700;margin-bottom:.3rem">מתכון קבוע: <span class="code-inl">' + c.fnToast + '</span></div>' +
+        '<div class="code-box" style="background:var(--hv-surface)">' +
+        '<span class="kw">public static void</span> <span class="fn">' + c.fnToast + '</span>() {\n' +
+        '    ' + c.pr + '(<span class="str">"Put bread"</span>);\n' +
+        '    ' + c.pr + '(<span class="str">"Add cheese"</span>);\n' +
+        '    ' + c.pr + '(<span class="str">"Toast!"</span>);\n' +
+        '}</div>';
+
+      $('s3MainArea').querySelectorAll('.call-chip').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          s3ActiveCall = Number(btn.getAttribute('data-call'));
+          drawS3();
+          setS3Box('warn', '<span class="st-t c-warn">קריאה #' + (s3ActiveCall + 1) + ' מפעילה את המתכון!</span>המחשב ניגש אל <span class="code-inl">' + c.fnToast + '()</span>, מבצע את 3 ההוראות, וחוזר לתוכנית הראשית.');
+        });
+      });
+
+      if (s3ActiveCall >= 0) { /* אחרי החלפת שפה: שם הפעולה בהודעה בשפה הנוכחית */
+        setS3Box('warn', '<span class="st-t c-warn">קריאה #' + (s3ActiveCall + 1) + ' מפעילה את המתכון!</span>המחשב ניגש אל <span class="code-inl">' + c.fnToast + '()</span>, מבצע את 3 ההוראות, וחוזר לתוכנית הראשית.');
+      }
+      if (s3ActiveCall < 0) {
+        setS3Box('ok', '<span class="st-t c-ok">9 שורות התכווצו ל־3 קריאות ברורות!</span>לחצו על כל אחת מ־3 הקריאות כדי לראות איך היא מפעילה את אותו מתכון שעל הקיר.');
+      }
+    }
+  }
+  $('s3PackBtn').addEventListener('click', function () {
+    s3Packed = !s3Packed;
+    s3ActiveCall = -1;
+    drawS3();
+  });
+
+  /* =========================================================
+     מסך 4: שינוי המתכון פעם אחת (רוטב פיצה)
+     ========================================================= */
+  var s4Mode = 'dup'; /* 'dup' | 'fn' */
+  var s4DupSauce = [false, false, false];
+  var s4FnSauce = false;
+  var setS4Box = makeStableBox('s4Box', [
+    '<span class="st-t c-ok">שינוי אחד — וכל 3 ההזמנות התעדכנו מיד!</span>זה הכוח של תחזוקה: מתקנים או משדרגים במקום אחד, ואין סיכוי לשכוח הזמנה.',
+    '<span class="st-t c-warn">עודכנו רק חלק מההזמנות!</span>בגלל שהקוד משוכפל, הטוסטים האחרים נשארו בלי רוטב — חייבים לעדכן ידנית בכל מקום.'
+  ]);
+
+  function drawS4() {
+    var c = L();
+    $('s4ModeDup').className = 'btn' + (s4Mode === 'dup' ? ' warm' : '');
+    $('s4ModeFn').className = 'btn' + (s4Mode === 'fn' ? ' warm' : '');
+
+    var flags = s4Mode === 'dup' ? s4DupSauce : [s4FnSauce, s4FnSauce, s4FnSauce];
+    var m = '<rect x="10" y="142" width="300" height="22" rx="7" class="p-1 ink"/>';
+    for (var i = 0; i < 3; i++) {
+      var x = 28 + i * 96;
+      var has = flags[i];
+      m += '<g transform="translate(' + x + ' 36)">' +
+        '<text x="36" y="-8" font-size="11.5" font-weight="700" text-anchor="middle" fill="currentColor">הזמנה #' + (i + 1) + '</text>' +
+        '<rect x="0" y="6" width="72" height="82" rx="12" class="p-y ink"/>' +
+        (has ? '<path d="M12 26 Q36 16 60 26 Q56 42 36 40 Q16 42 12 26 Z" fill="var(--hv-bad)" fill-opacity=".8" class="anim-sauce"/>' : '') +
+        '<polygon points="14,36 58,36 52,62 20,62" class="f-c4 ink"/>' +
+        '<text x="36" y="79" font-size="10.5" font-weight="700" text-anchor="middle" fill="' + (has ? 'var(--hv-ok)' : 'var(--hv-muted)') + '">' + (has ? '✓ עם רוטב' : 'בלי רוטב') + '</text>' +
+        '</g>';
+    }
+    $('s4Svg').innerHTML = m;
+
+    if (s4Mode === 'dup') {
+      $('s4Controls').innerHTML =
+        '<div class="order-edit-row">' +
+        [0, 1, 2].map(function (i) {
+          return '<button type="button" class="btn' + (s4DupSauce[i] ? ' warm' : '') + '" data-d="' + i + '">' + (s4DupSauce[i] ? '✓ ' : '+ ') + 'רוטב #' + (i + 1) + '</button>';
+        }).join('') +
+        '</div>';
+      $('s4Controls').querySelectorAll('[data-d]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var idx = Number(b.getAttribute('data-d'));
+          s4DupSauce[idx] = !s4DupSauce[idx];
+          drawS4();
+        });
+      });
+      var cnt = s4DupSauce.filter(Boolean).length;
+      $('s4Code').innerHTML =
+        '<span class="cm">// צריך לערוך 3 מקומות נפרדים:</span>\n' +
+        'Order 1: ' + (s4DupSauce[0] ? '<span class="c-ok">+ Add pizza sauce</span>' : '<span class="cm">(חסר רוטב)</span>') + '\n' +
+        'Order 2: ' + (s4DupSauce[1] ? '<span class="c-ok">+ Add pizza sauce</span>' : '<span class="cm">(חסר רוטב)</span>') + '\n' +
+        'Order 3: ' + (s4DupSauce[2] ? '<span class="c-ok">+ Add pizza sauce</span>' : '<span class="cm">(חסר רוטב)</span>');
+      if (cnt === 0) setS4Box('', 'במצב בלי פעולה: נסו להוסיף רוטב להזמנה #1 וראו אם השאר מתעדכנות.');
+      else if (cnt < 3) setS4Box('warn', '<span class="st-t c-warn">עודכנו רק ' + cnt + ' מתוך 3 הזמנות!</span>בגלל שהקוד משוכפל, הטוסטים האחרים נשארו בלי רוטב — חייבים לעדכן ידנית בכל מקום.');
+      else setS4Box('ok', '<span class="st-t c-ok">עבדתם קשה (3 עריכות!).</span>עברו עכשיו ללשונית "עם פעולה" וראו כמה זה קצר.');
+    } else {
+      $('s4Controls').innerHTML =
+        '<button type="button" class="btn primary" id="s4ToggleFn" style="width:100%">' +
+        (s4FnSauce ? 'הסר רוטב פיצה מ־' + c.fnToast : '+ הוסף רוטב פיצה פעם אחת ב־' + c.fnToast) +
+        '</button>';
+      $('s4ToggleFn').addEventListener('click', function () { s4FnSauce = !s4FnSauce; drawS4(); });
+      $('s4Code').innerHTML =
+        '<span class="kw">public static void</span> <span class="fn">' + c.fnToast + '</span>() {\n' +
+        '    ' + c.pr + '(<span class="str">"Put bread"</span>);\n' +
+        (s4FnSauce ? '    <strong class="c-ok">' + c.pr + '("Add pizza sauce");</strong>\n' : '') +
+        '    ' + c.pr + '(<span class="str">"Add cheese"</span>);  ' + c.pr + '(<span class="str">"Toast!"</span>);\n}';
+      if (s4FnSauce) setS4Box('ok', '<span class="st-t c-ok">שינוי אחד — וכל 3 ההזמנות התעדכנו מיד!</span>זה הכוח של תחזוקה: מתקנים או משדרגים במקום אחד, ואין סיכוי לשכוח הזמנה.');
+      else setS4Box('', 'לחצו על הכפתור כדי להוסיף שורה אחת בלבד בתוך הפעולה ' + c.fnToast + '.');
+    }
+  }
+  $('s4ModeDup').addEventListener('click', function () { s4Mode = 'dup'; drawS4(); });
+  $('s4ModeFn').addEventListener('click', function () { s4Mode = 'fn'; drawS4(); });
+
+  /* =========================================================
+     מסך 5: לולאה, פעולה או שתיהן?
+     ========================================================= */
+  var S5_CASES = [
+    {
+      title: 'תרחיש 1: 5 טוסטים ברצף',
+      desc: 'קבוצת חברים מזמינה 5 טוסטים בזה אחר זה בלי שום משימה באמצע.',
+      ans: 'both',
+      icon: '<rect x="10" y="22" width="50" height="32" rx="8" class="p-y ink"/><text x="35" y="43" font-size="14" font-weight="700" text-anchor="middle" fill="currentColor">×5</text>',
+      code: function (c) { return '<span class="kw">for</span> (int i = 0; i < 5; i++) {\n    <span class="fn">' + c.fnToast + '</span>();\n}'; },
+      ok: '<span class="st-t c-ok">מדויק! לולאה + פעולה.</span>הפעולה מגדירה איך מכינים טוסט, והלולאה מפעילה אותה 5 פעמים ברצף.'
+    },
+    {
+      title: 'תרחיש 2: טוסט בבוקר וטוסט בצהריים',
+      desc: 'מכינים טוסט בהפסקה הראשונה, אחר כך מנקים ומחשבים קופה, ורק מאוחר יותר מכינים עוד טוסט.',
+      ans: 'fn',
+      icon: '<circle cx="22" cy="35" r="14" class="p-y ink"/><circle cx="48" cy="35" r="14" class="p-1 ink"/><text x="22" y="39" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">10:00</text><text x="48" y="39" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">12:00</text>',
+      code: function (c) { return '<span class="fn">' + c.fnToast + '</span>();\n<span class="cm">// ... משימות אחרות באמצע ...</span>\n<span class="fn">' + c.fnToast + '</span>();'; },
+      ok: '<span class="st-t c-ok">בול! רק פעולה.</span>לולאה טובה רק לחזרות צמודות ברצף. כשחוזרים על משימה במקומות שונים בתוכנית — קוראים לפעולה.'
+    },
+    {
+      title: 'תרחיש 3: קו של 10 כוכביות פעם אחת',
+      desc: 'מדפיסים קו הפרדה של 10 כוכביות בתחתית הקבלה במקום אחד בלבד בתוכנית.',
+      ans: 'loop',
+      icon: '<rect x="8" y="20" width="54" height="30" rx="7" class="p-3 ink"/><text x="35" y="40" font-size="13" font-weight="700" text-anchor="middle" fill="currentColor">*****</text>',
+      code: function (c) { return '<span class="kw">for</span> (int i = 0; i < 10; i++) {\n    ' + (lang === 'cs' ? 'Console.Write' : 'System.out.print') + '(<span class="str">"*"</span>);\n}'; },
+      ok: '<span class="st-t c-ok">נכון! כאן מספיקה לולאה.</span>אין שימוש חוזר במקומות שונים — רק חזרה קצרה ורצופה במקום אחד.'
+    }
+  ];
+  var s5Cur = 0, s5Solved = [false, false, false];
+  var setS5Box = makeStableBox('s5Box', S5_CASES.map(function (x) { return x.ok; }).concat([
+    '<span class="st-t c-bad">חשבו רגע על ההבדל:</span>האם החזרה קורית ברצף צמוד (לולאה), או במקומות שונים בתוכנית (פעולה)?'
+  ]));
+
+  function drawS5() {
+    var c = L(), sc = S5_CASES[s5Cur];
+    var pills = $('s5Pills');
+    pills.innerHTML = '';
+    S5_CASES.forEach(function (_, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill' + (i === s5Cur ? ' warm' : (s5Solved[i] ? ' done' : ''));
+      b.textContent = (s5Solved[i] ? '✓ ' : '') + 'תרחיש ' + (i + 1);
+      b.addEventListener('click', function () { s5Cur = i; drawS5(); });
+      pills.appendChild(b);
+    });
+    $('s5Icon').innerHTML = sc.icon;
+    $('s5Title').textContent = sc.title;
+    $('s5Desc').textContent = sc.desc;
+    document.querySelectorAll('[data-tool]').forEach(function (b) {
+      b.className = 'btn' + (s5Solved[s5Cur] && b.getAttribute('data-tool') === sc.ans ? ' warm' : '');
+    });
+    if (s5Solved[s5Cur]) {
+      $('s5Preview').innerHTML = sc.code(c);
+      setS5Box('ok', sc.ok);
+    } else {
+      $('s5Preview').innerHTML = '<span class="cm">// בחרו את הכלי המתאים למעלה כדי לחשוף את הקוד</span>';
+      setS5Box('', 'בחרו האם התרחיש מתאים לפעולה, ללולאה או לשילוב של שתיהן.');
+    }
+  }
+  document.querySelectorAll('[data-tool]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var pick = b.getAttribute('data-tool'), sc = S5_CASES[s5Cur];
+      if (pick === sc.ans) {
+        s5Solved[s5Cur] = true;
+        drawS5();
+      } else {
+        setS5Box('bad', '<span class="st-t c-bad">לא בדיוק — חשבו על ההבדל:</span>האם החזרה קורית ברצף צמוד (לולאה), או במקומות שונים בתוכנית (פעולה)?');
+      }
+    });
+  });
+
+  /* =========================================================
+     מסך 6: סידור משימות הקפטריה לפי סדר הביצוע
+     ========================================================= */
+  var TASKS = [
+    { id: 'order',   label: 'קבלת הזמנה',  step: 0 },
+    { id: 'toast',   label: 'הכנת טוסט',   step: 1 },
+    { id: 'price',   label: 'חישוב מחיר',  step: 2 },
+    { id: 'receipt', label: 'הדפסת קבלה',  step: 3 }
+  ];
+  var BANK_INIT = ['receipt', 'toast', 'order', 'price'];
+  var s6Placed = [null, null, null, null];
+  var s6Checked = null; /* null | 'ok' | 'bad' */
+  var setS6Box = makeStableBox('s6Box', [
+    '<span class="st-t c-ok">סדר מושלם! הקפטריה עובדת חלק.</span>קבלת הזמנה ← הכנת טוסט ← חישוב מחיר ← הדפסת קבלה.',
+    '<span class="st-t c-bad">תקלה בקפטריה!</span>הודפסה קבלה לפני שחישבנו מחיר או לפני שהלקוח בכלל הזמין! לחצו על משבצת כדי לשנות סדר.'
+  ]);
+
+  function taskById(id) {
+    for (var i = 0; i < TASKS.length; i++) if (TASKS[i].id === id) return TASKS[i];
+    return null;
+  }
+
+  function drawS6() {
+    /* SVG של 4 תחנות לאורך הדלפק */
+    var m = '';
+    for (var i = 0; i < 4; i++) {
+      var x = 322 - i * 102; /* ימין לשמאל ב־RTL */
+      var tid = s6Placed[i];
+      var t = tid ? taskById(tid) : null;
+      var cls = !t ? 'f-surf' : (s6Checked === 'ok' ? 'p-3' : (s6Checked === 'bad' ? 'p-2' : 'p-y'));
+      m += '<rect x="' + x + '" y="22" width="84" height="72" rx="12" class="' + cls + ' ink"/>' +
+           '<text x="' + (x + 42) + '" y="44" font-size="11" font-weight="700" text-anchor="middle" fill="var(--hv-muted)">שלב ' + (i + 1) + '</text>' +
+           '<text x="' + (x + 42) + '" y="68" font-size="11.5" font-weight="700" text-anchor="middle" fill="currentColor">' + (t ? t.label : '—') + '</text>';
+      if (i < 3) {
+        m += '<path d="M' + (x - 4) + ' 58 H' + (x - 16) + ' m5 -5 -5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+      }
+    }
+    $('s6Svg').innerHTML = m;
+
+    /* 4 משבצות */
+    var slotsEl = $('s6Slots');
+    slotsEl.innerHTML = '';
+    s6Placed.forEach(function (tid, idx) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      var t = tid ? taskById(tid) : null;
+      b.className = 'slot-btn' + (t ? ' filled' : '') + (s6Checked === 'ok' ? ' ok' : (s6Checked === 'bad' && t && t.step !== idx ? ' bad' : ''));
+      b.innerHTML = '<span>' + (idx + 1) + '. ' + (t ? t.label : 'פנוי') + '</span>';
+      b.addEventListener('click', function () {
+        if (!s6Placed[idx]) return;
+        s6Placed[idx] = null;
+        s6Checked = null;
+        drawS6();
+      });
+      slotsEl.appendChild(b);
+    });
+
+    /* בנק כפתורים */
+    var bankEl = $('s6Bank');
+    bankEl.innerHTML = '';
+    BANK_INIT.forEach(function (tid) {
+      var t = taskById(tid);
+      var used = s6Placed.indexOf(tid) >= 0;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn';
+      b.textContent = t.label;
+      b.disabled = used;
+      b.addEventListener('click', function () {
+        var emptyIdx = s6Placed.indexOf(null);
+        if (emptyIdx < 0) return;
+        s6Placed[emptyIdx] = tid;
+        s6Checked = null;
+        drawS6();
+      });
+      bankEl.appendChild(b);
+    });
+  }
+
+  $('s6RunBtn').addEventListener('click', function () {
+    if (s6Placed.indexOf(null) >= 0) {
+      setS6Box('warn', '<span class="st-t c-warn">חסרות משימות.</span>שבצו את כל 4 התחנות ואז הפעילו את ההזמנה.');
+      return;
+    }
+    var ok = s6Placed[0] === 'order' && s6Placed[1] === 'toast' && s6Placed[2] === 'price' && s6Placed[3] === 'receipt';
+    if (ok) {
+      s6Checked = 'ok';
+      setS6Box('ok', '<span class="st-t c-ok">סדר מושלם! הקפטריה עובדת חלק.</span>קבלת הזמנה ← הכנת טוסט ← חישוב מחיר ← הדפסת קבלה.');
+    } else {
+      s6Checked = 'bad';
+      var why = s6Placed.indexOf('receipt') < s6Placed.indexOf('price')
+        ? 'הודפסה קבלה לפני שחישבנו מחיר (יצא 0 ₪)!'
+        : (s6Placed[0] !== 'order' ? 'התחלתם לעבוד לפני שבכלל קיבלתם הזמנה מהלקוח!' : 'בדקו איזו משימה צריכה לבוא קודם.');
+      setS6Box('bad', '<span class="st-t c-bad">תקלה בקפטריה!</span>' + why + ' לחצו על משבצת כדי להוציא ולסדר מחדש.');
+    }
+    drawS6();
+  });
+  $('s6ResetBtn').addEventListener('click', function () {
+    s6Placed = [null, null, null, null];
+    s6Checked = null;
+    drawS6();
+    setS6Box('', 'לחצו על 4 המשימות למטה לפי סדר ההתרחשות הנכון.');
+  });
+
+  /* =========================================================
+     מסך 7: חלוקת תהליך הטיפול בהזמנה לפעולות עצמאיות
+     ========================================================= */
+  var S7_BLOCKS = [
+    {
+      st: 'price',
+      code: function () { return 'int price = 12 + 3;\nint total = price * 2;'; },
+      ok: 'חישוב המחיר נכנס לתחנת הקופה — עצמאי ונקי.'
+    },
+    {
+      st: 'toast',
+      code: function (c) { return c.pr + '("Put bread & cheese");\n' + c.pr + '("Toast is ready!");'; },
+      ok: 'הוראות ההכנה עברו לתחנת הטוסטר.'
+    },
+    {
+      st: 'receipt',
+      code: function (c) { return c.pr + '("Receipt: 30 NIS");\n' + c.pr + '("Thank you!");'; },
+      ok: 'הדפסת הקבלה עברה למדפסת הקבלות.'
+    }
+  ];
+  var s7Idx = 0, s7Done = { toast: false, price: false, receipt: false };
+  var setS7Box = makeStableBox('s7Box', [
+    '<span class="st-t c-ok">התהליך חולק ל־3 פעולות עצמאיות!</span>עכשיו התוכנית הראשית קריאה כמו סיפור: <span class="code-inl">PrepareToast(); CalcPrice(); PrintReceipt();</span>',
+    '<span class="st-t c-bad">לא התחנה המתאימה.</span>קראו מה עושות שתי השורות בקטע הזה ובחרו את הפעולה המתאימה.'
+  ]);
+
+  function drawS7() {
+    var c = L();
+    $('s7LblToast').textContent = c.fnToast + '()';
+    $('s7LblPrice').textContent = c.fnPrice + '()';
+    $('s7LblReceipt').textContent = c.fnReceipt + '()';
+
+    $('s7StToast').classList.toggle('done', s7Done.toast);
+    $('s7StPrice').classList.toggle('done', s7Done.price);
+    $('s7StReceipt').classList.toggle('done', s7Done.receipt);
+
+    var finished = s7Idx >= S7_BLOCKS.length;
+    if (finished) {
+      $('s7CardLabel').textContent = '✓ התוכנית הראשית אחרי החלוקה:';
+      $('s7Snippet').innerHTML =
+        '<span class="kw">' + c.mainHdr + '</span> {\n' +
+        '    <span class="fn">' + c.fnToast + '</span>();\n' +
+        '    <span class="fn">' + c.fnPrice + '</span>();\n' +
+        '    <span class="fn">' + c.fnReceipt + '</span>();\n}';
+      setS7Box('ok', '<span class="st-t c-ok">התהליך חולק ל־3 פעולות עצמאיות!</span>עכשיו התוכנית הראשית קריאה כמו סיפור: <span class="code-inl">' + c.fnToast + '(); ' + c.fnPrice + '(); ' + c.fnReceipt + '();</span>');
+    } else {
+      $('s7CardLabel').textContent = 'קטע ' + (s7Idx + 1) + ' מתוך 3 לשיוך:';
+      $('s7Snippet').textContent = S7_BLOCKS[s7Idx].code(c);
+    }
+    document.querySelectorAll('[data-st]').forEach(function (b) {
+      var st = b.getAttribute('data-st');
+      b.disabled = finished || s7Done[st];
+    });
+  }
+
+  document.querySelectorAll('[data-st]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (s7Idx >= S7_BLOCKS.length) return;
+      var pick = b.getAttribute('data-st');
+      var cur = S7_BLOCKS[s7Idx];
+      var c = L();
+      if (pick === cur.st) {
+        s7Done[pick] = true;
+        s7Idx++;
+        if (s7Idx >= S7_BLOCKS.length) {
+          setS7Box('ok', '<span class="st-t c-ok">התהליך חולק ל־3 פעולות עצמאיות!</span>עכשיו התוכנית הראשית קריאה כמו סיפור: <span class="code-inl">' + c.fnToast + '(); ' + c.fnPrice + '(); ' + c.fnReceipt + '();</span>');
+        } else {
+          setS7Box('ok', '<span class="st-t c-ok">שיוך מדויק!</span>' + cur.ok + ' המשיכו לקטע הבא.');
+        }
+        drawS7();
+      } else {
+        setS7Box('bad', '<span class="st-t c-bad">לא התחנה המתאימה.</span>קראו מה עושות שתי השורות בקטע הזה ובחרו את הפעולה המתאימה.');
+      }
+    });
+  });
+  $('s7ResetBtn').addEventListener('click', function () {
+    s7Idx = 0;
+    s7Done = { toast: false, price: false, receipt: false };
+    drawS7();
+    setS7Box('', 'בחרו לאיזו פעולה עצמאית שייך קטע הקוד שבכרטיס הצהוב.');
+  });
+
+  /* =========================================================
+     החלפת שפה (מהסרגל של האפליקציה): מציירים מחדש, המצב נשמר
+     ========================================================= */
+  function syncLangUI() {
+    readLang();
+    drawS1(); drawS2(); drawS3(); drawS4(); drawS5(); drawS6(); drawS7();
+  }
+  if (S && S.onLang) S.onLang(syncLangUI);
+
+  /* הפעלה ראשונית */
+  setS1Box('', 'הכינו 3 טוסטים לפי הסדר: לחם ← גבינה ← קלייה, ושימו לב לקוד שגדל משמאל.');
+  setS2Box('', 'לחצו על 3 השורות שחוזרות בדיוק אותו דבר בשתי ההזמנות.');
+  setS6Box('', 'לחצו על 4 המשימות למטה לפי סדר ההתרחשות הנכון.');
+  setS7Box('', 'בחרו לאיזו פעולה עצמאית שייך קטע הקוד שבכרטיס הצהוב.');
+  syncLangUI();
+})();
+</script>
+
+
+</body></html>

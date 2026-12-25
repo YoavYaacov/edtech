@@ -1,12 +1,7 @@
 import lessonHtml from '../../docs/lessons/lesson-template.html?raw';
 import bernoulliHtml from '../../docs/lessons/examples/bernoulli-stage.html?raw';
-// DEMO ONLY (not for merge): bilingual Java/C# lessons for review
-import langOutput from '../../docs/lessons/examples/lang/cs-fundamentals-output.html?raw';
-import langInput from '../../docs/lessons/examples/lang/cs-fundamentals-input.html?raw';
-import langIf from '../../docs/lessons/examples/lang/cs-fundamentals-if.html?raw';
-import langTrace from '../../docs/lessons/examples/lang/cs-fundamentals-loop-tracing.html?raw';
-import langRec from '../../docs/lessons/examples/lang/recursion-call-stack.html?raw';
-import langCall from '../../docs/lessons/examples/lang/cs-ch4-02-define-and-call.html?raw';
+// DEMO ONLY (not for merge): all bilingual Java/C# lessons for review
+const LANG = import.meta.glob('../../docs/lessons/examples/lang/*.html', { query: '?raw', import: 'default', eager: true });
 
 // Made-up people and content for demo mode. Nothing here is real, and nothing ever leaves the browser.
 const NOW = new Date().toISOString();
@@ -122,6 +117,41 @@ export function makeDb() {
     { id: 'po2', body: 'שיעורון חדש על פונקציות ריבועיות זמין. מומלץ לעבור עליו לפני המבחן.', pinned: false, comments_mode: 'locked', comment_count: 0, created_at: day(-5), edited_at: null, author_name: 'דנה כהן', lesson: { id: 'l1', title: 'פונקציות ריבועיות' }, assignment: null },
   ];
 
+  const LANG_LIST = [
+    ['cs-ch4-01-why-methods', 'למה צריך פעולות?'],
+    ['cs-ch4-02-define-and-call', 'הגדרת פעולה וקריאה אליה'],
+    ['cs-ch4-03-parameters', 'פרמטרים: פעולה גמישה'],
+    ['cs-fundamentals-accumulators', 'צוברים: סכום, מכפלה וממוצע'],
+    ['cs-fundamentals-algorithms', 'איך מחשב חושב?'],
+    ['cs-fundamentals-arithmetic', 'פעולות חשבון וסדר פעולות'],
+    ['cs-fundamentals-assignment', 'השמה ועדכון משתנים'],
+    ['cs-fundamentals-combined-conditions', 'שילוב מספר תנאים'],
+    ['cs-fundamentals-counters', 'מונים: סופרים רק מה שמתאים'],
+    ['cs-fundamentals-data-types', 'טיפוסי נתונים'],
+    ['cs-fundamentals-digits', 'אלגוריתמים על ספרות'],
+    ['cs-fundamentals-else-if', 'יותר משתי אפשרויות'],
+    ['cs-fundamentals-first-program', 'תוכנית ראשונה'],
+    ['cs-fundamentals-for-control', 'שליטה בלולאת for'],
+    ['cs-fundamentals-for-loop', 'איך עובדת לולאת for?'],
+    ['cs-fundamentals-if', 'המחשב מקבל החלטות'],
+    ['cs-fundamentals-if-else', 'צומת של שתי אפשרויות'],
+    ['cs-fundamentals-independent-conditions', 'תנאים נפרדים או שרשרת?'],
+    ['cs-fundamentals-input', 'קלט מהמשתמש'],
+    ['cs-fundamentals-integer-division', 'חילוק שלם ושארית'],
+    ['cs-fundamentals-logical-expressions', 'ביטויים לוגיים'],
+    ['cs-fundamentals-loop-stop', 'מתי הלולאה מסתיימת?'],
+    ['cs-fundamentals-loop-tracing', 'מעקב אחר לולאות'],
+    ['cs-fundamentals-math', 'הספרייה Math'],
+    ['cs-fundamentals-min-max', 'מינימום ומקסימום'],
+    ['cs-fundamentals-nested-conditions', 'החלטה בתוך החלטה'],
+    ['cs-fundamentals-nested-loops', 'לולאות מקוננות'],
+    ['cs-fundamentals-output', 'פלט למסך'],
+    ['cs-fundamentals-variables', 'משתנים: הזיכרון של התוכנית'],
+    ['cs-fundamentals-while-loop', 'לולאת while'],
+    ['cs-fundamentals-why-loops', 'למה צריך לולאות?'],
+    ['cs-fundamentals-word-problem-to-code', 'מבעיה מילולית לקוד'],
+    ['recursion-call-stack', 'רקורסיה: מה קורה בזיכרון'],
+  ];
   let made = 0; // lessons are made in teaching order (the library lists a topic's lessons oldest first)
   const lesson = (id, title, course, o) => ({ id, title, lesson_key: id, course_id: course, published_version_id: null, is_archived: false, updated_at: NOW, created_at: day(-40 + made++), topicIds: ['p1t1'], ...o });
   const lessons = [
@@ -141,17 +171,12 @@ export function makeDb() {
     lesson('l13', 'חקירת פונקציה צעד אחר צעד', 'c1', { published_version_id: 'v13a', topicIds: ['p4t2'] }),
     lesson('l14', 'הסתברות מותנית בטבלה', 'c1', { published_version_id: 'v14a', topicIds: ['p3t2'] }),
     lesson('l15', 'סכום סדרה חשבונית', 'c1', { topicIds: ['p1t3'] }),
-    lesson('l16', 'פלט למסך', 'c2', { published_version_id: 'v16a', topicIds: ['q1t1'] }),
-    lesson('l17', 'קלט מהמשתמש', 'c2', { published_version_id: 'v17a', topicIds: ['q1t1'] }),
-    lesson('l18', 'המחשב מקבל החלטות', 'c2', { published_version_id: 'v18a', topicIds: ['q1t1'] }),
-    lesson('l19', 'מעקב אחר לולאות', 'c2', { published_version_id: 'v19a', topicIds: ['q1t1'] }),
-    lesson('l20', 'רקורסיה: מה קורה בזיכרון', 'c2', { published_version_id: 'v20a', topicIds: ['q1t1'] }),
-    lesson('l21', 'הגדרת פעולה וקריאה אליה', 'c2', { published_version_id: 'v21a', topicIds: ['q1t1'] }),
+    ...LANG_LIST.map(([, t], k) => lesson(`ll${k}`, t, 'c2', { published_version_id: `vll${k}`, topicIds: ['q1t1'] })),
   ];
   const mk = (id, lesson_id, version_no, published) => ({ id, lesson_id, version_no, title: 'x', size_bytes: 18000 + version_no * 2300, origin: 'upload', restored_from: null, created_at: day(-10 + version_no), published_at: published ? NOW : null });
   const lesson_versions = [mk('v1a', 'l1', 1, false), mk('v1b', 'l1', 2, true), mk('v2a', 'l2', 1, true), mk('v3a', 'l3', 1, false), mk('v4a', 'l4', 1, false), mk('v5a', 'l5', 1, true), mk('v6a', 'l6', 1, false),
     ...[7, 8, 9, 10, 11, 12, 13, 14].map((n) => mk(`v${n}a`, `l${n}`, 1, true)), mk('v15a', 'l15', 1, false),
-    ...[16, 17, 18, 19, 20, 21].map((n) => mk(`v${n}a`, `l${n}`, 1, true))];
+    ...LANG_LIST.map((x, k) => mk(`vll${k}`, `ll${k}`, 1, true))];
 
   return {
     students,
@@ -167,7 +192,7 @@ export function makeDb() {
     topic_study_status: [...topic_study_status, ...topics.filter((t) => t.parent_id && t.course_id === 'c1').slice(0, 4)
       .map((t, j) => ({ class_id: 'kp48', course_id: 'c1', topic_id: t.id, status: j < 2 ? 'learned' : j === 2 ? 'learning' : 'not_learned' }))],
     assignments, assignment_students, assignment_classes: [...assignment_classes, { assignment_id: 'a1', class_id: 'kp48', created_at: NOW }], teacherSubmitted, lessons, lesson_versions,
-    assignment_questions, answers, answer_submissions, activity, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml, v16a: langOutput, v17a: langInput, v18a: langIf, v19a: langTrace, v20a: langRec, v21a: langCall },
+    assignment_questions, answers, answer_submissions, activity, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml, ...Object.fromEntries(LANG_LIST.map(([f], k) => [`vll${k}`, LANG[`../../docs/lessons/examples/lang/${f}.html`]])) },
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
     // C5: the demo student's unread "new post on the board" notification (for the first post of יא׳ 1)
     boardNotes: [{ id: 'bn1', post_id: posts[0]?.id, class_id: 'k1', class_title: 'יא׳ 1', course_id: 'c1',
