@@ -14,6 +14,9 @@ import Badge from '../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import TopicPicker from '../questions/TopicPicker';
 import LessonFrame from './LessonFrame';
+import { useAuth } from '../auth/AuthProvider';
+import { pickCodeLang, readCodeLang, writeCodeLang } from './codeLang';
+import { useLessonDone } from './useLessonDone';
 import { archiveLesson, fetchBundle, fetchClassesOf, fetchLesson, restoreVersion, setEarlyAccess, setLessonTopics, unpublishLesson } from './lessonsApi';
 import { classLabel } from '../classes/classKind';
 import { fetchTopics } from '../content/contentApi';
@@ -28,6 +31,10 @@ const VER_HUES = ['lavender', 'sky', 'peach', 'butter', 'rose'];
 // Full-width viewer of one version: the lesson gets the screen, with a one-line bar and a way back.
 function Viewer({ lesson, versions, versionId, listHref, settingsTo }) {
   const onBack = useBackClick(listHref);
+  const onDone = useLessonDone(listHref);
+  const { user } = useAuth();
+  const courseId = lesson.course?.id ?? lesson.course_id ?? null;
+  const codeLang = pickCodeLang({ saved: readCodeLang(user?.id, courseId), course: lesson.course?.programming_language });
   const v = versions.find((x) => x.id === versionId) ?? versions.find((x) => x.id === lesson.published_version_id) ?? versions[0];
   const html = useAsync(() => (v ? fetchBundle(v.id) : Promise.resolve({ data: null, error: null })), [v?.id]);
   return (
@@ -40,7 +47,8 @@ function Viewer({ lesson, versions, versionId, listHref, settingsTo }) {
       </div>
       {html.status === 'loading' && <LoadingState />}
       {(html.status === 'error' || (html.status === 'ready' && !html.data)) && <ErrorState message={errors.generic} onRetry={html.reload} />}
-      {html.data && <div className={styles.viewerFrame}><LessonFrame html={html.data} title={lesson.title} fill /></div>}
+      {html.data && <div className={styles.viewerFrame}><LessonFrame html={html.data} title={lesson.title} fill
+        codeLang={codeLang} onCodeLang={(l) => writeCodeLang(user?.id, courseId, l)} onDone={onDone} /></div>}
     </div>
   );
 }

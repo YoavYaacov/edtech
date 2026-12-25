@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({ fetchLessons: vi.fn(), fetchUploadContext: vi.fn
   publishVersion: vi.fn(), restoreVersion: vi.fn(), unpublishLesson: vi.fn(), archiveLesson: vi.fn(), setLessonTopics: vi.fn(), setEarlyAccess: vi.fn(), fetchAvailabilityContext: vi.fn() }));
 vi.mock('../lessonsApi', () => api);
 vi.mock('../../content/contentApi', () => ({ fetchTopics: () => Promise.resolve({ data: [], error: null }) }));
+vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: 'teacher' } }) }));
 vi.mock('../LessonFrame', () => ({ default: ({ html }) => <div data-testid="frame">{html}</div> }));
 vi.mock('../../questions/TopicPicker', () => ({ default: () => <div>PICKER</div> }));
 HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };

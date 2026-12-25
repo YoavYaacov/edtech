@@ -9,7 +9,7 @@ export const fetchLessons = () => supabase.from('lessons').select(LESSON_LIST).o
 
 export async function fetchLesson(lessonId) {
   const [l, v, e] = await Promise.all([
-    supabase.from('lessons').select('id, title, lesson_key, course_id, published_version_id, is_archived, course:courses(id, title), topics:lesson_topics(topic_id)').eq('id', lessonId).maybeSingle(),
+    supabase.from('lessons').select('id, title, lesson_key, course_id, published_version_id, is_archived, course:courses(id, title, programming_language), topics:lesson_topics(topic_id)').eq('id', lessonId).maybeSingle(),
     supabase.from('lesson_versions').select('id, version_no, title, size_bytes, origin, restored_from, created_at, published_at')
       .eq('lesson_id', lessonId).order('version_no', { ascending: false }),
     supabase.from('lesson_early_access').select('class_id').eq('lesson_id', lessonId),
@@ -54,14 +54,21 @@ export const fetchStudentLessons = () => supabase.from('lessons')
   .select('id, title, created_at, course:courses(id, title), topics:lesson_topics(topic_id)')
   .not('published_version_id', 'is', null).order('title', { ascending: true });
 
-export async function fetchStudentLesson(lessonId) {
-  const l = await supabase.from('lessons').select('id, title, published_version_id, course:courses(id, title)').eq('id', lessonId).maybeSingle();
+// codeLang: the student's language in the lesson's course (set by the teacher), or null. Not knowing it never blocks the lesson.
+export async function fetchStudentLesson(lessonId, userId) {
+  const l = await supabase.from('lessons').select('id, title, published_version_id, course:courses(id, title, programming_language)').eq('id', lessonId).maybeSingle();
   if (l.error) return { data: null, error: l.error };
   if (!l.data?.published_version_id) return { data: null, error: null };
-  const b = await fetchBundle(l.data.published_version_id);
+  const courseId = l.data.course?.id;
+  const [b, e] = await Promise.all([
+    fetchBundle(l.data.published_version_id),
+    courseId && userId
+      ? supabase.from('course_enrollments').select('programming_language').eq('course_id', courseId).eq('student_id', userId).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
   if (b.error) return { data: null, error: b.error };
   if (!b.data) return { data: null, error: null };
-  return { data: { lesson: l.data, html: b.data }, error: null };
+  return { data: { lesson: l.data, html: b.data, codeLang: e.error ? null : (e.data?.programming_language ?? null) }, error: null };
 }
 
 // Teacher: everything needed to show a lesson's real availability (list status, publish dialog). Reads only, RLS-scoped.

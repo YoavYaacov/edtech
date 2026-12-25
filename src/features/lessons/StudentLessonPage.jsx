@@ -7,6 +7,8 @@ import { useAsync } from '../../lib/useAsync';
 import LessonFrame from './LessonFrame';
 import { fetchStudentLesson } from './lessonsApi';
 import { progressKey } from './lessonProgress';
+import { pickCodeLang, readCodeLang, writeCodeLang } from './codeLang';
+import { useLessonDone } from './useLessonDone';
 import { studentLessons as t } from '../../i18n/he';
 import styles from './lessons.module.css';
 
@@ -14,12 +16,15 @@ import styles from './lessons.module.css';
 export default function StudentLessonPage() {
   const { lessonId } = useParams();
   const { user } = useAuth();
-  const q = useAsync(() => fetchStudentLesson(lessonId), [lessonId]);
+  const q = useAsync(() => fetchStudentLesson(lessonId, user.id), [lessonId, user.id]);
   useAdoptCourse(q.data?.lesson?.course?.id);
+  const onDone = useLessonDone('/student/library');
   if (q.status === 'loading') return <LoadingState />;
   if (q.status === 'error') return <ErrorState message={t.loadError} onRetry={q.reload} />;
   if (!q.data) return <EmptyState title={t.notFoundTitle} body={t.notFoundBody} action={<Link to="/student/library">{t.back}</Link>} />;
   const { lesson, html } = q.data;
+  const courseId = lesson.course?.id ?? null;
+  const codeLang = pickCodeLang({ saved: readCodeLang(user.id, courseId), enrollment: q.data.codeLang, course: lesson.course?.programming_language });
   return (
     <>
       <nav className={styles.crumbs} aria-label={t.back}>
@@ -29,7 +34,8 @@ export default function StudentLessonPage() {
       </nav>
       <div className={styles.lessonWrap} data-lesson-page="">
         <LessonFrame key={lesson.published_version_id} html={html} title={t.frameTitle(lesson.title)}
-          storageKey={progressKey(user.id, lesson.id, lesson.published_version_id)} fill />
+          storageKey={progressKey(user.id, lesson.id, lesson.published_version_id)} fill
+          codeLang={codeLang} onCodeLang={(l) => writeCodeLang(user.id, courseId, l)} onDone={onDone} />
       </div>
     </>
   );

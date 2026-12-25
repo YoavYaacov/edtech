@@ -32,7 +32,19 @@
 - רעיון אחד לשלב. טקסט: כותרת ועד כ־60 מילים (2–3 משפטים קצרים או רשימה של עד 4 שורות). אינטראקציה או שרטוט אחד לשלב, בגובה עד חצי מסך: `max-height: calc(var(--hv-stage-h) * .5)`.
 - בלי כפתורי ניווט, פס התקדמות או מספור משלכם, ובלי `scrollTo`. אנימציה שתלויה בשלב: `HevantiStage.onChange((i, el) => …)`.
 - פריסה: `--hv-stage-h` ו־`--hv-stage-w` הם גובה ורוחב השלב. שני טורים רק כשיש רוחב (`@media (min-width: 40rem)`), ובמובייל טור אחד.
-- `window.HevantiStage`: `active()`, `current()`, `count()`, `go(i)`, `next()`, `prev()`, `onChange(fn)`, `refit()`.
+- `window.HevantiStage`: `active()`, `current()`, `count()`, `go(i)`, `next()`, `prev()`, `onChange(fn)`, `refit()`, `lang()`, `setLang(l)`, `onLang(fn)`.
+
+## קוד בשתי שפות (Java / C#) — חובה בשיעורון עם קוד (24.12.2026)
+בקשת Yoav: בכל מסך עם קוד אפשר לעבור בין Java ל־C#, הבחירה נשארת למסך הנוכחי ולמסכים הבאים ונשמרת.
+1. השיעורון מצהיר: `<meta name="hevanti-code-langs" content="java,csharp">`.
+2. האפליקציה מוסיפה מתג Java | C# בפס התחתון הקבוע, בכל שלב שיש בו `pre`, `code` או `[data-lang]` (או `data-hv-code="1"` על השלב; `data-hv-code="0"` מסתיר). הבחירה נשמרת לכל משתמש וקורס; ברירת המחדל היא שפת התלמיד בקורס (שהמורה קבע), אחר כך שפת הקורס, אחר כך Java.
+3. `<html data-hv-lang="java|csharp">`. אלמנט עם `data-lang="java"` או `data-lang="csharp"` מוצג רק בשפה שלו. כלל גיבוי בסגנון של השיעורון:
+   `html:not([data-hv-lang=csharp]) [data-lang=csharp],html[data-hv-lang=csharp] [data-lang=java]{display:none!important}`
+4. קוד שנבנה בסקריפט: `HevantiStage.lang()` ו־`HevantiStage.onLang(fn)` (נקרא מיד ובכל החלפה; לשמור את מצב השלב ולהחליף רק את הטקסט).
+5. בלי מתג שפה משלכם ובלי לשמור את השפה בעצמכם. כללי ההמרה ל־C# (פלט True/False, ‎5.0 מול 5, Math.Round, קלט): `/mnt/project-files/lessons-lang-2026-12-24/CONVERT.md`.
+
+## סיום השיעורון
+ה־✓ בשלב האחרון: הכפתור נהיה ירוק עם V לבן, "הושלם" קטן מופיע ונעלם, והאפליקציה חוזרת למסך שממנו נכנסו (בדרך כלל רשימת השיעורונים) באותו מקום בגלילה. השיעורון לא צריך לעשות דבר.
 
 ## מה האפליקציה מעבירה (`Hevanti.display.get()`)
 `{ theme: 'light'|'dark', font: 1..4, contrast: bool, soft: bool, reading: bool, motion: bool }`
