@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLessonTree, placementsOf } from '../lessonTree';
+import { buildLessonTree, homeOf, placementsOf } from '../lessonTree';
 
 const T = (id, parent_id, position = 1, o = {}) => ({ id, parent_id, title: id, position, is_archived: false, ...o });
 // unit U (topics A, B; A has sub-topic A1), unit V (topic C), unit W (no lessons)
@@ -19,16 +19,39 @@ describe('placementsOf', () => {
   });
 });
 
+describe('homeOf', () => {
+  // the circle case: four sub-topics of one topic → the topic, all four as tags
+  const ts = [T('G', null, 1), T('C', 'G', 1), T('c1', 'C', 1), T('c2', 'C', 2), T('c3', 'C', 3), T('D', 'G', 2), T('H', null, 2), T('h1', 'H', 1)];
+  const m = new Map(ts.map((t) => [t.id, t]));
+  const order = new Map(ts.map((t, i) => [t.id, i]));
+  it('sub-topics of one topic → that topic', () => {
+    expect(homeOf(['c3', 'c1', 'c2'], m, order)).toEqual({ home: 'C', tags: ['c1', 'c2', 'c3'] });
+  });
+  it('topics in different branches of a unit → the unit', () => {
+    expect(homeOf(['c1', 'D'], m, order).home).toBe('G');
+  });
+  it('places in two units → the unit with more places; every place is a tag', () => {
+    expect(homeOf(['h1', 'c1', 'c2'], m, order)).toEqual({ home: 'C', tags: ['c1', 'c2', 'h1'] });
+    expect(homeOf(['h1', 'D'], m, order)).toEqual({ home: 'D', tags: ['D', 'h1'] });
+  });
+});
+
 describe('buildLessonTree', () => {
   const tree = buildLessonTree(topics, [
     L('both', ['U', 'A', 'B'], '2026-12-03'), L('first', ['A'], '2026-12-01'), L('unitOnly', ['V']), L('deep', ['A1']),
     L('none', []), L('archivedOnly', ['X']),
   ]);
-  it('a lesson on two topics is listed under each of them, oldest first', () => {
+  it('a lesson on two topics is shown once, under their common topic, with the topics as tags', () => {
     const u = tree.units.find((x) => x.id === 'U');
-    expect(u.children.find((c) => c.id === 'A').lessons.map((l) => l.id)).toEqual(['first', 'both']);
-    expect(u.children.find((c) => c.id === 'B').lessons.map((l) => l.id)).toEqual(['both']);
-    expect(u.count).toBe(3); // first, both, deep — distinct
+    expect(u.lessons.map((l) => l.id)).toEqual(['both']);
+    expect(u.lessons[0].tags).toEqual(['A', 'B']);
+    expect(u.children.find((c) => c.id === 'A').lessons.map((l) => l.id)).toEqual(['first']);
+    expect(u.children.find((c) => c.id === 'B')).toBeUndefined(); // B held only "both"
+    expect(u.count).toBe(3); // first, both, deep
+  });
+  it('a lesson on one topic has no tags', () => {
+    const a = tree.units.find((x) => x.id === 'U').children.find((c) => c.id === 'A');
+    expect(a.lessons[0].tags).toBeUndefined();
   });
   it('keeps sub-topics, unit-level lessons, and drops branches without lessons', () => {
     const u = tree.units.find((x) => x.id === 'U');
@@ -43,5 +66,9 @@ describe('buildLessonTree', () => {
   it('lessons with no usable topic go to the loose group', () => {
     expect(tree.loose.map((l) => l.id).sort()).toEqual(['archivedOnly', 'none']);
     expect(tree.total).toBe(6);
+    // nothing is shown twice
+    const ids = []; const walk = (n) => { ids.push(...n.lessons.map((l) => l.id)); n.children.forEach(walk); };
+    tree.units.forEach(walk);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

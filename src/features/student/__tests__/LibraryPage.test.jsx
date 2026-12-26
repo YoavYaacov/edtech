@@ -20,7 +20,7 @@ vi.mock('../../lessons/lessonsApi', () => ({
 import LibraryPage from '../LibraryPage';
 
 describe('Student library in the topic tree', () => {
-  it('starts fully folded; opened, it shows each lesson under every topic it belongs to and nothing from other subjects', async () => {
+  it('starts fully folded; opened, it shows each lesson once (several topics → tags) and nothing from other subjects', async () => {
     window.sessionStorage.clear();
     render(<MemoryRouter><LibraryPage /></MemoryRouter>);
     const unit = await screen.findByRole('button', { name: /לולאות/ });
@@ -28,8 +28,12 @@ describe('Student library in the topic tree', () => {
     expect(screen.queryByRole('link', { name: /מונים/ })).toBeNull();
     fireEvent.click(unit);
     expect(unit.getAttribute('aria-expanded')).toBe('true');
-    expect(within(screen.getByRole('region', { name: 'לולאת for' })).getByRole('link', { name: 'פתיחת השיעורון: מונים' }).getAttribute('href')).toBe('/student/lessons/l2');
-    expect(within(screen.getByRole('region', { name: 'לולאת while' })).getByRole('link', { name: 'פתיחת השיעורון: מונים' })).toBeTruthy();
+    const counters = screen.getAllByRole('link', { name: 'פתיחת השיעורון: מונים' });
+    expect(counters).toHaveLength(1);
+    expect(counters[0].getAttribute('href')).toBe('/student/lessons/l2');
+    expect(within(counters[0]).getByText('לולאת for')).toBeTruthy(); // its topics as tags
+    expect(within(counters[0]).getByText('לולאת while')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'לולאת for' })).toBeNull(); // no tile left that only repeated it
     expect(screen.getByRole('link', { name: 'פתיחת השיעורון: למה צריך לולאות?' })).toBeTruthy();
     expect(screen.queryByText('מערכים')).toBeNull(); // no lessons → not shown
     expect(screen.queryByText('אחר')).toBeNull();

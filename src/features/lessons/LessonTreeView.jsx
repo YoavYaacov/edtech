@@ -82,6 +82,21 @@ export default function LessonTreeView({ tree, renderLesson, looseTitle, storage
   );
 }
 
+// A lesson's title, and under it the topics it covers when it is linked to several (small tags, one line, they wrap).
+export function LessonName({ lesson }) {
+  return (
+    <span className={styles.name}>
+      {lesson.title}
+      {lesson.tags?.length > 0 && (
+        <span className={styles.tags}>
+          <span className="visually-hidden">{t.coversTopics}</span>
+          {lesson.tags.map((tag) => <span key={tag} className={styles.tag}>{tag}</span>)}
+        </span>
+      )}
+    </span>
+  );
+}
+
 // A small coloured dot that says a lesson's state; the words are its tooltip and are read by screen readers.
 export function StateDot({ tone, label }) {
   const tip = useTooltip(label);

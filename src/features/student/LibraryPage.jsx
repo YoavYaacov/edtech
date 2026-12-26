@@ -7,13 +7,13 @@ import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
 import { fetchLibrary } from './studentApi';
 import { fetchStudentLessons } from '../lessons/lessonsApi';
-import LessonTreeView from '../lessons/LessonTreeView';
+import LessonTreeView, { LessonName } from '../lessons/LessonTreeView';
 import { buildLessonTree } from '../lessons/lessonTree';
 import { lessonLibrary as lib, studentMap as m } from '../../i18n/he';
 import tree from '../lessons/lessonTree.module.css';
 
 // The library is the topic tree of the subject: each unit is a coloured card, each topic a tile with its lessons.
-// A lesson linked to several topics shows under each of them. Only lessons open to the student are listed (RLS).
+// A lesson linked to several topics shows once, under their common topic, with the topics as tags. Only lessons open to the student are listed (RLS).
 export default function LibraryPage() {
   const { user } = useAuth();
   const { active } = useActiveCourse();
@@ -29,7 +29,7 @@ export default function LibraryPage() {
     <li key={l.id} className={tree.item}>
       <Link className={tree.link} to={`/student/lessons/${l.id}`} aria-label={lib.open(l.title)}>
         <span className={tree.play} aria-hidden="true"><Play size={14} /></span>
-        <span className={tree.name}>{l.title}</span>
+        <LessonName lesson={l} />
       </Link>
     </li>
   );

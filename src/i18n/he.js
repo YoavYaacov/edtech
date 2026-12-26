@@ -1819,6 +1819,7 @@ export const lessonLibrary = {
   looseTeacher: 'בלי נושא',
   looseStudent: 'עוד שיעורונים',
   open: (title) => `פתיחת השיעורון: ${title}`,
+  coversTopics: 'נושאים: ',
 };
 
 export const studentLessons = {
