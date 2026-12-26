@@ -40,6 +40,12 @@
 .name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; padding-block: var(--space-1); }
 /* the topics a lesson covers, when it is linked to several: small calm tags in the unit's colour */
 .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+/* a card with tags: the title keeps the exact distance from the top of a plain 44px card, the tags get the same at the
+   bottom, and the dot / play mark stay on the title's line instead of the card's middle */
+.link:has(.tags) { align-items: flex-start; }
+.link:has(.tags) .name { padding-block: calc((44px - 1.3em) / 2); }
+.link:has(.tags) .dot { margin-top: 17px; }   /* (44 - 1.3em)/2 + (1.3em - 10)/2 */
+.link:has(.tags) .play { margin-top: 9px; }   /* (44 - 1.3em)/2 + (1.3em - 26)/2 */
 .tag { font-size: var(--fs-xs); font-weight: 500; line-height: 1.4; padding: 0 8px; border-radius: 999px; background: var(--hue-50); color: var(--hue-700); border: 1px solid var(--hue-100); }
 
 .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-inline: var(--space-1); background: var(--border-strong, var(--border)); }
