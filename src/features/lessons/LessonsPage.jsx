@@ -6,7 +6,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import IconButton from '../../components/ui/IconButton';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import UploadPanel from './UploadPanel';
-import LessonTreeView, { StateDot } from './LessonTreeView';
+import LessonTreeView, { LessonName, StateDot } from './LessonTreeView';
 import { buildLessonTree } from './lessonTree';
 import PublishDialog from './PublishDialog';
 import { availableClassIds, classStates } from './availability';
@@ -67,7 +67,7 @@ export default function LessonsPage() {
   // the panel stays mounted (its upload queue must survive list reloads); it is shown on demand, and always when there is nothing yet
   const showUpload = uploadOpen || (!loading && !failed && all.length === 0);
 
-  // the list as the topic tree: one tree per subject (in the subjects' own order), a lesson under each topic it belongs to
+  // the list as the topic tree: one tree per subject (in the subjects' own order), each lesson once (see lessonTree.js)
   const courseOrder = (ctx.data ?? []).map((c) => c.id);
   const topicsOf = (courseId) => (ctx.data ?? []).find((c) => c.id === courseId)?.topics ?? [];
   const groups = [...new Map(shown.map((l) => [l.course_id ?? '_', { id: l.course_id ?? '_', title: l.course?.title ?? '', lessons: [] }])).values()]
@@ -79,7 +79,7 @@ export default function LessonsPage() {
       <li key={l.id} className={tree.item}>
         <Link to={`/teacher/lessons/${l.id}`} state={{ from: window.location.search }} className={tree.link} aria-label={`${u.settings}: ${l.title}`}>
           <StateDot tone={st.tone} label={st.label} />
-          <span className={tree.name}>{l.title}</span>
+          <LessonName lesson={l} />
         </Link>
         {!l.is_archived && !isLive(l) && l.versions.length > 0 && (
           <IconButton icon={Send} label={`${u.publishQuick}: ${l.title}`} onClick={() => openPublish(l)} />
