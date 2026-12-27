@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="hevanti-display" content="1">
+<meta name="hevanti-stage" content="1">
+<title>המעגל בגאומטריה אנליטית</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: var(--hv-font, "Rubik", "Segoe UI", "Arial Hebrew", Arial, sans-serif);
+    font-size: 1rem;
+    line-height: var(--hv-lh, 1.55);
+    color: var(--hv-text);
+  }
+  .hv-step {
+    background: var(--hv-surface);
+    border: 1px solid var(--hv-border);
+    border-radius: 1.25rem;
+    padding: 1.15rem 1.35rem;
+  }
+  h1 { font-size: 1.55rem; line-height: 1.25; margin: 0 0 .35rem; }
+  h2 { font-size: 1.22rem; line-height: 1.3; margin: 0 0 .5rem; }
+  p { margin: 0 0 .6rem; }
+  .muted { color: var(--hv-muted); }
+  .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+  math { direction: ltr; unicode-bidi: isolate; font-size: 1.06em; }
+
+  /* פריסת 2 טורים במסך רחב וטור אחד בנייד */
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+  }
+  @media (max-width: 40rem) {
+    .split { grid-template-columns: 1fr; gap: .75rem; }
+    .hv-step { padding: 1rem; }
+  }
+
+  /* כרטיסי פסטל נעימים עם הדגש צהוב רך */
+  .pastel-yellow {
+    background: color-mix(in srgb, var(--hv-warn) 18%, var(--hv-surface));
+    border: 1px solid color-mix(in srgb, var(--hv-warn) 48%, var(--hv-border));
+    border-radius: .85rem;
+    padding: .65rem .9rem;
+    margin: .45rem 0;
+  }
+  .pastel-lav {
+    background: color-mix(in srgb, var(--hv-primary) 11%, var(--hv-surface));
+    border: 1px solid color-mix(in srgb, var(--hv-primary) 28%, var(--hv-border));
+    border-radius: .85rem;
+    padding: .65rem .9rem;
+    margin: .45rem 0;
+  }
+  .pastel-mint {
+    background: color-mix(in srgb, var(--hv-ok) 14%, var(--hv-surface));
+    border: 1px solid color-mix(in srgb, var(--hv-ok) 40%, var(--hv-border));
+    border-radius: .85rem;
+    padding: .65rem .9rem;
+    margin: .45rem 0;
+  }
+
+  /* תיבות משוואה דינמיות: מיושרות לשמאל (LTR), ללא מרכוז וללא שבירת שורה */
+  .dyn-eq {
+    direction: ltr;
+    text-align: left;
+    font-weight: 600;
+    font-size: clamp(.84rem, 1.7vw, 1.02rem);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.65;
+    overflow-x: auto;
+  }
+  .dyn-line {
+    display: block;
+    white-space: nowrap;
+  }
+  .eq-slot {
+    display: inline-block;
+    white-space: nowrap;
+    vertical-align: baseline;
+    padding: .04rem .26rem;
+    border-radius: .38rem;
+    transition: background-color .18s ease, box-shadow .18s ease, color .18s ease;
+  }
+  .slot-num { min-width: 4.3ch; text-align: center; }
+  .slot-term { min-width: 7.4ch; text-align: left; }
+  .slot-r { min-width: 2.8ch; text-align: left; }
+  .slot-d { min-width: 6.2ch; text-align: left; }
+  .eq-op { display: inline-block; padding: 0 .18rem; color: var(--hv-muted); }
+
+  /* צביעת טקסט מובחנת לערכים משתנים (תואמת צבעי השרטוטים) */
+  .tok-a { color: var(--hv-c1); }
+  .tok-x { color: var(--hv-c3); }
+  .tok-y { color: var(--hv-c2); }
+  .tok-b { color: var(--hv-c5); }
+  .tok-r { color: var(--hv-c2); }
+  .tok-const { color: var(--hv-c1); }
+  .tok-ok { color: var(--hv-ok); }
+  .tok-warn { color: color-mix(in srgb, var(--hv-warn) 68%, var(--hv-text)); }
+  .tok-bad { color: var(--hv-bad); }
+  .tok-active {
+    background: color-mix(in srgb, currentColor 15%, var(--hv-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 42%, transparent);
+  }
+
+  figure {
+    margin: 0;
+    padding: .5rem;
+    background: var(--hv-figure-bg);
+    color: var(--hv-figure-ink);
+    border: 1px solid var(--hv-border);
+    border-radius: .95rem;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: calc(var(--hv-stage-h, 36rem) * .47);
+    touch-action: manipulation;
+  }
+  figcaption {
+    font-size: .88rem;
+    color: var(--hv-muted);
+    margin-top: .35rem;
+    text-align: center;
+  }
+
+  /* פקדים נגישים ויציבים ברוחב */
+  .ctrl-stack { display: grid; gap: .5rem; }
+  label.slider {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    font-weight: 500;
+    font-size: .95rem;
+    white-space: nowrap;
+  }
+  input[type="range"] {
+    width: 100%;
+    min-height: 2.75rem;
+    margin: 0;
+    accent-color: var(--hv-primary);
+    cursor: pointer;
+  }
+  select.hv-select {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 .75rem;
+    border-radius: .75rem;
+    border: 1px solid var(--hv-border);
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  output {
+    display: inline-block;
+    min-width: 4.2ch;
+    text-align: left;
+    direction: ltr;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: var(--hv-primary);
+  }
+  output.tok-a { color: var(--hv-c1); }
+  output.tok-b { color: var(--hv-c5); }
+  output.tok-r { color: var(--hv-c2); }
+
+  .row { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin: .35rem 0; }
+  .btn {
+    min-height: 2.75rem;
+    padding: .35rem .9rem;
+    border-radius: .8rem;
+    border: 1px solid var(--hv-border);
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color .2s ease, border-color .2s ease;
+  }
+  .btn:hover { background: color-mix(in srgb, var(--hv-primary) 8%, var(--hv-surface)); }
+  .btn.active {
+    background: color-mix(in srgb, var(--hv-warn) 26%, var(--hv-surface));
+    border-color: color-mix(in srgb, var(--hv-warn) 70%, var(--hv-border));
+    font-weight: 600;
+  }
+
+  /* תגיות סטטוס ויעדים */
+  .pills { display: flex; flex-wrap: wrap; gap: .4rem; margin: .35rem 0; list-style: none; padding: 0; }
+  .pill {
+    padding: .22rem .7rem;
+    border-radius: 999rem;
+    font-size: .86rem;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    transition: background-color .25s ease, border-color .25s ease;
+  }
+  .pill.done {
+    background: color-mix(in srgb, var(--hv-ok) 18%, var(--hv-surface));
+    border-color: var(--hv-ok);
+    color: var(--hv-text);
+    font-weight: 600;
+  }
+
+  /* תיבות משוב עם גובה מינימלי קבוע למניעת קפיצות */
+  .status-box {
+    border-radius: .8rem;
+    padding: .6rem .85rem;
+    background: var(--hv-sunken);
+    border: 1px solid var(--hv-border);
+    font-size: .94rem;
+    text-align: start;
+    transition: background-color .25s ease, border-color .25s ease;
+  }
+  .status-box.fixed-2 { min-height: 3.25rem; }
+  .status-box.ok {
+    background: color-mix(in srgb, var(--hv-ok) 15%, var(--hv-surface));
+    border-color: var(--hv-ok);
+  }
+  .status-box.warn {
+    background: color-mix(in srgb, var(--hv-warn) 22%, var(--hv-surface));
+    border-color: var(--hv-warn);
+  }
+  .status-box.bad {
+    background: color-mix(in srgb, var(--hv-bad) 13%, var(--hv-surface));
+    border-color: var(--hv-bad);
+  }
+  .info-title {
+    display: block;
+    font-weight: 700;
+    white-space: nowrap;
+    margin-bottom: .15rem;
+  }
+  .note-fixed { min-height: 3.1rem; font-size: .92rem; }
+
+  /* רביעים לחיצים ורשת מכ״ם */
+  .quad-hit { cursor: pointer; transition: fill-opacity .2s ease; }
+  .quad-hit:hover { fill-opacity: .22; }
+  .radar-svg { cursor: crosshair; }
+
+  /* כרטיסי בלש בשלב הסיכום */
+  .clue-grid { display: grid; gap: .55rem; margin: .5rem 0; }
+  .clue-btn {
+    width: 100%;
+    text-align: start;
+    min-height: 2.75rem;
+    padding: .6rem .9rem;
+    border-radius: .85rem;
+    border: 1px solid var(--hv-border);
+    background: color-mix(in srgb, var(--hv-warn) 14%, var(--hv-surface));
+    color: var(--hv-text);
+    font: inherit;
+    cursor: pointer;
+    display: grid;
+    gap: .25rem;
+  }
+  .clue-btn[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--hv-ok) 14%, var(--hv-surface));
+    border-color: var(--hv-ok);
+  }
+  .clue-fix { font-size: .92rem; color: var(--hv-text); }
+  .summary-list { margin: .35rem 0 0; padding-inline-start: 1.2rem; font-size: .94rem; }
+  .summary-list li { margin-bottom: .25rem; }
+</style>
+</head><body>
+<main>
+
+  <!-- שלב 1: פתיחה + גילוי פיתגורס כמקור המשוואה -->
+  <section class="hv-step" data-title="מאיפה המשוואה">
+    <h1>המעגל: פיתגורס בתחפושת</h1>
+    <p class="muted">מעגל הוא אוסף כל הנקודות במרחק קבוע <math><mi>R</mi></math> מהמרכז <math><mo>(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>)</mo></math>. סובבו את הנקודה <math><mi>P</mi></math> וראו איך הניצבים משתנים בעוד סכום הריבועים נשאר קבוע.</p>
+    <div class="split">
+      <figure>
+        <svg id="s1Svg" viewBox="0 0 320 220" role="img" aria-label="מעגל עם משולש ישר זווית הממחיש את משפט פיתגורס בין המרכז לנקודה על המעגל"></svg>
+        <figcaption>הניצב האופקי (<span class="tok-x">x−1</span>) והאנכי (<span class="tok-y">y−1</span>) משתנים, היתר <span class="tok-const">R=5</span> קבוע.</figcaption>
+      </figure>
+      <div class="ctrl-stack">
+        <div>
+          <label class="slider" for="s1Angle">מיקום הנקודה <math><mi>P</mi></math> על המעגל <output id="s1Deg">37°</output></label>
+          <input id="s1Angle" type="range" min="0" max="360" step="1" value="37">
+        </div>
+        <div class="pastel-yellow dyn-eq" id="s1Calc" aria-live="polite"></div>
+        <div class="pastel-lav">
+          <strong>המשוואה המפורשת:</strong>
+          <div class="dyn-eq" style="margin-top:.2rem">
+            <math><msup><mrow><mo>(</mo><mi>x</mi><mo>−</mo><mi>a</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><mi>y</mi><mo>−</mo><mi>b</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><msup><mi>R</mi><mn>2</mn></msup></math>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- שלב 2: מעבדת מרכז ורדיוס + משוואה קנונית -->
+  <section class="hv-step" data-title="מרכז ורדיוס">
+    <h2>הזיזו את המרכז ושימו לב לסימן</h2>
+    <p>שנו את <math><mi>a</mi></math>, <math><mi>b</mi></math> ו־<math><mi>R</mi></math>. שימו לב איזה חלק במשוואה משנה צבע וערך, ומה קורה במרכז <math><mo>(</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo>)</mo></math>.</p>
+    <div class="split">
+      <figure>
+        <svg id="s2Svg" viewBox="0 0 300 220" role="img" aria-label="מעבדה אינטראקטיבית של מעגל במערכת צירים לפי מרכז ורדיוס"></svg>
+      </figure>
+      <div class="ctrl-stack">
+        <div class="pastel-yellow dyn-eq" id="s2Eq" aria-live="polite"></div>
+        <div class="status-box fixed-2" id="s2Info" aria-live="polite"></div>
+        <div>
+          <label class="slider" for="s2A"><span>שיעור <strong class="tok-a">a</strong> של המרכז</span> <output id="s2AOut" class="tok-a">−2</output></label>
+          <input id="s2A" type="range" min="-3" max="3" step="1" value="-2">
+        </div>
+        <div>
+          <label class="slider" for="s2B"><span>שיעור <strong class="tok-b">b</strong> של המרכז</span> <output id="s2BOut" class="tok-b">1</output></label>
+          <input id="s2B" type="range" min="-3" max="3" step="1" value="1">
+        </div>
+        <div>
+          <label class="slider" for="s2R"><span>רדיוס <strong class="tok-r">R</strong></span> <output id="s2ROut" class="tok-r">3</output></label>
+          <input id="s2R" type="range" min="1" max="4" step="1" value="3">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- שלב 3: מכ״ם נקודה מול מעגל -->
+  <section class="hv-step" data-title="נקודה ומעגל">
+    <h2>מכ״ם נקודות: בתוך, על או מחוץ?</h2>
+    <p>נתון <math><msup><mrow><mo>(</mo><mi>x</mi><mo>−</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><mi>y</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><mn>16</mn></math>. לחצו על נקודות במערכת הצירים כדי לאתר את שלושת המצבים.</p>
+    <div class="split">
+      <figure>
+        <svg id="s3Svg" class="radar-svg" viewBox="0 0 320 230" role="img" aria-label="רשת צירים לחיצה לבדיקת מיקום נקודה ביחס למעגל"></svg>
+        <figcaption>לחצו על כל נקודת רשת במערכת הצירים</figcaption>
+      </figure>
+      <div class="ctrl-stack">
+        <ul class="pills" aria-label="משימות גילוי">
+          <li class="pill" id="goalIn">○ נקודה בתוך המעגל</li>
+          <li class="pill" id="goalOut">○ נקודה מחוץ למעגל</li>
+          <li class="pill" id="goalOn">○ נקודה בדיוק על המעגל</li>
+        </ul>
+        <div class="status-box fixed-2" id="s3Status" aria-live="polite">
+          <span class="info-title">בחרו נקודה על הגרף</span>
+          <span class="dyn-line dyn-eq">(t − 1)² + (s + 1)² ? 16</span>
+        </div>
+        <div class="pastel-yellow" style="font-size:.9rem">
+          <strong>הכלל:</strong> קטן מ־<math><msup><mi>R</mi><mn>2</mn></msup></math> ← בתוך · שווה ל־<math><msup><mi>R</mi><mn>2</mn></msup></math> ← על · גדול מ־<math><msup><mi>R</mi><mn>2</mn></msup></math> ← מחוץ.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- שלב 4: ישר, מעגל והמשיק המאונך -->
+  <section class="hv-step" data-title="ישר ומשיק">
+    <h2>מתי ישר חותך, משיק או מחמיץ?</h2>
+    <p>הזיזו את הישר ביחס למעגל <math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup><mo>=</mo><mn>25</mn></math> (<math><mi>R</mi><mo>=</mo><mn>5</mn></math>) ועקבו אחרי המרחק <math><mi>d</mi></math> מהמרכז.</p>
+    <div class="split">
+      <figure>
+        <svg id="s4Svg" viewBox="0 0 300 220" role="img" aria-label="המחשת מצב הדדי בין ישר למעגל כולל מרחק מהמרכז וזווית ישרה בהשקה"></svg>
+      </figure>
+      <div class="ctrl-stack">
+        <div>
+          <label class="slider" for="s4C"><span>הזזת הישר <span class="ltr">3x + 4y = c</span></span> <output id="s4COut">15</output></label>
+          <input id="s4C" type="range" min="0" max="35" step="1" value="15">
+        </div>
+        <div class="row">
+          <button type="button" class="btn active" id="s4SnapTan">קפוץ בדיוק להשקה (d = R)</button>
+        </div>
+        <div class="status-box fixed-2" id="s4Info" aria-live="polite"></div>
+        <div class="pastel-yellow note-fixed" id="s4Slope"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- שלב 5: השקה של מעגל לצירים -->
+  <section class="hv-step" data-title="השקה לצירים">
+    <h2>מעגל שמשיק לצירים: קיצור דרך למרכז</h2>
+    <p>רדיוס מאונך לציר בנקודת ההשקה. בחרו סוג השקה ולחצו על רביע בגרף כדי לראות את שיעורי המרכז.</p>
+    <div class="split">
+      <figure>
+        <svg id="s5Svg" viewBox="0 0 300 220" role="img" aria-label="מעגל משיק לציר x, לציר y או לשני הצירים באחד מארבעת הרביעים"></svg>
+        <figcaption>לחצו על אחד מ־4 הרביעים כדי להעביר לשם את המעגל</figcaption>
+      </figure>
+      <div class="ctrl-stack">
+        <div class="row" role="group" aria-label="בחירת סוג השקה">
+          <button type="button" class="btn active" data-tan="x">משיק לציר x</button>
+          <button type="button" class="btn" data-tan="y">משיק לציר y</button>
+          <button type="button" class="btn" data-tan="both">לשני הצירים</button>
+        </div>
+        <div class="pastel-yellow" id="s5Center" aria-live="polite"></div>
+        <div class="pastel-lav note-fixed" id="s5Note"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- שלב 6: סדנת השלמה לריבוע (תרגיל חדש) -->
+  <section class="hv-step" data-title="השלמה לריבוע">
+    <h2>מעבר ממשוואה כללית למפורשת</h2>
+    <p>נתונה המשוואה <math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>6</mn><mi>x</mi><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>y</mi><mo>=</mo><mn>12</mn></math>. השלימו את שתי הפינות החסרות כדי לסגור שני ריבועים.</p>
+    <div class="split">
+      <figure>
+        <svg id="s6Svg" viewBox="0 0 320 210" role="img" aria-label="המחשה גאומטרית של השלמה לריבוע עבור x בריבוע ועוד 6x ועבור y בריבוע פחות 4y"></svg>
+        <figcaption>מה שמוסיפים משמאל כדי לסגור ריבוע — מוסיפים גם לאגף ימין!</figcaption>
+      </figure>
+      <div class="ctrl-stack">
+        <div>
+          <label for="s6X" style="display:block;font-weight:500;margin-bottom:.25rem">מה מוסיפים ל־<span class="ltr tok-a">x² + 6x</span> כדי לסגור <span class="ltr tok-a">(x + 3)²</span>?</label>
+          <select id="s6X" class="hv-select">
+            <option value="">בחרו מספר...</option>
+            <option value="3">3</option>
+            <option value="6">6</option>
+            <option value="9">9</option>
+            <option value="36">36</option>
+          </select>
+        </div>
+        <div>
+          <label for="s6Y" style="display:block;font-weight:500;margin-bottom:.25rem">מה מוסיפים ל־<span class="ltr tok-b">y² − 4y</span> כדי לסגור <span class="ltr tok-b">(y − 2)²</span>?</label>
+          <select id="s6Y" class="hv-select">
+            <option value="">בחרו מספר...</option>
+            <option value="2">2</option>
+            <option value="4">4</option>
+            <option value="8">8</option>
+            <option value="16">16</option>
+          </select>
+        </div>
+        <div class="status-box fixed-2" id="s6Feedback" aria-live="polite">טיפ: לוקחים חצי מהמקדם של הנעלם ומעלים בריבוע.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- שלב 7: בלש טעויות + סיכום -->
+  <section class="hv-step" data-title="אתגר וסיכום">
+    <h2>מצאו 3 טעויות ונסכם</h2>
+    <p>תלמיד בדק את המעגל <math><msup><mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>2</mn><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><mi>y</mi><mo>−</mo><mn>5</mn><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><mn>9</mn></math> וכתב 3 טענות שגויות. לחצו על כל טענה כדי לתקן אותה:</p>
+    <div class="clue-grid">
+      <button type="button" class="clue-btn" aria-expanded="false" data-clue="0">
+        <span><strong>טענה 1:</strong> "מרכז המעגל הוא <span class="ltr">(2, −5)</span>"</span>
+        <span class="clue-fix" hidden="">✓ <strong>תיקון:</strong> הסימן בסוגריים הפוך — המרכז הוא <span class="ltr">(−2, 5)</span> כי <span class="ltr">x + 2 = x − (−2)</span>.</span>
+      </button>
+      <button type="button" class="clue-btn" aria-expanded="false" data-clue="1">
+        <span><strong>טענה 2:</strong> "אורך הרדיוס הוא 9 יחידות"</span>
+        <span class="clue-fix" hidden="">✓ <strong>תיקון:</strong> אגף ימין הוא <span class="ltr">R² = 9</span>, לכן הרדיוס הוא <span class="ltr">R = √9 = 3</span>.</span>
+      </button>
+      <button type="button" class="clue-btn" aria-expanded="false" data-clue="2">
+        <span><strong>טענה 3:</strong> "המעגל משיק לציר x"</span>
+        <span class="clue-fix" hidden="">✓ <strong>תיקון:</strong> מרחק המרכז <span class="ltr">(−2, 5)</span> מציר x הוא 5 (ולא 3), ומציר y הוא 2 (ולא 3) — לכן אינו משיק לאף ציר.</span>
+      </button>
+    </div>
+    <div class="pastel-mint">
+      <strong>לזכור למבחן:</strong>
+      <ul class="summary-list">
+        <li>משוואה מפורשת: <math><msup><mrow><mo>(</mo><mi>x</mi><mo>−</mo><mi>a</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><mi>y</mi><mo>−</mo><mi>b</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><msup><mi>R</mi><mn>2</mn></msup></math>; קנונית במרכז <math><mo>(</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo>)</mo></math>.</li>
+        <li>משיק מאונך לרדיוס בנקודת ההשקה (שיפועים הופכיים ונגדיים) ומרחקו מהמרכז שווה ל־<math><mi>R</mi></math>.</li>
+        <li>במשוואה כללית: משלימים לריבוע בשני הנעלמים ומאזנים באגף ימין.</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+<script>
+(function () {
+  'use strict';
+  var H = window.Hevanti || null;
+  var NS = 'http://www.w3.org/2000/svg';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, text) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function clearSvg(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+  function round1(v) { return Math.round(v * 10) / 10; }
+  function fmtSigned(v, fixed1) {
+    var n = fixed1 ? Number(v).toFixed(1) : String(v);
+    if (n === '-0.0' || n === '-0') n = fixed1 ? '0.0' : '0';
+    return n.replace('-', '−');
+  }
+
+  var saved = null;
+  try { saved = H && H.progress ? H.progress.get() : null; } catch (e) { saved = null; }
+  var state = {
+    s1Deg: (saved && typeof saved.s1Deg === 'number') ? saved.s1Deg : 37,
+    s2A: (saved && typeof saved.s2A === 'number') ? saved.s2A : -2,
+    s2B: (saved && typeof saved.s2B === 'number') ? saved.s2B : 1,
+    s2R: (saved && typeof saved.s2R === 'number') ? saved.s2R : 3,
+    s3Goals: (saved && saved.s3Goals) ? saved.s3Goals : { inside: false, outside: false, on: false },
+    s4C: (saved && typeof saved.s4C === 'number') ? saved.s4C : 15,
+    s5Tan: (saved && saved.s5Tan) ? saved.s5Tan : 'x',
+    s5Quad: (saved && saved.s5Quad) ? saved.s5Quad : 1
+  };
+  var s2Active = null;
+  function persist() {
+    if (!H || !H.progress) return;
+    try { H.progress.set(state); } catch (e) {}
+  }
+
+  /* =========================================================
+     שלב 1: משפט פיתגורס על מעגל (מרכז (1,1), רדיוס 5)
+     ========================================================= */
+  var EXACT_PTS = {
+    0: [6, 1], 37: [5, 4], 53: [4, 5], 90: [1, 6],
+    127: [-2, 5], 143: [-3, 4], 180: [-4, 1], 217: [-3, -2],
+    233: [-2, -3], 270: [1, -4], 307: [4, -3], 323: [5, -2], 360: [6, 1]
+  };
+  function drawS1() {
+    var deg = +$('s1Angle').value;
+    state.s1Deg = deg;
+    $('s1Deg').textContent = deg + '°';
+    var rad = deg * Math.PI / 180;
+    var a = 1, b = 1, R = 5;
+    var px, py, exact = !!EXACT_PTS[deg];
+    if (exact) {
+      px = EXACT_PTS[deg][0];
+      py = EXACT_PTS[deg][1];
+    } else {
+      px = round1(a + R * Math.cos(rad));
+      py = round1(b + R * Math.sin(rad));
+    }
+
+    var dx = round1(px - a), dy = round1(py - b);
+    var svg = $('s1Svg');
+    clearSvg(svg);
+
+    var ox = 135, oy = 125, sc = 14;
+    function X(v) { return ox + v * sc; }
+    function Y(v) { return oy - v * sc; }
+
+    /* צירים */
+    svg.appendChild(el('line', { x1: 15, y1: oy, x2: 305, y2: oy, stroke: 'currentColor', 'stroke-opacity': '.35' }));
+    svg.appendChild(el('line', { x1: ox, y1: 10, x2: ox, y2: 210, stroke: 'currentColor', 'stroke-opacity': '.35' }));
+    svg.appendChild(el('text', { x: 298, y: oy - 6, 'font-size': 11, fill: 'currentColor', 'fill-opacity': '.65' }, 'x'));
+    svg.appendChild(el('text', { x: ox + 6, y: 20, 'font-size': 11, fill: 'currentColor', 'fill-opacity': '.65' }, 'y'));
+
+    /* מעגל */
+    svg.appendChild(el('circle', {
+      cx: X(a), cy: Y(b), r: R * sc,
+      fill: 'var(--hv-c1)', 'fill-opacity': '.08',
+      stroke: 'var(--hv-c1)', 'stroke-width': 2.5
+    }));
+
+    /* משולש ישר זווית */
+    svg.appendChild(el('polygon', {
+      points: X(a) + ',' + Y(b) + ' ' + X(px) + ',' + Y(b) + ' ' + X(px) + ',' + Y(py),
+      fill: 'var(--hv-warn)', 'fill-opacity': '.22'
+    }));
+    svg.appendChild(el('line', { x1: X(a), y1: Y(b), x2: X(px), y2: Y(b), stroke: 'var(--hv-c3)', 'stroke-width': 2.6, 'stroke-dasharray': '4 3' }));
+    svg.appendChild(el('line', { x1: X(px), y1: Y(b), x2: X(px), y2: Y(py), stroke: 'var(--hv-c2)', 'stroke-width': 2.6, 'stroke-dasharray': '4 3' }));
+    svg.appendChild(el('line', { x1: X(a), y1: Y(b), x2: X(px), y2: Y(py), stroke: 'var(--hv-c1)', 'stroke-width': 3 }));
+
+    /* סימון זווית ישרה */
+    if (Math.abs(dx) > 0.6 && Math.abs(dy) > 0.6) {
+      var sx = dx > 0 ? -8 : 8, sy = dy > 0 ? -8 : 8;
+      svg.appendChild(el('path', {
+        d: 'M ' + (X(px) + sx) + ' ' + Y(b) + ' L ' + (X(px) + sx) + ' ' + (Y(b) + sy) + ' L ' + X(px) + ' ' + (Y(b) + sy),
+        fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4
+      }));
+    }
+
+    /* נקודות */
+    svg.appendChild(el('circle', { cx: X(a), cy: Y(b), r: 4.5, fill: 'var(--hv-c1)' }));
+    svg.appendChild(el('text', { x: X(a) - 6, y: Y(b) + 15, 'font-size': 11, 'text-anchor': 'end', fill: 'currentColor' }, '(1,1)'));
+    svg.appendChild(el('circle', { cx: X(px), cy: Y(py), r: 6, fill: 'var(--hv-warn)', stroke: 'var(--hv-c1)', 'stroke-width': 2 }));
+    svg.appendChild(el('text', {
+      x: X(px) + (dx >= 0 ? 9 : -9),
+      y: Y(py) + (dy >= 0 ? -7 : 15),
+      'font-size': 11, 'font-weight': 700,
+      'text-anchor': dx >= 0 ? 'start' : 'end', fill: 'currentColor'
+    }, 'P(' + fmtSigned(px, false) + ', ' + fmtSigned(py, false) + ')'));
+
+    svg.appendChild(el('text', {
+      x: (X(a) + X(px)) / 2, y: (Y(b) + Y(py)) / 2 - 6,
+      'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle', fill: 'var(--hv-c1)'
+    }, 'R=5'));
+
+    /* שתי שורות קבועות ללא שבירה, תאים ברוחב קבוע וצבע תואם לניצבים */
+    var eqSign = exact ? '=' : '≈';
+    $('s1Calc').innerHTML =
+      '<span class="dyn-line">' +
+        '(<span class="eq-slot slot-num tok-x tok-active">' + fmtSigned(px, true) + '</span> − 1)²' +
+        '<span class="eq-op">+</span>' +
+        '(<span class="eq-slot slot-num tok-y tok-active">' + fmtSigned(py, true) + '</span> − 1)²' +
+      '</span>' +
+      '<span class="dyn-line">' +
+        '= (<span class="eq-slot slot-num tok-x">' + fmtSigned(dx, true) + '</span>)²' +
+        '<span class="eq-op">+</span>' +
+        '(<span class="eq-slot slot-num tok-y">' + fmtSigned(dy, true) + '</span>)² ' +
+        eqSign + ' <span class="tok-const">25 = 5²</span>' +
+      '</span>';
+  }
+  $('s1Angle').value = state.s1Deg;
+  $('s1Angle').addEventListener('input', function () { drawS1(); persist(); });
+
+  /* =========================================================
+     שלב 2: בונה משוואת מעגל + זיהוי קנונית (תאים קבועים וצבעוניים)
+     ========================================================= */
+  function fmtTerm(letter, val) {
+    if (val === 0) return letter + '²';
+    return '(' + letter + (val > 0 ? ' − ' + val : ' + ' + Math.abs(val)) + ')²';
+  }
+  function drawS2() {
+    var a = +$('s2A').value, b = +$('s2B').value, R = +$('s2R').value;
+    state.s2A = a; state.s2B = b; state.s2R = R;
+    $('s2AOut').textContent = fmtSigned(a, false);
+    $('s2BOut').textContent = fmtSigned(b, false);
+    $('s2ROut').textContent = R;
+
+    $('s2Eq').innerHTML =
+      '<span class="dyn-line">' +
+        '<span class="eq-slot slot-term tok-a' + (s2Active === 'a' ? ' tok-active' : '') + '">' + fmtTerm('x', a) + '</span>' +
+        '<span class="eq-op">+</span>' +
+        '<span class="eq-slot slot-term tok-b' + (s2Active === 'b' ? ' tok-active' : '') + '">' + fmtTerm('y', b) + '</span>' +
+        '<span class="eq-op">=</span>' +
+        '<span class="eq-slot slot-r tok-r' + (s2Active === 'r' ? ' tok-active' : '') + '">' + (R * R) + '</span>' +
+      '</span>';
+
+    var info = $('s2Info');
+    if (a === 0 && b === 0) {
+      info.className = 'status-box fixed-2 warn';
+      info.innerHTML = '<span class="info-title">★ מעגל קנוני — המרכז בראשית (0, 0)</span>במרכז הראשית המשוואה מתקצרת ל־<span class="ltr">x² + y² = R²</span>.';
+    } else {
+      info.className = 'status-box fixed-2';
+      info.innerHTML =
+        '<span class="info-title">מרכז: <span class="ltr">(<span class="tok-a">' + fmtSigned(a, false) + '</span>, <span class="tok-b">' + fmtSigned(b, false) + '</span>)</span> · רדיוס <span class="ltr tok-r">R = ' + R + '</span></span>' +
+        'שימו לב: הסימן בסוגריים הפוך לסימן של שיעור המרכז.';
+    }
+
+    var svg = $('s2Svg');
+    clearSvg(svg);
+    var ox = 150, oy = 110, sc = 13.5;
+    function X(v) { return ox + v * sc; }
+    function Y(v) { return oy - v * sc; }
+
+    for (var i = -7; i <= 7; i++) {
+      svg.appendChild(el('line', { x1: X(i), y1: 12, x2: X(i), y2: 208, stroke: 'currentColor', 'stroke-opacity': i === 0 ? '.45' : '.08' }));
+      svg.appendChild(el('line', { x1: 20, y1: Y(i), x2: 280, y2: Y(i), stroke: 'currentColor', 'stroke-opacity': i === 0 ? '.45' : '.08' }));
+    }
+    svg.appendChild(el('text', { x: 274, y: oy - 5, 'font-size': 11, fill: 'currentColor' }, 'x'));
+    svg.appendChild(el('text', { x: ox + 5, y: 20, 'font-size': 11, fill: 'currentColor' }, 'y'));
+
+    /* היטלי a ו-b לצירים כדי להדגים את התזוזה */
+    if (a !== 0) {
+      svg.appendChild(el('line', { x1: X(0), y1: Y(b), x2: X(a), y2: Y(b), stroke: 'var(--hv-c1)', 'stroke-width': s2Active === 'a' ? 2.5 : 1.3, 'stroke-dasharray': '3 3', 'stroke-opacity': '.75' }));
+    }
+    if (b !== 0) {
+      svg.appendChild(el('line', { x1: X(a), y1: Y(0), x2: X(a), y2: Y(b), stroke: 'var(--hv-c5)', 'stroke-width': s2Active === 'b' ? 2.5 : 1.3, 'stroke-dasharray': '3 3', 'stroke-opacity': '.75' }));
+    }
+
+    svg.appendChild(el('circle', {
+      cx: X(a), cy: Y(b), r: R * sc,
+      fill: (a === 0 && b === 0) ? 'var(--hv-warn)' : 'var(--hv-c1)',
+      'fill-opacity': (a === 0 && b === 0) ? '.2' : '.11',
+      stroke: 'var(--hv-c1)', 'stroke-width': 2.5
+    }));
+    svg.appendChild(el('line', {
+      x1: X(a), y1: Y(b), x2: X(a + R), y2: Y(b),
+      stroke: 'var(--hv-c2)', 'stroke-width': s2Active === 'r' ? 3 : 2.2, 'stroke-dasharray': '4 3'
+    }));
+    svg.appendChild(el('text', {
+      x: X(a + R / 2), y: Y(b) - 6, 'font-size': 11, 'font-weight': 700,
+      'text-anchor': 'middle', fill: 'var(--hv-c2)'
+    }, 'R=' + R));
+    svg.appendChild(el('circle', { cx: X(a), cy: Y(b), r: 4.5, fill: 'var(--hv-c1)' }));
+    svg.appendChild(el('text', {
+      x: X(a), y: Y(b) + 15, 'font-size': 11, 'font-weight': 700,
+      'text-anchor': 'middle', fill: 'currentColor'
+    }, '(' + fmtSigned(a, false) + ', ' + fmtSigned(b, false) + ')'));
+  }
+  $('s2A').value = state.s2A;
+  $('s2B').value = state.s2B;
+  $('s2R').value = state.s2R;
+  [['s2A', 'a'], ['s2B', 'b'], ['s2R', 'r']].forEach(function (pair) {
+    $(pair[0]).addEventListener('input', function () { s2Active = pair[1]; drawS2(); persist(); });
+  });
+
+  /* =========================================================
+     שלב 3: מכ״ם נקודה מול מעגל (x-1)^2 + (y+1)^2 = 16
+     ========================================================= */
+  var s3Pt = null;
+  var s3Meta = { ox: 135, oy: 105, sc: 20, a: 1, b: -1, R: 4 };
+  function updateS3Pills() {
+    var g = state.s3Goals;
+    $('goalIn').textContent = (g.inside ? '✓ ' : '○ ') + 'נקודה בתוך המעגל';
+    $('goalIn').className = 'pill' + (g.inside ? ' done' : '');
+    $('goalOut').textContent = (g.outside ? '✓ ' : '○ ') + 'נקודה מחוץ למעגל';
+    $('goalOut').className = 'pill' + (g.outside ? ' done' : '');
+    $('goalOn').textContent = (g.on ? '✓ ' : '○ ') + 'נקודה בדיוק על המעגל';
+    $('goalOn').className = 'pill' + (g.on ? ' done' : '');
+  }
+  function drawS3() {
+    var svg = $('s3Svg');
+    clearSvg(svg);
+    var m = s3Meta;
+    function X(v) { return m.ox + v * m.sc; }
+    function Y(v) { return m.oy - v * m.sc; }
+
+    for (var gx = -5; gx <= 7; gx++) {
+      svg.appendChild(el('line', { x1: X(gx), y1: 10, x2: X(gx), y2: 220, stroke: 'currentColor', 'stroke-opacity': gx === 0 ? '.45' : '.1' }));
+    }
+    for (var gy = -5; gy <= 4; gy++) {
+      svg.appendChild(el('line', { x1: 20, y1: Y(gy), x2: 300, y2: Y(gy), stroke: 'currentColor', 'stroke-opacity': gy === 0 ? '.45' : '.1' }));
+    }
+    svg.appendChild(el('text', { x: 294, y: m.oy - 5, 'font-size': 11, fill: 'currentColor' }, 'x'));
+    svg.appendChild(el('text', { x: m.ox + 5, y: 18, 'font-size': 11, fill: 'currentColor' }, 'y'));
+
+    svg.appendChild(el('circle', {
+      cx: X(m.a), cy: Y(m.b), r: m.R * m.sc,
+      fill: 'var(--hv-c1)', 'fill-opacity': '.11',
+      stroke: 'var(--hv-c1)', 'stroke-width': 2.6
+    }));
+
+    for (var ix = -4; ix <= 6; ix++) {
+      for (var iy = -5; iy <= 4; iy++) {
+        svg.appendChild(el('circle', { cx: X(ix), cy: Y(iy), r: 1.7, fill: 'currentColor', 'fill-opacity': '.28' }));
+      }
+    }
+
+    svg.appendChild(el('circle', { cx: X(m.a), cy: Y(m.b), r: 4, fill: 'var(--hv-c1)' }));
+    svg.appendChild(el('text', { x: X(m.a) + 6, y: Y(m.b) + 13, 'font-size': 10.5, fill: 'currentColor' }, 'M(1,−1)'));
+
+    if (s3Pt) {
+      var val = (s3Pt.x - m.a) * (s3Pt.x - m.a) + (s3Pt.y - m.b) * (s3Pt.y - m.b);
+      var col = val === 16 ? 'var(--hv-warn)' : (val < 16 ? 'var(--hv-ok)' : 'var(--hv-bad)');
+      svg.appendChild(el('line', {
+        x1: X(m.a), y1: Y(m.b), x2: X(s3Pt.x), y2: Y(s3Pt.y),
+        stroke: col, 'stroke-width': 2.2, 'stroke-dasharray': val === 16 ? '' : '4 3'
+      }));
+      svg.appendChild(el('circle', { cx: X(s3Pt.x), cy: Y(s3Pt.y), r: 6.5, fill: col, stroke: 'var(--hv-figure-bg)', 'stroke-width': 2 }));
+      svg.appendChild(el('text', {
+        x: X(s3Pt.x) + (s3Pt.x >= 4 ? -9 : 9),
+        y: Y(s3Pt.y) - 8,
+        'font-size': 11.5, 'font-weight': 700,
+        'text-anchor': s3Pt.x >= 4 ? 'end' : 'start',
+        fill: 'currentColor'
+      }, 'P(' + fmtSigned(s3Pt.x, false) + ',' + fmtSigned(s3Pt.y, false) + ')'));
+    }
+    updateS3Pills();
+  }
+  $('s3Svg').addEventListener('click', function (ev) {
+    var svg = $('s3Svg');
+    var rect = svg.getBoundingClientRect();
+    var vbX = (ev.clientX - rect.left) / rect.width * 320;
+    var vbY = (ev.clientY - rect.top) / rect.height * 230;
+    var gx = Math.max(-4, Math.min(6, Math.round((vbX - s3Meta.ox) / s3Meta.sc)));
+    var gy = Math.max(-5, Math.min(4, Math.round((s3Meta.oy - vbY) / s3Meta.sc)));
+    s3Pt = { x: gx, y: gy };
+    var val = (gx - 1) * (gx - 1) + (gy + 1) * (gy + 1);
+    var box = $('s3Status');
+    var tokCls = val < 16 ? 'tok-ok' : (val === 16 ? 'tok-warn' : 'tok-bad');
+    var cmp = val < 16 ? '&lt;' : (val === 16 ? '=' : '&gt;');
+    var title = val < 16 ? 'בתוך המעגל (מרחק קטן מהרדיוס)' : (val === 16 ? 'בול על המעגל (מקיימת את המשוואה)' : 'מחוץ למעגל (מרחק גדול מהרדיוס)');
+    if (val < 16) { state.s3Goals.inside = true; box.className = 'status-box fixed-2 ok'; }
+    else if (val === 16) { state.s3Goals.on = true; box.className = 'status-box fixed-2 warn'; }
+    else { state.s3Goals.outside = true; box.className = 'status-box fixed-2 bad'; }
+
+    box.innerHTML =
+      '<span class="info-title ' + tokCls + '">' + title + '</span>' +
+      '<span class="dyn-line dyn-eq">(' + fmtSigned(gx, false) + ' − 1)² + (' + fmtSigned(gy, false) + ' + 1)² = ' +
+        '<span class="eq-slot ' + tokCls + ' tok-active">' + val + ' ' + cmp + ' 16</span>' +
+      '</span>';
+    drawS3();
+    persist();
+  });
+
+  /* =========================================================
+     שלב 4: ישר ומעגל + תכונת המשיק (x^2 + y^2 = 25, 3x + 4y = c)
+     ========================================================= */
+  function drawS4() {
+    var c = +$('s4C').value;
+    state.s4C = c;
+    $('s4COut').textContent = c;
+    var d = c / 5;
+    var svg = $('s4Svg');
+    clearSvg(svg);
+
+    var ox = 130, oy = 125, sc = 13.5, R = 5;
+    function X(v) { return ox + v * sc; }
+    function Y(v) { return oy - v * sc; }
+
+    svg.appendChild(el('line', { x1: 15, y1: oy, x2: 288, y2: oy, stroke: 'currentColor', 'stroke-opacity': '.35' }));
+    svg.appendChild(el('line', { x1: ox, y1: 10, x2: ox, y2: 210, stroke: 'currentColor', 'stroke-opacity': '.35' }));
+
+    svg.appendChild(el('circle', {
+      cx: X(0), cy: Y(0), r: R * sc,
+      fill: 'var(--hv-c1)', 'fill-opacity': '.1',
+      stroke: 'var(--hv-c1)', 'stroke-width': 2.5
+    }));
+
+    var hx = 3 * c / 25, hy = 4 * c / 25;
+    var x1 = -7, y1 = (c - 3 * x1) / 4;
+    var x2 = 10, y2 = (c - 3 * x2) / 4;
+    var lineCol = (c === 25) ? 'var(--hv-warn)' : (c < 25 ? 'var(--hv-ok)' : 'var(--hv-bad)');
+    svg.appendChild(el('line', {
+      x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2),
+      stroke: lineCol, 'stroke-width': 3
+    }));
+
+    svg.appendChild(el('line', {
+      x1: X(0), y1: Y(0), x2: X(hx), y2: Y(hy),
+      stroke: 'var(--hv-c2)', 'stroke-width': 2.2, 'stroke-dasharray': c === 25 ? '' : '4 3'
+    }));
+
+    if (c > 0) {
+      var uRx = -3 / 5 * 0.65, uRy = -4 / 5 * 0.65;
+      var uTx = 4 / 5 * 0.65, uTy = -3 / 5 * 0.65;
+      svg.appendChild(el('path', {
+        d: 'M ' + X(hx + uRx) + ' ' + Y(hy + uRy) +
+           ' L ' + X(hx + uRx + uTx) + ' ' + Y(hy + uRy + uTy) +
+           ' L ' + X(hx + uTx) + ' ' + Y(hy + uTy),
+        fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5
+      }));
+    }
+
+    var info = $('s4Info'), slope = $('s4Slope');
+    var tokCls, title, cmp;
+    if (c < 25) {
+      var L = Math.sqrt(25 - d * d);
+      var p1x = hx + L * 0.8, p1y = hy - L * 0.6;
+      var p2x = hx - L * 0.8, p2y = hy + L * 0.6;
+      svg.appendChild(el('circle', { cx: X(p1x), cy: Y(p1y), r: 5, fill: 'var(--hv-ok)', stroke: 'var(--hv-figure-bg)', 'stroke-width': 1.5 }));
+      svg.appendChild(el('circle', { cx: X(p2x), cy: Y(p2y), r: 5, fill: 'var(--hv-ok)', stroke: 'var(--hv-figure-bg)', 'stroke-width': 1.5 }));
+      info.className = 'status-box fixed-2 ok';
+      tokCls = 'tok-ok'; title = 'ישר חותך (2 נקודות משותפות)'; cmp = '&lt;';
+      slope.innerHTML = 'הישר קרוב למרכז (<span class="ltr tok-ok">d &lt; R</span>) ולכן חוצה את המעגל בשתי נקודות.';
+    } else if (c === 25) {
+      svg.appendChild(el('circle', { cx: X(3), cy: Y(4), r: 6.5, fill: 'var(--hv-warn)', stroke: 'var(--hv-c1)', 'stroke-width': 2 }));
+      svg.appendChild(el('text', { x: X(3) + 9, y: Y(4) - 6, 'font-size': 11.5, 'font-weight': 700, fill: 'currentColor' }, 'T(3, 4)'));
+      info.className = 'status-box fixed-2 warn';
+      tokCls = 'tok-warn'; title = 'ישר משיק (נקודה משותפת אחת)'; cmp = '=';
+      slope.innerHTML = '<strong>רדיוס ⊥ משיק:</strong> שיפוע הרדיוס <span class="ltr tok-const">4/3</span>, שיפוע המשיק <span class="ltr tok-warn">−3/4</span> (הופכי ונגדי).';
+    } else {
+      info.className = 'status-box fixed-2 bad';
+      tokCls = 'tok-bad'; title = 'אין נקודות משותפות (ישר חיצוני)'; cmp = '&gt;';
+      slope.innerHTML = 'המרחק מהמרכז גדול מהרדיוס (<span class="ltr tok-bad">d &gt; R</span>), לכן הישר מחוץ למעגל.';
+    }
+    info.innerHTML =
+      '<span class="info-title ' + tokCls + '">' + title + '</span>' +
+      '<span class="dyn-line dyn-eq">' +
+        '<span class="eq-slot slot-d ' + tokCls + ' tok-active">d = ' + d.toFixed(1) + '</span>' +
+        '<span class="eq-op ' + tokCls + '">' + cmp + '</span>' +
+        '<span class="eq-slot tok-const">R = 5.0</span>' +
+      '</span>';
+
+    svg.appendChild(el('circle', { cx: X(0), cy: Y(0), r: 4, fill: 'var(--hv-c1)' }));
+    svg.appendChild(el('text', { x: X(hx / 2) - 14, y: Y(hy / 2) + 4, 'font-size': 11, 'font-weight': 700, fill: 'var(--hv-c2)' }, 'd=' + d.toFixed(1)));
+  }
+  $('s4C').value = state.s4C;
+  $('s4C').addEventListener('input', function () { drawS4(); persist(); });
+  $('s4SnapTan').addEventListener('click', function () { $('s4C').value = 25; drawS4(); persist(); });
+
+  /* =========================================================
+     שלב 5: השקה לצירים לפי רביע
+     ========================================================= */
+  function drawS5() {
+    var mode = state.s5Tan, q = state.s5Quad;
+    var btns = document.querySelectorAll('[data-tan]');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-tan') === mode;
+      btns[i].className = 'btn' + (on ? ' active' : '');
+      btns[i].setAttribute('aria-pressed', String(on));
+    }
+
+    var sx = (q === 1 || q === 4) ? 1 : -1;
+    var sy = (q === 1 || q === 2) ? 1 : -1;
+    var r = 34;
+    var ox = 150, oy = 110;
+    var cx = (mode === 'y' || mode === 'both') ? ox + sx * r : ox + sx * 66;
+    var cy = (mode === 'x' || mode === 'both') ? oy - sy * r : oy - sy * 54;
+
+    var svg = $('s5Svg');
+    clearSvg(svg);
+
+    var quads = [
+      { id: 1, x: ox, y: 8, w: 142, h: oy - 8, lx: 274, ly: 24, name: 'I' },
+      { id: 2, x: 8, y: 8, w: ox - 8, h: oy - 8, lx: 22, ly: 24, name: 'II' },
+      { id: 3, x: 8, y: oy, w: ox - 8, h: 102, lx: 22, ly: 204, name: 'III' },
+      { id: 4, x: ox, y: oy, w: 142, h: 102, lx: 274, ly: 204, name: 'IV' }
+    ];
+    quads.forEach(function (qd) {
+      var rect = el('rect', {
+        x: qd.x, y: qd.y, width: qd.w, height: qd.h, rx: 6,
+        fill: qd.id === q ? 'var(--hv-warn)' : 'var(--hv-c1)',
+        'fill-opacity': qd.id === q ? '.16' : '.03',
+        class: 'quad-hit', tabindex: '0', role: 'button',
+        'aria-label': 'בחירת רביע ' + qd.name
+      });
+      rect.addEventListener('click', function () { state.s5Quad = qd.id; drawS5(); persist(); });
+      rect.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); state.s5Quad = qd.id; drawS5(); persist(); } });
+      svg.appendChild(rect);
+      svg.appendChild(el('text', { x: qd.lx, y: qd.ly, 'font-size': 11, 'font-weight': 700, fill: 'currentColor', 'fill-opacity': '.55', 'text-anchor': 'middle' }, qd.name));
+    });
+
+    svg.appendChild(el('line', {
+      x1: 12, y1: oy, x2: 288, y2: oy,
+      stroke: (mode === 'x' || mode === 'both') ? 'var(--hv-warn)' : 'currentColor',
+      'stroke-width': (mode === 'x' || mode === 'both') ? 2.6 : 1.3,
+      'stroke-opacity': (mode === 'x' || mode === 'both') ? '1' : '.45'
+    }));
+    svg.appendChild(el('line', {
+      x1: ox, y1: 10, x2: ox, y2: 210,
+      stroke: (mode === 'y' || mode === 'both') ? 'var(--hv-warn)' : 'currentColor',
+      'stroke-width': (mode === 'y' || mode === 'both') ? 2.6 : 1.3,
+      'stroke-opacity': (mode === 'y' || mode === 'both') ? '1' : '.45'
+    }));
+
+    svg.appendChild(el('circle', {
+      cx: cx, cy: cy, r: r,
+      fill: 'var(--hv-c1)', 'fill-opacity': '.13',
+      stroke: 'var(--hv-c1)', 'stroke-width': 2.5
+    }));
+
+    if (mode === 'x' || mode === 'both') {
+      svg.appendChild(el('line', { x1: cx, y1: cy, x2: cx, y2: oy, stroke: 'var(--hv-c2)', 'stroke-width': 2.2, 'stroke-dasharray': '3 2' }));
+      svg.appendChild(el('circle', { cx: cx, cy: oy, r: 4.5, fill: 'var(--hv-warn)', stroke: 'var(--hv-c1)', 'stroke-width': 1.5 }));
+    }
+    if (mode === 'y' || mode === 'both') {
+      svg.appendChild(el('line', { x1: cx, y1: cy, x2: ox, y2: cy, stroke: 'var(--hv-c2)', 'stroke-width': 2.2, 'stroke-dasharray': '3 2' }));
+      svg.appendChild(el('circle', { cx: ox, cy: cy, r: 4.5, fill: 'var(--hv-warn)', stroke: 'var(--hv-c1)', 'stroke-width': 1.5 }));
+    }
+
+    var xText = (mode === 'y' || mode === 'both') ? (sx > 0 ? 'r' : '−r') : 'x';
+    var yText = (mode === 'x' || mode === 'both') ? (sy > 0 ? 'r' : '−r') : 'y';
+    var labelStr = '(' + xText + ', ' + yText + ')';
+
+    svg.appendChild(el('circle', { cx: cx, cy: cy, r: 4, fill: 'var(--hv-c1)' }));
+    svg.appendChild(el('text', { x: cx, y: cy - 8, 'font-size': 11.5, 'font-weight': 700, 'text-anchor': 'middle', fill: 'currentColor' }, labelStr));
+
+    var qNames = { 1: 'רביע I', 2: 'רביע II', 3: 'רביע III', 4: 'רביע IV' };
+    var xHtml = (mode === 'y' || mode === 'both') ? '<span class="eq-slot tok-r tok-active">' + xText + '</span>' : '<span class="muted">x</span>';
+    var yHtml = (mode === 'x' || mode === 'both') ? '<span class="eq-slot tok-r tok-active">' + yText + '</span>' : '<span class="muted">y</span>';
+    $('s5Center').innerHTML =
+      '<span class="info-title">מרכז המעגל ב' + qNames[q] + ':</span>' +
+      '<span class="dyn-line dyn-eq">M(' + xHtml + ', ' + yHtml + ')</span>';
+
+    if (mode === 'x') {
+      $('s5Note').innerHTML = 'השקה לציר <strong>x</strong> קובעת דווקא את שיעור ה־<strong>y</strong> של המרכז (<span class="ltr tok-r">' + (sy > 0 ? '+r' : '−r') + '</span>).';
+    } else if (mode === 'y') {
+      $('s5Note').innerHTML = 'השקה לציר <strong>y</strong> קובעת דווקא את שיעור ה־<strong>x</strong> של המרכז (<span class="ltr tok-r">' + (sx > 0 ? '+r' : '−r') + '</span>).';
+    } else {
+      $('s5Note').innerHTML = 'השקה לשני הצירים קובעת את שני השיעורים לפי הרביע — לדוגמה עבור <span class="ltr">r = 3</span>: <span class="ltr tok-r">(' + fmtSigned(sx * 3, false) + ', ' + fmtSigned(sy * 3, false) + ')</span>.';
+    }
+  }
+  document.querySelectorAll('[data-tan]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.s5Tan = btn.getAttribute('data-tan');
+      drawS5();
+      persist();
+    });
+  });
+
+  /* =========================================================
+     שלב 6: סדנת השלמה לריבוע (x^2 + 6x + y^2 - 4y = 12)
+     ========================================================= */
+  function drawS6() {
+    var xv = $('s6X').value, yv = $('s6Y').value;
+    var okX = xv === '9', okY = yv === '4';
+    var svg = $('s6Svg');
+    clearSvg(svg);
+
+    svg.appendChild(el('rect', { x: 18, y: 24, width: 66, height: 66, rx: 4, fill: 'var(--hv-c1)', 'fill-opacity': '.16', stroke: 'var(--hv-c1)', 'stroke-width': 1.5 }));
+    svg.appendChild(el('text', { x: 51, y: 61, 'font-size': 13, 'font-weight': 700, 'text-anchor': 'middle', fill: 'currentColor' }, 'x²'));
+
+    svg.appendChild(el('rect', { x: 86, y: 24, width: 34, height: 66, rx: 4, fill: 'var(--hv-c3)', 'fill-opacity': '.18', stroke: 'var(--hv-c3)', 'stroke-width': 1.5 }));
+    svg.appendChild(el('text', { x: 103, y: 61, 'font-size': 12, 'text-anchor': 'middle', fill: 'currentColor' }, '3x'));
+
+    svg.appendChild(el('rect', { x: 18, y: 92, width: 66, height: 34, rx: 4, fill: 'var(--hv-c3)', 'fill-opacity': '.18', stroke: 'var(--hv-c3)', 'stroke-width': 1.5 }));
+    svg.appendChild(el('text', { x: 51, y: 113, 'font-size': 12, 'text-anchor': 'middle', fill: 'currentColor' }, '3x'));
+
+    svg.appendChild(el('rect', {
+      x: 86, y: 92, width: 34, height: 34, rx: 4,
+      fill: okX ? 'var(--hv-warn)' : 'none', 'fill-opacity': okX ? '.45' : '0',
+      stroke: okX ? 'var(--hv-warn)' : 'currentColor', 'stroke-width': 2,
+      'stroke-dasharray': okX ? '' : '4 3'
+    }));
+    svg.appendChild(el('text', { x: 103, y: 114, 'font-size': 13, 'font-weight': 700, 'text-anchor': 'middle', fill: 'currentColor' }, okX ? '+9' : '?'));
+    svg.appendChild(el('text', { x: 69, y: 146, 'font-size': 12, 'font-weight': 700, 'text-anchor': 'middle', fill: 'var(--hv-c1)' }, okX ? '(x + 3)²' : 'x² + 6x + ?'));
+
+    svg.appendChild(el('text', { x: 150, y: 78, 'font-size': 20, 'font-weight': 700, 'text-anchor': 'middle', fill: 'currentColor' }, '+'));
+
+    svg.appendChild(el('rect', { x: 180, y: 24, width: 66, height: 66, rx: 4, fill: 'var(--hv-c5)', 'fill-opacity': '.16', stroke: 'var(--hv-c5)', 'stroke-width': 1.5 }));
+    svg.appendChild(el('text', { x: 213, y: 61, 'font-size': 13, 'font-weight': 700, 'text-anchor': 'middle', fill: 'currentColor' }, 'y²'));
+
+    svg.appendChild(el('rect', { x: 248, y: 24, width: 32, height: 66, rx: 4, fill: 'var(--hv-c2)', 'fill-opacity': '.16', stroke: 'var(--hv-c2)', 'stroke-width': 1.5 }));
+    svg.appendChild(el('text', { x: 264, y: 61, 'font-size': 11.5, 'text-anchor': 'middle', fill: 'currentColor' }, '−2y'));
+
+    svg.appendChild(el('rect', { x: 180, y: 92, width: 66, height: 32, rx: 4, fill: 'var(--hv-c2)', 'fill-opacity': '.16', stroke: 'var(--hv-c2)', 'stroke-width': 1.5 }));
+    svg.appendChild(el('text', { x: 213, y: 112, 'font-size': 11.5, 'text-anchor': 'middle', fill: 'currentColor' }, '−2y'));
+
+    svg.appendChild(el('rect', {
+      x: 248, y: 92, width: 32, height: 32, rx: 4,
+      fill: okY ? 'var(--hv-warn)' : 'none', 'fill-opacity': okY ? '.45' : '0',
+      stroke: okY ? 'var(--hv-warn)' : 'currentColor', 'stroke-width': 2,
+      'stroke-dasharray': okY ? '' : '4 3'
+    }));
+    svg.appendChild(el('text', { x: 264, y: 113, 'font-size': 13, 'font-weight': 700, 'text-anchor': 'middle', fill: 'currentColor' }, okY ? '+4' : '?'));
+    svg.appendChild(el('text', { x: 230, y: 146, 'font-size': 12, 'font-weight': 700, 'text-anchor': 'middle', fill: 'var(--hv-c5)' }, okY ? '(y − 2)²' : 'y² − 4y + ?'));
+
+    var rhs = 12 + (okX ? 9 : 0) + (okY ? 4 : 0);
+    svg.appendChild(el('rect', { x: 26, y: 164, width: 268, height: 32, rx: 8, fill: (okX && okY) ? 'var(--hv-ok)' : 'var(--hv-warn)', 'fill-opacity': '.18' }));
+    svg.appendChild(el('text', { x: 160, y: 185, 'font-size': 13, 'font-weight': 700, 'text-anchor': 'middle', fill: 'currentColor' },
+      'אגף ימין: 12' + (okX ? ' + 9' : ' + ?') + (okY ? ' + 4' : ' + ?') + ' = ' + ((okX && okY) ? '25' : rhs + ' + ...')
+    ));
+
+    var fb = $('s6Feedback');
+    if (okX && okY) {
+      fb.className = 'status-box fixed-2 ok';
+      fb.innerHTML =
+        '<span class="info-title tok-ok">מצוין! שני הריבועים נסגרו:</span>' +
+        '<span class="dyn-line dyn-eq"><span class="tok-a">(x + 3)²</span> + <span class="tok-b">(y − 2)²</span> = <span class="tok-ok">25</span> · M(−3, 2), R = 5</span>';
+    } else if ((xv && !okX) || (yv && !okY)) {
+      fb.className = 'status-box fixed-2 bad';
+      fb.innerHTML = '<span class="info-title tok-bad">לא בדיוק.</span>לוקחים <strong>חצי</strong> מהמקדם ומעלים <strong>בריבוע</strong> (<span class="ltr">3²</span> ו־<span class="ltr">(−2)²</span>).';
+    } else if (okX || okY) {
+      fb.className = 'status-box fixed-2 warn';
+      fb.innerHTML = '<span class="info-title tok-warn">ריבוע אחד נסגר!</span>השלימו עכשיו את הפינה השנייה כדי לקבל את <span class="ltr">R²</span>.';
+    } else {
+      fb.className = 'status-box fixed-2';
+      fb.innerHTML = 'טיפ: לוקחים חצי מהמקדם של הנעלם ומעלים בריבוע.';
+    }
+  }
+  $('s6X').addEventListener('change', drawS6);
+  $('s6Y').addEventListener('change', drawS6);
+
+  /* =========================================================
+     שלב 7: כרטיסי בלש לתיקון טעויות
+     ========================================================= */
+  document.querySelectorAll('.clue-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var open = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!open));
+      var fix = btn.querySelector('.clue-fix');
+      if (fix) fix.hidden = open;
+    });
+  });
+
+  drawS1(); drawS2(); drawS3(); drawS4(); drawS5(); drawS6();
+  if (H && H.display && H.display.onChange) {
+    H.display.onChange(function () { drawS1(); drawS2(); drawS3(); drawS4(); drawS5(); drawS6(); });
+  }
+})();
+</script>
+
+</body></html>

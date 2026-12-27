@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- חובה: הגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, מרווחי קריאה, מרוכך, הפחתת אנימציות) -->
+<meta name="hevanti-display" content="1">
+<!-- חובה: "טלוויזיה אינטראקטיבית". כל <section class="hv-step"> הוא מסך אחד; האפליקציה מציגה שלב אחד בכל פעם,
+     עם חיצים קבועים למטה ובלי גלילה. עד 7 שלבים. כל התוכן בתוך השלבים: מחוץ להם לא מוצג דבר. -->
+<meta name="hevanti-stage" content="1">
+
+<title>ערך מוחלט של מספר מרוכב</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--c-real:var(--hv-c1);--c-imag:var(--hv-c2);--c-yellow:var(--hv-c4);--c-green:var(--hv-c3)}
+body{margin:0;font-family:var(--hv-font,"Rubik","Segoe UI",Arial,sans-serif);font-size:1rem;line-height:var(--hv-lh,1.45);color:var(--hv-text);background:var(--hv-bg)}
+.hv-step{background:transparent;padding:clamp(.45rem,2vw,1rem);min-width:0;max-width:100%}
+h1,h2{font-size:clamp(1.2rem,3vw,1.65rem);line-height:1.25;margin:0 0 .5rem;font-weight:750;text-wrap:balance}h1{font-size:clamp(1.3rem,3.2vw,1.85rem)}
+p{margin:0 0 .5rem;line-height:1.45}strong{font-weight:700}
+math{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap;vertical-align:baseline;line-height:normal;max-width:100%;font-size:1.08em}
+.mathline{display:block;direction:ltr;unicode-bidi:isolate;text-align:center;max-width:100%;min-width:0;margin:.35rem 0;line-height:1.4;font-size:clamp(1.05rem,4vw,1.42rem)}
+.mathline.prominent{font-size:clamp(1.25rem,4.9vw,1.7rem);font-weight:600}
+.mathline.smallmath{font-size:clamp(.94rem,3.5vw,1.2rem)}
+.math-pair{display:flex;direction:ltr;justify-content:center;align-items:center;flex-wrap:wrap;gap:.35rem 1rem;margin:.45rem 0;font-size:1.1rem}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;direction:ltr}.cols>*{min-width:0}
+.stat{text-align:center;border-radius:.55rem;padding:.38rem .2rem;direction:rtl}
+.real{background:color-mix(in srgb,var(--c-real) 22%,var(--hv-surface))}
+.imag{background:color-mix(in srgb,var(--c-imag) 22%,var(--hv-surface))}
+.yellow{background:color-mix(in srgb,var(--c-yellow) 26%,var(--hv-surface))}
+.green{background:color-mix(in srgb,var(--c-green) 20%,var(--hv-surface))}
+.label{font-size:.84rem;line-height:1.3;color:var(--hv-muted);margin:0 0 .2rem;text-align:center}.stat .label{color:var(--hv-text);font-weight:650}
+.btn{border:1px solid var(--hv-primary);background:var(--hv-primary);color:var(--hv-on-primary);font:inherit;font-weight:650;line-height:1.25;cursor:pointer;min-height:2.75rem;padding:.35rem .65rem;border-radius:.6rem;white-space:normal;min-width:0;max-width:100%}
+.btn.secondary{background:color-mix(in srgb,var(--hv-primary) 9%,var(--hv-surface));color:var(--hv-text)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--hv-focus);outline-offset:2px}
+.btn[data-state=ok]{background:var(--hv-ok);border-color:var(--hv-ok);color:var(--hv-on-primary)}
+.btn[data-state=bad]{background:var(--hv-surface);border-color:var(--hv-bad);color:var(--hv-bad)}.btn math{font-size:1.24rem}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin:.4rem auto;max-width:30rem}.actions>.btn{flex:1 1 9rem}
+.feedback{font-size:.88rem;line-height:1.35;color:var(--hv-muted);text-align:center;min-height:1.3em;margin:.3rem 0}
+.feedback[data-state=ok]{color:var(--hv-ok);font-weight:650}.feedback[data-state=bad]{color:var(--hv-bad);font-weight:650}
+.callout{padding:.42rem .6rem;border-radius:.55rem;text-align:center;min-width:0}
+.rule{border-inline-start:.23rem solid var(--hv-primary);padding:.32rem .6rem;background:color-mix(in srgb,var(--hv-primary) 7%,var(--hv-surface));border-radius:.4rem;margin:.4rem 0}
+.entry{display:grid;gap:.22rem;text-align:center;direction:rtl;font-size:.88rem;font-weight:600}
+.answer-input{display:block;width:100%;min-width:0;min-height:2.75rem;border:2px solid var(--hv-primary);border-radius:.55rem;background:var(--hv-surface);color:var(--hv-text);font:inherit;font-size:1.1rem;text-align:center;direction:ltr;unicode-bidi:isolate;padding:.24rem .35rem}
+.form-answer{max-width:24rem;margin:.45rem auto}.center-button{display:block;margin:.45rem auto;min-width:10rem}
+.arrow{font-size:1.35rem;color:var(--hv-primary);line-height:1;display:flex;align-items:center;justify-content:center}
+.mirror{display:grid;grid-template-columns:minmax(0,1fr) 1.5rem minmax(0,1fr);direction:ltr;gap:.2rem;align-items:center;margin:.4rem auto;max-width:30rem}.mirror>div{min-width:0}.mirror .mathline{font-size:clamp(.98rem,3.9vw,1.35rem)}.mirror .stat{min-height:3.35rem;display:grid;align-content:center}
+.part-terms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));direction:ltr;gap:.25rem;margin:.45rem auto .25rem;max-width:30rem}
+.term{display:grid;place-items:center;min-width:0;min-height:2.6rem;border-radius:.48rem;transition:opacity .3s,transform .3s;font-size:clamp(.92rem,3.6vw,1.18rem)}
+.term.cancelled{opacity:.48;text-decoration:line-through;transform:scale(.93)}.term.cancelled math{text-decoration:line-through}
+.choice-area{padding:.5rem;background:color-mix(in srgb,var(--hv-primary) 7%,var(--hv-surface));border-radius:.65rem;margin:.35rem auto;max-width:30rem}
+.choice-area p{font-weight:700;text-align:center;margin:0 0 .35rem}.choice-area .btn{width:100%}
+.fraction-row{display:flex;direction:ltr;justify-content:center;align-items:center;gap:.45rem;min-width:0}.fraction-row math{font-size:clamp(1.01rem,4vw,1.4rem)}
+.steps{display:grid;gap:.3rem;text-align:center;min-width:0}.steps>div{min-width:0}
+.resultline{border-top:1px solid var(--hv-border);padding-top:.25rem;margin-top:.25rem}
+.flash{animation:flash .4s ease-out}@keyframes flash{from{opacity:.5;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:25rem){.hv-step{padding:.4rem}.btn{padding:.35rem .45rem}.mirror .stat{padding:.25rem .1rem}.mirror .mathline{font-size:1.02rem}.mathline.smallmath{font-size:.98rem}}
+@media(min-width:40rem){.hv-step{max-width:48rem;margin-inline:auto}.division-stage-5 .steps{grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}.division-stage-5 .resultline{border-top:0;border-inline-start:1px solid var(--hv-border);margin:0;padding:.25rem}.division-stage-5 .steps .mathline{font-size:clamp(.93rem,1.7vw,1.22rem)}}
+
+.mirror-number{background:color-mix(in srgb,var(--c-yellow) 21%,var(--hv-surface))}
+.division-stage-3 .rule .mathline{margin:.1rem 0;font-size:clamp(.94rem,3.5vw,1.2rem)}
+.division-stage-5 .steps .smallmath{font-size:clamp(.92rem,3.4vw,1.18rem)}
+@media(min-width:40rem){.division-stage-5 .steps{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,.7fr)}}
+
+/* Compact algebra workshop: static calculations and actions have distinct appearances. */
+.hv-step{width:100%;max-width:48rem;margin-inline:auto}
+.mathline{margin:.25rem 0}
+.mathline:empty{display:none}
+.actions{gap:.35rem;max-width:28rem;align-items:stretch}
+.actions>.btn{flex:1 1 8rem}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn.secondary{background:color-mix(in srgb,var(--hv-primary) 8%,var(--hv-surface));border-color:var(--hv-primary)}
+.explain{font-size:.88rem;line-height:1.35;color:var(--hv-muted);margin:.15rem 0}
+.formula-pair{display:flex;direction:ltr;justify-content:center;align-items:center;flex-wrap:wrap;gap:.35rem 1rem;text-align:center;margin:.35rem 0}
+.formula-pair>*{min-width:0}
+.formula-pair math{font-size:clamp(1rem,3.9vw,1.33rem)}
+.workbench{width:100%;max-width:34rem;margin:.35rem auto}
+.workbench .callout{padding:.3rem .45rem}
+.small-inputs{max-width:24rem;margin:.45rem auto}
+.small-inputs .entry{font-size:.86rem}
+.area-board{display:grid;grid-template-columns:minmax(0,1fr) 1.25rem minmax(0,1fr);gap:.28rem;direction:ltr;align-items:center}
+.area-block{padding:.3rem .2rem;border-radius:.55rem;text-align:center;min-width:0}
+.area-block .caption{font-size:.82rem;color:var(--hv-text);font-weight:650;margin-bottom:.18rem;direction:rtl}
+.area-square-slot{display:grid;place-items:center;height:3.1rem;margin:.1rem 0}
+.area-grid{display:grid;gap:.07rem;justify-content:center;align-content:center;min-width:0}
+.area-grid span{display:block;width:.49rem;height:.49rem;border-radius:.09rem;background:var(--hv-c1)}
+.area-grid.imag-sq span{background:var(--hv-c2)}
+.area-grid[data-zero=true]{font-size:.82rem;color:var(--hv-muted)}
+.area-block .mathline{font-size:clamp(.92rem,3.55vw,1.18rem);margin:.1rem 0}
+.area-plus{font-size:1.3rem;text-align:center;color:var(--hv-muted)}
+.area-board .label{font-size:.8rem;line-height:1.3}
+.lab-result{background:color-mix(in srgb,var(--hv-c4) 22%,var(--hv-surface));border-radius:.5rem;padding:.22rem;text-align:center;margin:.35rem 0}
+.range-wrap{display:grid;gap:.22rem;max-width:34rem;margin:.3rem auto}
+.range-wrap .range-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,1fr);gap:.45rem;align-items:center}
+.range-row label{font-size:.84rem;font-weight:600;min-width:0}
+.range-row input{width:100%;min-width:0;min-height:2.75rem;accent-color:var(--hv-primary);direction:ltr}
+.match-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;direction:ltr}
+.match-card>*{min-width:0}
+.match-card .stat{background:color-mix(in srgb,var(--hv-primary) 7%,var(--hv-surface));border-radius:.5rem}
+.match-card .stat.active{background:color-mix(in srgb,var(--hv-c4) 24%,var(--hv-surface))}
+.statusline{text-align:center;font-size:.85rem;color:var(--hv-muted);margin:.25rem 0}
+.factor-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;direction:ltr}
+.factor-row .btn{padding:.35rem .25rem}
+.factor-row .btn math{font-size:clamp(1rem,3.9vw,1.25rem)}
+.pair-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;direction:ltr}
+.pair-grid>*{min-width:0}
+.pair-grid .stat{padding:.25rem .12rem}
+.pair-grid .mathline{font-size:clamp(.94rem,3.5vw,1.2rem)}
+.flat-proof{border-top:1px solid var(--hv-border);margin:.4rem auto 0;padding-top:.25rem;text-align:center;max-width:34rem}
+.chipline{display:flex;direction:ltr;gap:.28rem;justify-content:center;align-items:center;flex-wrap:wrap}
+.square-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.24rem;direction:ltr;margin:.4rem auto;max-width:29rem}
+.square-three .term{font-size:clamp(.9rem,3.4vw,1.12rem);min-height:2.3rem}
+.system-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;direction:ltr;text-align:center;margin:.4rem auto;max-width:30rem}
+.system-grid .stat{padding:.35rem .15rem}
+.system-grid .mathline{font-size:clamp(.9rem,3.65vw,1.25rem);margin:.12rem 0;white-space:nowrap}
+.system-grid .label{font-weight:650;color:var(--hv-text)}
+.system-rows{display:grid;gap:.2rem}
+.system-rows .mathline{margin:.1rem 0}
+.compare-output{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;direction:ltr}
+.compare-output .stat{padding:.35rem .15rem}
+.compare-output .mathline{font-size:clamp(.97rem,3.7vw,1.3rem)}
+.big-value{font-weight:750;font-size:clamp(1.15rem,4vw,1.5rem)}
+.formula-pair .formula-static{direction:ltr;unicode-bidi:isolate;text-align:center}
+@media(min-width:40rem){.lab-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:.8rem;align-items:center}.lab-layout .range-wrap{order:-1}.area-square-slot{height:4rem}.area-grid span{width:.62rem;height:.62rem}}
+@media(max-width:25rem){.area-square-slot{height:2.9rem}.range-wrap .range-row{gap:.3rem}.actions>.btn{min-width:0;flex-basis:7rem}.square-three .term{font-size:.94rem}}
+/* MathML uses the surrounding typeface, consistent scale and fixed fences. */
+.hv-step math {display:inline-block;display:inline math;font-family:inherit;font-size:1em;font-weight:400;line-height:normal;vertical-align:middle;direction:ltr;unicode-bidi:isolate;white-space:nowrap;math-style:normal}
+.hv-step math mi {font-family:inherit;font-style:normal}
+.hv-step math mo {font-family:inherit}
+.hv-step .mathline{font-size:clamp(1.02rem,3.9vw,1.35rem);font-weight:400;line-height:1.55;text-align:center}
+.hv-step .mathline.prominent{font-size:clamp(1.18rem,4.5vw,1.56rem);font-weight:400}
+.hv-step .mathline:empty{display:none}
+.hv-step .label{font-size:.88rem;line-height:1.35}
+.hv-step .feedback:empty{min-height:0;margin:0}
+.hv-step .flat-proof:empty{display:none}
+.formula-reminder{display:grid;justify-items:center;gap:.07rem;padding:.3rem .5rem;background:color-mix(in srgb,var(--hv-c4) 19%,var(--hv-surface));border-radius:.65rem;margin:.35rem 0;text-align:center}
+.formula-reminder>span,.formula-reminder .label{font-size:.84rem;font-weight:600;color:var(--hv-muted)}
+.formula-reminder .mathline{margin:0;font-size:1.17rem}
+.formula-reminder.key-rule{padding:.4rem .5rem;gap:.04rem}
+.formula-reminder.key-rule .mathline.prominent{font-size:clamp(1.27rem,4.7vw,1.6rem)}
+.example-intro{display:flex;direction:rtl;align-items:center;justify-content:center;gap:.65rem;margin:.55rem 0 .15rem}
+.example-intro strong{font-size:.91rem;color:var(--hv-muted)}
+.example-intro math{font-size:1.24rem}
+.example-text{font-size:.92rem;line-height:1.4;margin:.15rem 0 .4rem}
+.example-result{min-width:0;text-align:center;padding:.08rem .35rem}
+.example-result .mathline{margin:.18rem 0}
+.range-row label{display:flex;flex-wrap:nowrap;align-items:center;gap:.35rem;justify-content:flex-start;font-size:.87rem;line-height:1.4}
+.range-row label>span{white-space:nowrap}
+.range-row label math{vertical-align:middle}
+.signed-value{display:inline-block;direction:ltr;unicode-bidi:isolate;font:inherit;font-weight:700;font-variant-numeric:tabular-nums;min-width:1.75rem;text-align:center}
+.range-wrap .range-row,.conj-control{display:grid;grid-template-columns:minmax(8.5rem,1fr) minmax(0,1.15fr);gap:.45rem;align-items:center}
+.conj-control{margin:.05rem 0 .4rem}
+.conjugate-lab{max-width:35rem;margin:.25rem auto}
+.track-key{display:flex;flex-wrap:wrap;gap:.2rem .7rem;justify-content:center;font-size:.77rem;color:var(--hv-muted);margin:.15rem 0 .3rem}
+.track-key>span{display:inline-flex;align-items:center;gap:.25rem}
+.swatch{display:inline-block;width:.65rem;height:.65rem;border-radius:.14rem}
+.real-swatch,.track-real{background:var(--hv-c1)}
+.imag-swatch,.track-imag{background:var(--hv-c2)}
+.track-row{padding:.25rem .5rem;background:color-mix(in srgb,var(--hv-primary) 5%,var(--hv-surface));border-radius:.5rem;margin:.25rem 0}
+.track-head{display:flex;align-items:center;justify-content:space-between;gap:.4rem}
+.track-head>span{font-size:.84rem;font-weight:650}
+.track-head .mathline{margin:0;font-size:1.11rem}
+.track{display:flex;direction:ltr;height:.65rem;background:var(--hv-surface);border-radius:.35rem;overflow:hidden;gap:0;margin:.2rem 0}
+.track>div{height:100%;transition:width .23s ease}
+.track-maths{display:flex;direction:ltr;align-items:center;justify-content:space-between;gap:.35rem}
+.track-maths .mathline{margin:0;font-size:clamp(.96rem,3.85vw,1.15rem)}
+.same-norm{display:flex;direction:rtl;align-items:center;justify-content:center;gap:.5rem;color:var(--hv-ok);font-size:.85rem;font-weight:650;margin:.2rem 0}
+.same-norm .mathline{margin:0;font-size:1.2rem}
+.conj-reminder{margin:.3rem 0;padding:.25rem .4rem}
+.conj-reminder .label{font-size:.81rem;margin:0}
+.conj-reminder .mathline{margin:0;font-size:1.09rem}
+.solution-trail{display:grid;gap:.14rem;margin:.35rem 0;text-align:center}
+.solution-trail:empty{display:none}
+.solution-row{border-bottom:1px solid var(--hv-border);padding:.14rem 0}
+.solution-label{font-size:.83rem;color:var(--hv-muted);line-height:1.3}
+.solution-row .mathline{margin:.05rem 0;font-size:1.16rem;line-height:1.35}
+.solution-conclusion{background:color-mix(in srgb,var(--hv-c3) 15%,var(--hv-surface));border-radius:.45rem;text-align:center;padding:.18rem;font-size:1.15rem;direction:ltr}
+.answer-area{margin:.65rem auto .3rem;max-width:26rem;text-align:center;padding:.5rem;background:color-mix(in srgb,var(--hv-primary) 6%,var(--hv-surface));border-radius:.65rem}
+.answer-area label{display:block;font-weight:650;font-size:.93rem;margin:0 0 .4rem}
+.answer-equation{display:flex;align-items:center;justify-content:center;gap:.5rem}
+.answer-equation math{flex:0 0 auto;font-size:1.35rem}
+.answer-equation input{width:7rem;font-size:1.2rem}
+.given-quotient .mathline{margin:.15rem 0}
+@media(max-width:25rem){
+ .hv-step .formula-reminder .mathline{font-size:1.11rem}
+ .hv-step .formula-reminder.key-rule .mathline.prominent{font-size:1.27rem}
+ .track-maths .mathline{font-size:1rem}
+ .range-row label{font-size:.83rem}
+ .range-wrap .range-row,.conj-control{grid-template-columns:minmax(8.5rem,1fr) minmax(0,1fr);gap:.25rem}
+ .hv-step .label{font-size:.83rem}
+}
+
+</style>
+</head><body>
+<section class="hv-step mod-1" data-title="ערך מוחלט"><h1>ערך מוחלט של מספר מרוכב</h1>
+<p>הערך המוחלט של מספר מרוכב הוא <strong>מספר ממשי שאינו שלילי</strong>. כדי למצוא אותו, מעלים בריבוע את החלק הממשי ואת החלק המדומה, מחברים את הריבועים ומוציאים שורש ריבועי.</p>
+<div class="formula-reminder key-rule"><div class="label">נוסחת הערך המוחלט</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">z</mi><mo>=</mo><mi mathvariant="normal">a</mi><mo>+</mo><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi></mrow></math></div><div class="mathline prominent"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mi mathvariant="normal">z</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><msqrt><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math></div></div>
+<div class="example-intro"><strong>דוגמה</strong><math dir="ltr"><mrow><mi mathvariant="normal">z</mi><mo>=</mo><mn>3</mn><mo>−</mo><mn>4</mn><mi mathvariant="normal">i</mi></mrow></math></div>
+<p class="example-text">נציב את שני המקדמים בנוסחה ונחשב את הריבועים שלהם. לאחר מכן נחבר את התוצאות.</p>
+<div class="cols"><div class="stat real"><div class="label">ריבוע החלק הממשי</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mn>3</mn></mrow><mn>2</mn></msup><mo>=</mo><mn>9</mn></mrow></math></div></div><div class="stat imag"><div class="label">ריבוע החלק המדומה</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mo>(</mo><mo>−</mo><mn>4</mn><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><mn>16</mn></mrow></math></div></div></div>
+<div class="actions"><button class="btn " id="mod-reveal" type="button">חברו והוציאו שורש</button></div>
+<div class="example-result" id="mod-first-result"><div class="mathline prominent" id="mod-first">?</div><p class="feedback" id="mod-first-msg" role="status" aria-live="polite"></p></div>
+</section>
+<section class="hv-step mod-2" data-title="מעבדת ריבועים"><h2>למה הסימן לא משפיע?</h2>
+<p>כאשר מעלים מספר בריבוע, התוצאה אינה שלילית. שנו את שני המקדמים וראו כיצד שטחי הריבועים משתנים. האם שינוי הסימן של אחד המקדמים משנה את שטח הריבוע שלו?</p>
+<div class="formula-reminder"><span>נזכיר את הנוסחה</span><div class="mathline"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mi mathvariant="normal">z</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><msqrt><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math></div></div>
+<div class="lab-layout"><div class="workbench"><div class="mathline" id="lab-z"><math dir="ltr"><mrow><mi mathvariant="normal">z</mi><mo>=</mo><mn>3</mn><mo>−</mo><mn>4</mn><mi mathvariant="normal">i</mi></mrow></math></div>
+<div class="area-board">
+<div class="area-block real"><div class="caption">חלק ממשי</div><div class="area-square-slot"><div class="area-grid" id="grid-a" role="img" aria-label="ריבוע החלק הממשי"></div></div><div class="mathline" id="lab-a-square">?</div></div>
+<div class="area-plus" aria-hidden="true">+</div>
+<div class="area-block imag"><div class="caption">חלק מדומה</div><div class="area-square-slot"><div class="area-grid imag-sq" id="grid-b" role="img" aria-label="ריבוע החלק המדומה"></div></div><div class="mathline" id="lab-b-square">?</div></div></div>
+<div class="lab-result"><div class="mathline" id="lab-result">?</div></div></div>
+<div class="range-wrap"><div class="range-row"><label for="lab-a"><span>חלק ממשי <math dir="ltr"><mrow><mi mathvariant="normal">a</mi></mrow></math>:</span><output class="signed-value" id="lab-a-out" dir="ltr">3</output></label><input id="lab-a" type="range" dir="ltr" min="-5" max="5" value="3" step="1"></div>
+<div class="range-row"><label for="lab-b"><span>חלק מדומה <math dir="ltr"><mrow><mi mathvariant="normal">b</mi></mrow></math>:</span><output class="signed-value" id="lab-b-out" dir="ltr">−4</output></label><input id="lab-b" type="range" dir="ltr" min="-5" max="5" value="-4" step="1"></div></div></div>
+</section>
+<section class="hv-step mod-3" data-title="תרגול קל"><h2>תרגול קל: אותו ערך מוחלט?</h2>
+<p>למספרים שונים יכול להיות אותו ערך מוחלט. בדקו אם הערך המוחלט של כל מספר זהה לערך המוחלט של המספר הקבוע.</p>
+<div class="workbench match-card"><div class="stat"><div class="label">מספר קבוע</div><div class="mathline"><math dir="ltr"><mrow><mn>3</mn><mo>+</mo><mn>4</mn><mi mathvariant="normal">i</mi></mrow></math></div><div class="mathline"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mn>3</mn><mo>+</mo><mn>4</mn><mi mathvariant="normal">i</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><mn>5</mn></mrow></math></div></div><div class="stat active"><div class="label">המספר לבדיקה</div><div class="mathline" id="match-z"><math dir="ltr"><mrow><mo>−</mo><mn>3</mn><mo>+</mo><mn>4</mn><mi mathvariant="normal">i</mi></mrow></math></div><div class="mathline" id="match-value">?</div></div></div>
+<div class="actions"><button class="btn" id="match-same" type="button">אותו ערך מוחלט</button><button class="btn" id="match-diff" type="button">ערך מוחלט שונה</button></div>
+<p class="feedback" id="match-msg" role="status" aria-live="polite"></p><div class="statusline" id="match-progress">מספר 1 מתוך 5</div>
+<div class="actions"><button class="btn secondary" id="match-next" type="button" disabled="">מספר נוסף</button></div>
+</section>
+<section class="hv-step mod-4" data-title="קשר לצמוד"><h2>למספר ולצמוד שלו אותו ערך מוחלט</h2>
+<p>הזיזו את המחוון של החלק המדומה. אצל המספר ואצל הצמוד שלו הסימנים מנוגדים, אבל הריבועים שווים. השוו את שני החישובים וראו מדוע גם הערכים המוחלטים שווים.</p>
+<div class="formula-reminder"><span>נזכיר את הנוסחה</span><div class="mathline"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mi mathvariant="normal">z</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><msqrt><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math></div></div>
+<div class="conjugate-lab">
+<div class="range-row conj-control"><label for="conj-b"><span>חלק מדומה <math dir="ltr"><mrow><mi mathvariant="normal">b</mi></mrow></math>:</span><output class="signed-value" id="conj-b-out" dir="ltr">4</output></label><input id="conj-b" type="range" dir="ltr" min="-5" max="5" value="4" step="1"></div>
+<div class="track-key"><span><i class="swatch real-swatch"></i>ריבוע החלק הממשי</span><span><i class="swatch imag-swatch"></i>ריבוע החלק המדומה</span></div>
+<div class="track-row"><div class="track-head"><span>המספר</span><div class="mathline" id="mod-z"><math dir="ltr"><mrow><mi mathvariant="normal">z</mi><mo>=</mo><mo>−</mo><mn>3</mn><mo>+</mo><mn>4</mn><mi mathvariant="normal">i</mi></mrow></math></div></div><div class="track" role="img" id="conj-track-a" aria-label="סכום הריבועים של המספר"><div class="track-real" id="conj-real-a"></div><div class="track-imag" id="conj-imag-a"></div></div><div class="track-maths"><div class="mathline" id="conj-sum-a">?</div><div class="mathline" id="conj-value-a">?</div></div></div>
+<div class="track-row"><div class="track-head"><span>הצמוד</span><div class="mathline" id="mod-conj"><math dir="ltr"><mrow><mover accent="true"><mrow><mi mathvariant="normal">z</mi></mrow><mo>¯</mo></mover><mo>=</mo><mo>−</mo><mn>3</mn><mo>−</mo><mn>4</mn><mi mathvariant="normal">i</mi></mrow></math></div></div><div class="track" role="img" id="conj-track-b" aria-label="סכום הריבועים של הצמוד"><div class="track-real" id="conj-real-b"></div><div class="track-imag" id="conj-imag-b"></div></div><div class="track-maths"><div class="mathline" id="conj-sum-b">?</div><div class="mathline" id="conj-value-b">?</div></div></div>
+<div class="same-norm"><div class="mathline"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mi mathvariant="normal">z</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mover accent="true"><mrow><mi mathvariant="normal">z</mi></mrow><mo>¯</mo></mover></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow></mrow></math></div><span>שני הסכומים שווים תמיד.</span></div>
+</div>
+<div class="rule conj-reminder"><div class="label">נזכיר את מכפלת המספר בצמוד שלמדנו</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">z</mi><mo>·</mo><mover accent="true"><mrow><mi mathvariant="normal">z</mi></mrow><mo>¯</mo></mover><mo>=</mo><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></math></div><div class="label">לכן אפשר לחשב גם כך</div><div class="mathline"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mi mathvariant="normal">z</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><msqrt><mrow><mi mathvariant="normal">z</mi><mo>·</mo><mover accent="true"><mrow><mi mathvariant="normal">z</mi></mrow><mo>¯</mo></mover></mrow></msqrt></mrow></math></div></div>
+</section>
+<section class="hv-step mod-5" data-title="מקדם חסר"><h2>מוצאים מקדם לפי הערך המוחלט</h2>
+<p>נתון הערך המוחלט של המספר, ונדרש למצוא את החלק המדומה. נציב בנוסחה, נעלה בריבוע ונבודד את ריבוע המקדם. שימו לב: ייתכנו <strong>שני ערכים</strong> שונים.</p>
+<div class="formula-reminder"><span>נזכיר את הנוסחה</span><div class="mathline"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mi mathvariant="normal">z</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><msqrt><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math></div></div>
+<div class="callout yellow"><div class="mathline prominent"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mn>2</mn><mo>+</mo><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><msqrt><mrow><mn>13</mn></mrow></msqrt></mrow></math></div></div>
+<div class="solution-trail" id="missing-history" aria-live="polite"></div>
+<div class="actions"><button class="btn " id="missing-next" type="button">הציבו בנוסחה</button></div>
+<p class="feedback" id="missing-msg" role="status" aria-live="polite"></p>
+
+</section>
+<section class="hv-step mod-6" data-title="שני פתרונות"><h2>מצאו את שני הערכים האפשריים</h2>
+<p>נתון הערך המוחלט של המספר. הציבו בנוסחת הערך המוחלט, העלו בריבוע ובודדו את ריבוע המקדם המדומה.</p>
+<div class="formula-reminder"><span>נזכיר את הנוסחה</span><div class="mathline"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mi mathvariant="normal">z</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><msqrt><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math></div></div>
+<div class="callout yellow"><div class="mathline prominent"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mn>5</mn><mo>+</mo><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><mn>13</mn></mrow></math></div></div>
+<p class="task-prompt" style="text-align:center">הקלידו את שני הערכים האפשריים של <math dir="ltr"><mrow><mi mathvariant="normal">b</mi></mrow></math>. הסדר אינו חשוב.</p>
+<div class="cols small-inputs"><label class="entry" for="pair-first">ערך ראשון<input class="answer-input" id="pair-first" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="?"></label><label class="entry" for="pair-second">ערך שני<input class="answer-input" id="pair-second" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="?"></label></div>
+<button class="btn center-button" id="pair-check" type="button">בדקו את שני הערכים</button><p class="feedback" id="pair-msg" role="status" aria-live="polite"></p><div id="pair-work" class="mathline" aria-live="polite"></div>
+</section>
+<section class="hv-step mod-7" data-title="אתגר משולב"><h2>אתגר: מחילוק לערך מוחלט</h2>
+<p>תחילה חשבו את המספר המרוכב הנתון בעזרת החילוק שלמדנו. לאחר מכן הציבו את שני המקדמים בנוסחת הערך המוחלט. בתיבה יש להזין רק את הערך המוחלט, ולא את המספר המרוכב עצמו.</p>
+<div class="callout yellow given-quotient"><div class="label">המספר הנתון</div><div class="mathline prominent"><math dir="ltr"><mrow><mi mathvariant="normal">z</mi><mo>=</mo><mfrac><mrow><mn>6</mn><mo>+</mo><mn>8</mn><mi mathvariant="normal">i</mi></mrow><mrow><mn>2</mn><mi mathvariant="normal">i</mi></mrow></mfrac></mrow></math></div></div>
+<div class="formula-reminder"><span>נזכיר את הנוסחה</span><div class="mathline"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mi mathvariant="normal">z</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo><msqrt><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math></div></div>
+<div class="answer-area"><label for="final-mod">מהו הערך המוחלט של המספר?</label><div class="answer-equation" dir="ltr"><math dir="ltr"><mrow><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace=".12em">|</mo><mrow><mi mathvariant="normal">z</mi></mrow><mo fence="true" form="postfix" stretchy="false" lspace=".12em" rspace="0em">|</mo></mrow><mo>=</mo></mrow></math><input class="answer-input" id="final-mod" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="?"></div></div>
+<button class="btn center-button" id="final-mod-check" type="button">בדקו תשובה</button><p class="feedback" id="final-mod-msg" role="status" aria-live="polite"></p>
+<div class="flat-proof system-rows" id="final-mod-work" aria-live="polite"></div>
+</section>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id),on=(id,event,fn)=>$(id).addEventListener(event,fn),NS='http://www.w3.org/1998/Math/MathML';
+function el(t,x){const e=document.createElementNS(NS,t);if(x!==undefined)e.textContent=String(x);return e;}
+const mi=x=>{const e=el('mi',x);e.setAttribute('mathvariant','normal');return e;},mn=x=>el('mn',x),mo=x=>el('mo',x);
+function num(x){return x<0?[mo('−'),mn(-x)]:[mn(x)];}
+function z(a,b){const p=[];if(a||!b)p.push(...num(a));if(b){if(a)p.push(mo(b<0?'−':'+'));else if(b<0)p.push(mo('−'));if(Math.abs(b)!==1)p.push(mn(Math.abs(b)));p.push(mi('i'));}return p;}
+function row(p){const r=el('mrow');r.append(...p);return r;}
+function par(p){return [mo('('),...p,mo(')')];}
+function abs(p){const l=mo('|'),r=mo('|');for(const [e,f] of [[l,'prefix'],[r,'postfix']]){e.setAttribute('fence','true');e.setAttribute('form',f);e.setAttribute('stretchy','false');e.setAttribute('lspace',f==='postfix'?'.12em':'0em');e.setAttribute('rspace',f==='prefix'?'.12em':'0em');}return [row([l,row(p),r])];}
+function pow(p,k=2){const x=el('msup');x.append(row(p),mn(k));return x;}
+function sqrt(p){const x=el('msqrt');x.append(row(p));return x;}
+function frac(a,b){const f=el('mfrac');f.append(row(a),row(b));return f;}
+function show(id,p){const m=el('math');m.setAttribute('dir','ltr');m.append(row(p));$(id).replaceChildren(m);}
+function msg(id,s,state=''){const e=$(id);e.textContent=s;e.dataset.state=state;}
+function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
+function integer(id){const s=$(id).value.trim().replace(/−/g,'-');return /^[+-]?\d+$/.test(s)&&Number.isSafeInteger(Number(s))?Number(s):null;}
+function mark(id,state){const e=$(id);e.dataset.state=state;e.setAttribute('aria-pressed',String(!!state));}
+
+// 1: from the two squared coefficients to one nonnegative value.
+let revealed=false;
+on('mod-reveal','click',()=>{revealed=!revealed;if(revealed){show('mod-first',[...abs([mi('z')]),mo('='),sqrt([mn(9),mo('+'),mn(16)]),mo('='),mn(5)]);msg('mod-first-msg','הערך המוחלט הוא חמש. בוחרים בשורש הריבועי שאינו שלילי.','ok');$('mod-reveal').textContent='הציגו שוב את החישוב';flash('mod-first');}else{$('mod-first').textContent='?';msg('mod-first-msg','');$('mod-reveal').textContent='חברו והוציאו שורש';}});
+// 2: square area depends on the absolute value of each coefficient.
+function drawSquare(id,n){const e=$(id),side=Math.abs(n);e.textContent='';e.dataset.zero=String(side===0);e.style.gridTemplateColumns=side?'repeat('+side+', max-content)':'1fr';e.setAttribute('aria-label','ריבוע בשטח '+side*side);if(!side){e.textContent='שטח אפס';return;}for(let k=0;k<side*side;k++)e.appendChild(document.createElement('span'));}
+function normParts(a,b){const q=a*a+b*b,r=Math.sqrt(q);return Number.isInteger(r)?[sqrt([mn(q)]),mo('='),mn(r)]:[sqrt([mn(q)])];}
+function squared(x){return pow(x<0?par(num(x)):num(x));}
+function lab(){const a=Number($('lab-a').value),b=Number($('lab-b').value);
+ $('lab-a-out').textContent=String(a).replace('-','−');$('lab-b-out').textContent=String(b).replace('-','−');
+ show('lab-z',[mi('z'),mo('='),...z(a,b)]);
+ drawSquare('grid-a',a);drawSquare('grid-b',b);
+ show('lab-a-square',[squared(a),mo('='),mn(a*a)]);show('lab-b-square',[squared(b),mo('='),mn(b*b)]);
+ show('lab-result',[...abs([mi('z')]),mo('='),sqrt([mn(a*a),mo('+'),mn(b*b)]),mo('='),...(Number.isInteger(Math.sqrt(a*a+b*b))?[mn(Math.sqrt(a*a+b*b))]:[sqrt([mn(a*a+b*b)])])]);
+}
+on('lab-a','input',lab);on('lab-b','input',lab);lab();
+// 3: comparison game, with an actual calculation that explains each response.
+const cases=[[-3,4],[0,-5],[2,4],[4,-3],[0,0]];let ix=0,locked=false,finished=false;
+function matchShow(){const [a,b]=cases[ix];show('match-z',z(a,b));$('match-value').textContent='?';$('match-progress').textContent='מספר '+(ix+1)+' מתוך '+cases.length;msg('match-msg','');locked=false;finished=false;$('match-next').disabled=true;$('match-next').textContent='מספר נוסף';for(const id of ['match-same','match-diff']){$(id).disabled=false;mark(id,'');}}
+function matchAnswer(same){if(locked)return;const [a,b]=cases[ix],correct=(a*a+b*b===25)===same;
+ show('match-value',normParts(a,b));mark('match-same','');mark('match-diff','');mark(same?'match-same':'match-diff',correct?'ok':'bad');
+ msg('match-msg',correct?(same?'נכון! שני הערכים המוחלטים שווים לחמש.':'נכון! הערך המוחלט שונה מחמש.'):'לא בדיוק. השוו את הערך שהתקבל לחמש.',correct?'ok':'bad');
+ if(correct){locked=true;$('match-next').disabled=false;for(const id of ['match-same','match-diff'])$(id).disabled=true;if(ix===cases.length-1){finished=true;$('match-next').textContent='שחקו שוב';$('match-progress').textContent='השלמתם את כל המספרים';}}
+}
+on('match-same','click',()=>matchAnswer(true));on('match-diff','click',()=>matchAnswer(false));on('match-next','click',()=>{if(!locked)return;ix=finished?0:ix+1;matchShow();});matchShow();
+// 4: compare two equal sums as the imaginary coefficient changes.
+function conjugate(p){const over=el('mover');over.setAttribute('accent','true');over.append(row(p),mo('¯'));return over;}
+function conjugateLab(){
+ const a=-3,b=Number($('conj-b').value),q=a*a+b*b;
+ $('conj-b-out').textContent=String(b).replace('-','−');
+ show('mod-z',[mi('z'),mo('='),...z(a,b)]);
+ show('mod-conj',[conjugate([mi('z')]),mo('='),...z(a,-b)]);
+ for(const [suffix,imag,isConj] of [['a',b,false],['b',-b,true]]){
+  $('conj-real-'+suffix).style.width=(a*a/34*100)+'%';
+  $('conj-imag-'+suffix).style.width=(imag*imag/34*100)+'%';
+  $('conj-track-'+suffix).setAttribute('aria-label','ריבוע החלק הממשי '+(a*a)+', ריבוע החלק המדומה '+(imag*imag)+', סכום '+q);
+  show('conj-sum-'+suffix,[squared(a),mo('+'),squared(imag),mo('='),mn(q)]);
+  show('conj-value-'+suffix,[...abs([isConj?conjugate([mi('z')]):mi('z')]),mo('='),...(Number.isInteger(Math.sqrt(q))?[mn(Math.sqrt(q))]:[sqrt([mn(q)])])]);
+ }
+}
+on('conj-b','input',conjugateLab);conjugateLab();
+// 5: each row is appended, and remains visible until the learner resets.
+let miss=0;
+function missing(){
+ const b=()=>mi('b');
+ const rows=[
+  ['מציבים את המקדמים בנוסחה',[sqrt([pow([mn(2)]),mo('+'),pow([b()])]),mo('='),sqrt([mn(13)])],'העלו בריבוע'],
+  ['מעלים בריבוע את שני האגפים',[mn(4),mo('+'),pow([b()]),mo('='),mn(13)],'בודדו את הריבוע'],
+  ['מחסרים ארבע משני האגפים',[pow([b()]),mo('='),mn(9)],'מצאו את שני הערכים'],
+  ['שני ערכים המקיימים את המשוואה',[b(),mo('='),mo('±'),mn(3)],'התחילו מחדש']
+ ];
+ if(miss===0){$('missing-history').textContent='';$('missing-next').textContent='הציבו בנוסחה';msg('missing-msg','');return;}
+ const [label,p,next]=rows[miss-1];
+ const d=document.createElement('div');d.className='solution-row';d.setAttribute('id','missing-row-'+miss);
+ const caption=document.createElement('div');caption.className='solution-label';caption.textContent=label;
+ const formula=document.createElement('div');formula.className='mathline';formula.setAttribute('id','missing-step-'+miss);
+ d.append(caption,formula);$('missing-history').appendChild(d);show('missing-step-'+miss,p);
+ $('missing-next').textContent=next;flash('missing-row-'+miss);
+ if(miss===4){const conclusion=document.createElement('div');conclusion.className='solution-conclusion';conclusion.setAttribute('id','missing-pair');$('missing-history').appendChild(conclusion);show('missing-pair',[...z(2,3),mo(','),...z(2,-3)]);msg('missing-msg','גם שלוש וגם מינוס שלוש נותנים תשע בריבוע.','ok');}
+}
+on('missing-next','click',()=>{miss=(miss+1)%5;missing();});
+// 6: validate both signed values, without forcing an order.
+function pairReset(){msg('pair-msg','');$('pair-work').textContent='';}
+on('pair-first','input',pairReset);on('pair-second','input',pairReset);
+on('pair-check','click',()=>{const a=integer('pair-first'),b=integer('pair-second');if(a===null||b===null){msg('pair-msg','הזינו מספר שלם בכל שדה.','bad');return;}if(a===b&&Math.abs(a)===12){msg('pair-msg','אחד הערכים נכון, אך יש גם ערך נגדי.','bad');return;}if(Math.abs(a)===12&&b===-a){msg('pair-msg','נכון! שני המקדמים מקיימים את התנאי.','ok');show('pair-work',[pow([mi('b')]),mo('='),mn(169),mo('−'),mn(25),mo('='),mn(144)]);flash('pair-work');}else msg('pair-msg','העלו את 13 בריבוע, החסירו את 25 ומצאו את שני השורשים.','bad');});
+// 7: combining prior division and the new modulus.
+on('final-mod','input',()=>{msg('final-mod-msg','');$('final-mod-work').textContent='';});
+on('final-mod-check','click',()=>{const a=integer('final-mod');if(a===null){msg('final-mod-msg','הזינו מספר שלם.','bad');return;}if(a===5){msg('final-mod-msg','נכון! לאחר החילוק מצאנו את שני המקדמים, ומהם את הערך המוחלט.','ok');const w=$('final-mod-work');w.textContent='';for(const [id,p] of [['final-mod-quotient',[mi('z'),mo('='),...z(4,-3)]],['final-mod-norm',[...abs([mi('z')]),mo('='),sqrt([mn(16),mo('+'),mn(9)]),mo('='),mn(5)]]]){const d=document.createElement('div');d.setAttribute('id',id);d.className='mathline';w.appendChild(d);show(id,p);}flash('final-mod-work');}else msg('final-mod-msg',a<0?'ערך מוחלט אינו שלילי.':'בדקו תחילה את החילוק ב-2i, ורק אז חשבו את ריבועי המקדמים.','bad');});
+
+})();
+</script>
+
+
+</body></html>

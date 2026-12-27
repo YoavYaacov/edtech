@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- חובה: הגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, מרווחי קריאה, מרוכך, הפחתת אנימציות) -->
+<meta name="hevanti-display" content="1">
+<!-- חובה: "טלוויזיה אינטראקטיבית". כל <section class="hv-step"> הוא מסך אחד; האפליקציה מציגה שלב אחד בכל פעם,
+     עם חיצים קבועים למטה ובלי גלילה. עד 7 שלבים. כל התוכן בתוך השלבים: מחוץ להם לא מוצג דבר. -->
+<meta name="hevanti-stage" content="1">
+
+<title>חזקות של היחידה המדומה</title>
+<style>
+
+:root{--c-real:var(--hv-c1);--c-imag:var(--hv-c2);--c-yellow:var(--hv-c4);--c-green:var(--hv-c3);--c-violet:var(--hv-c5)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--hv-font,"Rubik",Arial,sans-serif);font-size:1rem;line-height:var(--hv-lh,1.48);color:var(--hv-text);background:var(--hv-bg)}
+.hv-step{background:var(--hv-surface);border:1px solid var(--hv-border);border-radius:1rem;padding:clamp(.65rem,2.5vw,1.35rem);width:100%;max-width:100%;min-width:0}
+h1,h2{margin:0 0 .55rem;font-weight:750;line-height:1.23;text-wrap:balance}h1{font-size:clamp(1.35rem,3vw,1.9rem)}h2{font-size:clamp(1.2rem,2.6vw,1.65rem)}
+p{margin:0 0 .65rem;overflow-wrap:break-word}strong{font-weight:700}.muted{color:var(--hv-muted)}
+math{font-size:1.12em;direction:ltr;unicode-bidi:isolate;max-width:100%;vertical-align:middle}
+math[display=block]{display:block;margin:.25rem auto;text-align:center}
+.ltr,output{direction:ltr;unicode-bidi:isolate}
+.split{display:grid;grid-template-columns:1fr;gap:.7rem;align-items:center;min-width:0}
+@media(min-width:40rem){.split{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1.1rem}}
+.split>*{min-width:0;max-width:100%}
+figure{margin:0;min-width:0;max-width:100%;background:var(--hv-figure-bg);color:var(--hv-figure-ink);border-radius:.85rem;padding:.35rem}
+figure svg{display:block;width:100%;max-height:calc(var(--hv-stage-h,36rem)*.43);height:auto}
+figure svg text{font-family:inherit;fill:currentColor}
+figure svg .formula{font-style:italic;direction:ltr;unicode-bidi:isolate}
+.panel{border-radius:.9rem;background:var(--hv-sunken);padding:.8rem;min-width:0;max-width:100%}
+.tint-real{background:color-mix(in srgb,var(--c-real) 21%,var(--hv-surface))}
+.tint-imag{background:color-mix(in srgb,var(--c-imag) 21%,var(--hv-surface))}
+.tint-yellow{background:color-mix(in srgb,var(--c-yellow) 24%,var(--hv-surface))}
+.tint-green{background:color-mix(in srgb,var(--c-green) 20%,var(--hv-surface))}
+.tint-violet{background:color-mix(in srgb,var(--c-violet) 20%,var(--hv-surface))}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.row>*{min-width:0}
+.controls{display:grid;gap:.4rem;align-items:center;min-width:0}
+.btn,select,input[type=number]{font:inherit;min-height:2.75rem;max-width:100%;border-radius:.65rem;border:1px solid var(--hv-border);padding:.38rem .7rem}
+.btn{cursor:pointer;background:var(--hv-primary);color:var(--hv-on-primary);font-weight:650;line-height:1.25;white-space:normal;overflow-wrap:break-word}
+.btn.secondary{background:var(--hv-surface);color:var(--hv-text);border:1px solid var(--hv-border)}
+.bin{font:inherit;min-height:2.9rem;border:1px solid var(--hv-border);border-radius:.65rem;color:var(--hv-text);display:flex;flex-wrap:wrap;gap:.25rem;align-items:center;justify-content:space-between;text-align:right;padding:.45rem .6rem;cursor:pointer}.bin:disabled{opacity:.5}.bin:focus-visible{outline:2px solid var(--hv-focus);outline-offset:2px}.square-figure{padding:.15rem;margin-top:.4rem}.square-figure svg{max-height:4.6rem}#cycle-ring{transition:x .22s ease,y .22s ease}.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hv-focus);outline-offset:2px}
+input[type=number],select{background:var(--hv-surface);color:var(--hv-text);width:100%;min-width:0}
+input[type=number]{direction:ltr;text-align:center;font-variant-numeric:tabular-nums}
+.range-label{display:flex;justify-content:space-between;gap:.4rem;font-weight:650}
+input[type=range]{display:block;direction:ltr;accent-color:var(--hv-primary);width:100%;height:2.75rem;margin:0;min-width:0}
+output{font-weight:750;font-variant-numeric:tabular-nums}
+.select-label,.number-label{display:grid;gap:.2rem;font-weight:600}
+.feedback{margin:.5rem 0 0;min-height:2.6em;font-size:.9rem;line-height:1.35;color:var(--hv-muted)}
+.feedback[data-state=ok]{color:var(--hv-ok);font-weight:650}.feedback[data-state=bad]{color:var(--hv-bad);font-weight:650}
+.formula-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35rem;min-height:3.5rem;padding:.7rem;border-radius:.75rem;background:var(--hv-surface);border:1px solid var(--hv-border);min-width:0;font-size:clamp(1.15rem,3.2vw,1.7rem)}
+.big{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:710}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;min-width:0}
+.pair .panel{text-align:center;padding:.65rem}
+.small{font-size:.85rem}.center{text-align:center}.center>*{margin-inline:auto}
+.key{padding:.65rem .8rem;border-inline-start:.25rem solid var(--hv-primary);background:color-mix(in srgb,var(--hv-primary) 9%,var(--hv-surface));border-radius:.6rem;margin-top:.55rem}
+.terms{display:flex;direction:ltr;justify-content:center;align-items:center;gap:.35rem;flex-wrap:wrap}
+.term{padding:.6rem .8rem;border-radius:.75rem;border:1px solid var(--hv-border);font-size:1.25rem}
+.bar-track{position:relative;direction:ltr;background:var(--hv-surface);border-radius:.42rem;height:.65rem;overflow:hidden}
+.bar-track span{display:block;height:100%;transition:width .25s ease;background:var(--hv-primary);border-radius:.4rem}
+.badge{display:inline-flex;align-items:center;padding:.22rem .55rem;border-radius:.45rem;background:var(--hv-sunken);font-size:.85rem}
+.cards4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;direction:ltr}
+.tile{display:grid;justify-items:center;align-content:center;min-height:4rem;border-radius:.65rem;border:1px solid var(--hv-border);padding:.2rem;min-width:0}
+.tile.live{border:2px solid var(--hv-primary);box-shadow:0 0 0 .12rem color-mix(in srgb,var(--hv-primary) 20%,transparent)}
+.tile math{font-size:1.1rem}
+.groups{display:flex;flex-wrap:wrap;direction:ltr;gap:.4rem;justify-content:center;align-items:center;min-height:4.1rem}
+.grp{display:flex;gap:.14rem;border:1px solid var(--hv-border);padding:.3rem;border-radius:.5rem;background:color-mix(in srgb,var(--c-green) 15%,var(--hv-surface))}
+.grp.tail{background:color-mix(in srgb,var(--c-yellow) 24%,var(--hv-surface));border-style:dashed}
+.dot{width:.72rem;height:.72rem;border-radius:50%;background:var(--hv-text);opacity:.65}
+.lock{width:3.2rem;height:2.5rem;border:2px solid var(--hv-text);border-radius:.45rem;margin:.8rem auto .35rem;position:relative;background:color-mix(in srgb,var(--c-yellow) 35%,var(--hv-surface));display:grid;place-items:center;font-weight:750}
+.lock::before{content:"";width:1.7rem;height:1.1rem;border:.15rem solid var(--hv-text);border-bottom:0;border-radius:.8rem .8rem 0 0;position:absolute;bottom:100%;transition:transform .3s}
+.lock.open::before{transform:translateX(.65rem) rotate(22deg)}
+.flash{animation:flash .35s ease-out}
+@keyframes flash{from{opacity:.45;transform:scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:25rem){.panel{padding:.55rem}.formula-box{padding:.4rem;min-height:3rem}.hv-step{padding:.65rem}.btn{padding:.3rem .5rem}.tile{min-height:3.5rem}.pair{gap:.35rem}.feedback{min-height:2.4em}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+/* Math and answer direction: preserve natural MathML baseline and keep expressions whole. */
+math{direction:ltr;unicode-bidi:isolate;white-space:nowrap;vertical-align:baseline;line-height:normal;max-width:100%}
+.math-inline{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap;vertical-align:baseline;line-height:normal}
+.math-inline math{vertical-align:baseline;font-size:1em}
+.formula-box{display:grid;place-items:center;direction:ltr;unicode-bidi:isolate;min-width:0;max-width:100%;padding:.4rem .45rem;white-space:nowrap}
+.formula-box math{max-width:100%;font-size:clamp(1.05rem,4.15vw,1.6rem);white-space:nowrap;vertical-align:baseline}
+#large-mid math,#large-end math{font-size:clamp(1.05rem,3.7vw,1.4rem)}
+.opening-math{direction:ltr;unicode-bidi:isolate;display:grid;place-items:center;margin:.25rem auto .55rem;line-height:normal}
+.opening-math math{font-size:clamp(1.15rem,4.2vw,1.55rem)}
+.cards4 .tile{min-width:0;align-content:center;text-align:center;gap:.2rem;line-height:1.25}
+.tile math,.btn math{white-space:nowrap;vertical-align:baseline;line-height:normal}
+.tile .big{display:grid;place-items:center;min-height:2rem;line-height:normal}
+.math-select,.math-select option[dir=ltr]{direction:ltr;unicode-bidi:isolate;text-align:center}
+.math-select option[dir=rtl]{direction:rtl}
+.prediction-questions{display:grid;gap:.45rem;min-width:0}
+.pick-group{display:grid;gap:.22rem;min-width:0}
+.pick-group .select-label{line-height:1.28}
+.pick-group select{width:100%;min-width:0}
+@media(max-width:40rem){.hv-step{padding:.65rem}.split{gap:.55rem}.opening-math{margin:.22rem auto .4rem}.prediction-questions{gap:.35rem}.formula-box{min-height:2.75rem}.cards4 .tile{padding:.18rem}}
+
+</style>
+</head><body>
+<section class="hv-step" data-title="פתיחה"><h1>חזקות של היחידה המדומה</h1>
+<p>כבר הכרנו את תכונת היחידה המדומה:</p><div class="opening-math"><math dir="ltr"><mrow><msup><mi>i</mi><mn>2</mn></msup><mo>=</mo><mo>−</mo><mn>1</mn></mrow></math></div><p>מה יקרה אם נמשיך לכפול ביחידה המדומה? חזו את שתי התוצאות הבאות וגלו את הדפוס.</p><div class="split"><div class="controls"><div class="prediction-questions"><div class="pick-group"><label class="select-label" for="predict">מהי החזקה השלישית?</label><select class="math-select" dir="ltr" id="predict"><option dir="rtl" value="">בחרו תשובה</option><option dir="ltr" value="1">‎1‎</option><option dir="ltr" value="i">‎i‎</option><option dir="ltr" value="-1">‎−1‎</option><option dir="ltr" value="-i">‎−i‎</option></select></div><div class="pick-group"><label class="select-label" for="predict-four">מהי החזקה הרביעית?</label><select class="math-select" dir="ltr" id="predict-four"><option dir="rtl" value="">בחרו תשובה</option><option dir="ltr" value="1">‎1‎</option><option dir="ltr" value="i">‎i‎</option><option dir="ltr" value="-1">‎−1‎</option><option dir="ltr" value="-i">‎−i‎</option></select></div></div><button type="button" id="predict-check" class="btn">בדקו את התשובות</button><p id="predict-msg" class="feedback" role="status" aria-live="polite"></p></div><div class="panel tint-violet"><div class="cards4"><div class="tile tint-real"><math dir="ltr"><mrow><msup><mi>i</mi><mn>1</mn></msup></mrow></math><div class="big"><math dir="ltr"><mrow><mi>i</mi></mrow></math></div></div><div class="tile tint-yellow"><math dir="ltr"><mrow><msup><mi>i</mi><mn>2</mn></msup></mrow></math><div class="big"><math dir="ltr"><mrow><mo>−</mo><mn>1</mn></mrow></math></div></div><div class="tile tint-imag" id="predict-tile"><math dir="ltr"><mrow><msup><mi>i</mi><mn>3</mn></msup></mrow></math><div class="big" id="predict-result">?</div></div><div class="tile tint-green" id="predict-tile-four"><math dir="ltr"><mrow><msup><mi>i</mi><mn>4</mn></msup></mrow></math><div class="big" id="predict-result-four">?</div></div></div><div class="key center small">כל שלב מתקבל על ידי כפל נוסף ביחידה המדומה.</div></div></div>
+</section>
+
+<section class="hv-step" data-title="גלגל החזקות"><h2>ארבע תחנות שחוזרות על עצמן</h2>
+<p>הפעילו את מכונת הכפל. בכל לחיצה המעריך גדל באחד, והתוצאה מוכפלת ב־<span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mi>i</mi></mrow></math></span>. התחילו מחזקה אפס ושימו לב מתי התוצאה חוזרת לערך הראשון.</p><div class="split"><div class="controls"><div class="formula-box big" id="cycle-eq"><math dir="ltr"><mrow><msup><mi>i</mi><mn>0</mn></msup><mo>=</mo><mn>1</mn></mrow></math></div><button type="button" id="cycle-add" class="btn">כפל ביחידה המדומה</button><button type="button" id="cycle-reset" class="btn secondary">איפוס</button><p id="cycle-msg" class="feedback" role="status" aria-live="polite"></p></div><figure><svg viewBox="0 0 320 194" role="img" aria-label="מחזור של ארבע תוצאות: אחת, היחידה המדומה, מינוס אחת, מינוס היחידה המדומה" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="10" width="296" height="176" rx="15" fill="var(--hv-sunken)"></rect>
+<g fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M105 49 H215 M207 42 L215 49 L207 56 M254 75 V121 M247 113 L254 121 L261 113 M215 147 H105 M113 140 L105 147 L113 154 M66 121 V75 M59 83 L66 75 L73 83"></path></g>
+<g id="c-node0"><rect x="29" y="25" width="74" height="48" rx="10" fill="var(--hv-c4)" fill-opacity=".27" stroke="var(--hv-border)"></rect><text x="66" y="55" text-anchor="middle" font-size="23">1</text></g>
+<g id="c-node1"><rect x="217" y="25" width="74" height="48" rx="10" fill="var(--hv-c1)" fill-opacity=".27" stroke="var(--hv-border)"></rect><text x="254" y="55" text-anchor="middle" font-size="23">i</text></g>
+<g id="c-node2"><rect x="217" y="123" width="74" height="48" rx="10" fill="var(--hv-c2)" fill-opacity=".27" stroke="var(--hv-border)"></rect><text x="254" y="153" text-anchor="middle" font-size="23" direction="ltr" unicode-bidi="isolate">−1</text></g>
+<g id="c-node3"><rect x="29" y="123" width="74" height="48" rx="10" fill="var(--hv-c5)" fill-opacity=".27" stroke="var(--hv-border)"></rect><text x="66" y="153" text-anchor="middle" font-size="23" direction="ltr" unicode-bidi="isolate">−i</text></g>
+<rect id="cycle-ring" x="27" y="23" width="78" height="52" rx="11" stroke="var(--hv-primary)" stroke-width="3" fill="none"></rect>
+<text x="160" y="95" text-anchor="middle" font-size="13">כפל חוזר</text><text x="160" y="114" text-anchor="middle" font-size="15" direction="ltr" unicode-bidi="isolate">× i</text></svg></figure></div>
+</section>
+
+<section class="hv-step" data-title="מחזור ושארית"><h2>כמה צעדים נשארו?</h2>
+<p>כל קבוצה מלאה של ארבעה גורמים <span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mi>i</mi></mrow></math></span> שווה ל־<span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mn>1</mn></mrow></math></span>. לכן רק הגורמים שנותרו אחרי הקבוצות המלאות קובעים את התוצאה. שנו את המעריך.</p><div class="split"><div class="controls"><label class="range-label" for="exp"><span>המעריך</span><output id="exp-out">11</output></label><input type="range" id="exp" min="0" max="19" value="11" step="1"><div class="pair"><div class="panel tint-green small">קבוצות מלאות<div class="big" id="grp-count">2</div></div><div class="panel tint-yellow small">שארית<div class="big" id="rest-count">3</div></div></div></div><div class="panel"><div class="groups" id="groups" aria-label="קבוצות של ארבעה גורמים"></div><div class="formula-box big" id="group-eq"><math dir="ltr"><mrow><msup><mi>i</mi><mn>11</mn></msup><mo>=</mo><mo>−</mo><mi>i</mi></mrow></math></div><div class="center small muted" id="group-note"></div></div></div>
+</section>
+
+<section class="hv-step" data-title="חזקה גבוהה"><h2>הדרך הקצרה לחזקה גבוהה</h2>
+<p>כדי לחשב את <span class="math-inline" dir="ltr"><math dir="ltr"><mrow><msup><mi>i</mi><mn>43</mn></msup></mrow></math></span> מחלקים את המעריך בארבע. המנה השלמה מספרת כמה מחזורים מלאים יש, והשארית קובעת באיזו תחנה מסתיימים.</p><div class="split"><div class="controls"><button type="button" id="large-step" class="btn">חשפו את שלבי החישוב</button><p id="large-msg" class="feedback" role="status" aria-live="polite">נסו לחשב את השארית לפני החשיפה.</p></div><div class="panel tint-yellow"><div class="formula-box"><math dir="ltr"><mrow><mn>43</mn><mo>=</mo><mn>4</mn><mo>·</mo><mn>10</mn><mo>+</mo><mn>3</mn></mrow></math></div><div class="formula-box" style="margin:.35rem 0" id="large-mid">?</div><div class="formula-box big" id="large-end">?</div></div></div>
+</section>
+
+<section class="hv-step" data-title="חיזוי מהיר"><h2>מצאו את התוצאה בלי לחשב הכול</h2>
+<p>מסוע החזקות מביא אליכם מעריכים גדולים. מצאו את שארית החלוקה בארבע ובחרו את התוצאה המתאימה. אין מגבלת זמן.</p><div class="split"><div class="controls"><label class="select-label" for="fast-choice">בחרו תוצאה</label><select class="math-select" dir="ltr" id="fast-choice"><option dir="rtl" value="">בחרו תשובה</option><option dir="ltr" value="1">‎1‎</option><option dir="ltr" value="i">‎i‎</option><option dir="ltr" value="-1">‎−1‎</option><option dir="ltr" value="-i">‎−i‎</option></select><div class="row"><button type="button" id="fast-check" class="btn">בדיקה</button><button type="button" id="fast-next" class="btn secondary">החזקה הבאה</button></div><p id="fast-msg" class="feedback" role="status" aria-live="polite"></p></div><div class="panel tint-real"><div class="center small">החזקה במסוע</div><div class="formula-box big" id="fast-exp"><math dir="ltr"><mrow><msup><mi>i</mi><mn>82</mn></msup></mrow></math></div><div class="bar-track" style="margin-top:.6rem"><span id="fast-bar" style="width:0%"></span></div><div class="center small" id="fast-score">0 מתוך 5</div></div></div>
+</section>
+
+<section class="hv-step" data-title="אתגר הפוך"><h2>בחרו מעריך שיוביל לתוצאה</h2>
+<p>הפעם התוצאה נתונה מראש. הזינו מעריך שלם בין <span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mn>20</mn></mrow></math></span> ל־<span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mn>35</mn></mrow></math></span> כך שהחזקה תהיה שווה ל־<span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mo>−</mo><mi>i</mi></mrow></math></span>. יש יותר מאפשרות אחת.</p><div class="split"><div class="controls"><label class="number-label" for="reverse">המעריך המבוקש<input id="reverse" type="number" inputmode="numeric" step="1" min="20" max="35" autocomplete="off"></label><button type="button" id="reverse-check" class="btn">בדקו את המעריך</button><p id="reverse-msg" class="feedback" role="status" aria-live="polite"></p></div><div class="panel tint-violet"><div class="formula-box big" id="reverse-eq"><math dir="ltr"><mrow><msup><mi>i</mi><mo>?</mo></msup><mo>=</mo><mo>−</mo><mi>i</mi></mrow></math></div><div class="cards4" style="margin-top:.5rem"><div class="tile tint-yellow"><math dir="ltr"><mrow><mn>1</mn></mrow></math><span class="small">שארית 0</span></div><div class="tile tint-real"><math dir="ltr"><mrow><mi>i</mi></mrow></math><span class="small">שארית 1</span></div><div class="tile tint-imag"><math dir="ltr"><mrow><mo>−</mo><mn>1</mn></mrow></math><span class="small">שארית 2</span></div><div class="tile tint-violet"><math dir="ltr"><mrow><mo>−</mo><mi>i</mi></mrow></math><span class="small">שארית 3</span></div></div></div></div>
+</section>
+
+<section class="hv-step" data-title="בלש החזקות"><h2>איזו שורה שגויה?</h2>
+<p>תלמיד פתר שלוש חזקות. הוא טעה רק באחת מהן. לחצו על השורה השגויה והסבירו לעצמכם מדוע. לאחר מכן תוכלו לראות את התיקון.</p><div class="split"><div class="controls"><button id="err0" type="button" class="btn secondary"><math dir="ltr"><mrow><msup><mi>i</mi><mn>40</mn></msup><mo>=</mo><mi>i</mi></mrow></math></button><button id="err1" type="button" class="btn secondary"><math dir="ltr"><mrow><msup><mi>i</mi><mn>23</mn></msup><mo>=</mo><mo>−</mo><mi>i</mi></mrow></math></button><button id="err2" type="button" class="btn secondary"><math dir="ltr"><mrow><msup><mi>i</mi><mn>18</mn></msup><mo>=</mo><mo>−</mo><mn>1</mn></mrow></math></button><p id="err-msg" class="feedback" role="status" aria-live="polite"></p></div><div class="panel tint-green"><div class="center small">ארגז הכלים</div><div class="cards4" style="margin:.35rem 0"><div class="tile tint-yellow"><math dir="ltr"><mrow><msup><mi>i</mi><mn>0</mn></msup></mrow></math><math dir="ltr"><mrow><mn>1</mn></mrow></math></div><div class="tile tint-real"><math dir="ltr"><mrow><msup><mi>i</mi><mn>1</mn></msup></mrow></math><math dir="ltr"><mrow><mi>i</mi></mrow></math></div><div class="tile tint-imag"><math dir="ltr"><mrow><msup><mi>i</mi><mn>2</mn></msup></mrow></math><math dir="ltr"><mrow><mo>−</mo><mn>1</mn></mrow></math></div><div class="tile tint-violet"><math dir="ltr"><mrow><msup><mi>i</mi><mn>3</mn></msup></mrow></math><math dir="ltr"><mrow><mo>−</mo><mi>i</mi></mrow></math></div></div><div class="formula-box" id="err-fix"><math dir="ltr"><mrow><msup><mi>i</mi><mn>4</mn></msup><mo>=</mo><mn>1</mn></mrow></math></div><p class="small center" style="margin:.4rem 0 0">מחלקים את המעריך בארבע ומשתמשים בשארית.</p></div></div>
+</section>
+<script>
+(function(){
+"use strict";
+
+const $=id=>document.getElementById(id);
+const on=(id,event,cb)=>$(id).addEventListener(event,cb);
+const mns='http://www.w3.org/1998/Math/MathML';
+function mnode(tag,content){const e=document.createElementNS(mns,tag);if(content!==undefined)e.textContent=content;return e;}
+function term(n){return n<0?[mnode('mo','−'),mnode('mn',Math.abs(n))]:[mnode('mn',n)];}
+function replaceMath(id,parts){const ob=$(id);if(!ob)return;const m=mnode('math');m.setAttribute('dir','ltr');const row=mnode('mrow');parts.forEach(x=>row.append(x));m.append(row);ob.replaceChildren(m);}
+function zparts(a,b){let p=[];if(a||!b)p.push(...term(a));if(b){if(a)p.push(mnode('mo',b<0?'−':'+'));else if(b<0)p.push(mnode('mo','−'));if(Math.abs(b)!==1)p.push(mnode('mn',Math.abs(b)));p.push(mnode('mi','i'));}return p;}
+function part(n){return zparts(0,n);}
+function integer(id){const x=$(id).value.trim();return x!==''&&Number.isSafeInteger(Number(x))?Number(x):null;}
+function say(id,msg,state=''){const e=$(id);e.textContent=msg;e.dataset.state=state;}
+function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
+function clear(id){say(id,'');}
+function out(id){$(id+'-out').textContent=$(id).value;}
+function guardField(id,f){on(id,'input',f);}
+
+const values=['1','i','-1','-i'];
+function val(n){switch(n%4){case 0:return [mnode('mn',1)];case 1:return [mnode('mi','i')];case 2:return term(-1);default:return [mnode('mo','−'),mnode('mi','i')];}}
+function pw(n){const q=mnode('msup');q.append(mnode('mi','i'),mnode('mn',n));return q;}
+function expEq(id,n){replaceMath(id,[pw(n),mnode('mo','='),...val(n)]);}
+
+const predictions=[{select:'predict',result:'predict-result',n:3,name:'השלישית'},{select:'predict-four',result:'predict-result-four',n:4,name:'הרביעית'}];
+function checkPredictions(){
+  const right=[],wrong=[],missing=[];
+  for(const q of predictions){
+    const chosen=$(q.select).value;
+    if(!chosen){$(q.result).textContent='?';missing.push(q.name);}
+    else if(chosen===values[q.n%4]){replaceMath(q.result,val(q.n));right.push(q.name);flash(q.result);}
+    else{$(q.result).textContent='?';wrong.push(q.name);}
+  }
+  if(right.length===2){say('predict-msg','נכון! שתי התוצאות מתאימות לכפל חוזר ביחידה המדומה.','ok');return;}
+  const msgs=[];
+  if(right.length)msgs.push('החזקה '+right[0]+' נכונה.');
+  if(wrong.length===2)msgs.push('שתי התשובות עדיין אינן נכונות. כפלו כל תוצאה קודמת ביחידה המדומה.');
+  else if(wrong.length)msgs.push('בדקו שוב את החזקה '+wrong[0]+'.');
+  if(missing.length===2)msgs.push('בחרו תשובה לכל אחת מהחזקות.');
+  else if(missing.length)msgs.push('בחרו תשובה גם לחזקה '+missing[0]+'.');
+  say('predict-msg',msgs.join(' '),wrong.length||missing.length?'bad':'');
+}
+on('predict-check','click',checkPredictions);
+for(const q of predictions)on(q.select,'change',()=>{$(q.result).textContent='?';clear('predict-msg');});
+let n=0;
+function cycle(){expEq('cycle-eq',n);let pos=[[27,23],[215,23],[215,121],[27,121]][n%4];$('cycle-ring').setAttribute('x',pos[0]);$('cycle-ring').setAttribute('y',pos[1]);say('cycle-msg',n===0?'מתחילים בחזקה אפס.':n%4===0?'חזרנו לאחת! הושלם מחזור שלם.':'המעריך גדל באחד; התוצאה עברה לתחנה הבאה.',n>0&&n%4===0?'ok':'');$('cycle-add').disabled=n>=16;}
+on('cycle-add','click',()=>{if(n<16){n++;cycle();flash('cycle-eq');}});on('cycle-reset','click',()=>{n=0;cycle();});cycle();
+function groups(){out('exp');let n=+$('exp').value,q=Math.floor(n/4),r=n%4;$('grp-count').textContent=q;$('rest-count').textContent=r;const nodes=[];for(let k=0;k<q+(r>0?1:0);k++){let g=document.createElement('div');g.className='grp'+(k===q?' tail':'');g.setAttribute('aria-label',k===q?'גורמים שנותרו':'קבוצה של ארבעה גורמים');for(let j=0;j<(k===q?r:4);j++){let dot=document.createElement('span');dot.className='dot';g.append(dot);}nodes.push(g);}$('groups').replaceChildren(...nodes);expEq('group-eq',n);$('group-note').textContent=n===0?'חזקה אפס שווה לאחת.':r===0?'לא נשארו גורמים אחרי המחזורים המלאים.':'רק '+r+' גורמים נשארו אחרי המחזורים המלאים.';}
+on('exp','input',groups);groups();
+let reveal=0;
+on('large-step','click',()=>{reveal++;if(reveal===1){let bracket=mnode('mrow');bracket.append(mnode('mo','('),pw(4),mnode('mo',')'));let block=mnode('msup');block.append(bracket,mnode('mn',10));replaceMath('large-mid',[pw(43),mnode('mo','='),block,mnode('mo','·'),pw(3)]);say('large-msg','כל אחת מעשר הקבוצות שווה לאחת.');$('large-step').textContent='חשפו את התוצאה';}else if(reveal===2){replaceMath('large-end',[mnode('mn',1),mnode('mo','·'),pw(3),mnode('mo','='),...val(43)]);say('large-msg','השארית היא שלוש, ולכן התוצאה היא מינוס היחידה המדומה.','ok');$('large-step').textContent='התחילו מחדש';}else{reveal=0;$('large-mid').textContent='?';$('large-end').textContent='?';say('large-msg','נסו לחשב את השארית לפני החשיפה.');$('large-step').textContent='חשפו את שלבי החישוב';}flash('large-mid');});
+const exps=[82,107,64,101,43];let f=0,solved=new Set();
+function fast(){replaceMath('fast-exp',[pw(exps[f])]);$('fast-choice').value='';$('fast-next').disabled=!solved.has(f);$('fast-check').disabled=solved.has(f);$('fast-score').textContent=solved.size+' מתוך '+exps.length;$('fast-bar').style.width=(solved.size/exps.length*100)+'%';clear('fast-msg');}
+on('fast-check','click',()=>{let e=exps[f],v=$('fast-choice').value;if(!v){say('fast-msg','בחרו תשובה.','bad');return;}if(v!==values[e%4]){say('fast-msg','לא בדיוק. חשבו את שארית החלוקה בארבע, לא את ספרת האחדות.','bad');return;}solved.add(f);$('fast-check').disabled=true;$('fast-next').disabled=false;$('fast-score').textContent=solved.size+' מתוך '+exps.length;$('fast-bar').style.width=(solved.size/exps.length*100)+'%';say('fast-msg',solved.size===exps.length?'מצוין! פתרתם את כל החזקות.':'נכון! שארית החלוקה היא '+e%4+'.','ok');$('fast-next').textContent=solved.size===exps.length?'סיבוב נוסף':'החזקה הבאה';});
+on('fast-next','click',()=>{if(solved.size===exps.length){solved.clear();f=0;$('fast-next').textContent='החזקה הבאה';}else{do{f=(f+1)%exps.length;}while(solved.has(f));}fast();flash('fast-exp');});fast();
+on('reverse-check','click',()=>{let q=integer('reverse');if(q===null||q<20||q>35){say('reverse-msg','הזינו מספר שלם בתחום המבוקש.','bad');return;}expEq('reverse-eq',q);say('reverse-msg',q%4===3?'נכון! השארית היא שלוש. תוכלו למצוא גם מעריך אחר.':'התוצאה אינה מינוס היחידה המדומה. חפשו מעריך ששאריתו שלוש.',q%4===3?'ok':'bad');flash('reverse-eq');});
+guardField('reverse',()=>{clear('reverse-msg');const pow=mnode('msup');pow.append(mnode('mi','i'),mnode('mo','?'));replaceMath('reverse-eq',[pow,mnode('mo','='),...val(3)]);});
+for(let k=0;k<3;k++)on('err'+k,'click',()=>{if(k===0){expEq('err-fix',40);say('err-msg','נכון! ארבעים מתחלק בארבע בלי שארית, ולכן החזקה שווה לאחת.','ok');flash('err-fix');}else{expEq('err-fix',k===1?23:18);say('err-msg','השורה הזאת דווקא נכונה. בדקו את שאר החזקות.','bad');}});
+
+})();
+</script>
+
+
+</body></html>

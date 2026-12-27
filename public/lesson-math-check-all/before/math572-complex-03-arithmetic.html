@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- חובה: הגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, מרווחי קריאה, מרוכך, הפחתת אנימציות) -->
+<meta name="hevanti-display" content="1">
+<!-- חובה: "טלוויזיה אינטראקטיבית". כל <section class="hv-step"> הוא מסך אחד; האפליקציה מציגה שלב אחד בכל פעם,
+     עם חיצים קבועים למטה ובלי גלילה. עד 7 שלבים. כל התוכן בתוך השלבים: מחוץ להם לא מוצג דבר. -->
+<meta name="hevanti-stage" content="1">
+
+<title>חיבור, חיסור וכפל של מספרים מרוכבים</title>
+<style>
+:root{--c-real:var(--hv-c1);--c-imag:var(--hv-c2);--c-yellow:var(--hv-c4);--c-green:var(--hv-c3);--c-violet:var(--hv-c5)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--hv-font,"Rubik",Arial,sans-serif);font-size:1rem;line-height:var(--hv-lh,1.48);background:var(--hv-bg);color:var(--hv-text)}
+.hv-step{padding:clamp(.65rem,2.5vw,1.35rem);background:var(--hv-surface);border:1px solid var(--hv-border);border-radius:1rem;max-width:100%;min-width:0}
+h1,h2{line-height:1.25;margin:0 0 .5rem;font-weight:750;text-wrap:balance}h1{font-size:clamp(1.35rem,3vw,1.85rem)}h2{font-size:clamp(1.2rem,2.6vw,1.6rem)}
+p{margin:0 0 .65rem;overflow-wrap:break-word;line-height:1.46}
+strong{font-weight:700}.small{font-size:.86rem;line-height:1.3}.muted{color:var(--hv-muted)}
+math{direction:ltr;unicode-bidi:isolate;white-space:nowrap;line-height:normal;vertical-align:baseline;max-width:100%;font-size:1.12em}
+.math-inline{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap;vertical-align:baseline;line-height:normal}
+.math-inline math{font-size:1em;vertical-align:baseline}
+.split{display:grid;grid-template-columns:1fr;gap:.65rem;align-items:center;min-width:0}
+@media(min-width:40rem){.split{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1.15rem}}
+.split>*{min-width:0;max-width:100%}
+.panel{padding:.75rem;border-radius:.85rem;background:var(--hv-sunken);min-width:0;max-width:100%}
+.panel.yellow,.yellow{background:color-mix(in srgb,var(--c-yellow) 24%,var(--hv-surface))}
+.panel.green,.green{background:color-mix(in srgb,var(--c-green) 22%,var(--hv-surface))}
+.panel.violet,.violet{background:color-mix(in srgb,var(--c-violet) 18%,var(--hv-surface))}
+.real{background:color-mix(in srgb,var(--c-real) 22%,var(--hv-surface))}
+.imag{background:color-mix(in srgb,var(--c-imag) 22%,var(--hv-surface))}
+.controls{display:grid;gap:.4rem;min-width:0}
+.btn{font:inherit;font-weight:650;line-height:1.25;min-height:2.75rem;max-width:100%;min-width:0;white-space:normal;overflow-wrap:break-word;cursor:pointer;border:1px solid transparent;border-radius:.65rem;padding:.45rem .65rem;background:var(--hv-primary);color:var(--hv-on-primary)}
+.btn.secondary{background:var(--hv-surface);color:var(--hv-text);border-color:var(--hv-border)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--hv-focus);outline-offset:2px}
+.btn math{font-size:1.16rem;vertical-align:baseline}
+.range label{display:flex;justify-content:space-between;gap:.35rem;align-items:center;font-weight:650;font-size:.92rem}
+.range output{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{display:block;min-width:0;width:100%;height:2.75rem;margin:0;direction:ltr;accent-color:var(--hv-primary)}
+.feedback{min-height:2.5em;margin:.35rem 0 0;font-size:.89rem;line-height:1.33;color:var(--hv-muted)}
+.feedback[data-state=ok]{color:var(--hv-ok);font-weight:650}.feedback[data-state=bad]{color:var(--hv-bad);font-weight:650}
+.formula{display:grid;place-items:center;direction:ltr;unicode-bidi:isolate;max-width:100%;min-width:0;white-space:nowrap;line-height:normal;background:var(--hv-surface);border-radius:.6rem;padding:.42rem .4rem;border:1px solid var(--hv-border);min-height:2.65rem}
+.formula math{font-size:clamp(1.07rem,3.8vw,1.48rem);white-space:nowrap;max-width:100%}
+.formula.major{padding:.6rem .45rem;min-height:3.1rem}.formula.major math{font-size:clamp(1.23rem,4.25vw,1.7rem)}
+.formula.compact math{font-size:clamp(.99rem,3.5vw,1.25rem)}
+.math-line{display:grid;place-items:center;direction:ltr;white-space:nowrap;unicode-bidi:isolate;line-height:normal;text-align:center;margin:.25rem 0}
+.math-line math{font-size:1.18rem}
+.caption{text-align:center;font-size:.82rem;line-height:1.25;color:var(--hv-muted);margin-bottom:.35rem}
+.key{padding:.55rem .7rem;background:color-mix(in srgb,var(--hv-primary) 9%,var(--hv-surface));border-inline-start:.22rem solid var(--hv-primary);border-radius:.55rem;font-size:.89rem;line-height:1.35;margin-top:.45rem}
+.parts{direction:ltr;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+.part{display:grid;place-items:center;min-height:2.7rem;border-radius:.55rem;padding:.3rem;min-width:0;direction:ltr;unicode-bidi:isolate}
+.part math{font-size:1.2rem}
+.part-label{direction:rtl;text-align:center;font-size:.8rem;font-weight:700;padding:.25rem .1rem;line-height:1.25}
+.matrix{display:grid;grid-template-columns:2.15rem minmax(0,1fr) minmax(0,1fr);gap:.3rem;align-items:center;direction:ltr}
+.matrix>*{min-width:0}.row-symbol{display:grid;place-items:center;direction:ltr}
+.matrix .part{min-height:2.75rem}
+.matrix .sum{border-top:2px solid var(--hv-border);padding-top:.3rem}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;direction:ltr}
+.grid2>*{min-width:0}
+.sort-bin{display:grid;justify-items:center;gap:.3rem;min-height:4rem;padding:.45rem .25rem;direction:rtl}
+.sort-bin .bin-terms{display:flex;justify-content:center;flex-wrap:wrap;gap:.25rem;direction:ltr;min-height:1.9rem}
+.term-tag{display:inline-grid;place-items:center;border:1px solid var(--hv-border);border-radius:.42rem;min-width:1.8rem;padding:.2rem .38rem;background:var(--hv-surface)}
+.queue{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem;direction:ltr;margin:.4rem 0}
+.queue span{display:grid;place-items:center;border-radius:.4rem;min-width:2.2rem;min-height:2.2rem;background:var(--hv-surface);border:1px solid var(--hv-border);padding:.2rem}
+.queue span.active{border:2px solid var(--hv-primary);background:color-mix(in srgb,var(--hv-primary) 13%,var(--hv-surface))}
+.queue span.done{opacity:.52}
+.product-board{display:grid;direction:ltr;grid-template-columns:minmax(0,.78fr) repeat(2,minmax(0,1fr));gap:.3rem;align-items:stretch;max-width:100%;min-width:0}
+.product-board>*{min-width:0}
+.factor{padding:.35rem .14rem;text-align:center;display:grid;place-items:center;border-radius:.45rem;min-height:2.6rem}
+.factor.active{outline:2px solid var(--hv-primary);outline-offset:-1px}
+.product-cell{display:grid;place-items:center;border:1px solid var(--hv-border);background:var(--hv-surface);border-radius:.55rem;min-height:3.45rem;padding:.32rem .1rem;text-align:center;direction:ltr}
+.product-cell.active{border:2px solid var(--hv-primary);background:color-mix(in srgb,var(--hv-primary) 10%,var(--hv-surface))}
+.product-cell math{font-size:clamp(1.02rem,3vw,1.3rem)}
+.product-cell span{color:var(--hv-muted);font-size:1.15rem}
+.product-step{margin:.5rem 0 0;min-height:2.6rem}
+.sign-change{display:grid;grid-template-columns:minmax(0,1fr) 1.6rem minmax(0,1fr);gap:.25rem;direction:ltr;align-items:center}
+.sign-change .arrow{display:grid;place-items:center;font-weight:750;font-size:1.35rem;line-height:1;color:var(--hv-primary)}
+.sign-group{padding:.45rem .25rem;border-radius:.6rem;min-width:0;direction:rtl;text-align:center}
+.sign-group .formula{min-height:2.7rem}
+.simplify{display:grid;gap:.4rem}
+.simplify .tray{padding:.45rem;border-radius:.55rem;display:grid;gap:.2rem;min-width:0;text-align:center}
+.tray .caption{color:var(--hv-text);margin:0}
+.answer-line{display:grid;justify-items:center;gap:.2rem}
+.answer-line .formula{width:100%}
+.result-line{display:grid;grid-template-columns:1fr;gap:.3rem}
+.error-lines{display:grid;gap:.35rem;min-width:0}
+.error-lines button{display:grid;grid-template-columns:1.5rem minmax(0,1fr);align-items:center;direction:ltr;padding:.35rem .45rem}
+.error-lines button .line-no{font-size:.8rem;color:var(--hv-muted)}
+.error-lines button math{font-size:clamp(.92rem,3.45vw,1.2rem)}
+.error-lines button[data-checked=ok]{border-color:var(--hv-ok);background:color-mix(in srgb,var(--hv-ok) 9%,var(--hv-surface))}
+.error-lines button[data-checked=bad]{border-color:var(--hv-bad)}
+.target-title{font-size:.82rem;text-align:center;color:var(--hv-muted);margin:.25rem 0}
+.goal-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;direction:ltr}
+.goal-row>*{min-width:0;direction:rtl}
+.flash{animation:flash .28s ease-out}
+@keyframes flash{from{opacity:.5;transform:translateY(.15rem)}to{opacity:1;transform:none}}
+@media(max-width:40rem){.hv-step{padding:.65rem}.split{gap:.5rem}.panel{padding:.55rem}.formula{min-height:2.4rem}.controls{gap:.3rem}.stage-4 .product-cell{min-height:3rem}.stage-7 .range label{font-size:.87rem}.stage-1 .range label{font-size:.87rem}}
+@media(max-width:25rem){.matrix{grid-template-columns:1.75rem minmax(0,1fr) minmax(0,1fr)}.btn{padding:.35rem .48rem}.error-lines button math{font-size:clamp(.88rem,3.2vw,1.05rem)}.sign-change{grid-template-columns:minmax(0,1fr) 1.25rem minmax(0,1fr)}.formula.compact math{font-size:1.02rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Distinguish read-only mathematical work from actionable answers. */
+.hv-step{border:0;border-radius:0;background:transparent;padding:clamp(.45rem,2vw,1rem)}
+.static-expression{display:flex;justify-content:center;align-items:center;direction:ltr;unicode-bidi:isolate;min-width:0;padding:.25rem 0;font-size:clamp(1.14rem,4vw,1.5rem)}
+.static-expression math{white-space:nowrap}
+.emphasis-term{background:color-mix(in srgb,var(--c-yellow) 40%,var(--hv-surface));border-radius:.2rem}
+.choice-zone{padding:.55rem;border-radius:.7rem;background:color-mix(in srgb,var(--hv-primary) 8%,var(--hv-surface))}
+.choice-prompt{font-weight:700;margin:0 0 .45rem;text-align:center;line-height:1.4}
+.choice-prompt math{font-size:1em}
+.choice-answer{min-height:3rem;border:2px solid var(--hv-primary);background:var(--hv-primary);color:var(--hv-on-primary)}
+.choice-answer[data-checked=ok]{background:var(--hv-ok);border-color:var(--hv-ok);color:var(--hv-on-primary)}
+.choice-answer[data-checked=bad]{background:var(--hv-surface);border-color:var(--hv-bad);color:var(--hv-bad)}
+.choice-answer math{font-size:1.3rem}
+.stage-5 .feedback{min-height:1.4em;margin:.1rem 0 .15rem}
+.flat-result .tray{padding:.4rem .2rem}
+.flat-result .tray .formula,.flat-result .final-calculation .formula{border:0;background:transparent;padding:.25rem .1rem;min-height:2rem}
+.flat-result .final-calculation{padding:.2rem 0;border-top:1px solid var(--hv-border)}
+.flat-result .final-calculation .target-title{margin:.15rem 0}
+.error-lines .btn.secondary,.sort-bin.btn.secondary{background:color-mix(in srgb,var(--hv-primary) 9%,var(--hv-surface));border:1.5px solid var(--hv-primary);color:var(--hv-text)}
+.error-lines .btn.secondary[data-checked=ok]{background:color-mix(in srgb,var(--hv-ok) 12%,var(--hv-surface));border-color:var(--hv-ok)}
+.error-lines .btn.secondary[data-checked=bad]{border-color:var(--hv-bad)}
+.stage-6 .controls>.formula{border:0;background:transparent;min-height:0;padding:.15rem 0}
+@media(max-width:40rem){.hv-step{padding:.45rem}.simplify-layout{gap:.45rem}.choice-zone{padding:.45rem}.flat-result{gap:.25rem}}
+
+.mathpair{display:flex;justify-content:center;gap:.35rem 1rem;direction:ltr;flex-wrap:wrap;margin:.3rem 0 .55rem;font-size:1.12rem}.mathpair>div{min-width:0}
+.add-columns{gap:.35rem}.add-column{border-radius:.55rem;text-align:center;padding:.45rem .2rem;min-width:0;direction:rtl}.add-column .caption{font-weight:700;color:var(--hv-text);margin:0 0 .25rem}.add-column math{font-size:clamp(1rem,3.8vw,1.28rem);white-space:nowrap}
+.sumline{direction:ltr;unicode-bidi:isolate;text-align:center;margin:.55rem auto;font-size:clamp(1.1rem,3.7vw,1.45rem);font-weight:650;white-space:nowrap}
+.add-controls .range label{font-size:.86rem;gap:.25rem;align-items:center}
+.tint-task{background:color-mix(in srgb,var(--c-yellow) 23%,var(--hv-surface));padding:.45rem;border-radius:.55rem}
+.task-prompt{font-weight:650;text-align:center;margin:.3rem 0}
+.entry{display:grid;gap:.2rem;text-align:center;font-size:.87rem;direction:rtl;min-width:0}
+.answer-input{width:100%;min-width:0;min-height:2.75rem;direction:ltr;unicode-bidi:isolate;text-align:center;background:var(--hv-surface);color:var(--hv-text);border:2px solid var(--hv-primary);border-radius:.55rem;font:inherit;font-size:1.1rem;padding:.3rem}
+.final-inputs{margin:.45rem auto;max-width:26rem}.stage-7 #final-check{display:block;margin:.5rem auto;min-width:9rem}.stage-7 .feedback{text-align:center;min-height:1.4em}.worked-result{display:flex;justify-content:center;max-width:100%;direction:ltr;font-size:clamp(.84rem,3.2vw,1.1rem);margin:.3rem 0}
+@media(min-width:40rem){.add-controls{order:-1}}
+</style>
+</head><body>
+<section class="hv-step stage-1" data-title="חיבור"><h1>חיבור, חיסור וכפל של מספרים מרוכבים</h1>
+<p>בחיבור מספרים מרוכבים מחברים <strong>ממשי עם ממשי ומדומה עם מדומה</strong>. לא מערבבים בין שני החלקים. שנו את המספר השני וראו איך הסכום משתנה.</p>
+<div class="split add-layout">
+<div class="add-visual"><div class="mathpair"><div><math dir="ltr"><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mn>3</mn><mo>+</mo><mn>2</mn><mi>i</mi></mrow></math></div><div id="add-second"><math dir="ltr"><mrow><msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn><mo>−</mo><mn>3</mn><mi>i</mi></mrow></math></div></div>
+<div class="grid2 add-columns"><div class="add-column real"><div class="caption">ממשי עם ממשי</div><div id="add-sum-real"><math dir="ltr"><mrow><mn>3</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>4</mn></mrow></math></div></div><div class="add-column imag"><div class="caption">מדומה עם מדומה</div><div id="add-sum-imag"><math dir="ltr"><mrow><mn>2</mn><mi>i</mi><mo>−</mo><mn>3</mn><mi>i</mi><mo>=</mo><mo>−</mo><mi>i</mi></mrow></math></div></div></div>
+<div class="sumline" id="add-result"><math dir="ltr"><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>+</mo><msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><mn>4</mn><mo>−</mo><mi>i</mi></mrow></math></div></div>
+<div class="controls add-controls">
+<div class="range"><label for="add-a">שינוי החלק הממשי של המספר השני <output id="add-a-out" dir="ltr"><math dir="ltr"><mrow><mn>1</mn></mrow></math></output></label><input id="add-a" type="range" min="-5" max="5" value="1" step="1"></div>
+<div class="range"><label for="add-b">שינוי החלק המדומה של המספר השני <output id="add-b-out" dir="ltr"><math dir="ltr"><mrow><mo>−</mo><mn>3</mn></mrow></math></output></label><input id="add-b" type="range" min="-5" max="5" value="-3" step="1"></div>
+</div></div></section>
+
+<section class="hv-step stage-2" data-title="חיסור"><h2>בחיסור, שני הסימנים משתנים</h2>
+<p>בחיסור מספרים מרוכבים מחסרים את החלקים הממשיים ואת החלקים המדומים בנפרד. אם יש מינוס לפני סוגריים, הוא משנה את סימני כל האיברים שבתוכם.</p><div class="split"><div class="controls"><div class="formula compact" id="sub-original"><math dir="ltr"><mrow><mo>(</mo><mn>5</mn><mo>−</mo><mn>2</mn><mi>i</mi><mo>)</mo><mo>−</mo><mo>(</mo><mn>1</mn><mo>−</mo><mn>4</mn><mi>i</mi><mo>)</mo></mrow></math></div><button class="btn primary" id="sub-step" type="button">פתחו את הסוגריים</button><p id="sub-msg" class="feedback" role="status" aria-live="polite">חשבו מה יקרה למספר השני.</p></div><div class="panel violet"><div class="sign-change"><div class="sign-group real"><div class="caption">לפני פתיחת סוגריים</div><div class="formula compact"><math dir="ltr"><mrow><mn>1</mn><mo>−</mo><mn>4</mn><mi>i</mi></mrow></math></div></div><div class="arrow" aria-hidden="true">→</div><div class="sign-group imag"><div class="caption">אחרי שינוי הסימנים</div><div class="formula compact" id="sub-flipped">?</div></div></div><div class="result-line" style="margin-top:.45rem"><div class="formula compact" id="sub-mid">?</div><div class="formula major" id="sub-result">?</div></div></div></div>
+</section>
+
+<section class="hv-step stage-3" data-title="איסוף איברים"><h2>אוספים את האיברים הדומים</h2>
+<p>פתחו סוגריים וקבלו ביטוי שבו כל איבר שייך לחלק הממשי או המדומה. בתרגיל הזה הסוגריים כבר נפתחו. העבירו כל איבר לקבוצה המתאימה.</p><div class="split"><div class="controls"><div class="formula compact"><math dir="ltr"><mrow><mo>(</mo><mo>−</mo><mn>2</mn><mo>+</mo><mn>5</mn><mi>i</mi><mo>)</mo><mo>−</mo><mo>(</mo><mn>3</mn><mo>−</mo><mn>2</mn><mi>i</mi><mo>)</mo></mrow></math></div><div class="formula compact"><math dir="ltr"><mrow><mo>−</mo><mn>2</mn><mo>+</mo><mn>5</mn><mi>i</mi><mo>−</mo><mn>3</mn><mo>+</mo><mn>2</mn><mi>i</mi></mrow></math></div><div class="queue" id="collect-queue" aria-label="האיברים למיון"></div><p id="collect-msg" class="feedback" role="status" aria-live="polite">התחילו באיבר המסומן.</p></div><div class="panel"><div class="grid2"><button type="button" id="collect-real" class="btn secondary sort-bin real"><strong>חלק ממשי</strong><div id="collect-real-bin" class="bin-terms" aria-label="איברים ממשיים שנאספו"></div></button><button type="button" id="collect-imag" class="btn secondary sort-bin imag"><strong>חלק מדומה</strong><div id="collect-imag-bin" class="bin-terms" aria-label="איברים מדומים שנאספו"></div></button></div><div class="target-title">התוצאה לאחר האיסוף</div><div class="formula major" id="collect-result">?</div></div></div>
+</section>
+
+<section class="hv-step stage-4" data-title="כפל"><h2>בכפל, כל איבר פוגש כל איבר</h2>
+<p>כדי לכפול שני מספרים מרוכבים, פותחים סוגריים כמו בכפל ביטויים אלגבריים. מכפילים כל איבר של המספר הראשון בכל איבר של המספר השני. לחצו כדי לחשוף את המכפלות.</p><div class="split"><div class="controls"><div class="formula compact"><math dir="ltr"><mrow><mo>(</mo><mn>3</mn><mo>+</mo><mn>2</mn><mi>i</mi><mo>)</mo><mo>·</mo><mo>(</mo><mn>4</mn><mo>−</mo><mi>i</mi><mo>)</mo></mrow></math></div><button class="btn primary" id="prod-step" type="button">חשפו את המכפלה הראשונה</button><p id="prod-msg" class="feedback" role="status" aria-live="polite">לפניכם ארבע מכפלות.</p></div><div class="panel"><div class="product-board"><div class="factor yellow"><math dir="ltr"><mrow><mo>·</mo></mrow></math></div><div class="factor real" id="factor-col0"><math dir="ltr"><mrow><mn>4</mn></mrow></math></div><div class="factor imag" id="factor-col1"><math dir="ltr"><mrow><mo>−</mo><mi>i</mi></mrow></math></div><div class="factor real" id="factor-row0"><math dir="ltr"><mrow><mn>3</mn></mrow></math></div><div class="product-cell" id="prod-cell0"><span>?</span></div><div class="product-cell" id="prod-cell1"><span>?</span></div><div class="factor imag" id="factor-row1"><math dir="ltr"><mrow><mn>2</mn><mi>i</mi></mrow></math></div><div class="product-cell" id="prod-cell2"><span>?</span></div><div class="product-cell" id="prod-cell3"><span>?</span></div></div><div class="formula compact product-step" id="prod-explain">?</div></div></div>
+</section>
+
+<section class="hv-step stage-5" data-title="מפשטים מכפלה"><h2>מה עושים עם היחידה המדומה בריבוע?</h2>
+<p>לאחר פתיחת הסוגריים קיבלנו ארבעה איברים. מכיוון ש־<math dir="ltr"><mrow><msup><mi>i</mi><mn>2</mn></msup><mo>=</mo><mo>−</mo><mn>1</mn></mrow></math>, האיבר האחרון הופך לאיבר ממשי.</p>
+<div class="split simplify-layout">
+<div class="controls">
+<div class="static-expression"><math dir="ltr"><mrow><mn>12</mn><mo>−</mo><mn>3</mn><mi>i</mi><mo>+</mo><mn>8</mn><mi>i</mi><mrow class="emphasis-term"><mo>−</mo><mn>2</mn><msup><mi>i</mi><mn>2</mn></msup></mrow></mrow></math></div>
+<div class="choice-zone"><p class="choice-prompt">בחרו במה נחליף את <math dir="ltr"><mrow><mo>−</mo><mn>2</mn><msup><mi>i</mi><mn>2</mn></msup></mrow></math>:</p>
+<div class="grid2"><button class="btn primary choice-answer" id="simplify-negative" aria-pressed="false" type="button"><math dir="ltr"><mrow><mo>−</mo><mn>2</mn></mrow></math></button><button class="btn primary choice-answer" id="simplify-positive" aria-pressed="false" type="button"><math dir="ltr"><mrow><mn>2</mn></mrow></math></button></div>
+</div><p id="simplify-msg" class="feedback" role="status" aria-live="polite"></p>
+</div>
+<div class="simplify flat-result">
+<div class="grid2"><div class="tray real"><div class="caption">איברים ממשיים</div><div class="formula compact" id="simplify-real"><math dir="ltr"><mrow><mn>12</mn></mrow></math></div></div><div class="tray imag"><div class="caption">איברים מדומים</div><div class="formula compact"><math dir="ltr"><mrow><mo>−</mo><mn>3</mn><mi>i</mi><mo>+</mo><mn>8</mn><mi>i</mi></mrow></math></div></div></div>
+<div class="final-calculation"><div class="target-title">לאחר איסוף האיברים</div><div class="formula major" id="simplify-result">?</div></div>
+</div></div></section>
+
+<section class="hv-step stage-6" data-title="בלש החישובים"><h2>איפה הטעות הראשונה?</h2>
+<p>תלמיד כפל את שני המספרים הבאים. הוא פתח סוגריים, החליף את ריבוע היחידה המדומה ואסף איברים. בחרו את השורה הראשונה שבה נוצרה טעות.</p><div class="split"><div class="controls"><div class="formula compact"><math dir="ltr"><mrow><mo>(</mo><mn>2</mn><mo>−</mo><mn>3</mn><mi>i</mi><mo>)</mo><mo>·</mo><mo>(</mo><mo>−</mo><mn>1</mn><mo>+</mo><mn>2</mn><mi>i</mi><mo>)</mo></mrow></math></div><div class="error-lines"><button type="button" class="btn secondary" id="error0"><span class="line-no">1</span><math dir="ltr"><mrow><mo>−</mo><mn>2</mn><mo>+</mo><mn>4</mn><mi>i</mi><mo>+</mo><mn>3</mn><mi>i</mi><mo>−</mo><mn>6</mn><msup><mrow><mi>i</mi></mrow><mn>2</mn></msup></mrow></math></button><button type="button" class="btn secondary" id="error1"><span class="line-no">2</span><math dir="ltr"><mrow><mo>−</mo><mn>2</mn><mo>+</mo><mn>4</mn><mi>i</mi><mo>+</mo><mn>3</mn><mi>i</mi><mo>−</mo><mn>6</mn></mrow></math></button><button type="button" class="btn secondary" id="error2"><span class="line-no">3</span><math dir="ltr"><mrow><mo>−</mo><mn>8</mn><mo>+</mo><mn>7</mn><mi>i</mi></mrow></math></button></div><p id="err-msg" class="feedback" role="status" aria-live="polite"></p></div><div class="panel yellow"><div class="caption">השלב המתוקן</div><div class="formula compact" id="err-fix">?</div><div class="target-title">המכפלה הנכונה</div><div class="formula major" id="err-result">?</div></div></div>
+</section>
+
+<section class="hv-step stage-7" data-title="אתגר מסכם"><h2>שלוש פעולות, תוצאה אחת</h2>
+<p>חשבו את הביטוי הבא. התחילו בכפל, ולאחר מכן חברו וחסרו את האיברים הממשיים והמדומים בנפרד.</p>
+<div class="mathpair"><div><math dir="ltr"><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mn>3</mn><mo>−</mo><mn>2</mn><mi>i</mi></mrow></math></div><div><math dir="ltr"><mrow><msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn><mo>+</mo><mi>i</mi></mrow></math></div></div>
+<div class="sumline tint-task"><math dir="ltr"><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>·</mo><msub><mi>z</mi><mn>2</mn></msub><mo>+</mo><msub><mi>z</mi><mn>1</mn></msub><mo>−</mo><msub><mi>z</mi><mn>2</mn></msub></mrow></math></div>
+<div class="task-prompt">כתבו את התוצאה בצורה <math dir="ltr"><mrow><mi>a</mi><mo>+</mo><mi>b</mi><mi>i</mi></mrow></math>.</div>
+<div class="grid2 final-inputs"><label class="entry" for="final-a"><span>חלק ממשי <math dir="ltr"><mrow><mi>a</mi></mrow></math></span><input class="answer-input" id="final-a" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="?"></label><label class="entry" for="final-b"><span>חלק מדומה <math dir="ltr"><mrow><mi>b</mi></mrow></math></span><input class="answer-input" id="final-b" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="?"></label></div>
+<button class="btn primary" id="final-check" type="button">בדקו תשובה</button><p id="final-msg" class="feedback" role="status" aria-live="polite"></p><div id="final-work" class="worked-result" aria-live="polite"></div></section>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id),on=(id,ev,fn)=>$(id).addEventListener(ev,fn),NS='http://www.w3.org/1998/Math/MathML';
+function el(t,x){const e=document.createElementNS(NS,t);if(x!==undefined)e.textContent=String(x);return e;}
+const mi=x=>el('mi',x),mn=x=>el('mn',x),mo=x=>el('mo',x);
+function term(x){return x<0?[mo('−'),mn(-x)]:[mn(x)];}
+function sub(v,k){const x=el('msub');x.append(mi(v),mn(k));return x;}
+function sq(v){const x=el('msup'),r=el('mrow');r.append(...v);x.append(r,mn(2));return x;}
+function par(p){return [mo('('),...p,mo(')')];}
+function z(a,b){const p=[];if(a||!b)p.push(...term(a));if(b){if(a)p.push(mo(b<0?'−':'+'));else if(b<0)p.push(mo('−'));if(Math.abs(b)!==1)p.push(mn(Math.abs(b)));p.push(mi('i'));}return p;}
+function math(parts){const m=el('math'),r=el('mrow');m.setAttribute('dir','ltr');r.append(...parts);m.append(r);return m;}
+function show(id,parts){$(id).replaceChildren(math(parts));}
+function msg(id,s,state=''){const e=$(id);e.textContent=s;e.dataset.state=state;}
+function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
+function val(id){return Number($(id).value);}
+function slider(id){const v=val(id);show(id+'-out',term(v));return v;}
+function addTerms(a,b){return [...term(a),mo(b<0?'−':'+'),mn(Math.abs(b)),mo('='),...term(a+b)];}
+// 1: Live addition. The two columns represent coefficients, not terms including i.
+function addition(){const a=slider('add-a'),b=slider('add-b');show('add-second',[sub('z',2),mo('='),...z(a,b)]);show('add-sum-real',addTerms(3,a));show('add-sum-imag',[...z(0,2),mo(b<0?'−':'+'),...(b===0?[mn(0)]:z(0,Math.abs(b))),mo('='),...z(0,2+b)]);show('add-result',[sub('z',1),mo('+'),sub('z',2),mo('='),...z(3+a,2+b)]);}
+on('add-a','input',addition);on('add-b','input',addition);addition();
+// 2: Minus sign applies to every term in second parenthesis.
+let substep=0;
+function subDraw(){if(substep===0){$('sub-flipped').textContent='?';$('sub-mid').textContent='?';$('sub-result').textContent='?';msg('sub-msg','חשבו מה יקרה למספר השני.');$('sub-step').textContent='פתחו את הסוגריים';}
+else if(substep===1){show('sub-flipped',z(-1,4));show('sub-mid',[mn(5),mo('−'),mn(2),mi('i'),mo('−'),mn(1),mo('+'),mn(4),mi('i')]);$('sub-result').textContent='?';msg('sub-msg','המינוס משנה את הסימנים של שני האיברים במספר השני.');$('sub-step').textContent='אספו איברים דומים';flash('sub-flipped');}
+else{show('sub-result',z(4,2));msg('sub-msg','נכון: חיסרנו את האיברים הממשיים ואספנו את האיברים המדומים.','ok');$('sub-step').textContent='התחילו מחדש';flash('sub-result');}}
+on('sub-step','click',()=>{substep=(substep+1)%3;subDraw();});subDraw();
+// 3: Move each term to its corresponding bin, with no timer or dragging requirement.
+const items=[{a:-2,b:0},{a:0,b:5},{a:-3,b:0},{a:0,b:2}];
+let ix=0,collected={real:[],imag:[]};
+function itemParts(k){const x=items[k];return x.a!==0?term(x.a):z(0,x.b);}
+function queueDraw(){let ns=[];for(let k=0;k<items.length;k++){let e=document.createElement('span');e.className=k<ix?'done':k===ix?'active':'';e.append(math(itemParts(k)));ns.push(e);}$('collect-queue').replaceChildren(...ns);}
+function binDraw(kind){let ns=[];for(const k of collected[kind]){const e=document.createElement('span');e.className='term-tag';e.append(math(itemParts(k)));ns.push(e);}$('collect-'+kind+'-bin').replaceChildren(...ns);}
+function resetCollect(){ix=0;collected={real:[],imag:[]};$('collect-real').disabled=false;$('collect-imag').disabled=false;binDraw('real');binDraw('imag');queueDraw();$('collect-result').textContent='?';msg('collect-msg','התחילו באיבר המסומן.');}
+for(const kind of ['real','imag'])on('collect-'+kind,'click',()=>{
+ if(ix===items.length){resetCollect();return;}
+ const x=items[ix],right=x.b===0?'real':'imag';
+ if(kind!==right){msg('collect-msg','לא בדיוק. הביטו אם האיבר כולל את היחידה המדומה.','bad');return;}
+ collected[kind].push(ix);ix++;binDraw(kind);queueDraw();flash('collect-'+kind+'-bin');
+ if(ix===items.length){show('collect-result',z(-5,7));msg('collect-msg','נכון! אספתם את כל האיברים. לחצו על אחת הקבוצות כדי לתרגל שוב.','ok');flash('collect-result');}
+ else msg('collect-msg','נכון! עברו לאיבר הבא.','ok');
+});resetCollect();
+// 4: each cell is the product of selected row and column.
+const cellTerms=[()=>term(12),()=>z(0,-3),()=>z(0,8),()=>[mo('−'),mn(2),sq([mi('i')])]];
+const factors=[()=>[mn(3)],()=>[mn(2),mi('i')]],cols=[()=>[mn(4)],()=>[mo('−'),mi('i')]];
+let prod=0;
+function clearActive(){for(let j=0;j<4;j++)$('prod-cell'+j).classList.remove('active');for(let j=0;j<2;j++){$('factor-row'+j).classList.remove('active');$('factor-col'+j).classList.remove('active');}}
+function productDraw(){clearActive();for(let j=0;j<4;j++){if(j<prod)show('prod-cell'+j,cellTerms[j]());else $('prod-cell'+j).textContent='?';}
+ if(!prod){$('prod-explain').textContent='?';$('prod-step').textContent='חשפו את המכפלה הראשונה';msg('prod-msg','לפניכם ארבע מכפלות.');return;}
+ const j=prod-1,r=Math.floor(j/2),c=j%2;$('factor-row'+r).classList.add('active');$('factor-col'+c).classList.add('active');$('prod-cell'+j).classList.add('active');
+ const left=factors[r](),right=cols[c]();show('prod-explain',[...left,mo('·'),...(c===1?par(right):right),mo('='),...cellTerms[j]()]);
+ $('prod-step').textContent=prod===4?'התחילו מחדש':'חשפו את המכפלה הבאה';
+ msg('prod-msg',prod===4?'כל ארבע המכפלות התקבלו. במסך הבא נפשט את האיבר שבו מופיע הריבוע.':'כופלים את האיברים המודגשים בשורה ובעמודה.',prod===4?'ok':'');flash('prod-cell'+j);
+}
+on('prod-step','click',()=>{prod=(prod+1)%5;productDraw();});productDraw();
+// 5: replacement produces a real term, plus 2, and the final sum.
+function simplify(correct){for(const [id,selected] of [['simplify-positive',correct],['simplify-negative',!correct]]){const e=$(id);e.setAttribute('aria-pressed',String(selected));e.dataset.checked=selected?(correct?'ok':'bad'):'';}if(!correct){$('simplify-result').textContent='?';show('simplify-real',term(12));msg('simplify-msg','לא בדיוק. הריבוע שווה למינוס אחת, ולכן שני סימני המינוס מתבטלים.','bad');return;}
+ show('simplify-real',[mn(12),mo('+'),mn(2)]);show('simplify-result',z(14,5));msg('simplify-msg','נכון! האיבר הפך לממשי, ולכן מוסיפים אותו לחלק הממשי.','ok');flash('simplify-real');flash('simplify-result');}
+on('simplify-positive','click',()=>simplify(true));on('simplify-negative','click',()=>simplify(false));
+// 6: distinguish first algebraic error from its propagated result.
+for(let j=0;j<3;j++)on('error'+j,'click',()=>{for(let k=0;k<3;k++)$('error'+k).dataset.checked='';$('error'+j).dataset.checked=j===1?'ok':'bad';
+ if(j===1){show('err-fix',[mo('−'),mn(6),sq([mi('i')]),mo('='),mn(6)]);show('err-result',z(4,7));msg('err-msg','נכון! בשורה השנייה החליפו את ריבוע היחידה המדומה בלי לשנות את סימן המכפלה.','ok');}
+ else{$('err-fix').textContent='?';$('err-result').textContent='?';msg('err-msg',j===0?'פתיחת הסוגריים בשורה הראשונה נכונה. חפשו את הטעות בשלב הבא.':'זו תוצאה שגויה, אבל הטעות התחילה כבר בשורה קודמת.','bad');}});
+// 7: independent combined arithmetic.
+function integer(id){const s=$(id).value.trim().replace(/−/g,'-');return /^[+-]?\d+$/.test(s)&&Number.isSafeInteger(Number(s))?Number(s):null;}
+function finalReset(){msg('final-msg','');$('final-work').textContent='';}
+on('final-a','input',finalReset);on('final-b','input',finalReset);
+on('final-check','click',()=>{const a=integer('final-a'),b=integer('final-b');
+ if(a===null||b===null){msg('final-msg','הזינו מספר שלם בכל שדה.','bad');return;}
+ if(a===7&&b===-2){msg('final-msg','נכון! תחילה כפלנו, ואז חיברנו וחיסרנו איברים דומים.','ok');show('final-work',[...par(z(5,1)),mo('+'),...par(z(3,-2)),mo('−'),...par(z(1,1)),mo('='),...z(7,-2)]);flash('final-work');}
+ else msg('final-msg',a===7?'החלק הממשי נכון. בדקו את סימני האיברים המדומים.':b===-2?'החלק המדומה נכון. בדקו את האיברים הממשיים.':'התחילו מהמכפלה. פתחו את סוגריי החיסור ואספו איברים דומים.','bad');
+});
+})();
+</script>
+
+
+</body></html>

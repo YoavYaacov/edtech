@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- חובה: הגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, מרווחי קריאה, מרוכך, הפחתת אנימציות) -->
+<meta name="hevanti-display" content="1">
+<!-- חובה: "טלוויזיה אינטראקטיבית". כל <section class="hv-step"> הוא מסך אחד; האפליקציה מציגה שלב אחד בכל פעם,
+     עם חיצים קבועים למטה ובלי גלילה. עד 7 שלבים. כל התוכן בתוך השלבים: מחוץ להם לא מוצג דבר. -->
+<meta name="hevanti-stage" content="1">
+
+<title>המספר הצמוד וחילוק מספרים מרוכבים</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--c-real:var(--hv-c1);--c-imag:var(--hv-c2);--c-yellow:var(--hv-c4);--c-green:var(--hv-c3)}
+body{margin:0;font-family:var(--hv-font,"Rubik","Segoe UI",Arial,sans-serif);font-size:1rem;line-height:var(--hv-lh,1.45);color:var(--hv-text);background:var(--hv-bg)}
+.hv-step{background:transparent;padding:clamp(.45rem,2vw,1rem);min-width:0;max-width:100%}
+h1,h2{font-size:clamp(1.2rem,3vw,1.65rem);line-height:1.25;margin:0 0 .5rem;font-weight:750;text-wrap:balance}h1{font-size:clamp(1.3rem,3.2vw,1.85rem)}
+p{margin:0 0 .5rem;line-height:1.45}strong{font-weight:700}
+math{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap;vertical-align:baseline;line-height:normal;max-width:100%;font-size:1.08em}
+.mathline{display:block;direction:ltr;unicode-bidi:isolate;text-align:center;max-width:100%;min-width:0;margin:.35rem 0;line-height:1.4;font-size:clamp(1.05rem,4vw,1.42rem)}
+.mathline.prominent{font-size:clamp(1.25rem,4.9vw,1.7rem);font-weight:600}
+.mathline.smallmath{font-size:clamp(.94rem,3.5vw,1.2rem)}
+.math-pair{display:flex;direction:ltr;justify-content:center;align-items:center;flex-wrap:wrap;gap:.35rem 1rem;margin:.45rem 0;font-size:1.1rem}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;direction:ltr}.cols>*{min-width:0}
+.stat{text-align:center;border-radius:.55rem;padding:.38rem .2rem;direction:rtl}
+.real{background:color-mix(in srgb,var(--c-real) 22%,var(--hv-surface))}
+.imag{background:color-mix(in srgb,var(--c-imag) 22%,var(--hv-surface))}
+.yellow{background:color-mix(in srgb,var(--c-yellow) 26%,var(--hv-surface))}
+.green{background:color-mix(in srgb,var(--c-green) 20%,var(--hv-surface))}
+.label{font-size:.84rem;line-height:1.3;color:var(--hv-muted);margin:0 0 .2rem;text-align:center}.stat .label{color:var(--hv-text);font-weight:650}
+.btn{border:1px solid var(--hv-primary);background:var(--hv-primary);color:var(--hv-on-primary);font:inherit;font-weight:650;line-height:1.25;cursor:pointer;min-height:2.75rem;padding:.35rem .65rem;border-radius:.6rem;white-space:normal;min-width:0;max-width:100%}
+.btn.secondary{background:color-mix(in srgb,var(--hv-primary) 9%,var(--hv-surface));color:var(--hv-text)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--hv-focus);outline-offset:2px}
+.btn[data-state=ok]{background:var(--hv-ok);border-color:var(--hv-ok);color:var(--hv-on-primary)}
+.btn[data-state=bad]{background:var(--hv-surface);border-color:var(--hv-bad);color:var(--hv-bad)}.btn math{font-size:1.24rem}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin:.4rem auto;max-width:30rem}.actions>.btn{flex:1 1 9rem}
+.feedback{font-size:.88rem;line-height:1.35;color:var(--hv-muted);text-align:center;min-height:1.3em;margin:.3rem 0}
+.feedback[data-state=ok]{color:var(--hv-ok);font-weight:650}.feedback[data-state=bad]{color:var(--hv-bad);font-weight:650}
+.callout{padding:.42rem .6rem;border-radius:.55rem;text-align:center;min-width:0}
+.rule{border-inline-start:.23rem solid var(--hv-primary);padding:.32rem .6rem;background:color-mix(in srgb,var(--hv-primary) 7%,var(--hv-surface));border-radius:.4rem;margin:.4rem 0}
+.entry{display:grid;gap:.22rem;text-align:center;direction:rtl;font-size:.88rem;font-weight:600}
+.answer-input{display:block;width:100%;min-width:0;min-height:2.75rem;border:2px solid var(--hv-primary);border-radius:.55rem;background:var(--hv-surface);color:var(--hv-text);font:inherit;font-size:1.1rem;text-align:center;direction:ltr;unicode-bidi:isolate;padding:.24rem .35rem}
+.form-answer{max-width:24rem;margin:.45rem auto}.center-button{display:block;margin:.45rem auto;min-width:10rem}
+.arrow{font-size:1.35rem;color:var(--hv-primary);line-height:1;display:flex;align-items:center;justify-content:center}
+.mirror{display:grid;grid-template-columns:minmax(0,1fr) 1.5rem minmax(0,1fr);direction:ltr;gap:.2rem;align-items:center;margin:.4rem auto;max-width:30rem}.mirror>div{min-width:0}.mirror .mathline{font-size:clamp(.98rem,3.9vw,1.35rem)}.mirror .stat{min-height:3.35rem;display:grid;align-content:center}
+.part-terms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));direction:ltr;gap:.25rem;margin:.45rem auto .25rem;max-width:30rem}
+.term{display:grid;place-items:center;min-width:0;min-height:2.6rem;border-radius:.48rem;transition:opacity .3s,transform .3s;font-size:clamp(.92rem,3.6vw,1.18rem)}
+.term.cancelled{opacity:.48;text-decoration:line-through;transform:scale(.93)}.term.cancelled math{text-decoration:line-through}
+.choice-area{padding:.5rem;background:color-mix(in srgb,var(--hv-primary) 7%,var(--hv-surface));border-radius:.65rem;margin:.35rem auto;max-width:30rem}
+.choice-area p{font-weight:700;text-align:center;margin:0 0 .35rem}.choice-area .btn{width:100%}
+.fraction-row{display:flex;direction:ltr;justify-content:center;align-items:center;gap:.45rem;min-width:0}.fraction-row math{font-size:clamp(1.01rem,4vw,1.4rem)}
+.steps{display:grid;gap:.3rem;text-align:center;min-width:0}.steps>div{min-width:0}
+.resultline{border-top:1px solid var(--hv-border);padding-top:.25rem;margin-top:.25rem}
+.flash{animation:flash .4s ease-out}@keyframes flash{from{opacity:.5;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:25rem){.hv-step{padding:.4rem}.btn{padding:.35rem .45rem}.mirror .stat{padding:.25rem .1rem}.mirror .mathline{font-size:1.02rem}.mathline.smallmath{font-size:.98rem}}
+@media(min-width:40rem){.hv-step{max-width:48rem;margin-inline:auto}.division-stage-5 .steps{grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}.division-stage-5 .resultline{border-top:0;border-inline-start:1px solid var(--hv-border);margin:0;padding:.25rem}.division-stage-5 .steps .mathline{font-size:clamp(.93rem,1.7vw,1.22rem)}}
+
+.mirror-number{background:color-mix(in srgb,var(--c-yellow) 21%,var(--hv-surface))}
+.division-stage-3 .rule .mathline{margin:.1rem 0;font-size:clamp(.94rem,3.5vw,1.2rem)}
+.division-stage-5 .steps .smallmath{font-size:clamp(.92rem,3.4vw,1.18rem)}
+@media(min-width:40rem){.division-stage-5 .steps{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,.7fr)}}
+
+</style>
+</head><body>
+<section class="hv-step division-stage-1" data-title="מכפל לחילוק"><h1>המספר הצמוד וחילוק מספרים מרוכבים</h1>
+<p>בשיעורון הקודם למדנו לכפול. הפעם המספר הראשון והמכפלה ידועים, אבל המספר השני חסר. איך נמצא אותו בלי לנחש?</p>
+<div class="callout yellow"><div class="label">המספר החסר</div><div class="mathline prominent" id="opening"><math dir="ltr"><mrow><mo>(</mo><mn>2</mn><mo>+</mo><mi>i</mi><mo>)</mo><mo>·</mo><mi>z</mi><mo>=</mo><mn>7</mn><mo>+</mo><mn>6</mn><mi>i</mi></mrow></math></div></div>
+<div class="actions"><button class="btn primary " id="opening-step" type="button">כתבו כתרגיל חילוק</button></div><p class="feedback" id="opening-msg" role="status" aria-live="polite"></p>
+<div class="rule">כמו במספרים הממשיים, חילוק הוא הפעולה ההפוכה לכפל. נלמד כיצד לחלק כאשר המחלק הוא מספר מרוכב.</div>
+</section>
+<section class="hv-step division-stage-2" data-title="המספר הצמוד"><h2>איך מוצאים מספר צמוד?</h2>
+<p>המספר הצמוד מתקבל משינוי <strong>סימן החלק המדומה בלבד</strong>. החלק הממשי נשאר ללא שינוי. מסמנים את הצמוד בקו מעל האות.</p>
+<div class="math-pair"><math dir="ltr"><mrow><mi>z</mi><mo>=</mo><mi>a</mi><mo>+</mo><mi>b</mi><mi>i</mi></mrow></math><math dir="ltr"><mrow><mover accent="true"><mrow><mi>z</mi></mrow><mo>¯</mo></mover><mo>=</mo><mi>a</mi><mo>−</mo><mi>b</mi><mi>i</mi></mrow></math></div>
+<div class="mirror"><div class="stat mirror-number"><div class="label">המספר</div><div class="mathline" id="conj-original"><math dir="ltr"><mrow><mn>3</mn><mo>+</mo><mn>2</mn><mi>i</mi></mrow></math></div></div><div class="arrow" aria-hidden="true">→</div><div class="stat mirror-number"><div class="label">הצמוד</div><div class="mathline" id="conj-result">?</div></div></div>
+<div class="actions"><button class="btn primary " id="conj-flip" type="button">הציגו את הצמוד</button><button class="btn primary secondary" id="conj-next" type="button">דוגמה נוספת</button></div><p class="feedback" id="conj-msg" role="status" aria-live="polite"></p>
+</section>
+<section class="hv-step division-stage-3" data-title="מכפלת צמודים"><h2>למה מכפילים במספר הצמוד?</h2>
+<p>כפל מספר בצמוד שלו מבטל את האיברים המדומים. נפתח סוגריים ונראה למה המכפלה תמיד ממשית.</p>
+<div class="mathline"><math dir="ltr"><mrow><mo>(</mo><mn>2</mn><mo>+</mo><mi>i</mi><mo>)</mo><mo>·</mo><mo>(</mo><mn>2</mn><mo>−</mo><mi>i</mi><mo>)</mo></mrow></math></div>
+<div class="part-terms" aria-label="ארבע מכפלות"><div class="term real"><math dir="ltr"><mrow><mn>4</mn></mrow></math></div><div class="term imag" id="cancel-left"><math dir="ltr"><mrow><mo>−</mo><mn>2</mn><mi>i</mi></mrow></math></div><div class="term imag" id="cancel-right"><math dir="ltr"><mrow><mo>+</mo><mn>2</mn><mi>i</mi></mrow></math></div><div class="term yellow"><math dir="ltr"><mrow><mo>−</mo><msup><mrow><mi>i</mi></mrow><mn>2</mn></msup></mrow></math></div></div>
+<div class="mathline prominent" id="cancel-result">?</div>
+<div class="actions"><button class="btn primary " id="cancel-step" type="button">בטלו את האיברים המדומים</button></div><p class="feedback" id="cancel-msg" role="status" aria-live="polite"></p>
+<div class="rule"><div class="label">לפי נוסחת הכפל המקוצר</div><div class="mathline"><math dir="ltr"><mrow><mi>z</mi><mo>·</mo><mover accent="true"><mrow><mi>z</mi></mrow><mo>¯</mo></mover><mo>=</mo><msup><mrow><mi>a</mi></mrow><mn>2</mn></msup><mo>−</mo><msup><mrow><mi>b</mi></mrow><mn>2</mn></msup><msup><mrow><mi>i</mi></mrow><mn>2</mn></msup></mrow></math></div><div class="mathline"><math dir="ltr"><mrow><mo>=</mo><msup><mrow><mi>a</mi></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mi>b</mi></mrow><mn>2</mn></msup></mrow></math></div></div>
+</section>
+<section class="hv-step division-stage-4" data-title="הרחבת השבר"><h2>איך הופכים את המכנה לממשי?</h2>
+<p>מרחיבים את השבר באמצעות <strong>כפל המונה והמכנה בצמוד של המכנה</strong>. כפל באותו מספר (שאינו אפס) במונה ובמכנה שומר על ערך השבר. אסור לחלק באפס.</p>
+<div class="fraction-row"><math dir="ltr"><mrow><mfrac><mrow><mn>7</mn><mo>+</mo><mn>6</mn><mi>i</mi></mrow><mrow><mn>2</mn><mo>+</mo><mi>i</mi></mrow></mfrac></mrow></math><math dir="ltr"><mrow><mo>·</mo></mrow></math><div class="mathline" id="factor-fraction"><math dir="ltr"><mrow><mfrac><mrow><mo>?</mo></mrow><mrow><mo>?</mo></mrow></mfrac></mrow></math></div></div>
+<div class="choice-area"><p>בחרו מספר שבו נכפיל את המונה ואת המכנה.</p><div class="cols"><button class="btn primary " id="factor-same" type="button"><math dir="ltr"><mrow><mn>2</mn><mo>+</mo><mi>i</mi></mrow></math></button><button class="btn primary " id="factor-conj" type="button"><math dir="ltr"><mrow><mn>2</mn><mo>−</mo><mi>i</mi></mrow></math></button></div></div>
+<div class="callout green"><div class="label">המכנה לאחר הכפל</div><div class="mathline" id="denom-result">?</div></div><p class="feedback" id="factor-msg" role="status" aria-live="polite"></p>
+</section>
+<section class="hv-step division-stage-5" data-title="פתרון מלא"><h2>מחשבים את המנה</h2>
+<p>כופלים במונה ובמכנה. כשהמכנה כבר ממשי, מחלקים בו את שני האיברים במונה.</p>
+<div class="steps"><div><div class="label">לאחר הרחבת השבר</div><div class="mathline"><math dir="ltr"><mrow><mfrac><mrow><mo>(</mo><mn>7</mn><mo>+</mo><mn>6</mn><mi>i</mi><mo>)</mo><mo>(</mo><mn>2</mn><mo>−</mo><mi>i</mi><mo>)</mo></mrow><mrow><mo>(</mo><mn>2</mn><mo>+</mo><mi>i</mi><mo>)</mo><mo>(</mo><mn>2</mn><mo>−</mo><mi>i</mi><mo>)</mo></mrow></mfrac></mrow></math></div></div>
+<div class="callout yellow"><div class="label" id="divide-label">שלב החישוב הבא</div><div class="mathline smallmath" id="divide-middle">?</div></div>
+<div class="resultline"><div class="label">התוצאה</div><div class="mathline prominent" id="divide-final">?</div></div></div>
+<div class="actions"><button class="btn primary " id="divide-step" type="button">פתחו את הסוגריים</button></div><p class="feedback" id="divide-msg" role="status" aria-live="polite"></p>
+</section>
+<section class="hv-step division-stage-6" data-title="תרגול עצמאי"><h2>עכשיו תורכם לחלק</h2>
+<p>מצאו את המנה. הרחיבו בצמוד של המכנה, פשטו את המונה, ואז חלקו את שני האיברים במכנה הממשי.</p>
+<div class="callout yellow"><div class="mathline prominent"><math dir="ltr"><mrow><mfrac><mrow><mn>4</mn><mo>−</mo><mn>2</mn><mi>i</mi></mrow><mrow><mn>1</mn><mo>+</mo><mi>i</mi></mrow></mfrac></mrow></math></div></div>
+<div class="form-answer cols"><label class="entry" for="practice-a">חלק ממשי <math dir="ltr"><mrow><mi>a</mi></mrow></math><input class="answer-input" id="practice-a" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="?"></label><label class="entry" for="practice-b">חלק מדומה <math dir="ltr"><mrow><mi>b</mi></mrow></math><input class="answer-input" id="practice-b" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="?"></label></div>
+<button class="btn primary center-button" id="practice-check" type="button">בדקו את המנה</button><p class="feedback" id="practice-msg" role="status" aria-live="polite"></p><div id="practice-work" class="mathline smallmath" aria-live="polite"></div>
+</section>
+<section class="hv-step division-stage-7" data-title="אתגר מסכם"><h2>מתי המנה ממשית טהורה?</h2>
+<p>ידוע שהמספר הבא ממשי טהור. מצאו את הערך של <math dir="ltr"><mrow><mi>b</mi></mrow></math> שעבורו החלק המדומה מתאפס, והציבו כדי לחשב את המספר המתקבל.</p>
+<div class="mathline prominent"><math dir="ltr"><mrow><mi>z</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mo>+</mo><mi>b</mi><mi>i</mi></mrow><mrow><mn>1</mn><mo>−</mo><mi>i</mi></mrow></mfrac></mrow></math></div>
+<div class="callout yellow"><div class="label">לאחר הרחבה ופישוט</div><div class="mathline"><math dir="ltr"><mrow><mi>z</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mo>−</mo><mi>b</mi></mrow><mrow><mn>2</mn></mrow></mfrac><mo>+</mo><mfrac><mrow><mn>2</mn><mo>+</mo><mi>b</mi></mrow><mrow><mn>2</mn></mrow></mfrac><mi>i</mi></mrow></math></div></div>
+<div class="form-answer cols"><label class="entry" for="challenge-b">ערך <math dir="ltr"><mrow><mi>b</mi></mrow></math><input class="answer-input" id="challenge-b" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="?"></label><label class="entry" for="challenge-z">המספר <math dir="ltr"><mrow><mi>z</mi></mrow></math><input class="answer-input" id="challenge-z" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="?"></label></div>
+<button class="btn primary center-button" id="challenge-check" type="button">בדקו את התשובה</button><p class="feedback" id="challenge-msg" role="status" aria-live="polite"></p>
+</section>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id),on=(id,event,fn)=>$(id).addEventListener(event,fn),NS='http://www.w3.org/1998/Math/MathML';
+function el(t,x){const e=document.createElementNS(NS,t);if(x!==undefined)e.textContent=String(x);return e;}
+const mi=x=>el('mi',x),mn=x=>el('mn',x),mo=x=>el('mo',x);
+function term(x){return x<0?[mo('−'),mn(-x)]:[mn(x)];}
+function z(a,b){const p=[];if(a||!b)p.push(...term(a));if(b){if(a)p.push(mo(b<0?'−':'+'));else if(b<0)p.push(mo('−'));if(Math.abs(b)!==1)p.push(mn(Math.abs(b)));p.push(mi('i'));}return p;}
+const par=p=>[mo('('),...p,mo(')')];
+function row(parts){const r=el('mrow');r.append(...parts);return r;}
+function fraction(a,b){const f=el('mfrac');f.append(row(a),row(b));return f;}
+function show(id,parts){const m=el('math');m.setAttribute('dir','ltr');m.append(row(parts));$(id).replaceChildren(m);}
+function msg(id,s,state=''){const e=$(id);e.textContent=s;e.dataset.state=state;}
+function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
+function integer(id){const s=$(id).value.trim().replace(/−/g,'-');return /^[+-]?\d+$/.test(s)&&Number.isSafeInteger(Number(s))?Number(s):null;}
+// 1: division is the inverse of multiplication.
+let opening=false;
+on('opening-step','click',()=>{
+ opening=!opening;
+ if(opening){show('opening',[mi('z'),mo('='),fraction(z(7,6),z(2,1))]);$('opening-step').textContent='חזרו לתרגיל הכפל';msg('opening-msg','כדי לבודד את המספר החסר מחלקים את המכפלה במספר הידוע.','ok');}
+ else{show('opening',[...par(z(2,1)),mo('·'),mi('z'),mo('='),...z(7,6)]);$('opening-step').textContent='כתבו כתרגיל חילוק';msg('opening-msg','');}
+ flash('opening');
+});
+// 2: reverse only imaginary coefficient.
+const examples=[[3,2],[-2,-3],[0,4],[5,0],[0,0]];let ex=0,revealed=false;
+function conjugateDraw(){const [a,b]=examples[ex];show('conj-original',z(a,b));if(revealed){show('conj-result',z(a,-b));msg('conj-msg',b===0?'למספר ממשי אין חלק מדומה, לכן הוא שווה לצמוד שלו.':'החלק הממשי נשאר, וסימן החלק המדומה התהפך.','ok');$('conj-flip').textContent='הסתירו את הצמוד';flash('conj-result');}else{$('conj-result').textContent='?';$('conj-flip').textContent='הציגו את הצמוד';msg('conj-msg','');}}
+on('conj-flip','click',()=>{revealed=!revealed;conjugateDraw();});
+on('conj-next','click',()=>{ex=(ex+1)%examples.length;revealed=false;conjugateDraw();});
+conjugateDraw();
+// 3: cancellation and i squared replacement.
+let cancel=0;
+function cancelDraw(){
+ $('cancel-left').classList.toggle('cancelled',cancel>0);$('cancel-right').classList.toggle('cancelled',cancel>0);
+ if(cancel===0){$('cancel-result').textContent='?';$('cancel-step').textContent='בטלו את האיברים המדומים';msg('cancel-msg','');}
+ else if(cancel===1){const sq=el('msup');sq.append(mi('i'),mn(2));show('cancel-result',[mn(4),mo('−'),sq]);$('cancel-step').textContent='החליפו את הריבוע במינוס אחת';msg('cancel-msg','שני האיברים המדומים נגדיים זה לזה, ולכן סכומם אפס.');}
+ else{show('cancel-result',[mn(4),mo('+'),mn(1),mo('='),mn(5)]);$('cancel-step').textContent='התחילו מחדש';msg('cancel-msg','נכון! מכפלת המספר והצמוד שלו היא מספר ממשי.','ok');}flash('cancel-result');
+}
+on('cancel-step','click',()=>{cancel=(cancel+1)%3;cancelDraw();});
+// 4: pick a multiplier and see actual denominator.
+function choose(conj){const factor=z(2,conj?-1:1);show('factor-fraction',[fraction(factor,z(2,conj?-1:1))]);show('denom-result',conj?term(5):z(3,4));for(const id of ['factor-same','factor-conj']){$(id).dataset.state='';$(id).setAttribute('aria-pressed','false');}const id=conj?'factor-conj':'factor-same';$(id).dataset.state=conj?'ok':'bad';$(id).setAttribute('aria-pressed','true');msg('factor-msg',conj?'נכון. מכפלת המכנה בצמוד שלו היא מספר ממשי.':'המכנה עדיין מכיל חלק מדומה. נסו את הצמוד של המכנה.',conj?'ok':'bad');flash('denom-result');}
+on('factor-same','click',()=>choose(false));on('factor-conj','click',()=>choose(true));
+// 5: reveal the products and final division.
+let step=0;
+function divideDraw(){
+ if(step===0){$('divide-middle').textContent='?';$('divide-final').textContent='?';$('divide-label').textContent='שלב החישוב הבא';$('divide-step').textContent='פתחו את הסוגריים';msg('divide-msg','');}
+ else if(step===1){show('divide-middle',[fraction([mn(14),mo('−'),mn(7),mi('i'),mo('+'),mn(12),mi('i'),mo('+'),mn(6)],term(5))]);$('divide-label').textContent='פתיחת סוגריים והחלפת הריבוע';$('divide-step').textContent='אספו איברים דומים';msg('divide-msg','במכנה קיבלנו חמש. במונה החלפנו את ריבוע היחידה המדומה במינוס אחת.');flash('divide-middle');}
+ else if(step===2){show('divide-middle',[fraction(z(20,5),term(5))]);$('divide-label').textContent='איסוף איברים דומים';$('divide-step').textContent='חלקו כל איבר במכנה';msg('divide-msg','כעת המונה מסודר ואפשר לחלק כל חלק בנפרד.');flash('divide-middle');}
+ else{show('divide-final',z(4,1));$('divide-step').textContent='התחילו מחדש';msg('divide-msg','קיבלנו ארבע בחלק הממשי ואחת בחלק המדומה.','ok');flash('divide-final');}
+}
+on('divide-step','click',()=>{step=(step+1)%4;divideDraw();});
+// 6: independent signed coefficients.
+function practiceReset(){msg('practice-msg','');$('practice-work').textContent='';}
+on('practice-a','input',practiceReset);on('practice-b','input',practiceReset);
+on('practice-check','click',()=>{const a=integer('practice-a'),b=integer('practice-b');
+ if(a===null||b===null){msg('practice-msg','הזינו שני מספרים שלמים.','bad');return;}
+ if(a===1&&b===-3){msg('practice-msg','נכון! הרחבנו בצמוד וחילקנו כל איבר במכנה.','ok');show('practice-work',[fraction(z(2,-6),term(2)),mo('='),...z(1,-3)]);flash('practice-work');}
+ else msg('practice-msg',a===1?'הממשי נכון. בדקו את סימן החלק המדומה.':b===-3?'המדומה נכון. בדקו את המכפלה במונה.':'הצמוד של המכנה הוא אחת פחות i. הרחיבו בו את המונה והמכנה.','bad');
+});
+// 7: real quotient forces imaginary coefficient to vanish.
+on('challenge-b','input',()=>msg('challenge-msg',''));on('challenge-z','input',()=>msg('challenge-msg',''));
+on('challenge-check','click',()=>{const b=integer('challenge-b'),zval=integer('challenge-z');
+ if(b===null||zval===null){msg('challenge-msg','הזינו מספר שלם בכל אחד מהשדות.','bad');return;}
+ if(b!==-2){msg('challenge-msg','השוו את המונה של החלק המדומה לאפס.','bad');return;}
+ if(zval!==2){msg('challenge-msg','הערך של b נכון. הציבו אותו בחלק הממשי וחשבו את הערך של המספר.','bad');return;}
+ msg('challenge-msg','נכון! החלק המדומה מתאפס והחלק הממשי שווה לשתיים.','ok');
+});
+})();
+
+</script>
+
+
+</body></html>

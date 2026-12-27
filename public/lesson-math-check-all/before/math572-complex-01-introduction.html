@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- חובה: הגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, מרווחי קריאה, מרוכך, הפחתת אנימציות) -->
+<meta name="hevanti-display" content="1">
+<!-- חובה: "טלוויזיה אינטראקטיבית". כל <section class="hv-step"> הוא מסך אחד; האפליקציה מציגה שלב אחד בכל פעם,
+     עם חיצים קבועים למטה ובלי גלילה. עד 7 שלבים. כל התוכן בתוך השלבים: מחוץ להם לא מוצג דבר. -->
+<meta name="hevanti-stage" content="1">
+
+<title>היכרות עם המספרים המרוכבים</title>
+<style>
+
+:root{--c-real:var(--hv-c1);--c-imag:var(--hv-c2);--c-yellow:var(--hv-c4);--c-green:var(--hv-c3);--c-violet:var(--hv-c5)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--hv-font,"Rubik",Arial,sans-serif);font-size:1rem;line-height:var(--hv-lh,1.48);color:var(--hv-text);background:var(--hv-bg)}
+.hv-step{background:var(--hv-surface);border:1px solid var(--hv-border);border-radius:1rem;padding:clamp(.65rem,2.5vw,1.35rem);width:100%;max-width:100%;min-width:0}
+h1,h2{margin:0 0 .55rem;font-weight:750;line-height:1.23;text-wrap:balance}h1{font-size:clamp(1.35rem,3vw,1.9rem)}h2{font-size:clamp(1.2rem,2.6vw,1.65rem)}
+p{margin:0 0 .65rem;overflow-wrap:break-word}strong{font-weight:700}.muted{color:var(--hv-muted)}
+math{font-size:1.12em;direction:ltr;unicode-bidi:isolate;max-width:100%;vertical-align:middle}
+math[display=block]{display:block;margin:.25rem auto;text-align:center}
+.ltr,output{direction:ltr;unicode-bidi:isolate}
+.split{display:grid;grid-template-columns:1fr;gap:.7rem;align-items:center;min-width:0}
+@media(min-width:40rem){.split{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1.1rem}}
+.split>*{min-width:0;max-width:100%}
+figure{margin:0;min-width:0;max-width:100%;background:var(--hv-figure-bg);color:var(--hv-figure-ink);border-radius:.85rem;padding:.35rem}
+figure svg{display:block;width:100%;max-height:calc(var(--hv-stage-h,36rem)*.43);height:auto}
+figure svg text{font-family:inherit;fill:currentColor}
+figure svg .formula{font-style:italic;direction:ltr;unicode-bidi:isolate}
+.panel{border-radius:.9rem;background:var(--hv-sunken);padding:.8rem;min-width:0;max-width:100%}
+.tint-real{background:color-mix(in srgb,var(--c-real) 21%,var(--hv-surface))}
+.tint-imag{background:color-mix(in srgb,var(--c-imag) 21%,var(--hv-surface))}
+.tint-yellow{background:color-mix(in srgb,var(--c-yellow) 24%,var(--hv-surface))}
+.tint-green{background:color-mix(in srgb,var(--c-green) 20%,var(--hv-surface))}
+.tint-violet{background:color-mix(in srgb,var(--c-violet) 20%,var(--hv-surface))}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.row>*{min-width:0}
+.controls{display:grid;gap:.4rem;align-items:center;min-width:0}
+.btn,select,input[type=number]{font:inherit;min-height:2.75rem;max-width:100%;border-radius:.65rem;border:1px solid var(--hv-border);padding:.38rem .7rem}
+.btn{cursor:pointer;background:var(--hv-primary);color:var(--hv-on-primary);font-weight:650;line-height:1.25;white-space:normal;overflow-wrap:break-word}
+.btn.secondary{background:var(--hv-surface);color:var(--hv-text);border:1px solid var(--hv-border)}
+.bin{font:inherit;min-height:2.9rem;border:1px solid var(--hv-border);border-radius:.65rem;color:var(--hv-text);display:flex;flex-wrap:wrap;gap:.25rem;align-items:center;justify-content:space-between;text-align:right;padding:.45rem .6rem;cursor:pointer}.bin:disabled{opacity:.5}.bin:focus-visible{outline:2px solid var(--hv-focus);outline-offset:2px}.square-figure{padding:.15rem;margin-top:.4rem}.square-figure svg{max-height:4.6rem}#cycle-ring{transition:x .22s ease,y .22s ease}.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hv-focus);outline-offset:2px}
+input[type=number],select{background:var(--hv-surface);color:var(--hv-text);width:100%;min-width:0}
+input[type=number]{direction:ltr;text-align:center;font-variant-numeric:tabular-nums}
+.range-label{display:flex;justify-content:space-between;gap:.4rem;font-weight:650}
+input[type=range]{display:block;direction:ltr;accent-color:var(--hv-primary);width:100%;height:2.75rem;margin:0;min-width:0}
+output{font-weight:750;font-variant-numeric:tabular-nums}
+.select-label,.number-label{display:grid;gap:.2rem;font-weight:600}
+.feedback{margin:.5rem 0 0;min-height:2.6em;font-size:.9rem;line-height:1.35;color:var(--hv-muted)}
+.feedback[data-state=ok]{color:var(--hv-ok);font-weight:650}.feedback[data-state=bad]{color:var(--hv-bad);font-weight:650}
+.formula-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35rem;min-height:3.5rem;padding:.7rem;border-radius:.75rem;background:var(--hv-surface);border:1px solid var(--hv-border);min-width:0;font-size:clamp(1.15rem,3.2vw,1.7rem)}
+.big{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:710}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;min-width:0}
+.pair .panel{text-align:center;padding:.65rem}
+.small{font-size:.85rem}.center{text-align:center}.center>*{margin-inline:auto}
+.key{padding:.65rem .8rem;border-inline-start:.25rem solid var(--hv-primary);background:color-mix(in srgb,var(--hv-primary) 9%,var(--hv-surface));border-radius:.6rem;margin-top:.55rem}
+.terms{display:flex;direction:ltr;justify-content:center;align-items:center;gap:.35rem;flex-wrap:wrap}
+.term{padding:.6rem .8rem;border-radius:.75rem;border:1px solid var(--hv-border);font-size:1.25rem}
+.bar-track{position:relative;direction:ltr;background:var(--hv-surface);border-radius:.42rem;height:.65rem;overflow:hidden}
+.bar-track span{display:block;height:100%;transition:width .25s ease;background:var(--hv-primary);border-radius:.4rem}
+.badge{display:inline-flex;align-items:center;padding:.22rem .55rem;border-radius:.45rem;background:var(--hv-sunken);font-size:.85rem}
+.cards4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;direction:ltr}
+.tile{display:grid;justify-items:center;align-content:center;min-height:4rem;border-radius:.65rem;border:1px solid var(--hv-border);padding:.2rem;min-width:0}
+.tile.live{border:2px solid var(--hv-primary);box-shadow:0 0 0 .12rem color-mix(in srgb,var(--hv-primary) 20%,transparent)}
+.tile math{font-size:1.1rem}
+.groups{display:flex;flex-wrap:wrap;direction:ltr;gap:.4rem;justify-content:center;align-items:center;min-height:4.1rem}
+.grp{display:flex;gap:.14rem;border:1px solid var(--hv-border);padding:.3rem;border-radius:.5rem;background:color-mix(in srgb,var(--c-green) 15%,var(--hv-surface))}
+.grp.tail{background:color-mix(in srgb,var(--c-yellow) 24%,var(--hv-surface));border-style:dashed}
+.dot{width:.72rem;height:.72rem;border-radius:50%;background:var(--hv-text);opacity:.65}
+.lock{width:3.2rem;height:2.5rem;border:2px solid var(--hv-text);border-radius:.45rem;margin:.8rem auto .35rem;position:relative;background:color-mix(in srgb,var(--c-yellow) 35%,var(--hv-surface));display:grid;place-items:center;font-weight:750}
+.lock::before{content:"";width:1.7rem;height:1.1rem;border:.15rem solid var(--hv-text);border-bottom:0;border-radius:.8rem .8rem 0 0;position:absolute;bottom:100%;transition:transform .3s}
+.lock.open::before{transform:translateX(.65rem) rotate(22deg)}
+.flash{animation:flash .35s ease-out}
+@keyframes flash{from{opacity:.45;transform:scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:25rem){.panel{padding:.55rem}.formula-box{padding:.4rem;min-height:3rem}.hv-step{padding:.65rem}.btn{padding:.3rem .5rem}.tile{min-height:3.5rem}.pair{gap:.35rem}.feedback{min-height:2.4em}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+/* Revision: compact, independently aligned formulas, touch-friendly choices, no fixed content widths. */
+.hv-step{overflow:visible;max-width:100%;min-width:0}
+.hv-step p{line-height:1.45}
+.hv-step h1,.hv-step h2{margin-bottom:.5rem}
+math{direction:ltr;unicode-bidi:isolate;white-space:nowrap;display:inline-block;max-width:100%;font-size:1.09em}
+.mathline{display:block;direction:ltr;unicode-bidi:isolate;text-align:center;line-height:1.4;max-width:100%;min-width:0;margin:.3rem 0}
+.mathline math{font-size:clamp(1.02rem,3.7vw,1.4rem);max-width:100%;vertical-align:middle}
+.formula-box{display:grid;place-items:center;direction:ltr;unicode-bidi:isolate;min-width:0;max-width:100%;padding:.45rem .5rem}
+.formula-box math{font-size:clamp(1.15rem,4.3vw,1.65rem)}
+.formula-box.compact math{font-size:clamp(1.05rem,3.7vw,1.45rem)}
+.math-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;direction:ltr}
+.math-pair>*{min-width:0;direction:rtl;text-align:center}
+.math-pair .panel{padding:.45rem .25rem}
+.label-line{font-size:.86rem;line-height:1.3;margin-bottom:.24rem}
+.controls>.btn{width:100%}
+.machine{display:grid;grid-template-columns:minmax(0,1fr) 1.8rem minmax(0,1fr);direction:ltr;align-items:stretch;gap:.3rem;margin:.55rem 0}
+.machine .panel{padding:.55rem .25rem;direction:rtl;text-align:center;display:grid;align-content:center;gap:.28rem;min-height:4.6rem}
+.machine .arrow{display:grid;place-items:center;color:var(--hv-primary)}
+.machine .arrow svg{display:block;width:1.5rem;height:1.5rem}
+.machine .panel math{font-size:1.3rem}
+.target-box{display:flex;align-items:center;justify-content:center;gap:.55rem;padding:.4rem;border-radius:.65rem}
+.target-box math{font-size:1.25rem}
+.sq-equation{margin:.4rem 0 0;background:var(--hv-surface);padding:.4rem;border-radius:.6rem}
+.type-list{display:grid;gap:.26rem;margin:.45rem 0 .6rem}
+.type-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:.25rem;padding:.3rem .5rem;border-radius:.5rem;background:var(--hv-sunken);font-size:.84rem;line-height:1.22}
+.type-row>strong{text-align:right}.type-row>span{direction:ltr;text-align:left;min-width:0;unicode-bidi:isolate}
+.type-row math{font-size:1em}
+.type-row[data-selected=true]{box-shadow:inset -.2rem 0 var(--hv-primary);background:color-mix(in srgb,var(--hv-primary) 12%,var(--hv-surface))}
+.type-row[data-selected=true]>strong::before{content:"✓ ";color:var(--hv-primary)}
+.slider-line{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.slider-line input{margin:0}
+.type-badge{margin:.45rem auto 0;text-align:center;font-weight:650;line-height:1.25}
+.lesson-stage3 .split{gap:.45rem}
+.lesson-stage3 .range-label{font-size:.9rem}
+.bin{min-height:2.8rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem}
+.bin math{font-size:.88em}
+.bin span{min-width:0}
+.compare-wrap{max-width:100%;min-width:0}
+.compare-grid{display:grid;grid-template-columns:2rem minmax(0,1fr) minmax(0,1fr);gap:.3rem;direction:ltr;align-items:center}
+.compare-grid>*{min-width:0}
+.compare-head{direction:rtl;text-align:center;font-size:.84rem;font-weight:700;line-height:1.25;padding:.35rem .15rem}
+.compare-cell{border-radius:.5rem;min-height:2.75rem;display:grid;place-items:center;padding:.25rem;font-size:1.12rem;min-width:0}
+.compare-cell select{width:100%;min-width:0;padding:.3rem .35rem;text-align:center;direction:ltr;min-height:2.75rem}
+.compare-state{direction:rtl;text-align:center;min-height:2.5em;padding:.25rem .1rem;font-size:.79rem;line-height:1.25}
+.compare-state[data-state=ok]{color:var(--hv-ok);font-weight:700}
+.compare-state[data-state=bad]{color:var(--hv-bad)}
+.compare-label{direction:ltr;display:grid;place-items:center;font-size:.9rem}
+.equations{display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem}
+.equations .formula-box{min-height:2.8rem}
+.lock-layout{display:flex;justify-content:center;align-items:center;gap:.5rem;margin:.5rem 0 0}
+.lock-layout .lock{margin:.65rem 0 .15rem;flex:0 0 2.5rem;width:2.5rem;height:2rem}
+.lock-layout .lock::before{width:1.45rem;height:.9rem}
+.lock-layout .lock.open::before{transform:translateX(.45rem) rotate(22deg)}
+#i-other{margin-top:.65rem}
+#i-msg{margin-top:.45rem}
+#i-pair{margin:.1rem 0}
+@media(max-width:40rem){.hv-step{padding:.65rem}.split{gap:.55rem}.lesson-stage3 h2{margin-bottom:.3rem}.lesson-stage3 p{margin-bottom:.35rem}.lesson-stage3 .type-list{margin:.3rem 0 .4rem}.lesson-stage3 .panel{padding:.45rem}.lesson-stage3 .formula-box{min-height:2.6rem}.lesson-stage3 input[type=range]{height:2.5rem}}
+@media(max-width:25rem){.type-row{font-size:.8rem}.compare-grid{grid-template-columns:1.7rem minmax(0,1fr) minmax(0,1fr);gap:.25rem}.machine{grid-template-columns:minmax(0,1fr) 1.4rem minmax(0,1fr)}.machine .arrow svg{width:1.2rem}.equations .formula-box math{font-size:1.05rem}}
+
+.machine .arrow span{display:block;font-size:1.45rem;line-height:1;font-weight:700;text-align:center;direction:ltr}
+
+/* Teacher feedback: mathematical direction, no dropdowns, native MathML baseline. */
+math{direction:ltr;unicode-bidi:isolate;white-space:nowrap;vertical-align:baseline;line-height:normal}
+.math-inline{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap;vertical-align:baseline;line-height:normal}
+.math-inline math{font-size:1em;vertical-align:baseline}
+.formula-box math,.mathline math{vertical-align:baseline;white-space:nowrap}
+output,.compare-value{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.compare-value{font-weight:700;text-align:center;line-height:1.1}
+.compare-cell input[type=range]{width:100%;min-width:0;height:2.75rem;direction:ltr;margin:0}
+.compare-cell:has(input[type=range]){gap:.05rem;padding:.2rem .25rem}
+.compare-cell label{line-height:1.15}
+
+
+/* Compact embedded lesson, ordinary text keyboard and explicit affordances. */
+.hv-step{border:0;border-radius:0;background:transparent;padding:clamp(.45rem,2vw,1rem)}
+.answer-input{display:block;width:100%;min-width:0;min-height:2.75rem;font:inherit;text-align:center;direction:ltr;unicode-bidi:isolate;line-height:1.3;background:var(--hv-surface);color:var(--hv-text);border:2px solid var(--hv-primary);border-radius:.55rem;padding:.3rem .4rem;font-variant-numeric:tabular-nums}
+.answer-input::placeholder{direction:rtl;color:var(--hv-muted);opacity:1}
+.eq-task{display:flex;direction:ltr;align-items:center;justify-content:center;flex-wrap:wrap;gap:.35rem 1.15rem;margin:.55rem 0 .6rem}
+.eq-task math{font-size:clamp(1.09rem,3.9vw,1.45rem);white-space:nowrap}
+.task-prompt{font-weight:650;margin:.25rem 0 .4rem}
+.flat-comparison{grid-template-columns:1.7rem minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:.25rem;max-width:32rem;margin:0 auto}
+.flat-comparison .compare-head{padding:.35rem .1rem;border-radius:.35rem}
+.flat-comparison .compare-cell{height:3rem;min-height:3rem;display:flex;align-items:center;justify-content:center;padding:.25rem}
+.flat-comparison .compare-entry{gap:.25rem}
+.flat-comparison .compare-entry label{flex:none;margin:0;font-size:1rem}
+.flat-comparison .compare-entry .answer-input{min-height:2.45rem;height:2.45rem;flex:1 1 0;width:0;min-width:0;padding:.2rem}
+.flat-comparison .compare-state{min-height:1.35rem;padding:.1rem;font-size:.82rem;line-height:1.3}
+.flat-comparison .compare-cell[data-state=ok]{box-shadow:inset 0 0 0 1px var(--hv-ok)}
+.compact-feedback{min-height:1.4rem;margin:.25rem 0 0;text-align:center}
+.lesson-stage4 .example-flat .formula-box,.lesson-stage7 .example-flat .formula-box{border:0;background:transparent;min-height:0;padding:.25rem 0}
+.lesson-stage7 .example-flat .equations{gap:.25rem}
+.lesson-stage4 .controls,.lesson-stage7 .controls{gap:.35rem}
+@media(max-width:40rem){.hv-step{padding:.45rem}.lesson-stage4 .example-flat{order:-1}.lesson-stage4 .feedback,.lesson-stage7 .feedback{min-height:1.5em}.eq-task{gap:.35rem .8rem}}
+</style>
+</head><body>
+<section class="hv-step lesson-stage1" data-title="פתיחה"><h1>היכרות עם המספרים המרוכבים</h1>
+<p>נרחיב את עולם המספרים כדי לפתור משוואות שאין להן פתרון ממשי. תחילה, נסו למצוא מספר ממשי שריבועו שווה ליעד. אחר כך החליפו את היעד למספר שלילי.</p><div class="split"><div class="controls"><label class="range-label" for="sq"><span>בחרו מספר ממשי</span><output id="sq-out" dir="ltr">2</output></label><input type="range" id="sq" min="-5" max="5" step="1" value="2"><button type="button" class="btn secondary" id="target">נסו יעד שלילי</button><p class="feedback" id="sq-msg" role="status" aria-live="polite"></p></div><div class="panel tint-yellow"><div class="target-box"><strong>היעד</strong><span id="target-val"><math dir="ltr"><mrow><mn>9</mn></mrow></math></span></div><div class="machine"><div class="panel tint-real"><span class="label-line">המספר שבחרתם</span><div id="sq-in"><math dir="ltr"><mrow><mn>2</mn></mrow></math></div></div><div class="arrow" aria-hidden="true"><span>→</span></div><div class="panel tint-green"><span class="label-line">הריבוע שלו</span><div id="sq-result"><math dir="ltr"><mrow><mn>4</mn></mrow></math></div></div></div><div class="sq-equation mathline" id="sq-calc"><math dir="ltr"><mrow><mn>2</mn><mo>·</mo><mn>2</mn><mo>=</mo><mn>4</mn></mrow></math></div></div></div>
+</section>
+
+<section class="hv-step lesson-stage2" data-title="מספר חדש"><h2>מכירים את היחידה המדומה</h2>
+<p>בעולם המספרים הממשיים, אין מספר שריבועו שלילי. כדי לתת פתרון למשוואה הבאה, מגדירים מספר חדש.</p><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi>z</mi></mrow><mn>2</mn></msup><mo>=</mo><mo>−</mo><mn>1</mn></mrow></math></div><div class="split"><div><div class="key" style="margin-top:0"><p style="margin:0">המספר <span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mi>i</mi></mrow></math></span> נקרא <strong>היחידה המדומה</strong>. לפי ההגדרה:</p><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi>i</mi></mrow><mn>2</mn></msup><mo>=</mo><mo>−</mo><mn>1</mn></mrow></math></div></div><button type="button" class="btn secondary" id="i-other">בדקו גם את המספר הנגדי</button><p class="feedback" id="i-msg" role="status" aria-live="polite">מה יתקבל אם נעלה את המספר הנגדי בריבוע?</p></div><div class="panel tint-violet center"><div class="label-line">כפל של המספר בעצמו</div><div class="formula-box" id="i-product"><math dir="ltr"><mrow><mi>i</mi><mo>·</mo><mi>i</mi><mo>=</mo><mo>−</mo><mn>1</mn></mrow></math></div><div id="i-pair" class="mathline"><math dir="ltr"><mrow><msup><mrow><mi>i</mi></mrow><mn>2</mn></msup><mo>=</mo><mo>−</mo><mn>1</mn></mrow></math></div><p class="small muted" style="margin:0">למשוואה יש שני פתרונות: <span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mi>i</mi><mo>,</mo><mo>−</mo><mi>i</mi></mrow></math></span></p></div></div>
+</section>
+
+<section class="hv-step lesson-stage3" data-title="בונים מספר"><h2>ממה מורכב מספר מרוכב?</h2>
+<p>מספר מרוכב מורכב מחלק ממשי ומחלק מדומה. המקדמים <span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow></math></span> הם מספרים ממשיים.</p><div class="mathline"><math dir="ltr"><mrow><mi>z</mi><mo>=</mo><mi>a</mi><mo>+</mo><mi>b</mi><mi>i</mi></mrow></math></div><div class="type-list"><div class="type-row tint-real" id="type-real" data-selected="false"><strong>ממשי טהור</strong><span><math dir="ltr"><mrow><mi>b</mi><mo>=</mo><mn>0</mn></mrow></math></span></div><div class="type-row tint-imag" id="type-imag" data-selected="false"><strong>מדומה טהור</strong><span><math dir="ltr"><mrow><mi>a</mi><mo>=</mo><mn>0</mn><mo>,</mo><mi>b</mi><mo>≠</mo><mn>0</mn></mrow></math></span></div><div class="type-row tint-violet" id="type-both" data-selected="false"><strong>מרוכב כללי</strong><span><math dir="ltr"><mrow><mi>a</mi><mo>≠</mo><mn>0</mn><mo>,</mo><mi>b</mi><mo>≠</mo><mn>0</mn></mrow></math></span></div></div><div class="split"><div class="controls"><div class="slider-line"><label class="range-label" for="a"><span>החלק הממשי <math dir="ltr"><mrow><mi>a</mi></mrow></math></span><output id="a-out" dir="ltr">3</output></label><input type="range" id="a" min="-5" max="5" step="1" value="3"></div><div class="slider-line"><label class="range-label" for="b"><span>החלק המדומה <math dir="ltr"><mrow><mi>b</mi></mrow></math></span><output id="b-out" dir="ltr">2</output></label><input type="range" id="b" min="-5" max="5" step="1" value="2"></div></div><div class="panel"><div class="math-pair"><div class="panel tint-real"><div class="label-line">חלק ממשי</div><div id="a-val" class="big"><math dir="ltr"><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></math></div></div><div class="panel tint-imag"><div class="label-line">חלק מדומה</div><div id="b-val" class="big"><math dir="ltr"><mrow><mi>b</mi><mo>=</mo><mn>2</mn></mrow></math></div></div></div><div class="formula-box" style="margin-top:.4rem" id="joined"><math dir="ltr"><mrow><mi>z</mi><mo>=</mo><mn>3</mn><mo>+</mo><mn>2</mn><mi>i</mi></mrow></math></div><div id="build-msg" class="type-badge small" role="status" aria-live="polite">מרוכב כללי</div></div></div>
+</section>
+
+<section class="hv-step lesson-stage4" data-title="קוראים מספר"><h2>מזהים את שני החלקים</h2>
+<p>החלק הממשי מסומן <span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mi>Re</mi><mo>(</mo><mi>z</mi><mo>)</mo></mrow></math></span> והחלק המדומה מסומן <span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mi>Im</mi><mo>(</mo><mi>z</mi><mo>)</mo></mrow></math></span>. החלק המדומה הוא המקדם של <span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mi>i</mi></mrow></math></span>, כולל הסימן, ללא היחידה המדומה עצמה.</p><div class="split"><div class="controls"><label for="imag-answer" class="select-label">מהו החלק המדומה?</label><input class="answer-input" id="imag-answer" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="החלק המדומה" placeholder="הקלידו תשובה"><button type="button" class="btn" id="imag-check">בדקו תשובה</button><p class="feedback" id="imag-msg" role="status" aria-live="polite"></p></div><div class="example-flat"><div class="formula-box compact"><math dir="ltr"><mrow><mi>z</mi><mo>=</mo><mo>−</mo><mn>3</mn><mo>−</mo><mn>4</mn><mi>i</mi></mrow></math></div><div class="math-pair" style="margin-top:.5rem"><div class="panel tint-real"><div class="label-line">חלק ממשי</div><math dir="ltr"><mrow><mi>Re</mi><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo><mo>−</mo><mn>3</mn></mrow></math></div><div class="panel tint-imag"><div class="label-line">חלק מדומה</div><div id="imag-show"><math dir="ltr"><mrow><mi>Im</mi><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo><mo>?</mo></mrow></math></div></div></div></div></div>
+</section>
+
+<section class="hv-step lesson-stage5" data-title="משחק מיון"><h2>מיינו את המספרים</h2>
+<p>כאשר החלק המדומה הוא אפס, המספר ממשי טהור. כאשר רק החלק הממשי הוא אפס, המספר מדומה טהור. כששני החלקים שונים מאפס, המספר מרוכב כללי.</p><div class="split"><div class="panel tint-yellow"><div class="center small">המספר למיון</div><div class="formula-box" id="kind-current"><math dir="ltr"><mrow><mn>4</mn></mrow></math></div><div class="bar-track" style="margin-top:.65rem"><span id="kind-bar" style="width:0%"></span></div><div class="center small" id="kind-score">0 מתוך 5</div></div><div class="controls"><div class="small muted">בחרו את הסוג המתאים</div><button type="button" id="sort-real" class="bin tint-real"><span>ממשי טהור</span><math dir="ltr"><mrow><mi>b</mi><mo>=</mo><mn>0</mn></mrow></math></button><button type="button" id="sort-imag" class="bin tint-imag"><span>מדומה טהור</span><math dir="ltr"><mrow><mi>a</mi><mo>=</mo><mn>0</mn><mo>,</mo><mi>b</mi><mo>≠</mo><mn>0</mn></mrow></math></button><button type="button" id="sort-both" class="bin tint-violet"><span>מרוכב כללי</span><math dir="ltr"><mrow><mi>a</mi><mo>≠</mo><mn>0</mn><mo>,</mo><mi>b</mi><mo>≠</mo><mn>0</mn></mrow></math></button><p class="feedback" id="kind-msg" role="status" aria-live="polite"></p></div></div>
+</section>
+
+<section class="hv-step lesson-stage6" data-title="שוויון"><h2>מתי שני מספרים מרוכבים שווים?</h2>
+<p>שני מספרים מרוכבים שווים כאשר החלקים הממשיים שלהם שווים וגם החלקים המדומים שלהם שווים.</p>
+<div class="eq-task"><math dir="ltr"><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mi>a</mi><mo>−</mo><mn>4</mn><mi>i</mi></mrow></math><math dir="ltr"><mrow><msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><mn>5</mn><mo>+</mo><mi>b</mi><mi>i</mi></mrow></math></div>
+<p class="task-prompt">השלימו את שני המקדמים כדי שהמספרים יהיו שווים.</p>
+<div class="compare-grid flat-comparison" dir="ltr">
+<div></div><div class="compare-head tint-real">חלק ממשי</div><div class="compare-head tint-imag">חלק מדומה</div>
+<div class="compare-label"><math dir="ltr"><mrow><msub><mi>z</mi><mn>1</mn></msub></mrow></math></div>
+<div class="compare-cell tint-real compare-entry"><label for="equal-a"><math dir="ltr"><mrow><mi>a</mi><mo>=</mo></mrow></math></label><input class="answer-input" id="equal-a" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="הערך של a" placeholder="?"></div>
+<div class="compare-cell tint-imag"><math dir="ltr"><mrow><mo>−</mo><mn>4</mn></mrow></math></div>
+<div class="compare-label"><math dir="ltr"><mrow><msub><mi>z</mi><mn>2</mn></msub></mrow></math></div>
+<div class="compare-cell tint-real"><math dir="ltr"><mrow><mn>5</mn></mrow></math></div>
+<div class="compare-cell tint-imag compare-entry"><label for="equal-b"><math dir="ltr"><mrow><mi>b</mi><mo>=</mo></mrow></math></label><input class="answer-input" id="equal-b" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="הערך של b" placeholder="?"></div>
+<div></div><div id="equal-real" class="compare-state" aria-live="polite"></div><div id="equal-imag" class="compare-state" aria-live="polite"></div>
+</div><p class="feedback compact-feedback" id="equal-msg" role="status" aria-live="polite"></p>
+</section>
+
+<section class="hv-step lesson-stage7" data-title="אתגר מסכם"><h2>פותחים את הכספת</h2>
+<p>שני המספרים שלפניכם שווים. מצאו את הערכים של <span class="math-inline" dir="ltr"><math dir="ltr"><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow></math></span> באמצעות השוואת החלקים. קוד הכספת הוא סכום הערכים שמצאתם.</p><div class="split"><div class="example-flat"><div class="equations"><div class="formula-box compact"><math dir="ltr"><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mo>(</mo><mn>2</mn><mi>a</mi><mo>−</mo><mn>3</mn><mo>)</mo><mo>+</mo><mo>(</mo><mi>b</mi><mo>+</mo><mn>2</mn><mo>)</mo><mi>i</mi></mrow></math></div><div class="formula-box compact"><math dir="ltr"><mrow><msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><mn>9</mn><mo>−</mo><mn>5</mn><mi>i</mi></mrow></math></div></div><div class="lock-layout"><div class="lock" id="lock" aria-label="כספת סגורה"><span id="lock-icon">?</span></div><strong>הקוד הוא <math dir="ltr"><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow></math></strong></div></div><div class="controls"><label class="select-label" for="code">הזינו את הקוד</label><input class="answer-input" id="code" type="text" inputmode="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="קוד הכספת" placeholder="הקלידו את הקוד"><button type="button" class="btn" id="code-check">פתחו את הכספת</button><p class="feedback" id="code-msg" role="status" aria-live="polite"></p></div></div>
+</section>
+<script>
+
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const on=(id,event,cb)=>$(id).addEventListener(event,cb);
+const ns='http://www.w3.org/1998/Math/MathML';
+function node(t,c){const e=document.createElementNS(ns,t);if(c!==undefined)e.textContent=String(c);return e;}
+const op=s=>node('mo',s),num=x=>node('mn',x),mi=s=>node('mi',s);
+function term(x){return x<0?[op('−'),num(-x)]:[num(x)];}
+function bracket(parts){return [op('('),...parts,op(')')];}
+function pow(parts,k){const p=node('msup'),r=node('mrow');r.append(...parts);p.append(r,num(k));return p;}
+function show(id,parts){const m=node('math');m.setAttribute('dir','ltr');const r=node('mrow');r.append(...parts);m.append(r);$(id).replaceChildren(m);}
+function zparts(a,b){let p=[];if(a||!b)p.push(...term(a));if(b){if(a)p.push(op(b<0?'−':'+'));else if(b<0)p.push(op('−'));if(Math.abs(b)!==1)p.push(num(Math.abs(b)));p.push(mi('i'));}return p;}
+function say(id,msg,state=''){const e=$(id);e.textContent=msg;e.dataset.state=state;}
+function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
+function value(id){const s=$(id).value.trim().replace(/−/g,'-');return /^[+-]?\d+$/.test(s)&&Number.isSafeInteger(Number(s))?Number(s):null;}
+function range(id){const x=Number($(id).value);$(id+'-out').textContent=String(x).replace('-','−');return x;}
+function type(a,b){return b===0?'real':a===0?'imag':'both';}
+const names={real:'ממשי טהור',imag:'מדומה טהור',both:'מרוכב כללי'};
+// 1. Square machine
+let target=9;
+function square(){const x=range('sq'),v=x*x;
+show('target-val',term(target));show('sq-in',term(x));show('sq-result',term(v));
+const factor=()=>x<0?bracket(term(x)):term(x);
+show('sq-calc',[...factor(),op('·'),...factor(),op('='),...term(v)]);
+if(target<0)say('sq-msg','שימו לב: ריבוע של מספר ממשי הוא תמיד אפס או חיובי. לכן אין פתרון ממשי.', '');
+else say('sq-msg',v===target?'נכון! ריבוע המספר שווה ליעד.':'הזיזו את המחוון עד שהריבוע ישתווה ליעד.',v===target?'ok':'');
+}
+on('sq','input',square);
+on('target','click',()=>{target=target===9?-4:9;$('target').textContent=target===9?'נסו יעד שלילי':'חזרו ליעד החיובי';square();flash('target-val');});square();
+// 2. Both roots of -1
+let other=false;
+on('i-other','click',()=>{other=!other;const f=()=>other?bracket([op('−'),mi('i')]):[mi('i')];show('i-product',[...f(),op('·'),...f(),op('='),...term(-1)]);show('i-pair',[pow(f(),2),op('='),...term(-1)]);$('i-other').textContent=other?'חזרו ליחידה המדומה':'בדקו גם את המספר הנגדי';say('i-msg',other?'גם ריבוע המספר הנגדי שווה למינוס אחת.':'לפי ההגדרה, ריבוע היחידה המדומה שווה למינוס אחת.','ok');flash('i-pair');});
+// 3. Construct, identify, see the category
+function build(){let a=range('a'),b=range('b');show('a-val',[mi('a'),op('='),...term(a)]);show('b-val',[mi('b'),op('='),...term(b)]);show('joined',[mi('z'),op('='),...zparts(a,b)]);let t=type(a,b);for(const k of Object.keys(names))$('type-'+k).dataset.selected=String(k===t);$('build-msg').textContent=names[t]+(a===0&&b===0?' (אפס)':'');}
+on('a','input',build);on('b','input',build);build();
+// 4. Identify the signed coefficient using an ordinary text field.
+function imParts(v){return [mi('Im'),op('('),mi('z'),op(')'),op('='),...(v===null?[op('?')]:term(v))];}
+function imagReset(){show('imag-show',imParts(null));say('imag-msg','');}
+on('imag-answer','input',imagReset);
+on('imag-check','click',()=>{const b=value('imag-answer');if(b===-4){show('imag-show',imParts(-4));say('imag-msg','נכון! החלק המדומה הוא מינוס ארבע, ללא היחידה המדומה.','ok');flash('imag-show');}else say('imag-msg',b===null?'הזינו מספר שלם.':'שימו לב לסימן של המקדם.','bad');});
+// 5. Sorting
+const cases=[[4,0],[0,-3],[2,5],[0,0],[-2,-1]];let idx=0;
+function kindShow(){show('kind-current',zparts(...cases[idx]));$('kind-score').textContent=idx+' מתוך '+cases.length;$('kind-bar').style.width=idx/cases.length*100+'%';}
+const origReal=$('sort-real').innerHTML;
+function resetKind(){idx=0;$('sort-real').innerHTML=origReal;$('sort-imag').disabled=false;$('sort-both').disabled=false;say('kind-msg','');kindShow();}
+for(const k of Object.keys(names))on('sort-'+k,'click',()=>{if(idx===cases.length){if(k==='real')resetKind();return;}let [a,b]=cases[idx];if(k!==type(a,b)){say('kind-msg','לא בדיוק. בדקו איזה חלק שווה לאפס.','bad');return;}idx++;if(idx===cases.length){$('kind-current').textContent='✓';$('kind-score').textContent='5 מתוך 5';$('kind-bar').style.width='100%';$('sort-real').textContent='מיינו שוב';$('sort-imag').disabled=true;$('sort-both').disabled=true;say('kind-msg','כל המספרים מוינו בהצלחה.','ok');}else{kindShow();say('kind-msg',a===0&&b===0?'נכון, אפס הוא ממשי טהור.':'נכון, עברו למספר הבא.','ok');flash('kind-current');}});
+kindShow();
+// 6. Live comparison of independent coefficients, including negative integers.
+function comparisonState(inputId,statusId,expected){
+ const input=$(inputId), raw=input.value.trim(), v=value(inputId);
+ if(raw===''||/^[-+−]$/.test(raw)){say(statusId,'');return;}
+ if(v===null){say(statusId,'מספר שלם בלבד','bad');return;}
+ say(statusId,v===expected?'✓ שווים':'לא שווים',v===expected?'ok':'bad');
+}
+function compare(){
+ comparisonState('equal-a','equal-real',5);comparisonState('equal-b','equal-imag',-4);
+ const correct=value('equal-a')===5&&value('equal-b')===-4;
+ say('equal-msg',correct?'נכון! שני המספרים שווים.':'',correct?'ok':'');
+}
+on('equal-a','input',compare);on('equal-b','input',compare);compare();
+// 7. Enter the signed code in a normal text field.
+function closeLock(){ $('lock').classList.remove('open');$('lock-icon').textContent='?';$('lock').setAttribute('aria-label','כספת סגורה');say('code-msg',''); }
+on('code','input',closeLock);
+on('code-check','click',()=>{const v=value('code');if(v===null){say('code-msg','הזינו מספר שלם.','bad');return;}if(v===-1){$('lock').classList.add('open');$('lock-icon').textContent='✓';$('lock').setAttribute('aria-label','כספת פתוחה');say('code-msg','הכספת נפתחה! החלק הממשי נותן שש, והחלק המדומה נותן מינוס שבע. הסכום הוא מינוס אחת.','ok');}else say('code-msg','השוו את החלקים הממשיים, ואז את החלקים המדומים. חשבו את סכום שני הערכים.','bad');});
+})();
+
+</script>
+
+
+</body></html>

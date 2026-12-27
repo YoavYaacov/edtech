@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>בדיקת נוסחאות בשיעורוני מתמטיקה</title>
+<style>
+body{margin:0;padding:8px;font:14px/1.4 Arial,sans-serif;background:#ddd}
+.grid{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+figure{margin:0;background:#fff;padding:4px}
+figcaption{font-weight:700;padding:2px 4px}
+iframe{display:block;border:0;background:#fff}
+</style></head><body><div class="grid" id="g"></div>
+<script src="sandbox.js"></script>
+<script>
+// Test page only (not for merge). ?l=<lesson file> &w= &h= &steps=1,2 &which=before,after &theme=light|dark
+(async function(){
+  var q=new URLSearchParams(location.search);
+  var l=q.get('l')||'math572-complex-01-introduction';
+  var w=+q.get('w')||412,h=+q.get('h')||760,steps=(q.get('steps')||'1,2,3,4,5,6,7').split(',').map(Number);
+  var which=(q.get('which')||'before,after').split(','),theme=q.get('theme')||'light';
+  var html={};
+  for(var k of which){html[k]=await (await fetch(k+'/'+l+'.html',{cache:'no-store'})).text();}
+  var g=document.getElementById('g');
+  steps.forEach(function(s){which.forEach(function(k){
+    var f=document.createElement('figure'),c=document.createElement('figcaption');
+    c.textContent=(k==='before'?'לפני':'אחרי')+' · שלב '+s;
+    var fr=document.createElement('iframe');fr.setAttribute('sandbox',HV_TEST.SANDBOX);fr.width=w;fr.height=h;
+    fr.id='f-'+k+'-'+s;
+    fr.srcdoc=HV_TEST.buildSrcdoc(html[k],{token:'t'+k+s,progress:{__hvStage:1,s:{step:s-1,seen:[]},v:null},vh:h,display:{theme:theme},codeLang:'java'});
+    f.append(c,fr);g.append(f);
+  });});
+})();
+</script></body></html>
