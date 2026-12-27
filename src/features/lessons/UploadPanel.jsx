@@ -6,7 +6,7 @@ import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
 import TopicPicker from '../questions/TopicPicker';
 import LessonFrame from './LessonFrame';
-import { parseLessonFile } from './lessonPackage';
+import { parseLessonUpload } from './lessonPackage';
 import { assignTopics } from './lessonFormat';
 import { importVersion } from './lessonsApi';
 import { lessonErrors, lessonWarnings, lessons as t } from '../../i18n/he';
@@ -29,15 +29,21 @@ export default function UploadPanel({ courses, lessons, onSaved }) {
     const fresh = files.map((f) => ({ id: ++seq, name: f.name, state: 'parsing', file: f }));
     setItems((xs) => [...xs, ...fresh]);
     for (const it of fresh) {
-      let res;
-      try { res = await parseLessonFile(it.file); } catch { res = { ok: false, errors: [{ code: 'parse_failed' }], warnings: [] }; }
-      const existing = res.ok ? lessons.find((l) => l.lesson_key === res.lessonKey) : null;
-      const a = res.ok && !existing ? assignTopics(res.manifest, courses) : null;
-      patch(it.id, {
-        state: 'done', res, existing, assign: a, file: null,
-        courseId: existing ? existing.course_id : (a?.status === 'assigned' ? a.courseId : ''),
-        topicIds: a?.status === 'assigned' ? a.topicIds : [],
+      let results;
+      try { results = await parseLessonUpload(it.file); } catch { results = [{ ok: false, errors: [{ code: 'parse_failed' }], warnings: [] }]; }
+      // a ZIP with several lessons becomes one card per lesson, in place of the file's card
+      const many = results.length > 1;
+      const cards = results.map((res, i) => {
+        const existing = res.ok ? lessons.find((l) => l.lesson_key === res.lessonKey) : null;
+        const a = res.ok && !existing ? assignTopics(res.manifest, courses) : null;
+        return {
+          id: i === 0 ? it.id : ++seq, name: many ? res.name : it.name, source: many ? it.name : null,
+          state: 'done', res, existing, assign: a, file: null,
+          courseId: existing ? existing.course_id : (a?.status === 'assigned' ? a.courseId : ''),
+          topicIds: a?.status === 'assigned' ? a.topicIds : [],
+        };
       });
+      setItems((xs) => xs.flatMap((x) => (x.id === it.id ? cards : [x])));
     }
   }
 
@@ -92,7 +98,7 @@ function Item({ it, courses, patch, save, remove }) {
       <div className={styles.cardRow}>
         <div className={styles.grow}>
           <div className={styles.name}>{r?.title || it.name}</div>
-          <div className={styles.meta}>{it.name}{r?.size ? ` · ${t.size(r.size)}` : ''}</div>
+          <div className={styles.meta}>{it.source ? `${it.source} · ` : ''}{it.name}{r?.size ? ` · ${t.size(r.size)}` : ''}</div>
         </div>
         <IconButton icon={X} label={`${t.remove}: ${it.name}`} onClick={remove} />
       </div>

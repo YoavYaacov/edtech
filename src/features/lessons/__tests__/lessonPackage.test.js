@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import JSZip from 'jszip';
-import { parseLessonFile, resolveRef, cleanPath, LIMITS } from '../lessonPackage';
+import { parseLessonFile, parseLessonUpload, resolveRef, cleanPath, LIMITS } from '../lessonPackage';
 
 const file = async (name, parts) => {
   if (typeof parts === 'string') return new File([parts], name);
@@ -71,9 +71,11 @@ describe('bundling a ZIP', () => {
     expect(codes(bad)).toContain('bad_path');
     expect(LIMITS.entries).toBeGreaterThan(0);
   });
-  it('needs an entry html', async () => {
+  it('needs an entry html (as one lesson)', async () => {
     const r = await parseLessonFile(await file('l.zip', { 'a.html': page(''), 'b.html': page('') }));
     expect(codes(r)).toContain('no_entry');
+    const [only] = await parseLessonUpload(await file('l.zip', { 'css/a.css': 'b{}' }));
+    expect(codes(only)).toContain('no_entry');
   });
   it('rejects unsupported types and oversized files', async () => {
     expect(codes(await parseLessonFile(new File(['x'], 'a.pdf')))).toContain('unsupported_type');
@@ -126,5 +128,85 @@ describe('single HTML + sanitising', () => {
   it('defaults to Hebrew RTL', async () => {
     const r = await parseLessonFile(await file('a.html', '<!doctype html><title>שיעור בדיקה</title><p>x</p>'));
     expect(r.html).toMatch(/<html[^>]*lang="he"[^>]*dir="rtl"|<html[^>]*dir="rtl"[^>]*lang="he"/);
+  });
+});
+
+const withManifest = (m, body = '<p>x</p>') => page(`<script type="application/json" id="hevanti-manifest">${JSON.stringify(m)}</script>`, body);
+
+describe('one ZIP, many lessons', () => {
+  it('several root .html files => one lesson each, sorted, with source and own manifest', async () => {
+    const rs = await parseLessonUpload(await file('all.zip', {
+      'b.html': withManifest({ lessonId: 'lesson-b', title: 'ב' }),
+      'a.html': withManifest({ lessonId: 'lesson-a', title: 'א', topicPaths: [['יחידה', 'נושא']] }),
+      'c.html': page('', '<img src="img/p.png">'),
+      'img/p.png': PNG,
+    }));
+    expect(rs.map((r) => r.name)).toEqual(['a.html', 'b.html', 'c.html']);
+    expect(rs.every((r) => r.ok && r.source === 'all.zip')).toBe(true);
+    expect(rs.map((r) => r.lessonKey)).toEqual(['lesson-a', 'lesson-b', 'כותרת']);
+    expect(rs[0].manifest.topicPaths).toEqual([['יחידה', 'נושא']]);
+    expect(rs[0].html).not.toContain('hevanti-manifest');
+    expect(rs[2].html).toContain('data:image/png;base64,');   // shared assets still resolve
+  });
+  it('a wrapping folder is stripped first', async () => {
+    const rs = await parseLessonUpload(await file('all.zip', {
+      'lessons/a.html': withManifest({ lessonId: 'lesson-a' }), 'lessons/b.html': withManifest({ lessonId: 'lesson-b' }),
+    }));
+    expect(rs.map((r) => r.lessonKey)).toEqual(['lesson-a', 'lesson-b']);
+  });
+  it('index.html plus other root .html: a bundle only when every root .html carries a manifest', async () => {
+    const bundle = await parseLessonUpload(await file('all.zip', {
+      'index.html': withManifest({ lessonId: 'lesson-i' }), 'z.html': withManifest({ lessonId: 'lesson-z' }),
+    }));
+    expect(bundle.map((r) => r.lessonKey)).toEqual(['lesson-i', 'lesson-z']);
+    const single = await parseLessonUpload(await file('one.zip', { 'index.html': page(''), 'other.html': page('') }));
+    expect(single).toHaveLength(1);
+    expect(single[0].ok).toBe(true);
+  });
+  it('folders that each hold index.html (+ hevanti.json) => one lesson each', async () => {
+    const rs = await parseLessonUpload(await file('all.zip', {
+      'one/hevanti.json': JSON.stringify({ lessonId: 'folder-one' }), 'one/index.html': page('<link rel="stylesheet" href="s.css">'), 'one/s.css': 'p{color:red}',
+      'two/index.html': withManifest({ lessonId: 'folder-two' }),
+    }));
+    expect(rs.map((r) => [r.name, r.lessonKey])).toEqual([['one/', 'folder-one'], ['two/', 'folder-two']]);
+    expect(rs[0].html).toContain('p{color:red}');
+  });
+  it('single-lesson ZIP formats are unchanged', async () => {
+    const a = await parseLessonUpload(await file('l.zip', { 'hevanti.json': JSON.stringify({ lessonId: 'only-one' }), 'index.html': page(''), 'extra.html': page('') }));
+    expect(a.map((r) => r.lessonKey)).toEqual(['only-one']);
+    const b = await parseLessonUpload(await file('l.zip', { 'lesson.html': withManifest({ lessonId: 'embedded' }), 'img/p.png': PNG }));
+    expect(b.map((r) => r.lessonKey)).toEqual(['embedded']);
+    const c = await parseLessonUpload(await file('x.html', page('')));
+    expect(c).toHaveLength(1);
+    expect(c[0].ok).toBe(true);
+  });
+  it('one bad lesson does not stop the others; duplicate keys inside the ZIP are refused', async () => {
+    const rs = await parseLessonUpload(await file('all.zip', {
+      'a.html': withManifest({ lessonId: 'same-key' }),
+      'b.html': withManifest({ lessonId: 'same-key' }, '<p>other</p>'),
+      'c.html': page('<script src="https://cdn.example.com/x.js"></script>'),
+      'd.html': withManifest({ lessonId: 'fine-one' }),
+    }));
+    expect(rs.map((r) => r.ok)).toEqual([true, false, false, true]);
+    expect(codes(rs[1])).toEqual(['duplicate_in_zip']);
+    expect(codes(rs[2])).toContain('external_resource');
+  });
+  it('a ZIP of ZIPs is explained, not reported as a missing index.html', async () => {
+    const inner = await (await file('in.zip', { 'index.html': page('') })).arrayBuffer();
+    const rs = await parseLessonUpload(await file('outer.zip', { 'a.zip': new Uint8Array(inner), 'b.zip': new Uint8Array(inner) }));
+    expect(rs).toHaveLength(1);
+    expect(codes(rs[0])).toEqual(['nested_zip', 'nested_zip']);
+  });
+  it('keeps path-traversal and size checks for bundles', async () => {
+    const zip = new JSZip();
+    zip.file('a\\..\\..\\evil.html', 'x'); zip.file('a.html', page('')); zip.file('b.html', page(''));
+    const [bad] = await parseLessonUpload(new File([await zip.generateAsync({ type: 'uint8array' })], 'z.zip'));
+    expect(codes(bad)).toContain('bad_path');
+    const [big] = await parseLessonUpload({ name: 'z.zip', size: LIMITS.zipBytes + 1 });
+    expect(codes(big)).toContain('file_too_large');
+    const many = {};
+    for (let i = 0; i <= LIMITS.lessonsPerZip; i += 1) many[`l${i}.html`] = page('');
+    const [tooMany] = await parseLessonUpload(await file('m.zip', many));
+    expect(codes(tooMany)).toContain('too_many_lessons');
   });
 });

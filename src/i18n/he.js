@@ -1645,7 +1645,7 @@ export const lessons = {
   title: 'שיעורונים',
   subtitle: 'העלאה, שיוך לנושאים, פרסום וגרסאות של שיעורונים אינטראקטיביים.',
   upload: 'העלאת שיעורונים',
-  uploadHint: 'אפשר לבחור כמה קבצים יחד: קובץ HTML בודד, או ZIP עם HTML, CSS, JS ותמונות מקומיים.',
+  uploadHint: 'אפשר לבחור כמה קבצים יחד: קובץ HTML, ZIP של שיעורון אחד, או ZIP עם כמה קובצי HTML (כל קובץ שיעורון).',
   pick: 'בחירת קבצים',
   formatDoc: 'מבנה חבילה מותר מופיע בתיעוד docs/lesson-package-format.md',
   empty: 'עוד אין שיעורונים',
@@ -1797,6 +1797,9 @@ export const lessonErrors = {
   manifest_topic_ids: 'topicIds אינו רשימת מזהים תקינה.',
   manifest_topic_paths: 'topicPaths אינו תקין.',
   parse_failed: 'הקובץ לא נקרא.',
+  nested_zip: 'ZIP בתוך ZIP אינו נתמך. שימו ב־ZIP את קובצי ה־HTML עצמם.',
+  too_many_lessons: 'יותר מדי שיעורונים ב־ZIP אחד.',
+  duplicate_in_zip: 'שיעורון עם אותו מזהה כבר מופיע ב־ZIP הזה.',
 };
 export const lessonWarnings = {
   link_removed: 'קישורים החוצה הוסרו.',

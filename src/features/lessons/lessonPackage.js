@@ -6,10 +6,12 @@ import JSZip from 'jszip';
 import { MANIFEST_FILE, MANIFEST_SCRIPT_ID, slugKey, validateManifest } from './lessonFormat';
 
 export const LIMITS = {
-  fileBytes: 10 * 1024 * 1024,
+  fileBytes: 10 * 1024 * 1024,      // single .html
+  zipBytes: 40 * 1024 * 1024,       // .zip (may hold many lessons)
   entries: 400,
-  unzippedBytes: 30 * 1024 * 1024,
-  bundleBytes: 6 * 1024 * 1024,   // must equal the CHECK in lesson_bundles
+  unzippedBytes: 60 * 1024 * 1024,
+  lessonsPerZip: 50,
+  bundleBytes: 6 * 1024 * 1024,   // per lesson; must equal the CHECK in lesson_bundles
 };
 
 const MIME = {
@@ -91,6 +93,7 @@ async function collectZip(file, errors) {
   for (const { e, p } of paths) {
     const path = strip ? p.slice(p.indexOf('/') + 1) : p;
     const x = ext(path);
+    if (x === 'zip') { errors.push({ code: 'nested_zip', detail: path }); continue; }
     if (!ALLOWED.has(x)) { errors.push({ code: 'disallowed_file', detail: path }); continue; }
     const data = await e.async(TEXT_EXT.has(x) ? 'string' : 'uint8array');
     total += typeof data === 'string' ? data.length : data.length;
@@ -267,33 +270,110 @@ function readManifest(files, entryPath, errors) {
   return { manifest, source };
 }
 
-export async function parseLessonFile(file) {
-  const errors = []; const warnings = [];
-  const name = file.name || 'lesson';
-  const fail = () => ({ name, ok: false, errors, warnings, manifest: null, html: null });
-  if (file.size > LIMITS.fileBytes) { errors.push({ code: 'file_too_large' }); return fail(); }
-
-  let files;
-  const x = ext(name);
-  if (x === 'zip') {
-    files = await collectZip(file, errors);
-    if (!files) return fail();
-  } else if (x === 'html' || x === 'htm') {
-    files = new Map([['index.html', await readText(file)]]);
-  } else { errors.push({ code: 'unsupported_type' }); return fail(); }
-
-  const entry = pickEntry(files, errors);
-  if (!entry) return fail();
+// ---- one lesson from a file map ----
+async function buildLesson(name, files, entry, errors, warnings) {
   const { manifest } = readManifest(files, entry, errors);
   const bundled = bundleHtml(entry, files, errors, warnings);
   const size = new TextEncoder().encode(bundled.html).length;
   if (size > LIMITS.bundleBytes) errors.push({ code: 'bundle_too_large', detail: String(size) });
   if (errors.length) return { name, ok: false, errors, warnings, manifest, html: null };
 
-  const title = manifest?.title || bundled.title || name.replace(/\.[^.]+$/, '');
+  const title = manifest?.title || bundled.title || name.split('/').pop().replace(/\.[^.]+$/, '');
   const lessonKey = manifest?.lessonId || slugKey(title);
   if (!manifest?.lessonId) warnings.push({ code: lessonKey ? 'no_lesson_id' : 'no_lesson_id_unusable' });
   if (!lessonKey) { errors.push({ code: 'no_lesson_key' }); return { name, ok: false, errors, warnings, manifest, html: null }; }
   const hash = await sha256Hex(bundled.html);
   return { name, ok: true, errors, warnings, manifest, title, lessonKey, html: bundled.html, hash, size, fileCount: files.size };
+}
+
+const isHtml = (p) => /\.html?$/i.test(p);
+const hasEmbeddedManifest = (html) => new RegExp(`id\\s*=\\s*["']?${MANIFEST_SCRIPT_ID}["'\\s>]`, 'i').test(html);
+
+// A ZIP holds several lessons when, with no hevanti.json in its root, it has
+//   (a) two or more .html files in the root (each one a lesson; if one of them is index.html,
+//       every root .html must carry an embedded manifest), and/or
+//   (b) top-level folders that each hold index.html or hevanti.json (each folder one lesson).
+// Returns null for a single-lesson ZIP, else [{ label, entry, files }].
+export function splitLessons(files) {
+  if (files.has(MANIFEST_FILE)) return null;
+  const rootHtml = [...files.keys()].filter((p) => !p.includes('/') && isHtml(p)).sort();
+  const folders = [...new Set([...files.keys()].filter((p) => p.includes('/')).map((p) => p.split('/')[0]))]
+    .filter((d) => files.has(`${d}/index.html`) || files.has(`${d}/${MANIFEST_FILE}`)).sort();
+  let htmlLessons = [];
+  if (files.has('index.html')) {
+    if (rootHtml.length >= 2 && rootHtml.every((p) => hasEmbeddedManifest(String(files.get(p))))) htmlLessons = rootHtml;
+    else return null;
+  } else if (rootHtml.length >= 2 || (rootHtml.length === 0 && folders.length >= 1)) {
+    htmlLessons = rootHtml;
+  } else return null;
+
+  const lessonEntries = new Set(htmlLessons);
+  const shared = new Map([...files].filter(([p]) => !lessonEntries.has(p)));
+  const out = htmlLessons.map((p) => ({ label: p, entry: p, files: new Map([...shared, [p, files.get(p)]]) }));
+  for (const d of folders) {
+    const sub = new Map();
+    for (const [p, v] of files) if (p.startsWith(`${d}/`)) sub.set(p.slice(d.length + 1), v);
+    out.push({ label: `${d}/`, files: sub, entry: null });
+  }
+  return out;
+}
+
+async function loadFiles(file, errors) {
+  const x = ext(file.name || '');
+  if (x === 'zip') {
+    if (file.size > LIMITS.zipBytes) { errors.push({ code: 'file_too_large' }); return null; }
+    return collectZip(file, errors);
+  }
+  if (x === 'html' || x === 'htm') {
+    if (file.size > LIMITS.fileBytes) { errors.push({ code: 'file_too_large' }); return null; }
+    return new Map([['index.html', await readText(file)]]);
+  }
+  errors.push({ code: 'unsupported_type' });
+  return null;
+}
+
+// One file => one lesson (a ZIP is always read as ONE lesson here).
+export async function parseLessonFile(file) {
+  const errors = []; const warnings = [];
+  const name = file.name || 'lesson';
+  const files = await loadFiles(file, errors);
+  if (!files) return { name, ok: false, errors, warnings, manifest: null, html: null };
+  const entry = pickEntry(files, errors);
+  if (!entry) return { name, ok: false, errors, warnings, manifest: null, html: null };
+  return buildLesson(name, files, entry, errors, warnings);
+}
+
+// One file => one or more lessons. A ZIP with several lessons (see splitLessons) gives one result per lesson,
+// each checked on its own, so one bad lesson never stops the others. Every result carries `source` (the file name).
+export async function parseLessonUpload(file) {
+  const source = file.name || 'lesson';
+  const errors = [];
+  const files = await loadFiles(file, errors);
+  const failAll = () => [{ name: source, source, ok: false, errors, warnings: [], manifest: null, html: null }];
+  if (!files) return failAll();
+  const parts = ext(source) === 'zip' ? splitLessons(files) : null;
+  if (!parts) {
+    if (!files.size && errors.length) return failAll();   // e.g. a ZIP of ZIPs: the nested_zip errors say it all
+    const warnings = [];
+    const entry = pickEntry(files, errors);
+    if (!entry) return failAll();
+    return [{ ...(await buildLesson(source, files, entry, errors, warnings)), source }];
+  }
+  if (parts.length > LIMITS.lessonsPerZip) { errors.push({ code: 'too_many_lessons', detail: String(parts.length) }); return failAll(); }
+  // problems found while unpacking (e.g. a nested zip) belong to the whole ZIP: report them once, first
+  const results = errors.length ? [{ name: source, source, ok: false, errors, warnings: [], manifest: null, html: null }] : [];
+  const seen = new Set();
+  for (const part of parts) {
+    const errs = []; const warns = [];
+    const entry = part.entry ?? pickEntry(part.files, errs);
+    const r = entry ? await buildLesson(part.label, part.files, entry, errs, warns)
+      : { name: part.label, ok: false, errors: errs, warnings: warns, manifest: null, html: null };
+    if (r.ok && seen.has(r.lessonKey)) {
+      results.push({ ...r, ok: false, html: null, errors: [{ code: 'duplicate_in_zip', detail: r.lessonKey }], source });
+      continue;
+    }
+    if (r.ok) seen.add(r.lessonKey);
+    results.push({ ...r, source });
+  }
+  return results;
 }
