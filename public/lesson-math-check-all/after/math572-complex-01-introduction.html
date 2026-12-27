@@ -58,7 +58,7 @@ output{font-weight:750;font-variant-numeric:tabular-nums}
 .terms{display:flex;direction:ltr;justify-content:center;align-items:center;gap:.35rem;flex-wrap:wrap}
 .term{padding:.6rem .8rem;border-radius:.75rem;border:1px solid var(--hv-border);font-size:1.25rem}
 .bar-track{position:relative;direction:ltr;background:var(--hv-surface);border-radius:.42rem;height:.65rem;overflow:hidden}
-.bar-track span{display:block;height:100%;transition:width .25s ease;background:var(--hv-primary);border-radius:.4rem}
+.bar-track span:not(.m):not(.m *){display:block;height:100%;transition:width .25s ease;background:var(--hv-primary);border-radius:.4rem}
 .badge{display:inline-flex;align-items:center;padding:.22rem .55rem;border-radius:.45rem;background:var(--hv-sunken);font-size:.85rem}
 .cards4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;direction:ltr}
 .tile{display:grid;justify-items:center;align-content:center;min-height:4rem;border-radius:.65rem;border:1px solid var(--hv-border);padding:.2rem;min-width:0}
@@ -102,7 +102,7 @@ output{font-weight:750;font-variant-numeric:tabular-nums}
 .sq-equation{margin:.4rem 0 0;background:var(--hv-surface);padding:.4rem;border-radius:.6rem}
 .type-list{display:grid;gap:.26rem;margin:.45rem 0 .6rem}
 .type-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:.25rem;padding:.3rem .5rem;border-radius:.5rem;background:var(--hv-sunken);font-size:.84rem;line-height:1.22}
-.type-row>strong{text-align:right}.type-row>span{direction:ltr;text-align:left;min-width:0;unicode-bidi:isolate}
+.type-row>strong{text-align:right}.type-row>span:not(.m):not(.m *){direction:ltr;text-align:left;min-width:0;unicode-bidi:isolate}
 .type-row .m{font-size:1em}
 .type-row[data-selected=true]{box-shadow:inset -.2rem 0 var(--hv-primary);background:color-mix(in srgb,var(--hv-primary) 12%,var(--hv-surface))}
 .type-row[data-selected=true]>strong::before{content:"✓ ";color:var(--hv-primary)}
@@ -113,7 +113,7 @@ output{font-weight:750;font-variant-numeric:tabular-nums}
 .lesson-stage3 .range-label{font-size:.9rem}
 .bin{min-height:2.8rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem}
 .bin .m{font-size:.88em}
-.bin span{min-width:0}
+.bin span:not(.m):not(.m *){min-width:0}
 .compare-wrap{max-width:100%;min-width:0}
 .compare-grid{display:grid;grid-template-columns:2rem minmax(0,1fr) minmax(0,1fr);gap:.3rem;direction:ltr;align-items:center}
 .compare-grid>*{min-width:0}
@@ -136,7 +136,7 @@ output{font-weight:750;font-variant-numeric:tabular-nums}
 @media(max-width:40rem){.hv-step{padding:.65rem}.split{gap:.55rem}.lesson-stage3 h2{margin-bottom:.3rem}.lesson-stage3 p{margin-bottom:.35rem}.lesson-stage3 .type-list{margin:.3rem 0 .4rem}.lesson-stage3 .panel{padding:.45rem}.lesson-stage3 .formula-box{min-height:2.6rem}.lesson-stage3 input[type=range]{height:2.5rem}}
 @media(max-width:25rem){.type-row{font-size:.8rem}.compare-grid{grid-template-columns:1.7rem minmax(0,1fr) minmax(0,1fr);gap:.25rem}.machine{grid-template-columns:minmax(0,1fr) 1.4rem minmax(0,1fr)}.machine .arrow svg{width:1.2rem}.equations .formula-box .m{font-size:1.05rem}}
 
-.machine .arrow span{display:block;font-size:1.45rem;line-height:1;font-weight:700;text-align:center;direction:ltr}
+.machine .arrow span:not(.m):not(.m *){display:block;font-size:1.45rem;line-height:1;font-weight:700;text-align:center;direction:ltr}
 
 /* Teacher feedback: mathematical direction, no dropdowns, native MathML baseline. */
 .m{direction:ltr;unicode-bidi:isolate;white-space:nowrap;vertical-align:baseline;line-height:normal}

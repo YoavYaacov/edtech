@@ -82,8 +82,8 @@ p{margin:0 0 .5rem;line-height:1.45}strong{font-weight:700}
 .area-block .caption{font-size:.82rem;color:var(--hv-text);font-weight:650;margin-bottom:.18rem;direction:rtl}
 .area-square-slot{display:grid;place-items:center;height:3.1rem;margin:.1rem 0}
 .area-grid{display:grid;gap:.07rem;justify-content:center;align-content:center;min-width:0}
-.area-grid span{display:block;width:.49rem;height:.49rem;border-radius:.09rem;background:var(--hv-c1)}
-.area-grid.imag-sq span{background:var(--hv-c2)}
+.area-grid span:not(.m):not(.m *){display:block;width:.49rem;height:.49rem;border-radius:.09rem;background:var(--hv-c1)}
+.area-grid.imag-sq span:not(.m):not(.m *){background:var(--hv-c2)}
 .area-grid[data-zero=true]{font-size:.82rem;color:var(--hv-muted)}
 .area-block .mathline{font-size:clamp(.92rem,3.55vw,1.18rem);margin:.1rem 0}
 .area-plus{font-size:1.3rem;text-align:center;color:var(--hv-muted)}
@@ -120,7 +120,7 @@ p{margin:0 0 .5rem;line-height:1.45}strong{font-weight:700}
 .compare-output .mathline{font-size:clamp(.97rem,3.7vw,1.3rem)}
 .big-value{font-weight:750;font-size:clamp(1.15rem,4vw,1.5rem)}
 .formula-pair .formula-static{direction:ltr;unicode-bidi:isolate;text-align:center}
-@media(min-width:40rem){.lab-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:.8rem;align-items:center}.lab-layout .range-wrap{order:-1}.area-square-slot{height:4rem}.area-grid span{width:.62rem;height:.62rem}}
+@media(min-width:40rem){.lab-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:.8rem;align-items:center}.lab-layout .range-wrap{order:-1}.area-square-slot{height:4rem}.area-grid span:not(.m):not(.m *){width:.62rem;height:.62rem}}
 @media(max-width:25rem){.area-square-slot{height:2.9rem}.range-wrap .range-row{gap:.3rem}.actions>.btn{min-width:0;flex-basis:7rem}.square-three .term{font-size:.94rem}}
 /* MathML uses the surrounding typeface, consistent scale and fixed fences. */
 .hv-step .m {display:inline-block;font-family:inherit;font-size:1em;font-weight:400;line-height:normal;vertical-align:middle;direction:ltr;unicode-bidi:isolate;white-space:nowrap;math-style:normal}
@@ -133,7 +133,7 @@ p{margin:0 0 .5rem;line-height:1.45}strong{font-weight:700}
 .hv-step .feedback:empty{min-height:0;margin:0}
 .hv-step .flat-proof:empty{display:none}
 .formula-reminder{display:grid;justify-items:center;gap:.07rem;padding:.3rem .5rem;background:color-mix(in srgb,var(--hv-c4) 19%,var(--hv-surface));border-radius:.65rem;margin:.35rem 0;text-align:center}
-.formula-reminder>span,.formula-reminder .label{font-size:.84rem;font-weight:600;color:var(--hv-muted)}
+.formula-reminder>span:not(.m):not(.m *),.formula-reminder .label{font-size:.84rem;font-weight:600;color:var(--hv-muted)}
 .formula-reminder .mathline{margin:0;font-size:1.17rem}
 .formula-reminder.key-rule{padding:.4rem .5rem;gap:.04rem}
 .formula-reminder.key-rule .mathline.prominent{font-size:clamp(1.27rem,4.7vw,1.6rem)}
@@ -144,20 +144,20 @@ p{margin:0 0 .5rem;line-height:1.45}strong{font-weight:700}
 .example-result{min-width:0;text-align:center;padding:.08rem .35rem}
 .example-result .mathline{margin:.18rem 0}
 .range-row label{display:flex;flex-wrap:nowrap;align-items:center;gap:.35rem;justify-content:flex-start;font-size:.87rem;line-height:1.4}
-.range-row label>span{white-space:nowrap}
+.range-row label>span:not(.m):not(.m *){white-space:nowrap}
 .range-row label .m{vertical-align:middle}
 .signed-value{display:inline-block;direction:ltr;unicode-bidi:isolate;font:inherit;font-weight:700;font-variant-numeric:tabular-nums;min-width:1.75rem;text-align:center}
 .range-wrap .range-row,.conj-control{display:grid;grid-template-columns:minmax(8.5rem,1fr) minmax(0,1.15fr);gap:.45rem;align-items:center}
 .conj-control{margin:.05rem 0 .4rem}
 .conjugate-lab{max-width:35rem;margin:.25rem auto}
 .track-key{display:flex;flex-wrap:wrap;gap:.2rem .7rem;justify-content:center;font-size:.77rem;color:var(--hv-muted);margin:.15rem 0 .3rem}
-.track-key>span{display:inline-flex;align-items:center;gap:.25rem}
+.track-key>span:not(.m):not(.m *){display:inline-flex;align-items:center;gap:.25rem}
 .swatch{display:inline-block;width:.65rem;height:.65rem;border-radius:.14rem}
 .real-swatch,.track-real{background:var(--hv-c1)}
 .imag-swatch,.track-imag{background:var(--hv-c2)}
 .track-row{padding:.25rem .5rem;background:color-mix(in srgb,var(--hv-primary) 5%,var(--hv-surface));border-radius:.5rem;margin:.25rem 0}
 .track-head{display:flex;align-items:center;justify-content:space-between;gap:.4rem}
-.track-head>span{font-size:.84rem;font-weight:650}
+.track-head>span:not(.m):not(.m *){font-size:.84rem;font-weight:650}
 .track-head .mathline{margin:0;font-size:1.11rem}
 .track{display:flex;direction:ltr;height:.65rem;background:var(--hv-surface);border-radius:.35rem;overflow:hidden;gap:0;margin:.2rem 0}
 .track>div{height:100%;transition:width .23s ease}

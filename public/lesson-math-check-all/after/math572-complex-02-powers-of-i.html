@@ -58,7 +58,7 @@ output{font-weight:750;font-variant-numeric:tabular-nums}
 .terms{display:flex;direction:ltr;justify-content:center;align-items:center;gap:.35rem;flex-wrap:wrap}
 .term{padding:.6rem .8rem;border-radius:.75rem;border:1px solid var(--hv-border);font-size:1.25rem}
 .bar-track{position:relative;direction:ltr;background:var(--hv-surface);border-radius:.42rem;height:.65rem;overflow:hidden}
-.bar-track span{display:block;height:100%;transition:width .25s ease;background:var(--hv-primary);border-radius:.4rem}
+.bar-track span:not(.m):not(.m *){display:block;height:100%;transition:width .25s ease;background:var(--hv-primary);border-radius:.4rem}
 .badge{display:inline-flex;align-items:center;padding:.22rem .55rem;border-radius:.45rem;background:var(--hv-sunken);font-size:.85rem}
 .cards4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;direction:ltr}
 .tile{display:grid;justify-items:center;align-content:center;min-height:4rem;border-radius:.65rem;border:1px solid var(--hv-border);padding:.2rem;min-width:0}

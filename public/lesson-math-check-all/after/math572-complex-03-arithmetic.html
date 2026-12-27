@@ -62,9 +62,9 @@ input[type=range]{display:block;min-width:0;width:100%;height:2.75rem;margin:0;d
 .sort-bin .bin-terms{display:flex;justify-content:center;flex-wrap:wrap;gap:.25rem;direction:ltr;min-height:1.9rem}
 .term-tag{display:inline-grid;place-items:center;border:1px solid var(--hv-border);border-radius:.42rem;min-width:1.8rem;padding:.2rem .38rem;background:var(--hv-surface)}
 .queue{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem;direction:ltr;margin:.4rem 0}
-.queue span{display:grid;place-items:center;border-radius:.4rem;min-width:2.2rem;min-height:2.2rem;background:var(--hv-surface);border:1px solid var(--hv-border);padding:.2rem}
-.queue span.active{border:2px solid var(--hv-primary);background:color-mix(in srgb,var(--hv-primary) 13%,var(--hv-surface))}
-.queue span.done{opacity:.52}
+.queue span:not(.m):not(.m *){display:grid;place-items:center;border-radius:.4rem;min-width:2.2rem;min-height:2.2rem;background:var(--hv-surface);border:1px solid var(--hv-border);padding:.2rem}
+.queue span.active:not(.m):not(.m *){border:2px solid var(--hv-primary);background:color-mix(in srgb,var(--hv-primary) 13%,var(--hv-surface))}
+.queue span.done:not(.m):not(.m *){opacity:.52}
 .product-board{display:grid;direction:ltr;grid-template-columns:minmax(0,.78fr) repeat(2,minmax(0,1fr));gap:.3rem;align-items:stretch;max-width:100%;min-width:0}
 .product-board>*{min-width:0}
 .factor{padding:.35rem .14rem;text-align:center;display:grid;place-items:center;border-radius:.45rem;min-height:2.6rem}
@@ -72,7 +72,7 @@ input[type=range]{display:block;min-width:0;width:100%;height:2.75rem;margin:0;d
 .product-cell{display:grid;place-items:center;border:1px solid var(--hv-border);background:var(--hv-surface);border-radius:.55rem;min-height:3.45rem;padding:.32rem .1rem;text-align:center;direction:ltr}
 .product-cell.active{border:2px solid var(--hv-primary);background:color-mix(in srgb,var(--hv-primary) 10%,var(--hv-surface))}
 .product-cell .m{font-size:clamp(1.02rem,3vw,1.3rem)}
-.product-cell span{color:var(--hv-muted);font-size:1.15rem}
+.product-cell span:not(.m):not(.m *){color:var(--hv-muted);font-size:1.15rem}
 .product-step{margin:.5rem 0 0;min-height:2.6rem}
 .sign-change{display:grid;grid-template-columns:minmax(0,1fr) 1.6rem minmax(0,1fr);gap:.25rem;direction:ltr;align-items:center}
 .sign-change .arrow{display:grid;place-items:center;font-weight:750;font-size:1.35rem;line-height:1;color:var(--hv-primary)}
