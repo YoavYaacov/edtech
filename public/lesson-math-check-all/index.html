@@ -8,7 +8,8 @@ body{margin:0;padding:8px;font:14px/1.4 Arial,sans-serif;background:#ddd}
 figure{margin:0;background:#fff;padding:4px}
 figcaption{font-weight:700;padding:2px 4px}
 iframe{display:block;border:0;background:#fff}
-</style></head><body><div class="grid" id="g"></div>
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}nav a{padding:6px 10px;border-radius:999px;background:#fff;color:#333;text-decoration:none;font-size:13px}nav a[aria-current]{background:#5B53C9;color:#fff}
+</style></head><body><nav id="nav"></nav><div class="grid" id="g"></div>
 <script src="sandbox.js"></script>
 <script>
 // Test page only (not for merge). ?l=<lesson file> &w= &h= &steps=1,2 &which=before,after &theme=light|dark
@@ -17,6 +18,8 @@ iframe{display:block;border:0;background:#fff}
   var l=q.get('l')||'math572-complex-01-introduction';
   var w=+q.get('w')||412,h=+q.get('h')||760,steps=(q.get('steps')||'1,2,3,4,5,6,7').split(',').map(Number);
   var which=(q.get('which')||'before,after').split(','),theme=q.get('theme')||'light';
+  var L=[['math572-complex-01-introduction','1 היכרות'],['math572-complex-02-powers-of-i','2 חזקות של i'],['math572-complex-03-arithmetic','3 חיבור וכפל'],['math572-complex-04-conjugate-division','4 צמוד וחילוק'],['math572-complex-05-modulus','5 ערך מוחלט'],['analytic-geometry-circle-lab','המעגל']];
+  var nav=document.getElementById('nav');L.forEach(function(x){var a=document.createElement('a');var p=new URLSearchParams(location.search);p.set('l',x[0]);a.href='?'+p.toString();a.textContent=x[1];if(x[0]===l)a.setAttribute('aria-current','page');nav.append(a);});
   var html={};
   for(var k of which){html[k]=await (await fetch(k+'/'+l+'.html',{cache:'no-store'})).text();}
   var g=document.getElementById('g');
