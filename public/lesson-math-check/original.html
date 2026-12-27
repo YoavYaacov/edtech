@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- חובה: הגדרות התצוגה של הבנתי (מצב כהה, גודל גופן, ניגודיות, מרווחי קריאה, מרוכך, הפחתת אנימציות) -->
+<meta name="hevanti-display" content="1">
+<!-- חובה: "טלוויזיה אינטראקטיבית". כל <section class="hv-step"> הוא מסך אחד; האפליקציה מציגה שלב אחד בכל פעם,
+     עם חיצים קבועים למטה ובלי גלילה. עד 7 שלבים. כל התוכן בתוך השלבים: מחוץ להם לא מוצג דבר. -->
+<meta name="hevanti-stage" content="1">
+<script type="application/json" id="hevanti-manifest">
+{
+  "format": 1,
+  "lessonId": "math572-complex-06-square-roots",
+  "title": "שורש ריבועי של מספר מרוכב",
+  "subject": "מתמטיקה · 5 יחידות · 572",
+  "topicIds": [
+    "8f417b07-7fa2-449f-89de-99246880a1b9",
+    "b9c0e58b-f781-4b84-b77e-9b0d9f5e33ee",
+    "591064b9-e42b-42d0-b1f4-06f9d58675d8"
+  ],
+  "contentVersion": "1.2"
+}
+</script>
+<title>שורש ריבועי של מספר מרוכב</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--c-real:var(--hv-c1);--c-imag:var(--hv-c2);--c-yellow:var(--hv-c4);--c-green:var(--hv-c3)}
+body{margin:0;font-family:var(--hv-font,"Rubik","Segoe UI",Arial,sans-serif);font-size:1rem;line-height:var(--hv-lh,1.45);color:var(--hv-text);background:var(--hv-bg)}
+.hv-step{background:transparent;padding:clamp(.45rem,2vw,1rem);min-width:0;max-width:100%}
+h1,h2{font-size:clamp(1.2rem,3vw,1.65rem);line-height:1.25;margin:0 0 .5rem;font-weight:750;text-wrap:balance}h1{font-size:clamp(1.3rem,3.2vw,1.85rem)}
+p{margin:0 0 .5rem;line-height:1.45}strong{font-weight:700}
+math{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap;vertical-align:baseline;line-height:normal;max-width:100%;font-size:1.08em}
+.mathline{display:block;direction:ltr;unicode-bidi:isolate;text-align:center;max-width:100%;min-width:0;margin:.35rem 0;line-height:1.4;font-size:clamp(1.05rem,4vw,1.42rem)}
+.mathline.prominent{font-size:clamp(1.25rem,4.9vw,1.7rem);font-weight:600}
+.mathline.smallmath{font-size:clamp(.94rem,3.5vw,1.2rem)}
+.math-pair{display:flex;direction:ltr;justify-content:center;align-items:center;flex-wrap:wrap;gap:.35rem 1rem;margin:.45rem 0;font-size:1.1rem}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;direction:ltr}.cols>*{min-width:0}
+.stat{text-align:center;border-radius:.55rem;padding:.38rem .2rem;direction:rtl}
+.real{background:color-mix(in srgb,var(--c-real) 22%,var(--hv-surface))}
+.imag{background:color-mix(in srgb,var(--c-imag) 22%,var(--hv-surface))}
+.yellow{background:color-mix(in srgb,var(--c-yellow) 26%,var(--hv-surface))}
+.green{background:color-mix(in srgb,var(--c-green) 20%,var(--hv-surface))}
+.label{font-size:.84rem;line-height:1.3;color:var(--hv-muted);margin:0 0 .2rem;text-align:center}.stat .label{color:var(--hv-text);font-weight:650}
+.btn{border:1px solid var(--hv-primary);background:var(--hv-primary);color:var(--hv-on-primary);font:inherit;font-weight:650;line-height:1.25;cursor:pointer;min-height:2.75rem;padding:.35rem .65rem;border-radius:.6rem;white-space:normal;min-width:0;max-width:100%}
+.btn.secondary{background:color-mix(in srgb,var(--hv-primary) 9%,var(--hv-surface));color:var(--hv-text)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--hv-focus);outline-offset:2px}
+.btn[data-state=ok]{background:var(--hv-ok);border-color:var(--hv-ok);color:var(--hv-on-primary)}
+.btn[data-state=bad]{background:var(--hv-surface);border-color:var(--hv-bad);color:var(--hv-bad)}.btn math{font-size:1.24rem}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin:.4rem auto;max-width:30rem}.actions>.btn{flex:1 1 9rem}
+.feedback{font-size:.88rem;line-height:1.35;color:var(--hv-muted);text-align:center;min-height:1.3em;margin:.3rem 0}
+.feedback[data-state=ok]{color:var(--hv-ok);font-weight:650}.feedback[data-state=bad]{color:var(--hv-bad);font-weight:650}
+.callout{padding:.42rem .6rem;border-radius:.55rem;text-align:center;min-width:0}
+.rule{border-inline-start:.23rem solid var(--hv-primary);padding:.32rem .6rem;background:color-mix(in srgb,var(--hv-primary) 7%,var(--hv-surface));border-radius:.4rem;margin:.4rem 0}
+.entry{display:grid;gap:.22rem;text-align:center;direction:rtl;font-size:.88rem;font-weight:600}
+.answer-input{display:block;width:100%;min-width:0;min-height:2.75rem;border:2px solid var(--hv-primary);border-radius:.55rem;background:var(--hv-surface);color:var(--hv-text);font:inherit;font-size:1.1rem;text-align:center;direction:ltr;unicode-bidi:isolate;padding:.24rem .35rem}
+.form-answer{max-width:24rem;margin:.45rem auto}.center-button{display:block;margin:.45rem auto;min-width:10rem}
+.arrow{font-size:1.35rem;color:var(--hv-primary);line-height:1;display:flex;align-items:center;justify-content:center}
+.mirror{display:grid;grid-template-columns:minmax(0,1fr) 1.5rem minmax(0,1fr);direction:ltr;gap:.2rem;align-items:center;margin:.4rem auto;max-width:30rem}.mirror>div{min-width:0}.mirror .mathline{font-size:clamp(.98rem,3.9vw,1.35rem)}.mirror .stat{min-height:3.35rem;display:grid;align-content:center}
+.part-terms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));direction:ltr;gap:.25rem;margin:.45rem auto .25rem;max-width:30rem}
+.term{display:grid;place-items:center;min-width:0;min-height:2.6rem;border-radius:.48rem;transition:opacity .3s,transform .3s;font-size:clamp(.92rem,3.6vw,1.18rem)}
+.term.cancelled{opacity:.48;text-decoration:line-through;transform:scale(.93)}.term.cancelled math{text-decoration:line-through}
+.choice-area{padding:.5rem;background:color-mix(in srgb,var(--hv-primary) 7%,var(--hv-surface));border-radius:.65rem;margin:.35rem auto;max-width:30rem}
+.choice-area p{font-weight:700;text-align:center;margin:0 0 .35rem}.choice-area .btn{width:100%}
+.fraction-row{display:flex;direction:ltr;justify-content:center;align-items:center;gap:.45rem;min-width:0}.fraction-row math{font-size:clamp(1.01rem,4vw,1.4rem)}
+.steps{display:grid;gap:.3rem;text-align:center;min-width:0}.steps>div{min-width:0}
+.resultline{border-top:1px solid var(--hv-border);padding-top:.25rem;margin-top:.25rem}
+.flash{animation:flash .4s ease-out}@keyframes flash{from{opacity:.5;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:25rem){.hv-step{padding:.4rem}.btn{padding:.35rem .45rem}.mirror .stat{padding:.25rem .1rem}.mirror .mathline{font-size:1.02rem}.mathline.smallmath{font-size:.98rem}}
+@media(min-width:40rem){.hv-step{max-width:48rem;margin-inline:auto}.division-stage-5 .steps{grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}.division-stage-5 .resultline{border-top:0;border-inline-start:1px solid var(--hv-border);margin:0;padding:.25rem}.division-stage-5 .steps .mathline{font-size:clamp(.93rem,1.7vw,1.22rem)}}
+
+.mirror-number{background:color-mix(in srgb,var(--c-yellow) 21%,var(--hv-surface))}
+.division-stage-3 .rule .mathline{margin:.1rem 0;font-size:clamp(.94rem,3.5vw,1.2rem)}
+.division-stage-5 .steps .smallmath{font-size:clamp(.92rem,3.4vw,1.18rem)}
+@media(min-width:40rem){.division-stage-5 .steps{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,.7fr)}}
+
+/* Compact algebra workshop: static calculations and actions have distinct appearances. */
+.hv-step{width:100%;max-width:48rem;margin-inline:auto}
+.mathline{margin:.25rem 0}
+.mathline:empty{display:none}
+.actions{gap:.35rem;max-width:28rem;align-items:stretch}
+.actions>.btn{flex:1 1 8rem}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn.secondary{background:color-mix(in srgb,var(--hv-primary) 8%,var(--hv-surface));border-color:var(--hv-primary)}
+.explain{font-size:.88rem;line-height:1.35;color:var(--hv-muted);margin:.15rem 0}
+.formula-pair{display:flex;direction:ltr;justify-content:center;align-items:center;flex-wrap:wrap;gap:.35rem 1rem;text-align:center;margin:.35rem 0}
+.formula-pair>*{min-width:0}
+.formula-pair math{font-size:clamp(1rem,3.9vw,1.33rem)}
+.workbench{width:100%;max-width:34rem;margin:.35rem auto}
+.workbench .callout{padding:.3rem .45rem}
+.small-inputs{max-width:24rem;margin:.45rem auto}
+.small-inputs .entry{font-size:.86rem}
+.area-board{display:grid;grid-template-columns:minmax(0,1fr) 1.25rem minmax(0,1fr);gap:.28rem;direction:ltr;align-items:center}
+.area-block{padding:.3rem .2rem;border-radius:.55rem;text-align:center;min-width:0}
+.area-block .caption{font-size:.82rem;color:var(--hv-text);font-weight:650;margin-bottom:.18rem;direction:rtl}
+.area-square-slot{display:grid;place-items:center;height:3.1rem;margin:.1rem 0}
+.area-grid{display:grid;gap:.07rem;justify-content:center;align-content:center;min-width:0}
+.area-grid span{display:block;width:.49rem;height:.49rem;border-radius:.09rem;background:var(--hv-c1)}
+.area-grid.imag-sq span{background:var(--hv-c2)}
+.area-grid[data-zero=true]{font-size:.82rem;color:var(--hv-muted)}
+.area-block .mathline{font-size:clamp(.92rem,3.55vw,1.18rem);margin:.1rem 0}
+.area-plus{font-size:1.3rem;text-align:center;color:var(--hv-muted)}
+.area-board .label{font-size:.8rem;line-height:1.3}
+.lab-result{background:color-mix(in srgb,var(--hv-c4) 22%,var(--hv-surface));border-radius:.5rem;padding:.22rem;text-align:center;margin:.35rem 0}
+.range-wrap{display:grid;gap:.22rem;max-width:34rem;margin:.3rem auto}
+.range-wrap .range-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,1fr);gap:.45rem;align-items:center}
+.range-row label{font-size:.84rem;font-weight:600;min-width:0}
+.range-row input{width:100%;min-width:0;min-height:2.75rem;accent-color:var(--hv-primary);direction:ltr}
+.match-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;direction:ltr}
+.match-card>*{min-width:0}
+.match-card .stat{background:color-mix(in srgb,var(--hv-primary) 7%,var(--hv-surface));border-radius:.5rem}
+.match-card .stat.active{background:color-mix(in srgb,var(--hv-c4) 24%,var(--hv-surface))}
+.statusline{text-align:center;font-size:.85rem;color:var(--hv-muted);margin:.25rem 0}
+.factor-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;direction:ltr}
+.factor-row .btn{padding:.35rem .25rem}
+.factor-row .btn math{font-size:clamp(1rem,3.9vw,1.25rem)}
+.pair-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;direction:ltr}
+.pair-grid>*{min-width:0}
+.pair-grid .stat{padding:.25rem .12rem}
+.pair-grid .mathline{font-size:clamp(.94rem,3.5vw,1.2rem)}
+.flat-proof{border-top:1px solid var(--hv-border);margin:.4rem auto 0;padding-top:.25rem;text-align:center;max-width:34rem}
+.chipline{display:flex;direction:ltr;gap:.28rem;justify-content:center;align-items:center;flex-wrap:wrap}
+.square-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.24rem;direction:ltr;margin:.4rem auto;max-width:29rem}
+.square-three .term{font-size:clamp(.9rem,3.4vw,1.12rem);min-height:2.3rem}
+.system-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;direction:ltr;text-align:center;margin:.4rem auto;max-width:30rem}
+.system-grid .stat{padding:.35rem .15rem}
+.system-grid .mathline{font-size:clamp(.9rem,3.65vw,1.25rem);margin:.12rem 0;white-space:nowrap}
+.system-grid .label{font-weight:650;color:var(--hv-text)}
+.system-rows{display:grid;gap:.2rem}
+.system-rows .mathline{margin:.1rem 0}
+.compare-output{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;direction:ltr}
+.compare-output .stat{padding:.35rem .15rem}
+.compare-output .mathline{font-size:clamp(.97rem,3.7vw,1.3rem)}
+.big-value{font-weight:750;font-size:clamp(1.15rem,4vw,1.5rem)}
+.formula-pair .formula-static{direction:ltr;unicode-bidi:isolate;text-align:center}
+@media(min-width:40rem){.lab-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:.8rem;align-items:center}.lab-layout .range-wrap{order:-1}.area-square-slot{height:4rem}.area-grid span{width:.62rem;height:.62rem}}
+@media(max-width:25rem){.area-square-slot{height:2.9rem}.range-wrap .range-row{gap:.3rem}.actions>.btn{min-width:0;flex-basis:7rem}.square-three .term{font-size:.94rem}}
+/* Consistent visible glyphs; native MathML math font supplies radical/fraction metrics. */
+.hv-step math{display:inline-block;display:inline math;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-family:inherit;font-weight:400;font-size:1em;line-height:normal;vertical-align:middle;math-style:normal}
+.hv-step math msqrt,.hv-step math mfrac{font-family:math}
+.hv-step math mi,.hv-step math mn,.hv-step math mo{font-family:var(--hv-font,"Rubik","Segoe UI",Arial,sans-serif);font-style:normal}
+.hv-step .mathline{font-size:clamp(1.03rem,3.65vw,1.34rem);font-weight:400;line-height:1.4;margin:.08rem 0}
+.hv-step .mathline.prominent{font-size:clamp(1.25rem,4.6vw,1.6rem);font-weight:400}
+.hv-step .actions{margin:.45rem auto .1rem}
+.hv-step .actions>.btn{flex:0 1 auto;padding-inline:1rem}
+.hv-step .btn:disabled{background:color-mix(in srgb,var(--hv-ok) 11%,var(--hv-surface));color:var(--hv-ok);border-color:var(--hv-ok);opacity:1;cursor:default}
+.hv-step [data-open=false]{display:none}
+.eq-label,.line-caption{font-weight:550;color:var(--hv-muted);font-size:.82rem;line-height:1.3;text-align:center}
+.hero-example,.mini-reminder,.given-eq,.formula-focus,.summary-pair{border-radius:.65rem;padding:.42rem .5rem;text-align:center;background:color-mix(in srgb,var(--hv-c4) 19%,var(--hv-surface));margin:.35rem 0}
+.hero-example .mathline{font-size:1.6rem;margin:.2rem 0}
+.unknown-row{display:flex;direction:ltr;align-items:center;justify-content:center;gap:.55rem;margin:.3rem 0}
+.unknown-block{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;border-radius:.6rem;padding:.45rem .5rem;min-width:6.4rem}
+.unknown-block math{font-size:1.5rem}
+.unknown-block span{font-size:.8rem;direction:rtl}
+.unknown-plus{font-size:1.45rem;color:var(--hv-muted)}
+.initial-equation{margin:.45rem 0}
+.lesson-note{font-size:.87rem;line-height:1.42;text-align:center;margin:.27rem 0;color:var(--hv-muted)}
+.ok-note{color:var(--hv-ok);font-weight:600}
+.warning-note{color:var(--hv-text);text-align:right;border-inline-start:.2rem solid var(--hv-warn);padding:.3rem .5rem;margin:.33rem 0 .08rem;background:color-mix(in srgb,var(--hv-warn) 10%,var(--hv-surface));border-radius:.35rem}
+.real-path{background:color-mix(in srgb,var(--hv-c1) 20%,var(--hv-surface))}
+.imag-path{background:color-mix(in srgb,var(--hv-c2) 22%,var(--hv-surface))}
+.ink-real{background:color-mix(in srgb,var(--hv-c1) 27%,var(--hv-surface));border-radius:.18rem}
+.ink-imag{background:color-mix(in srgb,var(--hv-c2) 28%,var(--hv-surface));border-radius:.18rem}
+.mini-reminder{display:grid;gap:.08rem;padding:.3rem}
+.proof-stack{display:grid;gap:.1rem;max-width:37rem;margin:.25rem auto}
+.proof-line{text-align:center;padding:.19rem .1rem;border-bottom:1px solid var(--hv-border)}
+.proof-line:last-child{border-bottom:0}
+.line-caption{margin:0 0 .08rem}
+.result-proof{font-weight:600}
+.result-proof .mathline{font-weight:400}
+.given-eq .mathline{margin:0}
+.compare-parts{display:grid;gap:.4rem;margin:.35rem 0}
+.compare-part{border-radius:.65rem;padding:.38rem .45rem}
+.compare-part .eq-label{font-weight:650;color:var(--hv-text)}
+.paired-terms{display:flex;direction:ltr;justify-content:center;align-items:center;gap:.7rem}
+.compare-arrow{font-size:1.35rem;color:var(--hv-muted);line-height:1}
+.equation-pair,.two-origin{display:grid;direction:ltr;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.3rem 0}
+.eq-card{min-width:0;border-radius:.5rem;padding:.3rem .2rem;text-align:center;direction:rtl}
+.eq-card .eq-label{color:var(--hv-text);font-weight:650}
+.eq-card .mathline{font-size:clamp(.98rem,3.55vw,1.23rem);margin:.08rem 0}
+.proof-path{border-radius:.55rem;margin:.22rem 0;padding:.16rem .32rem;min-width:0}
+.proof-path:not(:has(>[data-open=true])){padding:0;margin:0;background:none}
+.proof-path .proof-line{padding:.12rem .02rem}
+.proof-path [data-open=true]+[data-open=true]{border-top:1px solid var(--hv-border)}
+.roots-4 .proof-path .mathline{font-size:clamp(.98rem,3.65vw,1.22rem);line-height:1.2}
+.roots-4 .line-caption{font-size:.78rem}
+.roots-5 .long-proof .mathline{font-size:clamp(.95rem,3.5vw,1.18rem);line-height:1.5}
+.t-results{display:grid;direction:ltr;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;padding:.15rem 0}
+.accepted{background:color-mix(in srgb,var(--hv-ok) 13%,var(--hv-surface))}
+.rejected{background:color-mix(in srgb,var(--hv-bad) 9%,var(--hv-surface))}
+.branch-origin{margin:.32rem auto;text-align:center}
+.branch-layout{display:grid;gap:.4rem}
+.branch{border:1px solid var(--hv-border);border-radius:.6rem;padding:.3rem;min-width:0}
+.branch-start,.branch-work,.branch-result{border-radius:.38rem;padding:.18rem .27rem;margin:.12rem 0}
+.branch-start{display:flex;align-items:center;justify-content:space-between;gap:.35rem}
+.branch-start .eq-label{color:var(--hv-text)}
+.branch-result{background:color-mix(in srgb,var(--hv-ok) 11%,var(--hv-surface))}
+.branch-work .mathline,.branch-result .mathline{font-size:clamp(.98rem,3.6vw,1.18rem)}
+.branch-btn{display:block;width:100%;margin-top:.25rem}
+.formula-focus{background:color-mix(in srgb,var(--hv-primary) 6%,var(--hv-surface));padding:.45rem .3rem}
+.formula-focus .eq-label{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.1rem .4rem}
+.formula-focus .mathline{margin:.35rem 0}
+.formula-key{display:flex;justify-content:center;gap:.4rem;font-size:.8rem}
+.formula-key span{border-radius:.35rem;padding:.15rem .5rem}
+.roots-7 p{margin:.4rem 0}
+@media(min-width:40rem){
+ .compare-parts,.branch-layout{grid-template-columns:repeat(2,minmax(0,1fr));direction:ltr}
+ .compare-part,.branch{direction:rtl}
+ .roots-4 .proof-path .proof-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:center;gap:.35rem}
+ .roots-4 .proof-path .line-caption{text-align:right}
+ .roots-4 .proof-path .mathline{margin:.08rem 0}
+}
+@media(max-width:25rem){
+ .hv-step h1,.hv-step h2{font-size:1.22rem}
+ .hv-step .proof-line .mathline{font-size:1.02rem}
+ .roots-4 .proof-line .mathline{font-size:.98rem}
+ .roots-4 .proof-line{padding:.08rem .02rem}
+ .roots-5 .long-proof .mathline{font-size:.95rem}
+ .branch-work .mathline{font-size:.98rem}
+ .eq-card .eq-label{font-size:.78rem}
+}
+/* After completion, remove the redundant action, never the visible solution. */
+.roots-4 .actions:has(>.btn:disabled),.roots-5 .actions:has(>.btn:disabled),.roots-6 .branch-btn:disabled{display:none}
+
+/* Typographic cleanup, consistent native radical metrics with balanced internal
+   spacing supplied by MathML mspace. Keep all mathematical structure semantic. */
+.hv-step math{font-family:var(--hv-font,"Rubik",Arial,sans-serif);font-weight:400;line-height:normal;vertical-align:middle}
+.hv-step math msqrt.spaced-root,.hv-step math mfrac{
+ font-family:"Noto Sans Math","Cambria Math","STIX Two Math",math;
+}
+.hv-step math mi,.hv-step math mn,.hv-step math mo{font-family:var(--hv-font,"Rubik",Arial,sans-serif)}
+.hv-step .mathline{font-size:clamp(1.06rem,3.75vw,1.34rem);line-height:1.55;margin:.12rem 0}
+.hv-step .mathline.prominent{font-size:clamp(1.25rem,4.5vw,1.6rem);line-height:1.55;font-weight:400}
+.hero-example{padding:.5rem .7rem;background:color-mix(in srgb,var(--hv-c4) 16%,var(--hv-surface))}
+.hero-example .eq-label{font-size:.88rem;margin-bottom:.1rem;color:var(--hv-text)}
+.hero-example .mathline{font-size:1.5rem;margin:.15rem 0}
+.initial-equation{margin:.48rem auto}
+.initial-equation .mathline{font-size:clamp(1.12rem,4vw,1.4rem)}
+.proof-line{padding:.2rem .12rem}
+.line-caption{font-size:.83rem;line-height:1.38}
+.branch-work .proof-line{padding:.1rem .03rem}
+.branch-work .mathline{font-size:clamp(1.01rem,3.7vw,1.22rem)}
+.branch-result{padding:.25rem .2rem;background:color-mix(in srgb,var(--hv-c3) 14%,var(--hv-surface))}
+.branch-result .line-caption{font-weight:650;color:var(--hv-text)}
+.branch-result .mathline{font-size:clamp(1.12rem,4vw,1.3rem);margin:.17rem 0}
+.roots-6 #branch-done{margin:.3rem auto 0;padding:.3rem .5rem .4rem;border-radius:.6rem;background:color-mix(in srgb,var(--hv-c3) 10%,var(--hv-surface));text-align:center}
+.roots-6 #branch-done .lesson-note{margin:.08rem 0 .28rem;font-size:.85rem}
+.roots-6 #branch-done .eq-label{margin:.06rem 0;color:var(--hv-text)}
+.summary-pair{padding:.52rem .5rem .56rem;background:color-mix(in srgb,var(--hv-c4) 16%,var(--hv-surface));margin:.5rem 0}
+.summary-pair .eq-label{color:var(--hv-text);font-weight:600}
+.summary-pair .mathline{margin:.24rem 0 .05rem}
+.formula-focus{background:color-mix(in srgb,var(--hv-primary) 5%,var(--hv-surface));padding:.55rem .45rem .45rem;border:1px solid var(--hv-border);margin:.5rem 0}
+.formula-focus>.eq-label{display:block;font-size:.92rem;font-weight:650;color:var(--hv-text);margin:.02rem 0 .25rem}
+.formula-condition{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.25rem .4rem;font-size:.91rem;line-height:1.5;color:var(--hv-muted);margin:.15rem 0}
+.formula-focus>.mathline{font-size:clamp(1.35rem,4.8vw,1.65rem);margin:.48rem 0 .65rem;line-height:1.6}
+.formula-key{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);direction:ltr;gap:.35rem;font-size:.86rem}
+.formula-key>div{direction:rtl;border-radius:.48rem;padding:.25rem .15rem;min-width:0;text-align:center}
+.formula-key .eq-label{display:block;font-size:.78rem;font-weight:500;color:var(--hv-text)}
+.formula-key .mathline{font-size:1.04rem;line-height:1.35;margin:.12rem 0}
+@media(max-width:25rem){
+ .hv-step .mathline{font-size:1.04rem}
+ .hv-step .mathline.prominent{font-size:1.25rem}
+ .roots-4 .proof-line .mathline{font-size:.98rem}
+ .roots-5 .long-proof .mathline{font-size:.98rem}
+ .roots-6 .branch-work .mathline{font-size:1rem}
+ .roots-6 .branch-result .mathline{font-size:1.14rem}
+ .formula-focus>.mathline{font-size:1.35rem;line-height:1.6}
+ .formula-key .mathline{font-size:1rem}
+ .formula-key .eq-label{font-size:.75rem}
+}
+
+</style>
+</head>
+<body>
+<section class="hv-step roots-1" data-title="שורש מרוכב"><h1>שורש ריבועי של מספר מרוכב</h1>
+<p>נמצא את שני השורשים הריבועיים של מספר מרוכב כללי. כלומר, נחפש שני מספרים שריבוע כל אחד מהם שווה למספר הנתון.</p>
+<div class="hero-example"><div class="eq-label">דוגמה</div><div class="mathline prominent"><math dir="ltr"><mrow><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>6</mn><mo>−</mo><mn>8</mn><mi mathvariant="normal">i</mi><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow></math></div></div>
+<p>נניח שאחד השורשים הוא מספר מהצורה האלגברית:</p>
+<div class="unknown-row"><div class="unknown-block real-path"><math dir="ltr"><mrow><mi mathvariant="normal">a</mi></mrow></math><span>מקדם ממשי</span></div><div class="unknown-plus" aria-hidden="true">+</div><div class="unknown-block imag-path"><math dir="ltr"><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi></mrow></math><span>איבר מדומה</span></div></div>
+<div class="lesson-note ">שני המקדמים <math dir="ltr"><mrow><mi mathvariant="normal">a</mi></mrow></math> ו־<math dir="ltr"><mrow><mi mathvariant="normal">b</mi></mrow></math> הם מספרים ממשיים.</div>
+<div class="initial-equation"><div class="mathline"><math dir="ltr"><mrow><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>6</mn><mo>−</mo><mn>8</mn><mi mathvariant="normal">i</mi><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow><mo>=</mo><mi mathvariant="normal">a</mi><mo>+</mo><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi></mrow></math></div></div>
+<div id="start-square" class="reveal-group" data-open="false"><div class="proof-line "><div class="line-caption">לאחר העלאה בריבוע של שני האגפים</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mrow><mi mathvariant="normal">a</mi><mo>+</mo><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi></mrow><mo fence="true" form="postfix" stretchy="true">)</mo></mrow></mrow><mn>2</mn></msup><mo>=</mo><mn>6</mn><mo>−</mo><mn>8</mn><mi mathvariant="normal">i</mi></mrow></math></div></div><div class="lesson-note ok-note">הריבוע מבטל את השורש, וכעת אפשר לפתוח את הסוגריים.</div></div>
+<div class="actions"><button class="btn " id="start-next" type="button">העלו את שני האגפים בריבוע</button></div>
+</section>
+<section class="hv-step roots-2" data-title="פתיחת סוגריים"><h2>פותחים את הריבוע ומסדרים</h2>
+<p>נשתמש בנוסחת הכפל המקוצר. לאחר הפתיחה, נחליף את ריבוע היחידה המדומה ונרכז את האיברים הממשיים לפני האיבר המדומה.</p>
+<div class="mini-reminder"><div class="eq-label">נזכיר</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mrow><mi mathvariant="normal">a</mi><mo>+</mo><mi mathvariant="normal">b</mi></mrow><mo fence="true" form="postfix" stretchy="true">)</mo></mrow></mrow><mn>2</mn></msup><mo>=</mo><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>+</mo><mn>2</mn><mi mathvariant="normal">a</mi><mi mathvariant="normal">b</mi><mo>+</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></math></div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">i</mi></mrow><mn>2</mn></msup><mo>=</mo><mo>−</mo><mn>1</mn></mrow></math></div></div>
+<div class="proof-stack">
+<div class="proof-line "><div class="line-caption">המשוואה שקיבלנו</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mrow><mi mathvariant="normal">a</mi><mo>+</mo><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi></mrow><mo fence="true" form="postfix" stretchy="true">)</mo></mrow></mrow><mn>2</mn></msup><mo>=</mo><mn>6</mn><mo>−</mo><mn>8</mn><mi mathvariant="normal">i</mi></mrow></math></div></div>
+<div id="expand-1" class="reveal-group" data-open="false"><div class="proof-line "><div class="line-caption">פותחים לפי נוסחת הכפל המקוצר</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>+</mo><mn>2</mn><mi mathvariant="normal">a</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi><mo>+</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><msup><mrow><mi mathvariant="normal">i</mi></mrow><mn>2</mn></msup><mo>=</mo><mn>6</mn><mo>−</mo><mn>8</mn><mi mathvariant="normal">i</mi></mrow></math></div></div></div>
+<div id="expand-2" class="reveal-group" data-open="false"><div class="proof-line "><div class="line-caption">מציבים את ערך ריבוע היחידה המדומה</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>+</mo><mn>2</mn><mi mathvariant="normal">a</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi><mo>−</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>=</mo><mn>6</mn><mo>−</mo><mn>8</mn><mi mathvariant="normal">i</mi></mrow></math></div></div></div>
+<div id="expand-3" class="reveal-group" data-open="false"><div class="proof-line result-proof"><div class="line-caption">ממשי לפני מדומה</div><div class="mathline"><math dir="ltr"><mrow><mrow class="ink-real"><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>−</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow><mo>+</mo><mrow class="ink-imag"><mn>2</mn><mi mathvariant="normal">a</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi></mrow><mo>=</mo><mrow class="ink-real"><mn>6</mn></mrow><mrow class="ink-imag"><mo>−</mo><mn>8</mn><mi mathvariant="normal">i</mi></mrow></mrow></math></div></div></div></div>
+<div class="actions"><button class="btn " id="expand-next" type="button">פתחו את הסוגריים</button></div>
+</section>
+<section class="hv-step roots-3" data-title="השוואת חלקים"><h2>ממשי עם ממשי, מדומה עם מדומה</h2>
+<p>שני מספרים מרוכבים שווים כאשר החלקים הממשיים שלהם שווים וגם החלקים המדומים שלהם שווים. נפריד כל צד של המשוואה לשני החלקים.</p>
+<div class="given-eq"><div class="mathline"><math dir="ltr"><mrow><mrow class="ink-real"><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>−</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow><mo>+</mo><mrow class="ink-imag"><mn>2</mn><mi mathvariant="normal">a</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi></mrow><mo>=</mo><mrow class="ink-real"><mn>6</mn></mrow><mrow class="ink-imag"><mo>−</mo><mn>8</mn><mi mathvariant="normal">i</mi></mrow></mrow></math></div></div>
+<div class="compare-parts">
+<div class="compare-part real-path"><div class="eq-label">החלק הממשי</div><div class="paired-terms"><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>−</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></math></div><span class="compare-arrow" aria-hidden="true">↔</span><div class="mathline"><math dir="ltr"><mrow><mn>6</mn></mrow></math></div></div><div id="compare-real" class="reveal-group" data-open="false"><div class="proof-line result-proof"><div class="line-caption">משוואה I</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>−</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>=</mo><mn>6</mn></mrow></math></div></div></div></div>
+<div class="compare-part imag-path"><div class="eq-label">החלק המדומה</div><div class="paired-terms"><div class="mathline"><math dir="ltr"><mrow><mn>2</mn><mi mathvariant="normal">a</mi><mi mathvariant="normal">b</mi></mrow></math></div><span class="compare-arrow" aria-hidden="true">↔</span><div class="mathline"><math dir="ltr"><mrow><mo>−</mo><mn>8</mn></mrow></math></div></div><div id="compare-imag" class="reveal-group" data-open="false"><div class="proof-line result-proof"><div class="line-caption">משוואה II</div><div class="mathline"><math dir="ltr"><mrow><mn>2</mn><mi mathvariant="normal">a</mi><mi mathvariant="normal">b</mi><mo>=</mo><mo>−</mo><mn>8</mn></mrow></math></div></div></div></div>
+</div>
+<div id="compare-done" class="reveal-group" data-open="false"><div class="lesson-note ok-note">קיבלנו שתי משוואות בשני נעלמים ממשיים. במשוואה השנייה משווים את המקדמים של היחידה המדומה, ולכן היא אינה מופיעה במשוואה.</div></div>
+<div class="actions"><button class="btn " id="compare-next" type="button">השוו את החלקים הממשיים</button></div>
+</section>
+<section class="hv-step roots-4" data-title="בידוד והצבה"><h2>מבודדים במשוואה אחת ומציבים בשנייה</h2>
+<p>נבודד את <math dir="ltr"><mrow><mi mathvariant="normal">a</mi></mrow></math> במשוואה השנייה. המכפלה <math dir="ltr"><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">b</mi></mrow></math> שונה מאפס, ולכן <math dir="ltr"><mrow><mi mathvariant="normal">b</mi></mrow></math> אינו אפס וניתן לחלק בו. לאחר מכן נציב במשוואה הראשונה.</p>
+<div class="equation-pair"><div class="eq-card real-path"><div class="eq-label">משוואה I · חלק ממשי</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">a</mi></mrow><mn>2</mn></msup><mo>−</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>=</mo><mn>6</mn></mrow></math></div></div><div class="eq-card imag-path"><div class="eq-label">משוואה II · חלק מדומה</div><div class="mathline"><math dir="ltr"><mrow><mn>2</mn><mi mathvariant="normal">a</mi><mi mathvariant="normal">b</mi><mo>=</mo><mo>−</mo><mn>8</mn></mrow></math></div></div></div>
+<div class="proof-path imag-path"><div id="sub-1" class="reveal-group" data-open="false"><div class="proof-line "><div class="line-caption">משוואה II: מחלקים בשתיים</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">b</mi><mo>=</mo><mo>−</mo><mn>4</mn></mrow></math></div></div><div class="proof-line "><div class="line-caption">מחלקים במקדם המדומה</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">a</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mn>4</mn></mrow><mrow><mi mathvariant="normal">b</mi></mrow></mfrac></mrow></math></div></div></div></div>
+<div class="proof-path real-path">
+<div id="sub-2" class="reveal-group" data-open="false"><div class="proof-line "><div class="line-caption">משוואה I: מציבים במקום המקדם הממשי</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mrow><mfrac><mrow><mo>−</mo><mn>4</mn></mrow><mrow><mi mathvariant="normal">b</mi></mrow></mfrac></mrow><mo fence="true" form="postfix" stretchy="true">)</mo></mrow></mrow><mn>2</mn></msup><mo>−</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>=</mo><mn>6</mn></mrow></math></div></div><div class="proof-line "><div class="line-caption">מעלים את השבר בריבוע</div><div class="mathline"><math dir="ltr"><mrow><mfrac><mrow><mn>16</mn></mrow><mrow><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></mfrac><mo>−</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>=</mo><mn>6</mn></mrow></math></div></div></div>
+<div id="sub-3" class="reveal-group" data-open="false"><div class="proof-line "><div class="line-caption">כופלים את שני האגפים בריבוע המקדם המדומה</div><div class="mathline"><math dir="ltr"><mrow><mn>16</mn><mo>−</mo><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>4</mn></msup><mo>=</mo><mn>6</mn><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup></mrow></math></div></div><div class="proof-line result-proof"><div class="line-caption">מסדרים את המשוואה</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>4</mn></msup><mo>+</mo><mn>6</mn><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>−</mo><mn>16</mn><mo>=</mo><mn>0</mn></mrow></math></div></div></div></div>
+<div class="actions"><button class="btn " id="sub-next" type="button">בודדו את המקדם הממשי</button></div>
+</section>
+<section class="hv-step roots-5" data-title="הצבת משתנה"><h2>פותרים בעזרת משתנה חדש</h2>
+<p>קיבלנו משוואה שבה מופיעות החזקה הרביעית והחזקה השנייה. נחליף את ריבוע המקדם המדומה ב־<math dir="ltr"><mrow><mi mathvariant="normal">t</mi></mrow></math> ונקבל משוואה ריבועית רגילה.</p>
+<div class="given-eq real-path"><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>4</mn></msup><mo>+</mo><mn>6</mn><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>−</mo><mn>16</mn><mo>=</mo><mn>0</mn></mrow></math></div></div>
+<div class="proof-path real-path">
+<div id="t-1" class="reveal-group" data-open="false"><div class="proof-line "><div class="line-caption">הצבה</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>=</mo><mi mathvariant="normal">t</mi></mrow></math></div></div><div class="proof-line "><div class="line-caption">המשוואה הריבועית</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">t</mi></mrow><mn>2</mn></msup><mo>+</mo><mn>6</mn><mi mathvariant="normal">t</mi><mo>−</mo><mn>16</mn><mo>=</mo><mn>0</mn></mrow></math></div></div></div>
+<div id="t-2" class="reveal-group" data-open="false"><div class="proof-line "><div class="line-caption">מחשבים את הביטוי שבתוך השורש</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mn>6</mn></mrow><mn>2</mn></msup><mo>−</mo><mn>4</mn><mo>·</mo><mn>1</mn><mo>·</mo><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mrow><mo>−</mo><mn>16</mn></mrow><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>100</mn></mrow></math></div></div><div class="proof-line long-proof"><div class="line-caption">מציבים בנוסחת השורשים</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">t</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mn>6</mn><mo>±</mo><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>100</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow><mrow><mn>2</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mo>−</mo><mn>6</mn><mo>±</mo><mn>10</mn></mrow><mrow><mn>2</mn></mrow></mfrac></mrow></math></div></div></div>
+<div id="t-3" class="reveal-group" data-open="false"><div class="t-results"><div class="eq-card accepted"><div class="eq-label">ערך ראשון</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">t</mi><mo>=</mo><mn>2</mn></mrow></math></div></div><div class="eq-card rejected"><div class="eq-label">ערך שני</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">t</mi><mo>=</mo><mo>−</mo><mn>8</mn></mrow></math></div></div></div><div class="proof-line "><div class="line-caption">חוזרים למשתנה המקורי</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>=</mo><mn>2</mn></mrow></math></div></div><div class="lesson-note warning-note">גם <math dir="ltr"><mrow><mi mathvariant="normal">a</mi></mrow></math> וגם <math dir="ltr"><mrow><mi mathvariant="normal">b</mi></mrow></math> חייבים להיות ממשיים. אילו <math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>=</mo><mo>−</mo><mn>8</mn></mrow></math> היינו מקבלים ערך שאינו ממשי. ריבוע של מספר ממשי אינו שלילי, ולכן פוסלים ערך זה.</div></div>
+</div>
+<div class="actions"><button class="btn " id="t-next" type="button">הציבו משתנה חדש</button></div>
+</section>
+<section class="hv-step roots-6" data-title="שני שורשים"><h2>מוצאים את שני השורשים</h2>
+<p>מצאנו את ריבוע המקדם המדומה. נוציא שורש ריבועי ונקבל שני ערכים. לכל ערך נחשב את המקדם הממשי בעזרת המשוואה השנייה.</p>
+<div class="two-origin"><div class="eq-card real-path"><div class="eq-label">מהפתרון הקודם</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>=</mo><mn>2</mn></mrow></math></div></div><div class="eq-card imag-path"><div class="eq-label">ממשוואה II</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">a</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mn>4</mn></mrow><mrow><mi mathvariant="normal">b</mi></mrow></mfrac></mrow></math></div></div></div>
+<div class="branch-origin"><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">b</mi><mo>=</mo><mo>±</mo><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow></math></div></div>
+<div class="branch-layout">
+<div class="branch"><div class="branch-start real-path"><div class="eq-label">אפשרות 1</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">b</mi><mo>=</mo><mo>−</mo><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow></math></div></div>
+<div id="branch-1" class="reveal-group" data-open="false"><div class="branch-work imag-path"><div class="proof-line "><div class="line-caption">מציבים במשוואה II ומפשטים</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">a</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mn>4</mn></mrow><mrow><mo>−</mo><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>4</mn><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow><mrow><mn>2</mn></mrow></mfrac><mo>=</mo><mn>2</mn><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow></math></div></div></div><div class="branch-result"><div class="proof-line "><div class="line-caption">שורש ראשון</div><div class="mathline"><math dir="ltr"><mrow><mn>2</mn><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow><mo>−</mo><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow><mi mathvariant="normal">i</mi></mrow></math></div></div></div></div>
+<button class="btn branch-btn" id="branch-btn-1" type="button">חשבו את המקדם הממשי</button></div>
+<div class="branch"><div class="branch-start real-path"><div class="eq-label">אפשרות 2</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">b</mi><mo>=</mo><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow></math></div></div>
+<div id="branch-2" class="reveal-group" data-open="false"><div class="branch-work imag-path"><div class="proof-line "><div class="line-caption">מציבים במשוואה II ומפשטים</div><div class="mathline"><math dir="ltr"><mrow><mi mathvariant="normal">a</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mn>4</mn></mrow><mrow><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow></mfrac><mo>=</mo><mfrac><mrow><mo>−</mo><mn>4</mn><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow><mrow><mn>2</mn></mrow></mfrac><mo>=</mo><mo>−</mo><mn>2</mn><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow></math></div></div></div><div class="branch-result"><div class="proof-line "><div class="line-caption">שורש שני</div><div class="mathline"><math dir="ltr"><mrow><mo>−</mo><mn>2</mn><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow><mo>+</mo><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow><mi mathvariant="normal">i</mi></mrow></math></div></div></div></div>
+<button class="btn branch-btn" id="branch-btn-2" type="button">חשבו את המקדם הממשי</button></div>
+</div>
+<div id="branch-done" class="reveal-group" data-open="false"><div class="lesson-note ok-note">כאשר מחליפים את הסימן של המקדם המדומה, גם המקדם הממשי מחליף סימן. שני השורשים הם מספרים נגדיים.</div><div class="eq-label">שני השורשים יחד</div><div class="mathline prominent"><math dir="ltr"><mrow><mo>±</mo><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mrow><mn>2</mn><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow><mo>−</mo><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow><mi mathvariant="normal">i</mi></mrow><mo fence="true" form="postfix" stretchy="true">)</mo></mrow></mrow></math></div></div>
+</section>
+<section class="hv-step roots-7" data-title="הכנה למשוואות"><h2>למה חשוב לדעת להוציא שורש מרוכב?</h2>
+<p>מצאנו שני שורשים באמצעות השוואת חלקים, הצבה ופתרון משוואה ריבועית.</p>
+<div class="summary-pair"><div class="eq-label">שני השורשים של <math dir="ltr"><mrow><mn>6</mn><mo>−</mo><mn>8</mn><mi mathvariant="normal">i</mi></mrow></math></div><div class="mathline prominent"><math dir="ltr"><mrow><mo>±</mo><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mrow><mn>2</mn><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow><mo>−</mo><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><mn>2</mn><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow><mi mathvariant="normal">i</mi></mrow><mo fence="true" form="postfix" stretchy="true">)</mo></mrow></mrow></math></div></div>
+<p>בשיעורון הבא נפתור משוואות ריבועיות במספרים מרוכבים בעזרת נוסחת השורשים.</p>
+<div class="formula-focus"><div class="eq-label">נוסחת השורשים</div><div class="formula-condition"><math dir="ltr"><mrow><mi mathvariant="normal">a</mi><msup><mrow><mi mathvariant="normal">z</mi></mrow><mn>2</mn></msup><mo>+</mo><mi mathvariant="normal">b</mi><mi mathvariant="normal">z</mi><mo>+</mo><mi mathvariant="normal">c</mi><mo>=</mo><mn>0</mn></mrow></math><span>כאשר</span><math dir="ltr"><mrow><mi mathvariant="normal">a</mi><mo>≠</mo><mn>0</mn></mrow></math></div>
+<div class="mathline prominent"><math dir="ltr"><mrow><mi mathvariant="normal">z</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mi mathvariant="normal">b</mi><mo>±</mo><mrow class="radical-unit"><mspace width=".075em"/><msqrt class="spaced-root"><mrow><mspace width=".12em" height=".94em" depth=".055em"/><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi><mspace width=".16em"/></mrow></msqrt><mspace width=".08em"/></mrow></mrow><mrow><mn>2</mn><mi mathvariant="normal">a</mi></mrow></mfrac></mrow></math></div>
+<div class="formula-key"><div class="real-path"><div class="eq-label">הביטוי שמתחת לשורש</div><div class="mathline"><math dir="ltr"><mrow><msup><mrow><mi mathvariant="normal">b</mi></mrow><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow></math></div></div><div class="imag-path"><div class="eq-label">שני הסימנים</div><div class="mathline"><math dir="ltr"><mrow><mo>±</mo></mrow></math></div></div></div></div>
+<p>מספיק לחשב שורש אחד של הביטוי. סימני הפלוס והמינוס מאפשרים להציב את שני השורשים הנגדיים.</p>
+<div class="lesson-note ok-note">אם הביטוי שמתחת לשורש שווה לאפס, יש שורש אחד בלבד.</div>
+</section>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id),on=(id,event,fn)=>$(id).addEventListener(event,fn),NS='http://www.w3.org/1998/Math/MathML';
+function el(t,x){const e=document.createElementNS(NS,t);if(x!==undefined)e.textContent=String(x);return e;}
+const mi=x=>el('mi',x),mn=x=>el('mn',x),mo=x=>el('mo',x);
+function num(x){return x<0?[mo('−'),mn(-x)]:[mn(x)];}
+function z(a,b){const p=[];if(a||!b)p.push(...num(a));if(b){if(a)p.push(mo(b<0?'−':'+'));else if(b<0)p.push(mo('−'));if(Math.abs(b)!==1)p.push(mn(Math.abs(b)));p.push(mi('i'));}return p;}
+function row(p){const r=el('mrow');r.append(...p);return r;}
+function par(p){return [mo('('),...p,mo(')')];}
+function abs(p){return [mo('|'),...p,mo('|')];}
+function pow(p,k=2){const x=el('msup');x.append(row(p),mn(k));return x;}
+function sqrt(p){const x=el('msqrt');x.append(row(p));return x;}
+function frac(a,b){const f=el('mfrac');f.append(row(a),row(b));return f;}
+function show(id,p){const m=el('math');m.setAttribute('dir','ltr');m.append(row(p));$(id).replaceChildren(m);}
+function msg(id,s,state=''){const e=$(id);e.textContent=s;e.dataset.state=state;}
+function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
+function integer(id){const s=$(id).value.trim().replace(/−/g,'-');return /^[+-]?\d+$/.test(s)&&Number.isSafeInteger(Number(s))?Number(s):null;}
+function mark(id,state){const e=$(id);e.dataset.state=state;e.setAttribute('aria-pressed',String(!!state));}
+
+// All mathematical steps are written in the document as MathML.
+// Reveal only the relevant blocks; nothing previously revealed is replaced.
+function reveal(id){
+ const e=$(id);
+ if(e.getAttribute('data-open')==='true')return;
+ e.setAttribute('data-open','true');
+ flash(id);
+}
+function fitStage(){
+ if(window.HevantiStage && typeof window.HevantiStage.refit==='function')window.HevantiStage.refit();
+}
+function sequence(buttonId,steps){
+ let index=0;
+ const btn=$(buttonId);
+ on(buttonId,'click',()=>{
+  if(index>=steps.length)return;
+  const [ids,next]=steps[index++];
+  ids.forEach(reveal);
+  btn.textContent=next;
+  if(index===steps.length)btn.disabled=true;
+  fitStage();
+ });
+}
+sequence('start-next',[[['start-square'],'המשוואה התקבלה']]);
+sequence('expand-next',[
+ [['expand-1'],'הציבו את ריבוע היחידה המדומה'],
+ [['expand-2'],'סדרו ממשי ומדומה'],
+ [['expand-3'],'פתיחת הסוגריים הושלמה']
+]);
+sequence('compare-next',[
+ [['compare-real'],'השוו את החלקים המדומים'],
+ [['compare-imag','compare-done'],'מערכת המשוואות התקבלה']
+]);
+sequence('sub-next',[
+ [['sub-1'],'הציבו במשוואה הראשונה'],
+ [['sub-2'],'כפלו בריבוע וסדרו'],
+ [['sub-3'],'המשוואה במשתנה אחד מוכנה']
+]);
+sequence('t-next',[
+ [['t-1'],'הפעילו את נוסחת השורשים'],
+ [['t-2'],'חשבו את הערכים ובדקו אותם'],
+ [['t-3'],'הפתרון הריבועי הושלם']
+]);
+const branches=new Set();
+for(const k of [1,2])on('branch-btn-'+k,'click',()=>{
+ if(branches.has(k))return;
+ reveal('branch-'+k);branches.add(k);
+ $('branch-btn-'+k).textContent='השורש נמצא';
+ $('branch-btn-'+k).disabled=true;
+ if(branches.size===2)reveal('branch-done');
+ fitStage();
+});
+
+})();
+</script>
+</body>
+</html>
