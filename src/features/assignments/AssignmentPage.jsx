@@ -1,17 +1,18 @@
-import { useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { Check, ChevronDown, Copy, Lock, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
+import { Check, ChevronDown, Copy, Lightbulb, LightbulbOff, Lock, LockOpen, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
 import { DragHandle, arrayMove, useDragSort, usePendingOrder } from '../../components/ui/DragSort';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
 import Badge from '../../components/ui/Badge';
-import Select from '../../components/ui/Select';
 import TextField from '../../components/ui/TextField';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import MarkdownField from '../../components/markdown/MarkdownField';
+import Markdown from '../../components/markdown/Markdown';
+import ActionMenu from '../../components/ui/ActionMenu';
 import ProgressPanel from './ProgressPanel';
 import QuestionPicker from './QuestionPicker';
 import CloneAssignmentDialog from './CloneAssignmentDialog';
@@ -30,7 +31,7 @@ import { unitHue } from '../../lib/topicColors';
 import { useTooltip } from '../../components/ui/Tooltip';
 import { BlockersPanel, LanguagePanel } from './LanguagePanels';
 import { useAsync } from '../../lib/useAsync';
-import { structureQuestions, unitLabel } from '../../lib/questionParts';
+import { partLetter, partName, structureQuestions, unitLabel } from '../../lib/questionParts';
 import { assignmentLabels as AL, assignments as t, common, errors, languages as langNames, nav } from '../../i18n/he';
 import styles from './assignments.module.css';
 import Notice from '../../components/ui/Notice';
@@ -42,7 +43,6 @@ const toLocalInput = (iso) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 const fromLocalInput = (s) => (s ? new Date(s).toISOString() : null);
-const toOptions = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
 
 export default function AssignmentPage() {
   const { assignmentId } = useParams();
@@ -336,12 +336,19 @@ function QuestionsPanel({ assignment, items, onChanged }) {
                 )}
               </div>
               {bankChanged && <p className={styles.note}>{t.bankChanged}</p>}
-              <div className={styles.policies}>
-                <Select label={`${t.hints} (${t.hintsCount(hintCount)})`} value={x.hint_policy} options={toOptions(AL.hintPolicy)}
-                  disabled={busy || hintCount === 0} onChange={(e) => setPolicy({ hint_policy: e.target.value })} />
-                <Select label={t.solution} value={x.solution_policy} options={toOptions(AL.solutionPolicy)} disabled={busy}
-                  onChange={(e) => setPolicy({ solution_policy: e.target.value })} />
-              </div>
+              <QuestionBody stem={isDraft ? x.question?.body_md : x.body_md} title={title}
+                parts={isDraft ? [...(x.question?.question_parts ?? [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).map((p, j) => ({ key: j, name: (p.label ?? '').trim() || partLetter(j), body_md: p.body_md }))
+                  : parts.map((p, j) => ({ key: p.id, name: partName(p, j), body_md: p.body_md }))}>
+                <PolicyChip kind="hint" off={hintCount === 0 || x.hint_policy === 'locked'} count={hintCount}
+                  label={hintCount === 0 ? `${t.hints}: ${t.hintsCount(0)}` : `${t.hints} (${t.hintsCount(hintCount)}): ${AL.hintPolicy[x.hint_policy] ?? ''}`}
+                  heading={`${t.hints} (${t.hintsCount(hintCount)})`} disabled={busy || hintCount === 0}
+                  items={Object.entries(AL.hintPolicy).map(([v, l]) => ({ label: l, checked: x.hint_policy === v,
+                    onSelect: () => { if (x.hint_policy !== v) setPolicy({ hint_policy: v }); } }))} />
+                <PolicyChip kind="solution" off={x.solution_policy === 'locked'}
+                  label={`${t.solution}: ${AL.solutionPolicy[x.solution_policy] ?? ''}`} heading={t.solution} disabled={busy}
+                  items={Object.entries(AL.solutionPolicy).map(([v, l]) => ({ label: l, checked: x.solution_policy === v,
+                    onSelect: () => { if (x.solution_policy !== v) setPolicy({ solution_policy: v }); } }))} />
+              </QuestionBody>
             </li>
           );
         })}
@@ -354,6 +361,71 @@ function QuestionsPanel({ assignment, items, onChanged }) {
           onClose={(added) => { setPicking(false); if (added) onChanged(); }} />
       )}
     </section>
+  );
+}
+
+// The question text under its title (rendered Markdown + math, as in the question picker): the start of it, with a quiet
+// "show more / less" only when it is longer than the clamp. `children` (the hint and solution controls) sit on the same row.
+function QuestionBody({ stem, parts, title, children }) {
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  const box = useRef(null);
+  const id = useId();
+  const hasText = Boolean((stem ?? '').trim()) || parts.some((p) => (p.body_md ?? '').trim());
+  useLayoutEffect(() => {
+    const el = box.current; if (!el) return undefined;
+    const check = () => setLong(el.scrollHeight > el.clientHeight + 2);
+    check();
+    if (typeof ResizeObserver !== 'function') return undefined;
+    const ro = new ResizeObserver(check); ro.observe(el);
+    return () => ro.disconnect();
+  }, [stem, parts.length]);
+  return (
+    <>
+      {hasText && (
+        <div ref={box} id={id} className={styles.qBody} data-expanded={open || undefined} data-long={long || undefined}>
+          {(stem ?? '').trim() && <Markdown>{stem}</Markdown>}
+          {parts.map((p) => (
+            <div key={p.key} className={styles.qPart}>
+              <span className={styles.qPartName}>{t.partN(p.name)}</span>
+              <Markdown>{p.body_md ?? ''}</Markdown>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className={styles.qFoot}>
+        {hasText && (long || open) && (
+          <button type="button" className={styles.qMore} aria-expanded={open} aria-controls={id}
+            aria-label={`${open ? t.showLess : t.showMore}: ${title ?? ''}`} onClick={() => setOpen((o) => !o)}>
+            {open ? t.showLess : t.showMore}<ChevronDown size={15} aria-hidden="true" className={styles.qMoreCaret} />
+          </button>
+        )}
+        <span className={styles.qControls}>{children}</span>
+      </div>
+    </>
+  );
+}
+
+// A small pastel control (icon + little arrow) that opens the policy list. The icon shows the state at a glance:
+// a light bulb for hints (off when locked or none), an open lock for a solution that opens after submission (closed when locked).
+const POLICY_ICONS = { hint: [Lightbulb, LightbulbOff], solution: [LockOpen, Lock] };
+function PolicyChip({ kind, off, count, label, heading, items, disabled }) {
+  const Icon = POLICY_ICONS[kind][off ? 1 : 0];
+  return (
+    <ActionMenu label={label} heading={heading} items={items}
+      trigger={(props) => <PolicyChipButton {...props} kind={kind} off={off} count={count} label={label} disabled={disabled} icon={Icon} />} />
+  );
+}
+function PolicyChipButton({ icon: Icon, kind, off, count, label, disabled, onClick, ...aria }) {
+  const tip = useTooltip(label, { disabled, rest: { onClick } });
+  return (
+    <button type="button" className={styles.policyChip} data-kind={kind} data-off={off || undefined} aria-label={label} disabled={disabled}
+      {...aria} {...tip.triggerProps}>
+      <Icon size={16} aria-hidden="true" />
+      {count > 0 && <span className={styles.policyCount} aria-hidden="true">{count}</span>}
+      <ChevronDown size={13} aria-hidden="true" className={styles.policyCaret} />
+      {tip.node}
+    </button>
   );
 }
 

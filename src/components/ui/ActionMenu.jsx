@@ -8,7 +8,9 @@ import styles from './ActionMenu.module.css';
 // items: [{ label, icon, onSelect, danger?, disabled?, checked? }]. Sensitive items keep their own confirmation dialogs.
 // `icon` replaces the default "more" trigger (e.g. a choice menu whose icon shows the current value);
 // items with `checked` (true/false) are a single-choice list (menuitemradio).
-export default function ActionMenu({ items, label, icon = MoreHorizontal }) {
+// `trigger` (optional) renders a custom trigger: trigger({ 'aria-haspopup', 'aria-expanded', 'aria-controls', onClick })
+// must return a <button> that spreads those props. `heading` (optional) is a quiet caption at the top of the list.
+export default function ActionMenu({ items, label, icon = MoreHorizontal, trigger, heading }) {
   const [open, setOpen] = useState(false);
   // closing keeps the list mounted for one short fade; while it fades it is hidden from assistive tech and cannot take focus
   const [leaving, setLeaving] = useState(false);
@@ -75,13 +77,17 @@ export default function ActionMenu({ items, label, icon = MoreHorizontal }) {
 
   return (
     <div className={styles.root} ref={root}>
-      <IconButton icon={icon} label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
-        onClick={() => { setHost(root.current?.closest('dialog[open]') ?? document.body); setOpen((o) => !o); }} />
+      {(() => {
+        const props = { 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-controls': open ? id : undefined,
+          onClick: () => { setHost(root.current?.closest('dialog[open]') ?? document.body); setOpen((o) => !o); } };
+        return trigger ? trigger(props) : <IconButton icon={icon} label={label} {...props} />;
+      })()}
       {(open || leaving) && host && createPortal(
         <ul ref={list} id={open ? id : undefined} role="menu" aria-label={label}
           className={`${styles.menu} ${place?.up ? styles.up : ''} ${open ? 'motion-pop-in' : 'motion-pop-out'}`}
           style={place ? { left: place.left, top: place.top } : undefined}
           aria-hidden={open ? undefined : 'true'} inert={open ? undefined : ''}>
+          {heading && <li role="presentation" className={styles.heading}>{heading}</li>}
           {items.map(({ label: l, icon: Icon, onSelect, danger, disabled, checked }) => (
             <li key={l} role="none">
               <button type="button" role={checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={checked}

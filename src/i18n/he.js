@@ -878,6 +878,9 @@ export const assignments = {
   hints: 'רמזים',
   solution: 'פתרון',
   hintsCount: (n) => (n === 0 ? 'אין רמזים' : n === 1 ? 'רמז אחד' : `${n} רמזים`),
+  showMore: 'הצג יותר',
+  showLess: 'הצג פחות',
+  partN: (name) => `סעיף ${name}`,
   bankChanged: 'השאלה עודכנה במאגר אחרי הפרסום. במטלה מוצגת הגרסה שפורסמה.',
   bankDraftWarning: 'השאלה מסומנת במאגר כטיוטה.',
   // students
