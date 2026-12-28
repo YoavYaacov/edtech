@@ -17,7 +17,7 @@ import AnswerView from './AnswerView';
 import { useAsync } from '../../lib/useAsync';
 import { submitQuestions } from './submitFlow';
 import { useAutosave } from './useAutosave';
-import { fetchHints, fetchSolution, fetchWorkspace, recordAnswerActivity, revealHint, revealSolution, saveAnswer, submitAnswer, submitAssignmentRpc } from './workspaceApi';
+import { fetchHints, fetchSolution, fetchWorkspace, recordAnswerActivity, recordAnswerSnapshot, revealHint, revealSolution, saveAnswer, submitAnswer, submitAssignmentRpc } from './workspaceApi';
 import { useAnswerActivity } from './useAnswerActivity';
 import { FinalAnswerPanel, ProgressReporter, RevealButton } from './Aids';
 import { askLabel, hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAssignmentSubmit, visibilityMet } from './aids';
@@ -457,7 +457,10 @@ export function AnswerEditor({ aq, course, answer, closed, review, onChange, onS
     onSaved: (v) => onSaved(v),
   });
 
-  const { onPaste: onActivityPaste, flush: flushActivity } = useAnswerActivity({ aqId: aq.id, enabled: !readOnly, report: recordAnswerActivity });
+  const { onPaste: onActivityPaste, flush: flushActivity } = useAnswerActivity({
+    aqId: aq.id, enabled: !readOnly, report: recordAnswerActivity, snapshot: recordAnswerSnapshot,
+    value, questionText: `${aq.body_md ?? ''}\n${aq.starter_code ?? ''}`,
+  });
 
   // the assignment-level submit action can flush this question's latest
   // keystrokes before submitting it (Round 6, section B). The activity counters go out first (best effort);

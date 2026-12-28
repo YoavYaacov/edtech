@@ -74,12 +74,18 @@ export async function fetchWorkspace(assignmentId) {
 
 export const saveAnswer = (aqId, content) =>
   supabase.rpc('save_answer', { p_assignment_question_id: aqId, p_content: content });
-// M15: work-process counters (numbers only, never content). See useAnswerActivity.
-export const recordAnswerActivity = ({ aqId, opened, active, pastes, chars, max }) =>
-  supabase.rpc('record_answer_activity', {
+// M15 + M18: work-process counters (numbers only, never content). See useAnswerActivity.
+export const recordAnswerActivity = ({ aqId, opened, active, pastes, chars, max, typed = 0, q = 0, app = 0, ec = 0, ech = 0, emax = 0, kept = null, rc = 0, rmax = 0 }) =>
+  supabase.rpc('record_answer_activity_v2', {
     p_assignment_question_id: aqId, p_opened: !!opened, p_active_seconds: Math.round(active),
     p_paste_count: pastes, p_pasted_chars: chars, p_max_paste_chars: max,
+    p_typed_chars: Math.round(typed), p_q_paste_chars: q, p_app_paste_chars: app,
+    p_ext_paste_count: ec, p_ext_pasted_chars: ech, p_ext_max_paste_chars: emax,
+    p_ext_kept_chars: kept, p_return_paste_count: rc, p_return_paste_max_chars: rmax,
   });
+// M18: the answer text over time, for the teacher's replay (the server keeps at most one every 20 s, only on change).
+export const recordAnswerSnapshot = ({ aqId, content }) =>
+  supabase.rpc('record_answer_snapshot', { p_assignment_question_id: aqId, p_content: content });
 export const submitAnswer = (aqId) => supabase.rpc('submit_answer', { p_assignment_question_id: aqId });
 export const revealHint = (aqId) => supabase.rpc('reveal_hint', { p_assignment_question_id: aqId });
 export const revealSolution = (aqId) => supabase.rpc('reveal_solution', { p_assignment_question_id: aqId });

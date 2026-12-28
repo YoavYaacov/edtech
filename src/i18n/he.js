@@ -1248,6 +1248,33 @@ export const answerActivity = {
   earlier: 'כולל ניסיונות קודמים',
 };
 
+// M18: teacher-only AI-use signals (seven tools, no AI call). Never shown to students.
+export const aiSignalsText = {
+  levels: { low: 'נמוכה', medium: 'בינונית', high: 'גבוהה' },
+  chip: (level, n) => `סימני AI: ${level}${n ? ` · ${n}` : ''}`,
+  chipTip: 'לחיצה מציגה את הסימנים ואת מה שנראה תקין',
+  summary: (level, count, total) => `סימני AI במטלה: ${level}${count > 1 ? ` (${count} מתוך ${total} שאלות)` : ''}`,
+  summaryTip: 'הרמה הגבוהה ביותר מבין התשובות של התלמיד במטלה',
+  questionDot: (level) => `סימני AI: ${level}`,
+  title: 'סימנים לשימוש ב־AI',
+  none: 'לא נמצאו סימנים.',
+  legitTitle: 'נראה תקין',
+  numbers: ({ typed, q, app, ext }) => [`הוקלדו ${typed}`, q ? `מהשאלה ${q}` : null, app ? `מתוך האתר ${app}` : null, `מבחוץ ${ext}`].filter(Boolean).join(' · ') + ' תווים',
+  families: { process: 'הדבקה', time: 'זמן', style: 'סגנון', similar: 'דמיון', growth: 'התפתחות' },
+  note: 'רמז לבדיקה שלך, לא הוכחה. "גבוהה" רק כששלושה סוגי סימנים מסכימים. התלמיד לא רואה את זה.',
+  replay: 'שחזור כתיבת התשובה',
+  replayStep: (i, n) => `שלב ${i} מתוך ${n}`,
+  replayStart: 'התחלה',
+  replayFinal: 'ההגשה',
+  replayDelta: (d) => (d > 0 ? `+${d} תווים` : d < 0 ? `${d} תווים` : 'ללא שינוי'),
+  play: 'הפעלה',
+  pause: 'עצירה',
+  prev: 'שלב קודם',
+  next: 'שלב הבא',
+  close: 'סגירה',
+  noReplay: 'אין עדיין תמונות מצב לתשובה הזו (נאספות מהעדכון ואילך).',
+};
+
 // ---------------------------------------------------------------------
 // Phase 4 step 4 + UX fixes — queue, release, return, bulk release
 // ---------------------------------------------------------------------

@@ -116,6 +116,7 @@ codeLang:Object.freeze({get:function(){return CL;},set:function(v){if(v!=='java'
 done:function(){post({type:'done'});},
 viewportHeight:function(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hv-vh'))||INIT.vh;},\ndisplay:Object.freeze({get:function(){return clone(cur);},onChange:function(f){if(typeof f==='function')subs.push(f);}})});
 window.addEventListener('message',function(e){var d=e.data;if(!(e.source===P&&d&&d.hevanti===1&&d.token===INIT.token))return;if(d.type==='viewport'&&typeof d.vh==='number')setVh(d.vh);else if(d.type==='display'&&INIT.display)applyDisplay(d.value);});
+document.addEventListener('copy',function(){try{var t=String(window.getSelection()||'');if(t)post({type:'copy',text:t.slice(0,20000)});}catch(x){}},true);
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a');if(!a)return;e.preventDefault();var h=a.getAttribute('href');if(h&&h.charAt(0)==='#'&&h.length>1){var el=document.getElementById(decodeURIComponent(h.slice(1)));if(el)window.Hevanti.scrollTo(el);}},true);
 var last=0,raf=0;function h(){var d=document.documentElement,b=document.body;return Math.ceil(Math.max(d.getBoundingClientRect().height,b?b.scrollHeight:0));}
 function send(){raf=0;var v=h();if(Math.abs(v-last)>=2){last=v;post({type:'height',h:v});}}
@@ -165,6 +166,8 @@ export function readFrameMessage(event, frameWindow, token) {
   if (d.type === 'scroll' && Number.isFinite(d.y)) return { type: 'scroll', y: Math.max(0, d.y) };
   if (d.type === 'codeLang' && CODE_LANGS.includes(d.value)) return { type: 'codeLang', value: d.value };
   if (d.type === 'done') return { type: 'done' };
+  // M18: what the student copied inside the lesson (only its fingerprint is kept, in this browser)
+  if (d.type === 'copy' && typeof d.text === 'string' && d.text.length <= 20000) return { type: 'copy', text: d.text };
   return null;
 }
 
