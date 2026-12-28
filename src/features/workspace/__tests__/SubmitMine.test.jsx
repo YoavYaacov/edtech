@@ -23,10 +23,11 @@ HTMLDialogElement.prototype.close ||= function () { this.open = false; };
 
 const q = (i) => ({ id: `q${i}`, position: i, title: `שאלה ${i}`, body_md: `גוף ${i}`, question_type: 'text', programming_language: null, starter_code: null, hint_count: 0, has_solution: false, has_final_answer: false });
 const ans = (i) => ({ id: `ans${i}`, assignment_question_id: `q${i}`, content: `תשובה ${i}`, status: 'draft', draft_saved_at: null, submitted_at: null });
-const ws = (answers) => ({ data: { assignment: { id: 'a1', title: 'מטלה', instructions_md: '', status: 'published', due_at: null, course_id: 'c1', course: { title: 'מדעי המחשב', programming_language: 'java' },
+const marks = (...ids) => ids.map((i) => ({ assignment_question_id: `q${i}`, state: 'solved' }));
+const ws = (answers, progress = marks(1, 2)) => ({ data: { assignment: { id: 'a1', title: 'מטלה', instructions_md: '', status: 'published', due_at: null, course_id: 'c1', course: { title: 'מדעי המחשב', programming_language: 'java' },
   kind: 'submission', response_mode: 'full_solution', submission_required: true, hints_enabled: false, hints_staged: true,
   answer_visibility: 'after_submission', solution_visibility: 'after_submission', tracking_level: 'full', allow_late_submission: true },
-  questions: [q(1), q(2)], answers, hints: [], solutions: [], finals: [], progress: [], mySubmittedAt: null, submissions: [] }, error: null });
+  questions: [q(1), q(2)], answers, hints: [], solutions: [], finals: [], progress, mySubmittedAt: null, submissions: [] }, error: null });
 const mount = () => render(<MemoryRouter initialEntries={['/student/assignments/a1']}><Routes><Route path="/student/assignments/:assignmentId" element={<WorkspacePage />} /></Routes></MemoryRouter>);
 const dock = () => screen.getByRole('region', { name: 'ניווט בין השאלות והגשה' });
 
@@ -57,5 +58,27 @@ describe('submission assignment: "הגשת המטלה"', () => {
     expect(api.calls).toEqual([]);
     fireEvent.click(within(dialog).getByRole('button', { name: 'הגשת המטלה' }));
     await waitFor(() => expect(api.calls).toEqual(['answer:q1', 'assignment:a1:true']));
+  });
+
+  it('stays closed until every question is marked, and the missing numbers jump to the question', async () => {
+    api.next = async () => ws([ans(1), ans(2)], marks(1));
+    mount();
+    const btn = await waitFor(() => within(dock()).getByRole('button', { name: 'הגשת המטלה' }));
+    expect(btn.disabled).toBe(true);
+    const chip = within(dock()).getByRole('button', { name: 'שאלה 2: עוד לא סומן. מעבר לשאלה' });
+    expect(within(dock()).queryByRole('button', { name: /שאלה 1: עוד לא סומן/ })).toBeNull();
+    fireEvent.click(btn);
+    expect(api.calls).toEqual([]);
+    fireEvent.click(chip);
+    expect(await screen.findByText('שאלה 2 מתוך 2', { selector: 'p' })).toBeTruthy();
+  });
+
+  it('the server refusal "unmarked" is explained, not a generic error', async () => {
+    const { submitAssignmentRpc } = await import('../workspaceApi');
+    submitAssignmentRpc.mockImplementationOnce(async () => ({ data: { ok: false, reason: 'unmarked', unmarked: 1 }, error: null }));
+    api.next = async () => ws([ans(1), ans(2)]);
+    mount();
+    fireEvent.click(await waitFor(() => within(dock()).getByRole('button', { name: 'הגשת המטלה' })));
+    expect(await screen.findByText(/כדי להגיש, צריך לסמן בכל שאלה/, { selector: 'p' })).toBeTruthy();
   });
 });

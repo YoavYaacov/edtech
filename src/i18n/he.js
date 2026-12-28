@@ -1062,6 +1062,11 @@ export const workspace = {
   submitMineBody: 'אחרי ההגשה לא ניתן לערוך. אפשר להגיש גם אם לא סיימתם.',
   submitPartialBody: (done, total) => `ענית על ${done} מתוך ${total} שאלות. להגיש בכל זאת?`,
   submittedMine: 'המטלה הוגשה',
+  // M17: no submission before every question (every part) carries a mark
+  submitNeedMarks: (ask) => `כדי להגיש, צריך לסמן בכל שאלה: פתרתי, ויתרתי או ${ask}.`,
+  unmarkedLead: 'חסר סימון:',
+  unmarkedLeadShort: 'חסר:',
+  unmarkedChip: (label) => `שאלה ${label}: עוד לא סומן. מעבר לשאלה`,
   solutionAfterSubmit: 'הפתרון ייפתח אחרי שתגישו את התשובה.',
   solutionLocked: 'הפתרון ייפתח על ידי המורה.',
   explanation: 'הסבר',

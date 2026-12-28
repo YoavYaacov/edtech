@@ -20,12 +20,12 @@ import { useAutosave } from './useAutosave';
 import { fetchHints, fetchSolution, fetchWorkspace, recordAnswerActivity, revealHint, revealSolution, saveAnswer, submitAnswer, submitAssignmentRpc } from './workspaceApi';
 import { useAnswerActivity } from './useAnswerActivity';
 import { FinalAnswerPanel, ProgressReporter } from './Aids';
-import { hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAssignmentSubmit, visibilityMet } from './aids';
+import { askLabel, hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAssignmentSubmit, visibilityMet } from './aids';
 import { errors, formatDateTime, formatTime, languages, questionLabels as L, studentFeedback as sf, verdictLabels, workspace as t } from '../../i18n/he';
 import { VERDICTS } from '../review/VerdictPicker';
 import styles from './workspace.module.css';
 import { scrollToY } from '../../lib/scrollRoot';
-import { structureQuestions } from '../../lib/questionParts';
+import { structureQuestions, unitLabel } from '../../lib/questionParts';
 
 const answerState = (a) => (!a ? 'none' : a.status === 'submitted' ? 'submitted' : 'draft');
 
@@ -119,6 +119,10 @@ function WorkspaceView({ data }) {
   const metState = { assignmentSubmitted: !!mySubmittedAt, questionSubmitted: answers[aq?.id]?.status === 'submitted', solved: progress[aq?.id] === 'solved' };
   const unitTotal = questions.length;
   const submittedCount = questions.filter((q) => answers[q.id]?.status === 'submitted').length;
+  // M17: an assignment submitted as a whole waits until every unit (question, or each part) carries a mark:
+  // solved / gave up / ask the teacher. The server refuses too (reason 'unmarked'); this only explains it first.
+  const unmarked = assignmentSubmit && newModel ? questions.filter((u) => !progress[u.id]) : [];
+  const needMarksText = t.submitNeedMarks(askLabel(data.teacherName ?? null));
   // Round 6 Production fix (section 5): the two prev/next buttons below (only
   // those two — the stepper's own question buttons keep their scroll
   // position) scroll back to the top after navigating, matching the
@@ -178,6 +182,7 @@ function WorkspaceView({ data }) {
   // "submission" assignment: submit_assignment only stamps submitted_at and then locks the questions.
   async function doSubmitMine(confirmPartial) {
     setSubmitFlash('');
+    if (unmarked.length) return setSubmitFlash(needMarksText);
     for (const q of questions) await flushRefs.current[q.id]?.();
     const isDone = (q) => answers[q.id]?.status === 'submitted' || isQuestionAnswered(q, answers[q.id]);
     const answered = questions.filter(isDone).length;
@@ -196,6 +201,7 @@ function WorkspaceView({ data }) {
     if (err) return setSubmitFlash(errors.generic);
     if (r?.ok) { setMySubmittedAt(r.submitted_at ?? new Date().toISOString()); return setSubmitFlash(t.submittedMine); }
     if (r?.reason === 'partial_needs_confirm') return setPartial({ answered: r.answered, total: r.total });
+    if (r?.reason === 'unmarked') return setSubmitFlash(needMarksText);
     setSubmitFlash(r?.reason === 'closed' ? t.closedForWork : errors.generic);
   }
 
@@ -371,7 +377,24 @@ function WorkspaceView({ data }) {
               {mySubmittedAt ? (
                 <span className={styles.readyOk} role="status"><CheckCircle2 size={16} aria-hidden="true" />{t.submittedMine} · {formatDateTime(mySubmittedAt)}</span>
               ) : (
-                <Button icon={Send} disabled={assignment.status === 'closed'} onClick={() => doSubmitMine(false)}>{t.submitMine}</Button>
+                <>
+                  {unmarked.length > 0 && (
+                    <span className={styles.readyNo} role="status">
+                      <span className={styles.readyLong}>{t.unmarkedLead}</span><span className={styles.readyShort} aria-hidden="true">{t.unmarkedLeadShort}</span>
+                      <span className={styles.unmarkedChips}>
+                        {unmarked.slice(0, 4).map((u) => (
+                          <button key={u.id} type="button" className={styles.unmarkedChip} title={t.unmarkedChip(unitLabel(u))}
+                            aria-label={t.unmarkedChip(unitLabel(u))} onClick={() => goUnit(questions.indexOf(u))}>{unitLabel(u)}</button>
+                        ))}
+                        {unmarked.length > 4 && <span className={styles.unmarkedMore} aria-hidden="true">+{unmarked.length - 4}</span>}
+                      </span>
+                      <span id="submit-need-marks" className="visually-hidden">{needMarksText}</span>
+                    </span>
+                  )}
+                  <Button icon={Send} disabled={assignment.status === 'closed' || unmarked.length > 0}
+                    title={unmarked.length ? needMarksText : undefined} aria-describedby={unmarked.length ? 'submit-need-marks' : undefined}
+                    onClick={() => doSubmitMine(false)}>{t.submitMine}</Button>
+                </>
               )}
             </div>
           )}

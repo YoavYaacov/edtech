@@ -334,6 +334,11 @@ function rpc(name, a) {
     }
     case 'submit_answer': {
       const r = db.answers.find((x) => x.assignment_question_id === a.p_assignment_question_id && x.student_id === ME);
+      const as = asgOf(a.p_assignment_question_id);   // M17: like the server, a whole-assignment submit waits for every mark
+      if (as?.kind === 'submission' && as.submission_required !== false) {
+        const qs = db.assignment_questions.filter((q) => q.assignment_id === as.id);
+        if (qs.some((q) => !qs.some((c) => c.parent_id === q.id) && !db.progress.some((x) => x.aq === q.id && x.student_id === ME))) return { ok: false, reason: 'unmarked' };
+      }
       if (!r || !String(r.content ?? '').trim()) return { ok: false, reason: 'empty' };
       if (r.status !== 'draft') return { ok: false, reason: 'already_submitted' };
       const n = db.answer_submissions.filter((x) => x.answer_id === r.id).length + 1;
@@ -361,6 +366,10 @@ function rpc(name, a) {
     }
     case 'submit_assignment': {
       const qs = db.assignment_questions.filter((q) => q.assignment_id === a.p_assignment_id);
+      // M17: every unit (question, or each part) carries the student's own mark first
+      const units = qs.filter((q) => !qs.some((c) => c.parent_id === q.id));
+      const unmarked = units.filter((q) => !db.progress.some((x) => x.aq === q.id && x.student_id === ME)).length;
+      if (unmarked) return { ok: false, reason: 'unmarked', unmarked };
       const done = qs.filter((q) => String(db.answers.find((x) => x.assignment_question_id === q.id)?.content ?? '').trim()).length;
       if (done < qs.length && !a.p_confirm_partial) return { ok: false, reason: 'partial_needs_confirm', answered: done, total: qs.length };
       db.submittedAt[a.p_assignment_id] = NOW(); return { ok: true, submitted_at: db.submittedAt[a.p_assignment_id], answered: done, total: qs.length };
