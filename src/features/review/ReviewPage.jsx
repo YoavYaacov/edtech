@@ -234,7 +234,7 @@ function ReviewView({ data, reload, flash, setFlash }) {
                 {(() => { const Icon = STATE_ICON[st]; return <Icon size={14} aria-hidden="true" />; })()}
                 <span>{t.questionN(x.label ?? i + 1)}</span>
                 {['medium', 'high'].includes(signals.get(x.id)?.level) && (
-                  <span className={styles.aiDot} data-tone={AI_TONE[signals.get(x.id).level]} title={ais.questionDot(ais.levels[signals.get(x.id).level])} />
+                  <span className={styles.aiDot} data-tone={AI_TONE[signals.get(x.id).level]} role="img" aria-label={ais.questionDot(ais.levels[signals.get(x.id).level])} />
                 )}
               </button>
             );

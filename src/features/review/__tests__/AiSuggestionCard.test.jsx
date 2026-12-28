@@ -260,13 +260,14 @@ describe('AI-use badge (prompt v3, teacher-only)', () => {
     render(<Host spies={s} />);
     await user.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     const chip = await screen.findByTestId('ai-use-badge');
-    expect(chip).toHaveTextContent(/Gemini\u2069?: בינונית/);
+    expect(chip).toHaveAttribute('aria-label', expect.stringContaining('הערכת Gemini'));
+    expect(chip).toHaveAttribute('aria-label', expect.stringContaining('בינונית'));
     expect(chip).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('הערות באנגלית מלוטשות')).toBeNull();
     await user.click(chip);
     expect(chip).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('הערות באנגלית מלוטשות')).toBeInTheDocument();
-    expect(screen.getByText(/קורא רק את הטקסט הסופי/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /לפי הטקסט הסופי בלבד/ })).toBeInTheDocument();
     expect(s.verdict).not.toHaveBeenCalled();
     expect(s.message).not.toHaveBeenCalled();
   });
