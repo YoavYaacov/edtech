@@ -10,7 +10,7 @@ describe('AiSignals UI (M18)', () => {
   it('the chip shows the level and count; a click opens reasons, what looks fine and the counters', () => {
     render(<AiSignalsChip result={result} activity={{ typed_chars: 3, q_paste_chars: 30, app_paste_chars: 0, ext_pasted_chars: 140 }} />);
     const chip = screen.getByTestId('ai-signals-chip');
-    expect(chip).toHaveAttribute('aria-label', 'סימני AI: גבוהה · 2');
+    expect(chip).toHaveAttribute('aria-label', 'סימני העתקה: גבוהה · 2');
     expect(chip.textContent).toBe('2'); // icon + level bars + count, no words
     expect(screen.queryByTestId('ai-signals-panel')).toBeNull();
     fireEvent.click(screen.getByTestId('ai-signals-chip'));
@@ -26,7 +26,7 @@ describe('AiSignals UI (M18)', () => {
     const { container } = render(<AiSignalsChip result={null} />);
     expect(container.textContent).toBe('');
     render(<AiSummaryChip summary={{ level: 'medium', count: 1, total: 3, withSigns: 2 }} />);
-    expect(screen.getByTestId('ai-summary')).toHaveAttribute('aria-label', 'סימני AI במטלה: בינונית · ב־2 מתוך 3 תשובות');
+    expect(screen.getByTestId('ai-summary')).toHaveAttribute('aria-label', 'סימני העתקה במטלה: בינונית · ב־2 מתוך 3 תשובות');
     expect(screen.getByTestId('ai-summary').textContent).toBe('2/3');
   });
 
@@ -42,11 +42,11 @@ describe('AiSignals UI (M18)', () => {
   it('no signs: a green shield (named for screen readers), and what was not checked is listed; the panel animates out', () => {
     vi.useFakeTimers();
     render(<AiSummaryChip summary={{ level: 'low', count: 4, total: 4, withSigns: 0 }} />);
-    expect(screen.getByTestId('ai-summary')).toHaveAttribute('aria-label', 'אין סימני AI במטלה');
+    expect(screen.getByTestId('ai-summary')).toHaveAttribute('aria-label', 'אין סימני העתקה במטלה');
     expect(screen.getByTestId('ai-summary')).toHaveAttribute('data-tone', 'mint');
     render(<AiSignalsChip result={{ level: 'low', reasons: [], legit: [], notes: ['נכתבה לפני עדכון הזיהוי'] }} activity={null} />);
     const chip = screen.getByTestId('ai-signals-chip');
-    expect(chip).toHaveAttribute('aria-label', 'אין סימני AI');
+    expect(chip).toHaveAttribute('aria-label', 'אין סימני העתקה');
     expect(chip.textContent).toBe('');
     fireEvent.click(chip);
     expect(screen.getByTestId('ai-signals-panel').textContent).toContain('נכתבה לפני עדכון הזיהוי');

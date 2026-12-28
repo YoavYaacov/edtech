@@ -1249,7 +1249,7 @@ export const aiReview = {
     tip: (level) => `הערכת Gemini לשימוש ב־AI, לפי הטקסט בלבד: ${level}. לחיצה מציגה את הנימוק.`,
     title: 'הערכת Gemini (לפי הטקסט בלבד)',
     none: 'לא נמצא בטקסט משהו שנראה כמו AI.',
-    note: 'הערכת Gemini, לפי הטקסט הסופי בלבד. ההדבקות, הזמן והסגנון נמצאים בתג שליד התשובה. לא מוצג לתלמיד.',
+    note: 'הערכת Gemini, לפי הטקסט הסופי בלבד. ההדבקות, הזמן והסגנון נמצאים בתג "סימני העתקה" שליד התשובה. לא מוצג לתלמיד.',
   },
 };
 
@@ -1265,13 +1265,13 @@ export const answerActivity = {
 // M18: teacher-only AI-use signals (seven tools, no AI call). Never shown to students.
 export const aiSignalsText = {
   levels: { low: 'נמוכה', medium: 'בינונית', high: 'גבוהה' },
-  chip: (level, n) => (n ? `סימני AI: ${level} · ${n}` : 'אין סימני AI'),
+  chip: (level, n) => (n ? `סימני העתקה: ${level} · ${n}` : 'אין סימני העתקה'),
   chipTip: 'לחיצה מציגה את הסימנים, מה שנראה תקין ומה שלא נבדק',
-  summary: (level, withSigns, total) => (withSigns ? `סימני AI במטלה: ${level} · ב־${withSigns} מתוך ${total} תשובות` : 'אין סימני AI במטלה'),
+  summary: (level, withSigns, total) => (withSigns ? `סימני העתקה במטלה: ${level} · ב־${withSigns} מתוך ${total} תשובות` : 'אין סימני העתקה במטלה'),
   summaryTip: 'הרמה הגבוהה ביותר מבין התשובות שהתלמיד הגיש, וכמה מהן עם סימנים',
   notesTitle: 'לא נבדק',
-  questionDot: (level) => `סימני AI: ${level}`,
-  title: 'סימנים לשימוש ב־AI',
+  questionDot: (level) => `סימני העתקה: ${level}`,
+  title: 'סימני העתקה',
   none: 'לא נמצאו סימנים.',
   legitTitle: 'נראה תקין, לא נספר',
   counters: { typed: 'תווים שהוקלדו', q: 'תווים שהודבקו מהשאלה', app: 'תווים שהועתקו מתוך האתר', ext: 'תווים שהודבקו מבחוץ' },
