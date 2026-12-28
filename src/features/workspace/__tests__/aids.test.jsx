@@ -196,3 +196,20 @@ describe('FinalAnswerPanel after the condition is met', () => {
     expect(screen.getByRole('button', { name: /הצגת התשובה הסופית/ })).toBeTruthy();
   });
 });
+
+describe('FinalAnswerPanel lock', () => {
+  const a = { kind: 'submission', answer_visibility: 'after_submission' };
+  it('while waiting: the button carries a lock, the note is not a visible line, only its description', () => {
+    const { container, rerender } = render(<FinalAnswerPanel aq={{ id: 'q9', has_final_answer: true }} assignment={a} content={null} onRevealed={() => {}} />);
+    const b = screen.getByRole('button', { name: /הצגת התשובה הסופית/ });
+    expect(container.querySelector('p')).toBeNull();
+    const desc = document.getElementById(b.getAttribute('aria-describedby'));
+    expect(desc.textContent).toBe('ייפתח אחרי הגשת המטלה.');
+    expect(desc.hidden).toBe(true);
+    expect(b.querySelector('svg').getAttribute('class')).toMatch(/lock/);
+    rerender(<FinalAnswerPanel aq={{ id: 'q9', has_final_answer: true }} assignment={a} content={null} met onRevealed={() => {}} />);
+    const open = screen.getByRole('button', { name: /הצגת התשובה הסופית/ });
+    expect(open.getAttribute('aria-describedby')).toBeNull();
+    expect(open.querySelector('svg').getAttribute('class')).toMatch(/eye/);
+  });
+});

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CheckCircle2, CircleDashed, CircleHelp as HelpCircle, Eye, Flag, Lock } from 'lucide-react';
 import Button from '../../components/ui/Button';
+import { useTooltip } from '../../components/ui/Tooltip';
 import Markdown from '../../components/markdown/Markdown';
 import { errors, workspace as t } from '../../i18n/he';
 import { fetchFinalAnswer, reportProgress, revealAnswer } from './workspaceApi';
@@ -125,12 +126,25 @@ export function FinalAnswerPanel({ aq, assignment, content, onRevealed, met = fa
       ) : assignment.answer_visibility === 'never' ? (
         <p className={styles.muted}><Lock size={14} aria-hidden="true" /> {note}</p>
       ) : (
-        <>
-          <Button variant="secondary" icon={Eye} loading={busy} onClick={reveal}>{t.revealFinalAnswer}</Button>
-          {note && <p className={styles.muted}>{note}</p>}
-        </>
+        <RevealButton note={note} loading={busy} onClick={reveal}>{t.revealFinalAnswer}</RevealButton>
       )}
       {error && <p className={styles.muted} role="status">{error}</p>}
     </section>
+  );
+}
+
+// A reveal button that is still waiting for its condition (e.g. "opens after the assignment is submitted"): a small lock
+// instead of the eye, and the explanation in a tooltip rather than a line of text under it. Pressing it still asks the
+// server (which decides), so a refusal shows the reason once, under the button.
+export function RevealButton({ note, loading, onClick, children }) {
+  const noteId = useId();
+  const tip = useTooltip(note ?? '', { disabled: !note, rest: { onClick } });
+  return (
+    <>
+      <Button variant="secondary" icon={note ? Lock : Eye} loading={loading}
+        aria-describedby={note ? noteId : undefined} {...tip.triggerProps}>{children}</Button>
+      {note && <span id={noteId} hidden>{note}</span>}
+      {tip.node}
+    </>
   );
 }

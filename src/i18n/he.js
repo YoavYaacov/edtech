@@ -166,6 +166,8 @@ export const common = {
   dragItem: (title) => `גרירה לשינוי הסדר: ${title}`,
   dragRole: 'ידית גרירה',
   back: 'חזרה',
+  showPassword: 'הצגת הסיסמה',
+  hidePassword: 'הסתרת הסיסמה',
 };
 
 export const assignmentLanguage = {
