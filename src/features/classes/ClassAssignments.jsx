@@ -30,6 +30,21 @@ export function AssignmentRow({ a }) {
   );
 }
 
+// The class page card shows each assignment as a pill in the card's colour, like the links (Yoav 28.12).
+// The title is the link (its area covers the whole pill); the small icons keep their tooltips.
+export function AssignmentPill({ a }) {
+  return (
+    <li className={`${styles.chip} ${styles.pillRow} ${a.late ? styles.rowLate : ''}`}>
+      <Link className={`${styles.rowTitle} ${styles.pillLink}`} to={`/teacher/assignments/${a.id}`}>{a.title}</Link>
+      {a.late && <Meta icon={TriangleAlert} tone="warn" label={t.late} />}
+      {a.due_at && <Meta icon={CalendarClock} label={t.due(formatDate(a.due_at))}>{shortDate(a.due_at)}</Meta>}
+      {a.submitted != null
+        ? <Meta icon={Users} label={t.submitted(a.submitted, a.total)}>{`${a.submitted}/${a.total}`}</Meta>
+        : <Meta icon={Users} label={t.recipients(a.total)}>{a.total}</Meta>}
+    </li>
+  );
+}
+
 // Full view: active assignments first (late ones on top), closed ones folded below.
 export default function ClassAssignments({ classId, rows }) {
   if (!rows.active.length && !rows.closed.length) return <p className={styles.quiet}>{t.noClassAssignments}</p>;

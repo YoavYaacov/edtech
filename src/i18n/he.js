@@ -2141,6 +2141,13 @@ export const classEnv = {
   openCourse: 'הכיתות בקורס',
   notFound: 'הכיתה לא נמצאה.',
   // class page as cards (✅ Yoav 14.12): short titles; actions are icons with a tooltip
+  showMorePost: 'הצג יותר',
+  showLessPost: 'הצג פחות',
+  openFileNewTab: 'פתיחה בכרטיסייה חדשה',
+  closePreview: 'סגירה',
+  previewLoading: 'טוען את הקובץ…',
+  previewFailed: 'לא הצלחנו להציג את הקובץ כאן.',
+  previewPage: (n, total) => `עמוד ${n} מתוך ${total}`,
   cards: { assignments: 'מטלות', board: 'לוח', progress: 'התקדמות בחומר', links: 'קישורים', files: 'קבצים', students: 'תלמידים' },
   open: (title) => `פתיחת ${title}`,
   backToClass: 'חזרה לכיתה',
