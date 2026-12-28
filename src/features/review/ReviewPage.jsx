@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, ClipboardPaste, Clock, Eye, FilePen, Lightbulb, Pencil, RotateCcw, Send, SkipForward, Timer } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, ClipboardPaste, Clock, Eye, FilePen, Lightbulb, Pencil, RotateCcw, RotateCw, Send, SkipForward, Sparkles, Square, Timer } from 'lucide-react';
+import IconButton from '../../components/ui/IconButton';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -11,11 +12,13 @@ import CodeEditor from '../../components/code/CodeEditor';
 import Markdown from '../../components/markdown/Markdown';
 import { AssignmentQuestionImages } from '../../components/media/QuestionImages';
 import FeedbackForm, { isReady } from './FeedbackForm';
-import { fetchReference, fetchReviewData, sendFeedbackToStudent } from './reviewApi';
+import {
+  fetchReference, fetchReviewData, getAiBatch, getCachedAiReview, runAiBatch, sendFeedbackToStudent, stopAiBatch, subscribeAiReview,
+} from './reviewApi';
 import { useAsync } from '../../lib/useAsync';
 import { useTooltip } from '../../components/ui/Tooltip';
 import { activityStats } from './activityStats';
-import { answerActivity as at, errors, formatDateTime, languages, nav, questionLabels as L, release as rl, review as t, workspace as wt } from '../../i18n/he';
+import { aiReview as ait, answerActivity as at, errors, formatDateTime, languages, nav, questionLabels as L, release as rl, review as t, workspace as wt } from '../../i18n/he';
 
 const STATE_ICON = { none: CircleDashed, in_progress: Pencil, pending: Clock, pending_draft: FilePen, reviewed: CheckCircle2, returned: RotateCcw };
 import styles from './review.module.css';
@@ -182,6 +185,7 @@ function ReviewView({ data, reload, flash, setFlash }) {
           <p className={styles.muted}>{assignment.title} · {assignment.course?.title}</p>
         </div>
         <div className={styles.headerActions}>
+          <AiBatchBar assignmentId={assignment.id} ids={pendingSubmissionIds(data)} />
           <Button variant="secondary" icon={SkipForward} onClick={goNextPending}>{t.nextPending}</Button>
         </div>
       </header>
@@ -264,6 +268,60 @@ function ReviewView({ data, reload, flash, setFlash }) {
       {send?.error && (
         <ConfirmDialog open title={rl.sendTitle} body={send.error} confirmLabel={null} cancelLabel={rl.close}
           onCancel={() => { setSend(null); reload(); }} />
+      )}
+    </div>
+  );
+}
+
+// The latest submission of every answer that waits for the teacher (all students, all questions):
+// submitted, not yet released — the 'pending' / 'pending_draft' cells.
+export function pendingSubmissionIds(data) {
+  const ids = [];
+  for (const a of data.answers) {
+    if (a.status === 'draft') continue;
+    const subs = data.submissions.filter((x) => x.answer_id === a.id);
+    const latest = subs[subs.length - 1];
+    if (latest && !latest.feedback?.released_at) ids.push(latest.id);
+  }
+  return ids;
+}
+
+// One click: an AI proposal for every waiting answer, so moving between answers never waits for Gemini.
+// Proposals only — nothing is saved, chosen or sent (the card's explicit buttons still do that).
+export function AiBatchBar({ assignmentId, ids }) {
+  const [, refresh] = useReducer((x) => x + 1, 0);
+  useEffect(() => subscribeAiReview(refresh), []);
+  const total = ids.length;
+  const ok = ids.filter((id) => getCachedAiReview(id)).length;
+  const b = getAiBatch(assignmentId);
+  const running = Boolean(b?.running);
+  const missing = total - ok;
+  let tone = 'lavender';
+  let tip = ait.batch.running(ok, total);
+  if (running && b.waiting) { tone = 'butter'; tip = ait.batch.waiting(ok, total); }
+  else if (!running && missing === 0) { tone = 'mint'; tip = ait.batch.done(total); }
+  else if (!running && b?.fatal) { tone = 'peach'; tip = ait.batch.fatal; }
+  else if (!running && b?.stopped) tip = ait.batch.stopped(ok, total);
+  else if (!running && b && missing > 0) { tone = 'peach'; tip = ait.batch.partial(ok, total, missing); }
+  else if (!running) tip = ait.batch.some(ok, total);
+  const pillTip = useTooltip(tip);
+  if (!total) return null;
+  const showPill = running || ok > 0 || Boolean(b);
+  return (
+    <div className={styles.aiBatch} data-testid="ai-batch">
+      {showPill && (
+        <span className={styles.aiBatchPill} data-tone={tone} tabIndex={0} aria-label={tip} {...pillTip.triggerProps}>
+          {missing === 0 && !running ? <CheckCircle2 size={15} aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" data-spin={running && !b.waiting} />}
+          <span dir="ltr">{ait.batch.count(ok, total)}</span>
+          {running && <span className={styles.aiBatchFill} style={{ width: `${Math.round((ok / total) * 100)}%` }} aria-hidden="true" />}
+          {pillTip.node}
+        </span>
+      )}
+      {running && <IconButton icon={Square} label={ait.batch.stop} onClick={() => stopAiBatch(assignmentId)} />}
+      {!running && missing > 0 && (
+        <IconButton icon={b && !b.stopped ? RotateCw : Sparkles} variant="secondary"
+          label={!b ? ait.batch.start(missing) : b.stopped ? ait.batch.resume : ait.batch.retryFailed(missing)}
+          onClick={() => runAiBatch(assignmentId, ids)} />
       )}
     </div>
   );
