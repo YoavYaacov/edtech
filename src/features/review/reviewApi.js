@@ -18,6 +18,15 @@ export function reviewUnits(rows) {
 
 const one = (x) => (Array.isArray(x) ? x[0] : x) ?? null; // 1:1 embeds
 
+export const ACTIVITY_COLUMNS = 'assignment_question_id, student_id, first_opened_at, active_seconds, paste_count, pasted_chars, max_paste_chars, '
+  + 'typed_chars, q_paste_chars, app_paste_chars, ext_paste_count, ext_pasted_chars, ext_max_paste_chars, ext_kept_chars, return_paste_count, return_paste_max_chars';
+
+// M18: how one student's answers looked over time (teacher-only RLS), oldest first.
+export const fetchSnapshots = (aqIds, studentId) => (aqIds.length
+  ? supabase.from('answer_snapshots').select('assignment_question_id, taken_at, content')
+    .in('assignment_question_id', aqIds).eq('student_id', studentId).order('taken_at', { ascending: true })
+  : Promise.resolve({ data: [], error: null }));
+
 // Everything the review screen needs for one assignment, in a few queries.
 // RLS: only the owning teacher gets rows (students/other teachers get nothing).
 export async function fetchReviewData(assignmentId) {
@@ -28,7 +37,7 @@ export async function fetchReviewData(assignmentId) {
 
   const [q, r, tags] = await Promise.all([
     withPartsFallback((extra) => supabase.from('assignment_questions')
-      .select(`id, position, title, body_md, question_type, programming_language, hint_count, has_solution${extra}`)
+      .select(`id, position, title, body_md, question_type, programming_language, starter_code, hint_count, has_solution${extra}`)
       .eq('assignment_id', assignmentId).order('position', { ascending: true })),
     supabase.from('assignment_students').select('student_id, student:profiles(id, full_name)').eq('assignment_id', assignmentId),
     supabase.from('mistake_tags').select('id, name, topic_id, is_archived').eq('course_id', a.data.course_id).order('name'),
@@ -43,10 +52,8 @@ export async function fetchReviewData(assignmentId) {
     aqIds.length ? supabase.from('question_reveals').select('assignment_question_id, student_id, kind, level, revealed_by, revealed_at')
       .in('assignment_question_id', aqIds) : { data: [] },
     supabase.from('topics').select('id, parent_id, title, position, is_archived').eq('course_id', a.data.course_id),
-    // M15 work-process counters. Optional: before the migration (or on any error) the screen works without them.
-    aqIds.length ? supabase.from('answer_activity')
-      .select('assignment_question_id, student_id, first_opened_at, active_seconds, paste_count, pasted_chars, max_paste_chars')
-      .in('assignment_question_id', aqIds) : { data: [] },
+    // M15 + M18 work-process counters. Optional: on any error the screen works without them.
+    aqIds.length ? supabase.from('answer_activity').select(ACTIVITY_COLUMNS).in('assignment_question_id', aqIds) : { data: [] },
   ]);
   if (answers.error || reveals.error || topics.error) return { data: null, error: answers.error || reveals.error || topics.error };
   const answerIds = answers.data.map((x) => x.id);

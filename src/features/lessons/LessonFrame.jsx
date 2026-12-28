@@ -4,6 +4,7 @@ import { useDisplayPrefs } from '../../lib/useDisplayPrefs';
 import { resolveTheme } from '../../lib/displayPrefs';
 import { readProgress, writeProgress } from './lessonProgress';
 import styles from './lessons.module.css';
+import { recordCopy } from '../../lib/copyPrints';
 
 // The nearest ancestor that actually scrolls (the app shell's content area), else the window.
 function scrollParent(el) {
@@ -79,6 +80,7 @@ export default function LessonFrame({ html, storageKey = null, title, fill = fal
       else if (msg.type === 'progress') { if (storageKey) writeProgress(storageKey, msg.value); }
       else if (msg.type === 'codeLang') cbRef.current.onCodeLang?.(msg.value);
       else if (msg.type === 'done') cbRef.current.onDone?.();
+      else if (msg.type === 'copy') recordCopy(msg.text, 'lesson');
       else if (msg.type === 'scroll' && !stage) {
         const f = ref.current; if (!f) return;
         const sp = scrollParent(f);

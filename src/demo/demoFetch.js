@@ -4,6 +4,7 @@ import { DEMO_AQ_IMAGES, DEMO_IMAGE_FILES } from './demoImages';
 import { DEMO_PARTS, DEMO_QUESTIONS } from './demoQuestions';
 import { makeChatDemo } from './demoChat';
 import { addDemoCsCourse, importRpc, importTables } from './demoImport';
+import { addAiSignalsDemo } from './demoAiSignals';
 
 // An in-memory PostgREST/GoTrue look-alike. Changes live only until the page is reloaded.
 const db = makeDb();
@@ -20,6 +21,7 @@ db.classFiles = { k1: [
 ], kp48: [{ id: 'cf3', title: 'דף נוסחאות — סדרות', path: 'k1/demo/f1.pdf', mime_type: 'application/pdf', size_bytes: 248000, created_at: '2026-12-14T10:00:00Z' }] };
 db.questions = [...DEMO_QUESTIONS]; db.qparts = DEMO_PARTS.map((x) => ({ ...x })); db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
 addDemoCsCourse(db);
+addAiSignalsDemo(db, new Date(Date.now() - 864e5).toISOString()); // M18 review-screen demo (a7)
 export const demoImageUrl = (path) => files.get(path) ?? null;
 // class files (C2): two made-up files on class k1; their contents are made only when one is opened
 const DEMO_PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
@@ -105,6 +107,7 @@ const tables = {
   answers: () => [...db.answers, ...(db.peerAnswers ?? [])].map(({ id, assignment_question_id, student_id, status }) => ({ id, assignment_question_id, student_id, status })),
   answer_submissions: () => [...db.answer_submissions, ...(db.peerSubmissions ?? [])].map((x) => ({ ...x, feedback: x.feedback ? { id: `fb-${x.id}`, returned_at: null, ...x.feedback } : null })),
   answer_activity: () => db.activity ?? [],
+  answer_snapshots: () => db.snapshots ?? [],
   questions: () => db.questions.map((q) => ({ ...q, question_parts: [{ count: db.qparts.filter((x) => x.question_id === q.id).length }] })),
   question_images: () => db.qimages,
   question_parts: () => db.qparts,

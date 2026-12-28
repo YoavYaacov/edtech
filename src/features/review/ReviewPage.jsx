@@ -1,7 +1,7 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, ClipboardPaste, Clock, Eye, FilePen, Lightbulb, Pencil, RotateCcw, RotateCw, Send, SkipForward, Sparkles, Square, Timer } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Eye, FilePen, Lightbulb, Pencil, RotateCcw, RotateCw, Send, SkipForward, Sparkles, Square, Timer } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
@@ -13,12 +13,14 @@ import Markdown from '../../components/markdown/Markdown';
 import { AssignmentQuestionImages } from '../../components/media/QuestionImages';
 import FeedbackForm, { isReady } from './FeedbackForm';
 import {
-  fetchReference, fetchReviewData, getAiBatch, getCachedAiReview, runAiBatch, sendFeedbackToStudent, stopAiBatch, subscribeAiReview,
+  fetchReference, fetchReviewData, fetchSnapshots, getAiBatch, getCachedAiReview, runAiBatch, sendFeedbackToStudent, stopAiBatch, subscribeAiReview,
 } from './reviewApi';
+import { studentSignals, summarize } from './aiSignals';
+import { AI_TONE, AiSignalsChip, AiSummaryChip, AnswerReplay } from './AiSignals';
 import { useAsync } from '../../lib/useAsync';
 import { useTooltip } from '../../components/ui/Tooltip';
 import { activityStats } from './activityStats';
-import { aiReview as ait, answerActivity as at, errors, formatDateTime, languages, nav, questionLabels as L, release as rl, review as t, workspace as wt } from '../../i18n/he';
+import { aiReview as ait, aiSignalsText as ais, answerActivity as at, errors, formatDateTime, languages, nav, questionLabels as L, release as rl, review as t, workspace as wt } from '../../i18n/he';
 
 const STATE_ICON = { none: CircleDashed, in_progress: Pencil, pending: Clock, pending_draft: FilePen, reviewed: CheckCircle2, returned: RotateCcw };
 import styles from './review.module.css';
@@ -80,6 +82,9 @@ function ReviewView({ data, reload, flash, setFlash }) {
   const flushRef = useRef(null); // flush() of the open feedback form
   const [send, setSend] = useState(null); // { ids, count, withReturn, studentName } | { error, studentName }
   const [sendBusy, setSendBusy] = useState(false);
+  // M18: AI-use signals, computed here from data already loaded; snapshots (for the replay and tool 7) per student
+  const [snaps, setSnaps] = useState({}); // studentId → rows | 'error'
+  const aqIdsKey = questions.map((x) => x.id).join(',');
 
   const answerOf = (sid, aqId) => data.answers.find((a) => a.student_id === sid && a.assignment_question_id === aqId);
   const subsOf = (answer) => (answer ? data.submissions.filter((s) => s.answer_id === answer.id) : []);
@@ -114,6 +119,24 @@ function ReviewView({ data, reload, flash, setFlash }) {
     if (next) go(next.sid, next.qi); else setNextMsg(t.noPending);
   }
 
+  const shownStudentId = students.find((s) => s.id === studentId)?.id ?? students[0]?.id;
+  useEffect(() => {
+    if (!shownStudentId || snaps[shownStudentId]) return;
+    let alive = true;
+    fetchSnapshots(aqIdsKey ? aqIdsKey.split(',') : [], shownStudentId).then(({ data: rows, error }) => {
+      if (alive) setSnaps((m) => ({ ...m, [shownStudentId]: error ? 'error' : rows ?? [] }));
+    });
+    return () => { alive = false; };
+  }, [shownStudentId, aqIdsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const signalCache = useMemo(() => new Map(), [data, snaps]);
+  const signalsFor = (sid) => {
+    if (!signalCache.has(sid)) {
+      const rows = Array.isArray(snaps[sid]) ? snaps[sid] : null;
+      signalCache.set(sid, studentSignals(data, sid, rows));
+    }
+    return signalCache.get(sid);
+  };
+
   if (assignment.status === 'draft') return <ErrorState message={t.draftAssignment}><Link to={`/teacher/assignments/${assignment.id}`}>{t.back}</Link></ErrorState>;
   if (!students.length || !questions.length) return <ErrorState message={t.noStudents}><Link to={`/teacher/assignments/${assignment.id}`}>{t.back}</Link></ErrorState>;
 
@@ -121,6 +144,8 @@ function ReviewView({ data, reload, flash, setFlash }) {
   const student = students.find((s) => s.id === studentId) ?? students[0];
   const answer = answerOf(student.id, aq.id);
   const subs = subsOf(answer);
+  const signals = signalsFor(student.id);
+  const summary = summarize([...signals.values()]);
 
   // Student × Assignment readiness (decisions 1+2): every submission of this
   // student currently awaiting the teacher's action (latest attempt, submitted,
@@ -197,6 +222,7 @@ function ReviewView({ data, reload, flash, setFlash }) {
         <div className={styles.studentSelect}>
           <Select label={t.student} value={student.id} onChange={(e) => go(e.target.value, qi)}
             options={students.map((s) => ({ value: s.id, label: s.full_name }))} />
+          {summary && summary.level !== 'low' && <AiSummaryChip summary={summary} />}
         </div>
         <div className={styles.qChips}>
           {questions.map((x, i) => {
@@ -207,6 +233,9 @@ function ReviewView({ data, reload, flash, setFlash }) {
                 aria-label={`${t.questionN(x.label ?? i + 1)}: ${t.states[st]}`}>
                 {(() => { const Icon = STATE_ICON[st]; return <Icon size={14} aria-hidden="true" />; })()}
                 <span>{t.questionN(x.label ?? i + 1)}</span>
+                {['medium', 'high'].includes(signals.get(x.id)?.level) && (
+                  <span className={styles.aiDot} data-tone={AI_TONE[signals.get(x.id).level]} title={ais.questionDot(ais.levels[signals.get(x.id).level])} />
+                )}
               </button>
             );
           })}
@@ -219,6 +248,8 @@ function ReviewView({ data, reload, flash, setFlash }) {
           <SubmissionPanel key={`${student.id}:${aq.id}`} aq={aq} answer={answer} subs={subs}
             reveals={data.reveals.filter((r) => r.student_id === student.id && r.assignment_question_id === aq.id)}
             activity={(data.activity ?? []).find((r) => r.student_id === student.id && r.assignment_question_id === aq.id) ?? null}
+            signal={signals.get(aq.id) ?? null}
+            snapshots={Array.isArray(snaps[student.id]) ? snaps[student.id].filter((x) => x.assignment_question_id === aq.id) : null}
             studentId={student.id} forms={forms} setForms={setForms} data={data}
             registerFlush={(f) => { flushRef.current = f; }}
             onDone={(msg) => { setFlash(msg); reload(); }}
@@ -380,33 +411,33 @@ function QuestionPanel({ aq }) {
   );
 }
 
-// M15 work-process counters for the teacher (time, pastes). Numbers only; nothing when nothing was recorded.
-function ActivityLine({ stats }) {
+// M15 work-process time for the teacher, followed by the M18 AI-signals chip (children). The paste counts moved into
+// the AI-signals panel, where they are shown by source.
+function ActivityLine({ stats, children }) {
   const timeTip = useTooltip(at.timeTip);
-  const pasteTip = useTooltip(stats ? at.pastesTip(stats.maxPaste, stats.answerChars) : '');
-  if (!stats) return null;
-  const time = at.time(stats.span, stats.active);
+  const time = stats ? at.time(stats.span, stats.active) : null;
+  if (!time && !children) return null;
   return (
-    <p className={styles.revealLine} data-testid="activity-line">
+    <div className={styles.revealLine} data-testid="activity-line">
       {time && (
         <span className={styles.activityChip} tabIndex={0} {...timeTip.triggerProps}>
           <Timer size={15} aria-hidden="true" /> {time}{stats.earlier ? ` (${at.earlier})` : ''}
         </span>
       )}
-      <span className={styles.activityChip} data-flag={stats.bigPaste} tabIndex={0} {...pasteTip.triggerProps}>
-        <ClipboardPaste size={15} aria-hidden="true" /> {at.pastes(stats.pastes, stats.pastedChars)}
-      </span>
-      {timeTip.node}{pasteTip.node}
-    </p>
+      {children}
+      {timeTip.node}
+    </div>
   );
 }
 
-function SubmissionPanel({ aq, answer, subs, reveals, activity, studentId, forms, setForms, data, onConflict, registerFlush, onDone }) {
+function SubmissionPanel({ aq, answer, subs, reveals, activity, signal, snapshots, studentId, forms, setForms, data, onConflict, registerFlush, onDone }) {
   const [selected, setSelected] = useState(subs.length ? subs[subs.length - 1].id : null);
   const sub = subs.find((s) => s.id === selected);
   const hintReveals = reveals.filter((r) => r.kind === 'hint');
   const byTeacher = hintReveals.filter((r) => r.revealed_by !== studentId).length;
   const solution = reveals.find((r) => r.kind === 'solution');
+  const [replay, setReplay] = useState(false);
+  const isLatestSub = sub && sub.id === subs[subs.length - 1]?.id;
 
   return (
     <div className={styles.subGrid}>
@@ -429,8 +460,16 @@ function SubmissionPanel({ aq, answer, subs, reveals, activity, studentId, forms
             {sub && (
               <>
                 <p className={styles.muted}>{t.submittedAt}: {formatDateTime(sub.submitted_at)}</p>
-                <ActivityLine stats={activityStats(activity, sub)} />
-                {aq.question_type === 'code'
+                <ActivityLine stats={activityStats(activity, sub)}>
+                  {isLatestSub && <AiSignalsChip result={signal} activity={activity} canReplay={Boolean(snapshots?.length)}
+                    replayOpen={replay} onReplay={() => setReplay((v) => !v)} />}
+                </ActivityLine>
+                {replay && isLatestSub && (
+                  <AnswerReplay snapshots={snapshots} starter={aq.starter_code ?? ''} final={sub.content}
+                    isCode={aq.question_type === 'code'} language={aq.programming_language || 'java'} />
+                )}
+                {/* while the replay is open it shows the answer itself (its last step is the submission) */}
+                {replay && isLatestSub ? null : aq.question_type === 'code'
                   ? <CodeEditor value={sub.content} readOnly minHeight="140px" language={aq.programming_language || 'java'} label={t.answer} />
                   : <div className={styles.textAnswer}><Markdown>{sub.content}</Markdown></div>}
               </>

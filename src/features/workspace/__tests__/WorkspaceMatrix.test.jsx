@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 const api = vi.hoisted(() => ({ next: null }));
 vi.mock('../workspaceApi', () => ({
   recordAnswerActivity: vi.fn(async () => ({ data: null, error: null })),
+  recordAnswerSnapshot: vi.fn(async () => ({ data: null, error: null })),
   fetchWorkspace: vi.fn(async () => api.next()),
   fetchHints: vi.fn(async () => ({ data: [], error: null })),
   fetchSolution: vi.fn(async () => ({ data: [], error: null })),
