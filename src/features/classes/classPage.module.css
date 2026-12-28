@@ -96,9 +96,6 @@
 .postText > :first-child { margin-top: 0; }
 .postText > :last-child { margin-bottom: 0; }
 .postFoot { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; }
-.moreText { padding: 4px 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
-.moreText:hover { color: var(--hue-700, var(--text)); text-decoration: underline; }
-.moreText:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; border-radius: var(--radius-sm); }
 .moreIcon { color: var(--text-muted); margin-inline-start: -10px; }
 .moreIcon svg { transition: transform 160ms ease; }
 .flipIcon svg { transform: rotate(180deg); }
