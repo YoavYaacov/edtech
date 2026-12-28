@@ -392,7 +392,7 @@ function WorkspaceView({ data }) {
                     </span>
                   )}
                   <Button icon={Send} disabled={assignment.status === 'closed' || unmarked.length > 0}
-                    title={unmarked.length ? needMarksText : undefined} aria-describedby={unmarked.length ? 'submit-need-marks' : undefined}
+                    title={unmarked.length ? needMarksText : t.submitMine} aria-describedby={unmarked.length ? 'submit-need-marks' : undefined}
                     className={styles.dockSubmitBtn} onClick={() => doSubmitMine(false)}>
                     <span className={styles.readyLong}>{t.submitMine}</span><span className={styles.readyShort} aria-hidden="true">{t.submitMineShort}</span>
                   </Button>
