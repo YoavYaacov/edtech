@@ -94,7 +94,7 @@ export default function AssignmentsPage() {
         <CourseGroups items={list.data} getId={(a) => a.course?.id} getTitle={(a) => a.course?.title}
           scope="teacher-assignments" enabled={courses.length >= 2}>
           {(items) => (
-          <ul className={`${styles.list} motion-stagger`} data-look={searchParams.get('look') === 'b' ? 'b' : 'a'}>
+          <ul className={`${styles.list} motion-stagger`}>
             {items.map((a) => <AssignmentListRow key={a.id} a={a} />)}
           </ul>
           )}
