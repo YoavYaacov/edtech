@@ -1245,7 +1245,7 @@ export const aiReview = {
   manualOk: 'הבדיקה הידנית ממשיכה לעבוד כרגיל.',
   aiUse: {
     levels: { low: 'נמוכה', medium: 'בינונית', high: 'גבוהה' },
-    short: (level) => `Gemini: ${level}`,
+    short: (level) => `\u2068Gemini\u2069: ${level}`,
     tip: (level) => `הערכת Gemini לשימוש ב־AI, לפי הטקסט בלבד: ${level}. לחיצה מציגה את הנימוק.`,
     title: 'הערכת Gemini (לפי הטקסט בלבד)',
     none: 'לא נמצאו סימנים קונקרטיים.',
