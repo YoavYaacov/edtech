@@ -111,7 +111,7 @@ export function makeDb() {
   const hints = assignment_questions.filter((q) => !isStem(q)).flatMap((q) => [1, 2].map((level) => ({ assignment_question_id: q.id, level, content_md: level === 1 ? 'התחילו מחישוב ההפרש בין איברים עוקבים.' : 'השתמשו בנוסחת האיבר הכללי.' })));
   const solutions = assignment_questions.filter((q) => !isStem(q)).map((q) => ({ assignment_question_id: q.id, solution_code: null, explanation_md: 'פתרון לדוגמה עם הסבר שלב אחר שלב.' }));
   const posts = [
-    { id: 'po1', body: 'שלום כיתה! השבוע ממשיכים בסדרות חשבוניות. התרגול נפתח במטלה החדשה.', pinned: true, comments_mode: 'open', comment_count: 1, created_at: day(-2), edited_at: null, author_name: 'דנה כהן', lesson: null, assignment: { id: 'a1', title: 'סדרות חשבוניות — תרגול' } },
+    { id: 'po1', body: 'שלום כיתה! השבוע ממשיכים בסדרות חשבוניות. התרגול נפתח במטלה החדשה.\n\n**ביום ראשון** נחזור על נוסחת האיבר הכללי ועל סכום של n איברים ראשונים. מי שפספס את השיעור הקודם, כדאי לעבור קודם על השיעורון.\n\nבמטלה יש 6 שאלות. אפשר להיעזר ברמזים, וכל שאלה נבדקת מיד. מועד ההגשה ביום חמישי בערב.\n\nבהצלחה!', pinned: true, comments_mode: 'open', comment_count: 1, created_at: day(-2), edited_at: null, author_name: 'דנה כהן', lesson: null, assignment: { id: 'a1', title: 'סדרות חשבוניות — תרגול' } },
     { id: 'po2', body: 'שיעורון חדש על פונקציות ריבועיות זמין. מומלץ לעבור עליו לפני המבחן.', pinned: false, comments_mode: 'locked', comment_count: 0, created_at: day(-5), edited_at: null, author_name: 'דנה כהן', lesson: { id: 'l1', title: 'פונקציות ריבועיות' }, assignment: null },
   ];
 
