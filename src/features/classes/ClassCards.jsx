@@ -1,14 +1,16 @@
-import { useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import RichText from '../../components/markdown/RichText';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChartNoAxesColumn, ClipboardList, ExternalLink, FolderOpen, Link as LinkIcon, Maximize2, Megaphone, Pin, Plus, Upload, UserPlus, Users } from 'lucide-react';
+import { ChartNoAxesColumn, ChevronDown, ClipboardList, ExternalLink, FolderOpen, Link as LinkIcon, Maximize2, Megaphone, Pin, Plus, Upload, UserPlus, Users } from 'lucide-react';
 import { FileKindIcon } from './ClassFiles';
-import { ACCEPT, openClassFile } from './classFilesApi';
+import { ACCEPT } from './classFilesApi';
+import { useFileViewer } from './FileViewer';
 import IconButton from '../../components/ui/IconButton';
 import SmartLink from '../../components/media/SmartLink';
 import { parseYouTube } from '../../components/media/youtube';
 import { InlineVideoContext, VideoChipItem, useInlineVideo } from '../../components/media/InlineVideo';
 import { LoadingState } from '../../components/ui/States';
-import { AssignmentRow } from './ClassAssignments';
+import { AssignmentPill } from './ClassAssignments';
 import { classEnv as t } from '../../i18n/he';
 import styles from './classPage.module.css';
 
@@ -40,9 +42,11 @@ export function AssignmentsCard({ base, rows, loading }) {
   return (
     <Card icon={ClipboardList} hue={185} title={t.cards.assignments} count={list.length || null} href={`${base}/assignments`} loading={loading}>
       {list.length === 0 ? <p className={styles.quiet}>{t.noActive}</p> : (
-        <ul className={styles.rows}>{list.slice(0, PREVIEW).map((a) => <AssignmentRow key={a.id} a={a} />)}</ul>
+        <ul className={styles.chips}>
+          {list.slice(0, PREVIEW).map((a) => <AssignmentPill key={a.id} a={a} />)}
+          {list.length > PREVIEW && <li><Link className={styles.chipMore} to={`${base}/assignments`}>{t.andMore(list.length - PREVIEW)}</Link></li>}
+        </ul>
       )}
-      {list.length > PREVIEW && <Link className={styles.more} to={`${base}/assignments`}>{t.moreAssignments(list.length - PREVIEW)}</Link>}
     </Card>
   );
 }
@@ -53,16 +57,51 @@ export function BoardCard({ base, posts, loading }) {
       actions={<IconButton icon={Plus} label={t.newPostShort} to={`${base}/board?new=1`} />}>
       {!posts?.length ? <p className={styles.quiet}>{t.noBoard}</p> : (
         <ul className={styles.rows}>
-          {posts.map((p) => (
-            <li key={p.id} className={styles.row}>
-              {p.pinned && <Pin size={14} aria-label={t.pinnedShort} className={styles.pin} />}
-              <Link className={`${styles.rowTitle} ${styles.clamp}`} to={`${base}/board`}>{p.line}</Link>
-              <span className={styles.date}>{shortDate(p.created_at)}</span>
-            </li>
-          ))}
+          {posts.map((p) => <PostPreview key={p.id} post={p} />)}
         </ul>
       )}
     </Card>
+  );
+}
+
+// One board post on the card (Yoav 28.12): up to four lines of the post itself, formatted as on the board;
+// a longer post fades out at the bottom and a small arrow (its words in the tooltip, Yoav's pick 28.12) opens the rest right here.
+// The pin, the "new" dot and the date sit on the small line under the text.
+export function PostPreview({ post: p, isNew = false }) {
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  const clip = useRef(null);
+  const inner = useRef(null);
+  const textId = useId();
+  useLayoutEffect(() => {
+    const c = clip.current; const i = inner.current;
+    if (!c || !i) return undefined;
+    const measure = () => {
+      const max = parseFloat(getComputedStyle(c).maxHeight);
+      if (Number.isFinite(max)) setLong(i.offsetHeight > max + 1);
+    };
+    measure();
+    if (typeof ResizeObserver !== 'function') return undefined;
+    const ro = new ResizeObserver(measure); ro.observe(i);
+    return () => ro.disconnect();
+  }, [p.body]);
+  return (
+    <li className={styles.post}>
+      <div ref={clip} id={textId} className={`${styles.postClip} ${open ? styles.postOpen : ''} ${long && !open ? styles.postFade : ''}`}>
+        <div ref={inner}><RichText className={styles.postText} stamp={p.edited_at ?? p.created_at}>{p.body ?? p.line}</RichText></div>
+      </div>
+      <div className={styles.postFoot}>
+        {long && (
+          <IconButton icon={ChevronDown} label={open ? t.showLessPost : t.showMorePost} aria-expanded={open} aria-controls={textId}
+            className={`${styles.moreIcon} ${open ? styles.flipIcon : ''}`} onClick={() => setOpen((o) => !o)} />
+        )}
+        <span className={styles.postMeta}>
+          {isNew && <span className={styles.newDot} role="img" aria-label={t.newPostShort} />}
+          {p.pinned && <Pin size={14} aria-label={t.pinnedShort} className={styles.pin} />}
+          <span className={styles.date}>{shortDate(p.created_at)}</span>
+        </span>
+      </div>
+    </li>
   );
 }
 
@@ -137,12 +176,14 @@ export function LinksCard({ base, links, loading, canAdd }) {
   );
 }
 
-// Files (C2): the newest few; a click opens the file in a new tab. Teachers get an "upload" icon that opens the files screen.
+// Files (C2): the newest few, as pills in the card's colour like the links (Yoav 28.12). A PDF opens in a preview inside the app;
+// other files open in a new tab. Teachers get an "upload" icon that opens the files screen.
 export function FilesCard({ base, files, loading, canAdd }) {
   const shown = 4;
   const list = files ?? [];
   const navigate = useNavigate();
   const input = useRef(null);
+  const viewer = useFileViewer();
   // the upload shortcut opens the file picker right here; the picked files are uploaded on the files screen,
   // where their progress and any problem show
   const picked = (e) => {
@@ -158,17 +199,18 @@ export function FilesCard({ base, files, loading, canAdd }) {
         </>
       ) : null}>
       {list.length === 0 ? <p className={styles.quiet}>{canAdd ? t.noFilesTeacher : t.noFiles}</p> : (
-        <ul className={styles.rows}>
+        <ul className={styles.chips}>
           {list.slice(0, shown).map((f) => (
-            <li key={f.id} className={styles.row}>
-              <FileKindIcon mime={f.mime_type} />
-              <button type="button" className={`${styles.rowTitle} ${styles.clamp} ${styles.linkButton}`} onClick={() => openClassFile(f.path)}>{f.title}</button>
-              <span className={styles.date}>{shortDate(f.created_at)}</span>
+            <li key={f.id}>
+              <button type="button" className={`${styles.chip} ${styles.linkChip} ${styles.chipButton}`} title={f.title} onClick={() => viewer.open(f)}>
+                <FileKindIcon mime={f.mime_type} size={13} plain />{f.title}
+              </button>
             </li>
           ))}
+          {list.length > shown && <li><Link className={styles.chipMore} to={`${base}/files`}>{t.andMore(list.length - shown)}</Link></li>}
         </ul>
       )}
-      {list.length > shown && <Link className={styles.more} to={`${base}/files`}>{t.moreFiles(list.length - shown)}</Link>}
+      {viewer.node}
     </Card>
   );
 }

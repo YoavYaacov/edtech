@@ -10,9 +10,10 @@ import { useAsync } from '../../lib/useAsync';
 import { ACCEPT, MAX_FILES, detectFile, formatSize, kindOf, listClassFiles, openClassFile, removeClassFile, renameClassFile, uploadClassFile } from './classFilesApi';
 import { classEnv as t, errors } from '../../i18n/he';
 import styles from './classPage.module.css';
+import { useFileViewer } from './FileViewer';
 
 const ICONS = { pdf: FileText, image: FileImage, sheet: FileSpreadsheet, slides: Presentation, doc: FileIcon };
-export const FileKindIcon = ({ mime, size = 16 }) => { const I = ICONS[kindOf(mime)]; return <I size={size} aria-hidden="true" className={styles.linkIcon} />; };
+export const FileKindIcon = ({ mime, size = 16, plain = false }) => { const I = ICONS[kindOf(mime)]; return <I size={size} aria-hidden="true" className={plain ? undefined : styles.linkIcon} />; };
 const shortDate = (iso) => new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric' }).format(new Date(iso));
 
 // The class's files (✅ Yoav 14.12, decision 5): only the teacher uploads (PDF, pictures, Word, PowerPoint, Excel, up to 20MB);
@@ -28,6 +29,7 @@ export default function ClassFiles({ classId, isTeacher, initialFiles }) {
   const [over, setOver] = useState(false);
   const input = useRef(null);
   const started = useRef(false);
+  const viewer = useFileViewer();
   useEffect(() => {
     if (started.current || !isTeacher || !initialFiles?.length || list.status === 'loading' || list.status === 'error') return;
     started.current = true;
@@ -64,6 +66,7 @@ export default function ClassFiles({ classId, isTeacher, initialFiles }) {
     return true;
   }
   async function open(f) {
+    if (kindOf(f.mime_type) === 'pdf') { viewer.open(f); return; }
     const { error } = await openClassFile(f.path);
     if (error) setProblems([t.fileErrors.open]);
   }
@@ -119,6 +122,7 @@ export default function ClassFiles({ classId, isTeacher, initialFiles }) {
       <ConfirmDialog open={!!removing} danger busy={busy} title={t.deleteFileTitle(removing?.title ?? '')} body={t.deleteFileBody}
         confirmLabel={t.deleteFile} onCancel={() => setRemoving(null)}
         onConfirm={async () => { await act(() => removeClassFile(removing.id)); setRemoving(null); }} />
+      {viewer.node}
     </div>
   );
 }

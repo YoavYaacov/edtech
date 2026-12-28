@@ -55,7 +55,7 @@ describe('class board access', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'י1' })).toBeTruthy();
     expect(await screen.findByText('מטלה פתוחה')).toBeTruthy();
     expect(screen.queryByText('מטלה של קורס אחר')).toBeNull();
-    expect(await screen.findByText('שלום כיתה')).toBeTruthy();
+    expect(await screen.findByText('שלום **כיתה**')).toBeTruthy(); // written before rich text: shown as typed, as on the board
     expect(await screen.findByRole('img', { name: 'נלמדו 1 מתוך 2 נושאים, בלימוד 0' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'תלמידים' })).toBeNull();
   });

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { checkFile, formatSize, kindOf } from '../classFilesApi';
 
 const ok = (data) => Promise.resolve({ data, error: null });
-const api = vi.hoisted(() => ({ listClassFiles: vi.fn(), uploadClassFile: vi.fn(), renameClassFile: vi.fn(), removeClassFile: vi.fn(), openClassFile: vi.fn() }));
+const api = vi.hoisted(() => ({ listClassFiles: vi.fn(), uploadClassFile: vi.fn(), renameClassFile: vi.fn(), removeClassFile: vi.fn(), openClassFile: vi.fn(), signedFileUrl: vi.fn() }));
 vi.mock('../classFilesApi', async (orig) => ({ ...(await orig()), ...api }));
 HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };
 HTMLDialogElement.prototype.close ||= function () { this.open = false; };
@@ -38,10 +38,19 @@ describe('file helpers', () => {
 });
 
 describe('ClassFiles', () => {
-  it('student: opens a file, cannot upload or edit', async () => {
+  it('student: a PDF opens in the preview inside the app, other files in a new tab; cannot upload or edit', async () => {
+    api.listClassFiles.mockReturnValue(ok([...rows, { id: 'f9', title: 'סיכום', path: 'k1/u/y.docx', mime_type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size_bytes: 9000, created_at: '2026-12-12T09:00:00Z' }]));
+    api.signedFileUrl.mockReturnValue(Promise.resolve({ data: null, error: { message: 'offline' } }));
     render(<ClassFiles classId="k1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'נוסחאות' }));
+    expect(api.openClassFile).not.toHaveBeenCalled();
+    expect(await screen.findByText('לא הצלחנו להציג את הקובץ כאן.')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'פתיחה בכרטיסייה חדשה', hidden: true })[0]);
     expect(api.openClassFile).toHaveBeenCalledWith('k1/u/x.pdf');
+    fireEvent.click(screen.getByRole('button', { name: 'סגירה', hidden: true }));
+    expect(screen.queryByText('לא הצלחנו להציג את הקובץ כאן.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'סיכום' }));
+    expect(api.openClassFile).toHaveBeenCalledWith('k1/u/y.docx');
     expect(screen.queryByRole('button', { name: 'העלאת קבצים' })).toBeNull();
     expect(screen.queryByRole('button', { name: /פעולות על/ })).toBeNull();
   });

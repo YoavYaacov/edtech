@@ -47,7 +47,7 @@
 /* links card (C1) */
 .linkIcon { flex: none; color: var(--hue-600, var(--text-muted)); }
 .linkChip { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
-.linkChip:hover { border-color: var(--hue-400, var(--primary)); }
+.linkChip:hover { border-color: var(--hue-500, var(--primary)); }
 .formRow { padding-block: var(--space-2); }
 .linkForm { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); }
 .linkForm > :not(.formActions) { flex: 1; min-width: 180px; }
@@ -56,7 +56,7 @@
 /* files card (C2) */
 .linkButton { background: none; border: 0; padding: 0; font: inherit; text-align: start; cursor: pointer; min-height: 32px; }
 .uploadBar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.dropOver { outline: 2px dashed var(--hue-400, var(--primary)); outline-offset: 6px; border-radius: var(--radius-lg); background: var(--hue-50, transparent); }
+.dropOver { outline: 2px dashed var(--hue-500, var(--primary)); outline-offset: 6px; border-radius: var(--radius-lg); background: var(--hue-50, transparent); }
 
 /* order of the cards (C4) */
 .arrange { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -71,3 +71,33 @@
 .rowTitle[aria-expanded='true'] { color: var(--lavender-700); font-weight: 500; }
 .row:has(.rowTitle[aria-expanded='true']) { background: var(--hue-50, var(--lavender-50)); border-radius: 16px 16px 0 0; padding-inline: var(--space-2); transition: background-color 260ms ease; }
 .playerRow { background: var(--hue-50, var(--lavender-50)); border-radius: 0 0 16px 16px; padding: 0 var(--space-2) var(--space-2); }
+
+/* class page cards (Yoav 28.12): files and assignments are pills in the card's colour, like the links */
+.chipButton { font: inherit; font-size: var(--fs-sm); cursor: pointer; text-align: start; }
+.pillRow { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.pillRow:hover { border-color: var(--hue-500, var(--primary)); }
+.pillLink { flex: 0 1 auto; color: inherit; }
+.pillLink:hover { color: inherit; }
+.pillLink::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.pillLink:focus-visible { outline: none; }
+.pillRow:has(.pillLink:focus-visible) { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; }
+.pillRow .meta { z-index: 1; min-height: 0; padding-inline: 2px; gap: 3px; color: var(--hue-700, var(--text-muted)); font-size: var(--fs-xs); opacity: 0.85; }
+.pillRow .meta[data-tone='warn'] { color: var(--warning); opacity: 1; }
+.pillRow .meta[data-tone='ok'] { color: var(--success); opacity: 1; }
+
+/* board card: a few lines of each post, "show more" opens the rest in place */
+.post { display: flex; flex-direction: column; gap: 2px; padding-block: var(--space-2); }
+.post + .post { border-top: 1px solid var(--border); }
+.post:first-child { padding-top: 0; }
+.postClip { max-height: calc(var(--lh-body, 1.6) * 4em); overflow: hidden; }
+.postOpen { max-height: none; }
+.postFade { -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
+.postText { line-height: var(--lh-body, 1.6); overflow-wrap: anywhere; }
+.postText > :first-child { margin-top: 0; }
+.postText > :last-child { margin-bottom: 0; }
+.postFoot { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; }
+.moreIcon { color: var(--text-muted); margin-inline-start: -10px; }
+.moreIcon svg { transition: transform 160ms ease; }
+.flipIcon svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .moreIcon svg { transition: none; } }
+.postMeta { display: inline-flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }

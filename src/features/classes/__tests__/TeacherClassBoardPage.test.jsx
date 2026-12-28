@@ -136,9 +136,11 @@ describe('Class environment (cards)', () => {
     expect(screen.getByLabelText('הוגשו 0 מתוך 1')).toBeTruthy();
     expect(screen.getByLabelText('תלמיד אחד')).toBeTruthy();
   });
-  it('board card shows the post as one plain line; progress card summarises topics', async () => {
+  it('board card shows the post itself, formatted; progress card summarises topics', async () => {
     renderPage();
-    expect(await screen.findByText('מבחן ביום ראשון')).toBeTruthy();
+    const bold = await screen.findByText('מבחן');
+    expect(bold.tagName).toBe('STRONG');
+    expect(bold.closest('li').textContent).toContain('מבחן ביום ראשון');
     expect(screen.getByLabelText('מוצמד')).toBeTruthy();
     expect(await screen.findByRole('img', { name: /נלמדו 0 מתוך 1 נושאים/ })).toBeTruthy();
     expect(screen.getByText('משוואות')).toBeTruthy(); // being learned now
