@@ -9,7 +9,8 @@ import styles from './fileViewer.module.css';
 
 // A class file opens in a preview inside the app when it is a PDF (Yoav 28.12): on a phone the browser
 // often has no PDF viewer of its own and only downloads the file. The pages are drawn with pdf.js, one under the other,
-// to the width of the screen. Other kinds (Word, PowerPoint, Excel, pictures) open in a new tab as before.
+// to the width of the screen. The canvases are left-to-right: in a right-to-left page the canvas would draw every
+// letter from its right edge, and the words of the PDF come out scattered. Other kinds (Word, PowerPoint, Excel, pictures) open in a new tab as before.
 export function useFileViewer() {
   const [file, setFile] = useState(null);
   const open = (f) => {
@@ -90,7 +91,7 @@ export default function FileViewer({ file, onClose }) {
           </p>
         )}
         {state === 'ready' && Array.from({ length: count }, (_, i) => (
-          <canvas key={i} data-page={i + 1} className={styles.page} role="img" aria-label={t.previewPage(i + 1, count)} />
+          <canvas key={i} dir="ltr" data-page={i + 1} className={styles.page} role="img" aria-label={t.previewPage(i + 1, count)} />
         ))}
       </div>
     </dialog>
