@@ -38,7 +38,7 @@ export default function FileViewer({ file, onClose }) {
         const { data: url, error } = await signedFileUrl(file.path);
         if (error || !url) throw error ?? new Error('no url');
         const pdfjs = await loadPdfjs();
-        opened = await pdfjs.getDocument({ url, isEvalSupported: false }).promise;
+        opened = await pdfjs.getDocument({ url, isEvalSupported: false, standardFontDataUrl: '/pdfjs/standard_fonts/' }).promise;
         if (cancelled) { opened.destroy?.(); return; }
         setDoc(opened); setState('ready');
       } catch {
