@@ -14,13 +14,14 @@ function getDoc(path) {
       const { buffer, error } = await downloadSource(path);
       if (error) throw error;
       const pdfjs = await loadPdfjs();
-      return pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false }).promise;
+      return pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, standardFontDataUrl: '/pdfjs/standard_fonts/', useSystemFonts: false }).promise;
     })().catch((e) => { docs.delete(path); throw e; }));
   }
   return docs.get(path);
 }
 
 // Shows ONE page of the original PDF (read-only) with next / previous page for context.
+// The canvas is left-to-right: in a right-to-left page it would draw every letter from its right edge and scatter the words.
 export default function PdfPageView({ path, startPage, pageCount }) {
   const [page, setPage] = useState(startPage);
   const [state, setState] = useState('loading');
@@ -64,7 +65,7 @@ export default function PdfPageView({ path, startPage, pageCount }) {
       </div>
       {state === 'loading' && <p className={styles.hint} role="status">{t.source.loading}</p>}
       {state === 'error' && <p className={styles.errorLine} role="alert">{t.source.failed}</p>}
-      <canvas ref={canvas} className={styles.pdfCanvas} hidden={state === 'error'} aria-label={t.source.page(page, pageCount)} />
+      <canvas ref={canvas} dir="ltr" className={styles.pdfCanvas} hidden={state === 'error'} aria-label={t.source.page(page, pageCount)} />
     </div>
   );
 }
