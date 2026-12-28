@@ -253,7 +253,7 @@ describe('failures', () => {
 });
 
 describe('AI-use badge (prompt v3, teacher-only)', () => {
-  it('shows a small chip; a click reveals the signals and the "not proof" note; verdict and feedback untouched', async () => {
+  it('shows a small chip; a click reveals the signals and the "text only" note; verdict and feedback untouched', async () => {
     api.runAiReview.mockResolvedValue(proposal({ aiUse: { level: 'medium', signals: ['הערות באנגלית מלוטשות', 'הדבקה של רוב התשובה'] } }));
     const user = userEvent.setup();
     const s = spies();
@@ -266,7 +266,7 @@ describe('AI-use badge (prompt v3, teacher-only)', () => {
     await user.click(chip);
     expect(chip).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('הערות באנגלית מלוטשות')).toBeInTheDocument();
-    expect(screen.getByText(/לא הוכחה/)).toBeInTheDocument();
+    expect(screen.getByText(/קורא רק את הטקסט הסופי/)).toBeInTheDocument();
     expect(s.verdict).not.toHaveBeenCalled();
     expect(s.message).not.toHaveBeenCalled();
   });
