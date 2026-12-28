@@ -1,5 +1,7 @@
 import { supabase } from '../../lib/supabaseClient';
-import { getCachedAiReview, getInflightAiReview, startAiReview } from './aiReviewClient';
+import {
+  getAiBatch, getCachedAiReview, getInflightAiReview, primeAiReviews, startAiBatch, startAiReview, stopAiBatch, subscribeAiReview,
+} from './aiReviewClient';
 import { structureQuestions, unitLabel } from '../../lib/questionParts';
 
 // parent_id / part_label / points exist only after M8; before it the plain column list is used.
@@ -71,6 +73,7 @@ export async function fetchReviewData(assignmentId) {
     subIds.length ? supabase.from('submission_mistakes').select('submission_id, mistake_tag_id').in('submission_id', subIds) : { data: [] },
   ]);
   if (notes.error || marks.error) return { data: null, error: notes.error || marks.error };
+  await loadAiProposals(subIds);
 
   return {
     data: {
@@ -172,3 +175,19 @@ export async function fetchReviewQueue() {
 // Body is { submission_id } only. Returns a proposal; it saves/releases/returns NOTHING.
 export const runAiReview = (submissionId) => startAiReview(supabase, submissionId);
 export { getCachedAiReview, getInflightAiReview };
+
+// Proposals made earlier (by a batch or a single run) come back after a reload: the newest ok ai_runs
+// row per submission is kept in the session memory the card reads. Optional: any error = no proposals.
+export async function loadAiProposals(subIds) {
+  for (let i = 0; i < subIds.length; i += 100) {
+    try {
+      const r = await supabase.from('ai_runs').select('id, submission_id, structured_result, created_at')
+        .in('submission_id', subIds.slice(i, i + 100)).eq('status', 'ok').order('created_at', { ascending: false });
+      if (!r.error) primeAiReviews(r.data ?? []);
+    } catch { /* optional */ }
+  }
+}
+
+// Batch: a proposal for every answer that waits for the teacher (see aiReviewClient).
+export const runAiBatch = (assignmentId, submissionIds) => startAiBatch(supabase, assignmentId, submissionIds);
+export { getAiBatch, stopAiBatch, subscribeAiReview };

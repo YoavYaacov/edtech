@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Bot, Sparkles } from 'lucide-react';
+import { AlertTriangle, Bot, RotateCw, Sparkles, WandSparkles } from 'lucide-react';
 import Button from '../../components/ui/Button';
+import IconButton from '../../components/ui/IconButton';
 import Markdown from '../../components/markdown/Markdown';
 import { useTooltip } from '../../components/ui/Tooltip';
-import { getCachedAiReview, getInflightAiReview, runAiReview } from './reviewApi';
+import { getCachedAiReview, getInflightAiReview, runAiReview, subscribeAiReview } from './reviewApi';
 import { aiReview as t, verdictLabels } from '../../i18n/he';
 import styles from './review.module.css';
 
@@ -65,10 +66,21 @@ export default function AiSuggestionCard({ submissionId, verdict, message, onUse
     setState(r.ok ? { status: 'done', data: r.result } : { status: 'error', errorType: r.errorType });
   };
 
-  // A request for this submission may already be running (teacher left the question and came back).
+  // A request for this submission may already be running (teacher left the question and came back,
+  // or the batch for the whole assignment picked it up). Follow it, and any later one the batch starts.
   useEffect(() => {
-    const running = getInflightAiReview(submissionId);
-    if (running) running.then(settle);
+    const follow = () => {
+      const running = getInflightAiReview(submissionId);
+      if (running) {
+        if (alive.current) setState((s) => (s.status === 'done' ? s : { status: 'loading' }));
+        running.then(settle);
+        return;
+      }
+      const done = getCachedAiReview(submissionId);
+      if (done && alive.current) setState((s) => (s.status === 'done' ? s : { status: 'done', data: done.result }));
+    };
+    follow();
+    return subscribeAiReview((key) => { if (key === submissionId) follow(); });
   }, [submissionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function run() {
@@ -106,20 +118,16 @@ export default function AiSuggestionCard({ submissionId, verdict, message, onUse
     <section className={styles.aiCard} aria-labelledby="ai-title" data-testid="ai-card">
       <div className={styles.aiHead}>
         <h3 id="ai-title" className={styles.aiTitle}><Sparkles size={16} aria-hidden="true" /> {t.title}</h3>
-        {d && <span className={styles.aiBadge}>{t.badge}</span>}
         {d?.aiUse && <AiUseBadge key={submissionId} aiUse={d.aiUse} />}
+        <span className={styles.aiHeadEnd}>
+          {loading && <span className={styles.muted} role="status">{t.loading}</span>}
+          {state.status === 'idle' && <IconButton icon={WandSparkles} variant="secondary" className={styles.aiRunBtn} label={t.button} onClick={run} />}
+          {loading && <IconButton icon={WandSparkles} variant="secondary" className={styles.aiRunBtn} label={t.button} loading />}
+          {state.status === 'error' && <IconButton icon={RotateCw} variant="secondary" className={styles.aiRunBtn} label={t.retry} onClick={run} />}
+          {d && <IconButton icon={RotateCw} label={t.buttonAgain} onClick={run} />}
+        </span>
       </div>
-
-      {state.status === 'idle' && <p className={styles.muted}>{t.hint}</p>}
-
-      {(state.status === 'idle' || state.status === 'error' || loading) && (
-        <div className={styles.aiRun}>
-          <Button variant="secondary" icon={Sparkles} onClick={run} loading={loading} disabled={loading}>
-            {state.status === 'error' ? t.retry : t.button}
-          </Button>
-        </div>
-      )}
-      {loading && <p className={styles.muted} role="status">{t.loading}</p>}
+      {d && <p className={styles.aiBadge}>{t.badge}</p>}
 
       {state.status === 'error' && (
         <div role="alert" className={styles.aiError}>
@@ -192,9 +200,6 @@ export default function AiSuggestionCard({ submissionId, verdict, message, onUse
             {mismatchNo && <p className={styles.muted}>{t.recommendMismatchNo}</p>}
           </div>
 
-          <div className={styles.aiRun}>
-            <button type="button" className={styles.linkBtn} onClick={run}>{t.buttonAgain}</button>
-          </div>
         </div>
       )}
     </section>

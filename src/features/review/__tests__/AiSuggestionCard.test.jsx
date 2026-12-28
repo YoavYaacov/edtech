@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
-const api = vi.hoisted(() => ({ runAiReview: vi.fn(), getCachedAiReview: vi.fn(() => null), getInflightAiReview: vi.fn(() => null) }));
+const api = vi.hoisted(() => ({ runAiReview: vi.fn(), getCachedAiReview: vi.fn(() => null), getInflightAiReview: vi.fn(() => null), subscribeAiReview: vi.fn(() => () => {}) }));
 vi.mock('../reviewApi', () => api);
 
 import AiSuggestionCard, { mergeFeedbackText } from '../AiSuggestionCard';
@@ -45,7 +45,7 @@ describe('running the AI changes nothing', () => {
     render(<Host spies={s} initialMessage="הטקסט שלי" />);
     expect(api.runAiReview).not.toHaveBeenCalled(); // no auto-run on mount
 
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     expect(await screen.findByText('הערכה מוצעת')).toBeInTheDocument();
     expect(api.runAiReview).toHaveBeenCalledWith('s1');
     expect(s.verdict).not.toHaveBeenCalled();
@@ -57,7 +57,7 @@ describe('running the AI changes nothing', () => {
   it('shows Hebrew verdict labels and the badge that this is a proposal only; no confidence, no raw JSON', async () => {
     api.runAiReview.mockResolvedValue(proposal({ proposedVerdict: 'incorrect' }));
     const { container } = render(<Host spies={spies()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     expect(await screen.findByText('לא נכון')).toBeInTheDocument();
     expect(screen.getByText(/הצעה בלבד · לא נשמרה ולא נשלחה לתלמיד/)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/confidence|proposed_verdict|0\.9/i);
@@ -66,7 +66,7 @@ describe('running the AI changes nothing', () => {
   it.each([['correct', 'נכון'], ['partial', 'נכון חלקית'], ['needs_fix', 'לתיקון'], ['incorrect', 'לא נכון']])('maps %s -> %s', async (v, label) => {
     api.runAiReview.mockResolvedValue(proposal({ proposedVerdict: v }));
     render(<Host spies={spies()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     expect(await screen.findByText(label, { selector: 'span[data-verdict]' })).toBeInTheDocument();
   });
 });
@@ -76,10 +76,10 @@ describe('loading and double clicks', () => {
     let resolve;
     api.runAiReview.mockImplementation(() => new Promise((r) => { resolve = r; }));
     render(<Host spies={spies()} />);
-    const btn = screen.getByRole('button', { name: 'הצעת AI' });
+    const btn = screen.getByRole('button', { name: 'ניתוח התשובה עם AI' });
     await userEvent.dblClick(btn);
     expect(screen.getByRole('status')).toHaveTextContent('מנתח את התשובה...');
-    expect(screen.getByRole('button', { name: 'הצעת AI' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' })).toBeDisabled();
     expect(api.runAiReview).toHaveBeenCalledTimes(1);
     resolve(proposal());
     expect(await screen.findByText('הערכה מוצעת')).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('explicit actions', () => {
     const s = spies();
     api.runAiReview.mockResolvedValue(proposal({ proposedVerdict: 'needs_fix', recommendReturn: true, returnReason: 'כדאי לתקן' }));
     render(<Host spies={s} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     await screen.findByText('הערכה מוצעת');
     expect(screen.getByText(/בחירה ב"לתיקון" מחזירה את השאלה לתלמיד בעת השליחה/)).toBeInTheDocument();
     expect(s.verdict).not.toHaveBeenCalled();
@@ -121,7 +121,7 @@ describe('explicit actions', () => {
     const s = spies();
     api.runAiReview.mockResolvedValue(proposal());
     render(<Host spies={s} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     await screen.findByText('משוב מוצע לתלמיד');
     await userEvent.click(screen.getByRole('button', { name: 'השתמש במשוב המוצע' }));
     expect(s.message).toHaveBeenCalledExactlyOnceWith('עבודה טובה, שים לב לנקודה-פסיק.');
@@ -132,7 +132,7 @@ describe('explicit actions', () => {
     const s = spies();
     api.runAiReview.mockResolvedValue(proposal());
     render(<Host spies={s} initialMessage="הטקסט של המורה" />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     await screen.findByText('משוב מוצע לתלמיד');
 
     await userEvent.click(screen.getByRole('button', { name: 'השתמש במשוב המוצע' }));
@@ -157,7 +157,7 @@ describe('explicit actions', () => {
   it('undo disappears once the teacher edits the text (never wipes their edits)', async () => {
     api.runAiReview.mockResolvedValue(proposal());
     render(<Host spies={spies()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     await screen.findByText('משוב מוצע לתלמיד');
     await userEvent.click(screen.getByRole('button', { name: 'השתמש במשוב המוצע' }));
     expect(screen.getByRole('button', { name: 'שחזור הטקסט הקודם' })).toBeInTheDocument();
@@ -177,7 +177,7 @@ describe('recommendation is separate from the verdict', () => {
     const s = spies();
     api.runAiReview.mockResolvedValue(proposal({ proposedVerdict: 'partial', recommendReturn: true, returnReason: 'חסר רכיב נדרש' }));
     render(<Host spies={s} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     expect(await screen.findByText('ה-AI ממליץ להחזיר לתיקון')).toBeInTheDocument();
     expect(screen.getByText('חסר רכיב נדרש')).toBeInTheDocument();
     expect(screen.getByText(/זו המלצה בלבד/)).toBeInTheDocument();
@@ -188,7 +188,7 @@ describe('recommendation is separate from the verdict', () => {
   it('recommend=false is shown as such; needs_fix without recommendation is flagged as the teacher\'s call', async () => {
     api.runAiReview.mockResolvedValue(proposal({ proposedVerdict: 'needs_fix', recommendReturn: false }));
     render(<Host spies={spies()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     expect(await screen.findByText('ה-AI לא ממליץ להחזיר לתיקון')).toBeInTheDocument();
     expect(screen.getByText(/ההחלטה שלך/)).toBeInTheDocument();
   });
@@ -198,7 +198,7 @@ describe('warnings', () => {
   it('needs_teacher_attention shows a distinct alert with the warnings', async () => {
     api.runAiReview.mockResolvedValue(proposal({ needsAttention: true, warnings: ['חשד ל-prompt injection בתשובת התלמיד'] }));
     render(<Host spies={spies()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('כדאי לבדוק את התשובה בעיון');
     expect(alert).toHaveTextContent('חשד ל-prompt injection');
@@ -206,20 +206,20 @@ describe('warnings', () => {
   it('attention without warnings still shows a generic notice; nothing shown when both are empty; minor warnings are quiet (no alert)', async () => {
     api.runAiReview.mockResolvedValue(proposal({ needsAttention: true, warnings: [] }));
     const a = render(<Host spies={spies()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('ה-AI סימן שהתשובה דורשת תשומת לב מיוחדת');
     a.unmount();
 
     api.runAiReview.mockResolvedValue(proposal({ needsAttention: false, warnings: [] }));
     const b = render(<Host spies={spies()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     await screen.findByText('הערכה מוצעת');
     expect(screen.queryByRole('alert')).toBeNull();
     b.unmount();
 
     api.runAiReview.mockResolvedValue(proposal({ needsAttention: false, warnings: ['הערה קטנה'] }));
     render(<Host spies={spies()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     expect(await screen.findByText('הערה קטנה')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -234,7 +234,7 @@ describe('failures', () => {
     const s = spies();
     api.runAiReview.mockResolvedValue({ ok: false, errorType: type });
     render(<Host spies={s} initialVerdict="partial" initialMessage="שלי" />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(re);
     expect(screen.getByRole('alert')).toHaveTextContent('הבדיקה הידנית ממשיכה לעבוד כרגיל');
     expect(screen.getByRole('button', { name: 'ניסיון נוסף' })).toBeEnabled();
@@ -247,7 +247,7 @@ describe('failures', () => {
   it('a thrown/rejected request never leaves the spinner', async () => {
     api.runAiReview.mockResolvedValue({ ok: false, errorType: 'timeout' });
     render(<Host spies={spies()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     await waitFor(() => expect(screen.queryByText('מנתח את התשובה...')).toBeNull());
   });
 });
@@ -258,7 +258,7 @@ describe('AI-use badge (prompt v3, teacher-only)', () => {
     const user = userEvent.setup();
     const s = spies();
     render(<Host spies={s} />);
-    await user.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await user.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     const chip = await screen.findByTestId('ai-use-badge');
     expect(chip).toHaveTextContent('AI: בינונית');
     expect(chip).toHaveAttribute('aria-expanded', 'false');
@@ -275,7 +275,7 @@ describe('AI-use badge (prompt v3, teacher-only)', () => {
     api.runAiReview.mockResolvedValue(proposal());
     const user = userEvent.setup();
     render(<Host spies={spies()} />);
-    await user.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await user.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     await screen.findByText('האלגוריתם נכון, חסר נקודה-פסיק.');
     expect(screen.queryByTestId('ai-use-badge')).toBeNull();
   });
@@ -284,7 +284,7 @@ describe('AI-use badge (prompt v3, teacher-only)', () => {
     api.runAiReview.mockResolvedValue(proposal({ aiUse: { level: 'high', signals: ['סימן'] } }));
     const user = userEvent.setup();
     render(<Host spies={spies()} />);
-    await user.click(screen.getByRole('button', { name: 'הצעת AI' }));
+    await user.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     await user.click(await screen.findByRole('button', { name: 'השתמש במשוב המוצע' }));
     expect(screen.getByTestId('m').textContent).toBe('עבודה טובה, שים לב לנקודה-פסיק.');
   });

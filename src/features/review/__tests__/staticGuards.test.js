@@ -26,7 +26,7 @@ describe('the AI code path can only propose', () => {
     const imports = t.match(/from '\.\/reviewApi'/g);
     expect(imports).toHaveLength(1);
     expect(t.match(/import \{([^}]*)\} from '\.\/reviewApi'/)[1].split(',').map((s) => s.trim()).sort())
-      .toEqual(['getCachedAiReview', 'getInflightAiReview', 'runAiReview']);
+      .toEqual(['getCachedAiReview', 'getInflightAiReview', 'runAiReview', 'subscribeAiReview']);
     expect(t).not.toMatch(/saveFeedback|releaseFeedback|returnForRevision|sendFeedbackToStudent|\.rpc\(|supabase/);
   });
   it('aiReviewClient talks only to the ai-review function and never to tables/RPCs/tokens', () => {
@@ -41,8 +41,17 @@ describe('the AI code path can only propose', () => {
     expect(t).toContain('onUseMessage={(message) => set({ message })}');
     expect(t).not.toMatch(/runAiReview|ai-review/);
   });
-  it('ReviewPage / VerdictPicker / migrations are not referencing or altered for AI', () => {
-    expect(read('features/review/ReviewPage.jsx')).not.toMatch(/ai-review|AiSuggestion|aiReview/);
+  it('ReviewPage reaches AI only through the read-only batch helpers; VerdictPicker not at all', () => {
+    const t = read('features/review/ReviewPage.jsx');
+    expect(t).not.toMatch(/ai-review|AiSuggestion|runAiReview|startAiReview|aiReviewClient/);
+    const batchUse = [...t.matchAll(/\b(\w*Ai\w*)\(/g)].map((m) => m[1]).filter((n) => /^(get|run|stop|subscribe|start)\w*Ai(Batch|Review)/.test(n));
+    expect([...new Set(batchUse)].sort()).toEqual(['getAiBatch', 'getCachedAiReview', 'runAiBatch', 'stopAiBatch', 'subscribeAiReview']);
     expect(read('features/review/VerdictPicker.jsx')).not.toMatch(/ai-review|AiSuggestion|aiReview/);
+  });
+  it('the batch only asks for proposals: it fills memory through startAiReview and writes nothing', () => {
+    const t = read('features/review/aiReviewClient.js');
+    const batch = t.slice(t.indexOf('export function startAiBatch'), t.indexOf('export function resetAiReviewMemory'));
+    expect(batch).toContain('startAiReview(client, id');
+    expect(batch).not.toMatch(/saveFeedback|release|returnForRevision|\.rpc\(|\.from\(|finished\.set/);
   });
 });

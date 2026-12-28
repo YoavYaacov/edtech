@@ -104,8 +104,8 @@ const tables = {
   lesson_bundles: () => [{ version_id: null, html: db.lessonHtml }],
   teacher_review_queue: () => [],
   // review screen (feedback box demo): the made-up student's answers and attempts, with the feedback row id the screen keys on
-  answers: () => db.answers.map(({ id, assignment_question_id, student_id, status }) => ({ id, assignment_question_id, student_id, status })),
-  answer_submissions: () => db.answer_submissions.map((x) => ({ ...x, feedback: x.feedback ? { id: `fb-${x.id}`, returned_at: null, ...x.feedback } : null })),
+  answers: () => [...db.answers, ...(db.peerAnswers ?? [])].map(({ id, assignment_question_id, student_id, status }) => ({ id, assignment_question_id, student_id, status })),
+  answer_submissions: () => [...db.answer_submissions, ...(db.peerSubmissions ?? [])].map((x) => ({ ...x, feedback: x.feedback ? { id: `fb-${x.id}`, returned_at: null, ...x.feedback } : null })),
   answer_activity: () => db.activity ?? [],
   answer_snapshots: () => db.snapshots ?? [],
   questions: () => db.questions.map((q) => ({ ...q, question_parts: [{ count: db.qparts.filter((x) => x.question_id === q.id).length }] })),
@@ -477,7 +477,10 @@ export async function demoFetch(input, init = {}) {
     return J({ Key: `${upload[1]}/${path}`, Id: uid('o') });
   }
   if (url.pathname.startsWith('/storage/')) return J([]);
-  if (url.pathname.startsWith('/functions/v1/ai-review')) return J(demoAiReview(body?.submission_id));
+  if (url.pathname.startsWith('/functions/v1/ai-review')) { // a short, uneven wait, like a real call
+    await new Promise((r) => setTimeout(r, 600 + Math.floor(Math.random() * 900)));
+    return J(demoAiReview(body?.submission_id));
+  }
   if (url.pathname.startsWith('/rest/v1/rpc/')) {
     const out = rpc(url.pathname.split('/').pop(), body ?? {});
     return out?.__error ? J({ code: 'P0002', message: 'not found', details: '', hint: '' }, 400) : J(out);
