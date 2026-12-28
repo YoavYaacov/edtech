@@ -2,6 +2,8 @@ import { attachNativeInput, sinkInputMode, isTouchDevice } from './nativeInput';
 import { attachPhoneInput } from './phoneInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
+import 'katex/dist/katex.min.css';
+import '../mathUpright.css';
 import { mathEditor as t } from '../../../i18n/he';
 import { SHORTCUTS } from './shortcuts';
 import { attachBackslashLayer, insertShortcut } from './backslashLayer';
@@ -90,6 +92,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     nativeKeyboard();
     mf.addEventListener('focusin', nativeKeyboard);
     const detachNative = attachNativeInput(mf, mf.shadowRoot?.querySelector('.ML__keyboard-sink'));
+    mf.letterShapeStyle = 'upright'; // no italic in formulas (Yoav, 28.12): letters show upright while typing too; the LaTeX is unchanged
     mf.setValue(initialLatex);
     baseline.current = mf.getValue('latex');
     mf.smartFence = false; // each bracket is typed on its own; nothing is closed for you

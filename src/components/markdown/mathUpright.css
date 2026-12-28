@@ -1,0 +1,19 @@
+/* No italic in any formula (Yoav, 28.12.2026, same rule as the lessons of 27.12).
+   KaTeX draws variables (x, f, a), Greek letters, \mathit, \textit and \boldsymbol in italic fonts. Here they all use
+   the upright LaTeX font instead. Only the look changes: the stored LaTeX stays exactly as it is.
+   `html` in front keeps these rules stronger than katex.min.css whatever order the CSS files load in.
+   Lessons (שיעורונים) run inside their own frame and carry their own upright math, so this file never reaches them. */
+html .katex .mathnormal,
+html .katex .mathit,
+html .katex .textit,
+html .katex .mainit,
+html .katex .boldsymbol {
+  font-family: KaTeX_Main, 'Times New Roman', serif;
+  font-style: normal;
+}
+/* sans-serif italic keeps its sans-serif font, only upright */
+html .katex .mathitsf,
+html .katex .mathsfit,
+html .katex .textitsf { font-style: normal; }
+/* KaTeX adds a small gap after a slanted letter (italic correction); an upright letter does not need it */
+html .katex .mord.mathnormal { margin-right: 0 !important; }

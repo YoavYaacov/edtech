@@ -4,6 +4,7 @@ import rehypeKatex from 'rehype-katex';
 import remarkBreaks from './remarkBreaks';
 import remarkUnderline, { remarkStrike } from './remarkUnderline';
 import 'katex/dist/katex.min.css';
+import './mathUpright.css';
 import SmartLink from '../media/SmartLink';
 import { InlineVideoContext, InlineVideoSlot, useInlineVideo } from '../media/InlineVideo';
 import styles from './Markdown.module.css';
