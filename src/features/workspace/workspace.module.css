@@ -204,7 +204,7 @@
   .dockCount { display: none; }
   .dockSubmit { gap: var(--space-2); }
   .dockNav, .dockSubmitBtn { flex-shrink: 0; }
-  .dockSubmitBtn { padding-inline: var(--space-3); }
+  .dockSubmit .dockSubmitBtn { padding-inline: var(--space-3); }
   .unmarkedChip { min-width: 26px; height: 26px; padding: 0 5px; }
   .readyLong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .readyShort { display: inline; }
@@ -212,6 +212,6 @@
 /* very narrow phones (≈360px): the submit button shows only its icon; its name stays in the tooltip and for screen readers */
 @media (max-width: 400px) {
   .dockSubmitBtn .readyShort { display: none; }
-  .dockSubmitBtn { padding-inline: var(--space-2); gap: 0; }
+  .dockSubmit .dockSubmitBtn { padding-inline: var(--space-2); gap: 0; }
 }
 
