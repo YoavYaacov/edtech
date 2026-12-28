@@ -15,15 +15,31 @@
 .actionsRow { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .createGrid { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-3); }
 
-.list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
-.list > li + li { border-block-start: 1px solid var(--border); }
+/* Assignment list (28.12, Yoav picked the card look): each assignment is a rounded card tinted by its status
+   (mint = published, butter = draft, grey = closed), with a small status icon; the facts (questions, students,
+   due date) are icons with short values and a tooltip; the language is a small chip only when the course has
+   more than one. */
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .row {
-  display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); align-items: center;
-  padding: var(--space-3) var(--space-4); color: var(--text);
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 12px var(--space-4); border-radius: 16px; background: var(--surface-sunken);
+  color: var(--text); text-decoration: none;
 }
-.row:hover { text-decoration: none; background: var(--surface-hover); }
-.rowTitle { font-weight: 600; }
-.rowSub { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--text-muted); }
+.row[data-status='published'] { background: var(--mint-50); }
+.row[data-status='draft'] { background: var(--butter-50); }
+.row:hover { text-decoration: none; filter: brightness(0.98); }
+.statusIcon { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  background: var(--surface); color: var(--text-muted); }
+.statusIcon[data-status='published'] { color: var(--mint-700); }
+.statusIcon[data-status='draft'] { color: var(--butter-700); }
+.rowMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rowTitle { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowFacts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); color: var(--text-muted); font-size: var(--fs-xs); }
+.fact { position: relative; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.fact[data-tone='quiet'] { opacity: .55; }
+.langChip { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px;
+  background: var(--surface); color: var(--sky-700); font-size: 0.75rem; font-weight: 500; unicode-bidi: isolate; }
+.chevron { flex: none; color: var(--text-muted); opacity: .5; }
 
 /* no negative top margin (Yoav 23.12: on a phone the badges rode up into the course name under the header) */
 .statusBar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); }
