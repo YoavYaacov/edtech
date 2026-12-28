@@ -93,7 +93,20 @@ describe('aiSignals (M18)', () => {
   it('old counters (before M18) are shown as "source unknown" and do not count', () => {
     const r = run(STUDENTS.s1, { active_seconds: 400, paste_count: 3, pasted_chars: 171, max_paste_chars: 75 }, { id: 's1' });
     expect(r.level).toBe('low');
-    expect(r.legit.join(' ')).toMatch(/מקור לא ידוע/);
+    expect(r.notes.join(' ')).toMatch(/מקור לא ידוע/);
+  });
+
+  it('no snapshots (written before M18): tool 7 says nothing, and the panel says what was not checked', () => {
+    const r = run(STUDENTS.s2, { active_seconds: 400, paste_count: 1, pasted_chars: 30, max_paste_chars: 30 }, { id: 's2', snapshots: [] });
+    expect(r.reasons).toEqual([]);
+    expect(r.notes.join(' ')).toMatch(/לפני עדכון הזיהוי/);
+    expect(r.notes.join(' ')).toMatch(/הדבקה אחת, מקור לא ידוע/);
+  });
+
+  it('"clean code" needs perfect indentation, not just no detected slips', () => {
+    const own = [wrap('int a = reader.nextInt()\nSystem.out.println(a)'), wrap('int b = reader.nextInt()\nif (b>0)\nSystem.out.println("yes")')];
+    const broken = wrap('        int age = reader.nextInt();\n        if (age>14){\n            System.out.println("a");\n              else{\n            System.out.println("b");\n            }\n        }');
+    expect(run(broken, act(), { ownOther: own }).reasons).toEqual([]);
   });
 
   it('features: slips and tidy code', () => {
@@ -103,7 +116,9 @@ describe('aiSignals (M18)', () => {
   });
 
   it('summarize: the highest level and how many answers reached it', () => {
-    expect(summarize([{ level: 'low' }, { level: 'medium' }, { level: 'medium' }, null])).toEqual({ level: 'medium', count: 2, total: 3 });
+    const r = (level, n) => ({ level, reasons: Array.from({ length: n }, () => ({})) });
+    expect(summarize([r('low', 1), r('medium', 2), r('medium', 2), null])).toEqual({ level: 'medium', count: 2, total: 3, withSigns: 3 });
+    expect(summarize([r('low', 0), r('low', 0)])).toEqual({ level: 'low', count: 2, total: 2, withSigns: 0 });
     expect(summarize([])).toBeNull();
   });
 });

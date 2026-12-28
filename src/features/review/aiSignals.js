@@ -127,12 +127,13 @@ export function aiSignals(ctx) {
   const len = Math.max(1, ownLen(content, starter));
   const reasons = [];
   const legit = [];
+  const notes = [];   // what could not be checked (not a sign either way)
   const add = (family, strength, text) => reasons.push({ family, strength, text });
 
   // ---- 1-3 process (counters from the student's browser)
   if (a) {
     const v2 = (a.typed_chars ?? 0) + (a.q_paste_chars ?? 0) + (a.app_paste_chars ?? 0) + (a.ext_pasted_chars ?? 0) > 0;
-    if (!v2 && (a.paste_count ?? 0) > 0) legit.push(`${a.paste_count} הדבקות, מקור לא ידוע (נאספו לפני העדכון)`);
+    if (!v2 && (a.paste_count ?? 0) > 0) notes.push(`${a.paste_count === 1 ? 'הדבקה אחת' : `${a.paste_count} הדבקות`}, מקור לא ידוע`);
     if ((a.q_paste_chars ?? 0) > 0) legit.push(`הדבקה מהשאלה עצמה: ${a.q_paste_chars} תווים, לא נספרת`);
     if ((a.app_paste_chars ?? 0) > 0) legit.push(`העתקה מתוך האתר (שיעורון, לוח או תשובה שלו): ${a.app_paste_chars} תווים, לא נספרת`);
     const ext = a.ext_pasted_chars ?? 0;
@@ -172,7 +173,7 @@ export function aiSignals(ctx) {
     if (rare.length) add('style', rare.length >= 2 ? STRONG : MEDIUM, `משתמש ב־${rare.join(', ')}, שכמעט אף אחד בכיתה לא משתמש בהם`);
     if (f.englishComments >= 1 || f.javadoc) add('style', MEDIUM, 'הערות הסבר באנגלית בתוך הקוד');
     const ownSlips = median(own.map((x) => x.slips));
-    if (f.lines >= 5 && f.slips === 0 && f.tidy >= 0.95 && ownSlips !== null && ownSlips >= 2) {
+    if (f.lines >= 5 && f.slips === 0 && f.tidy === 1 && ownSlips !== null && ownSlips >= 2) {
       add('style', MEDIUM, 'קוד נקי ומסודר לגמרי, בשונה משאר התשובות שלו שיש בהן טעויות');
     }
     if (f.slips >= 2) legit.push('יש בקוד טעויות קטנות טבעיות');
@@ -199,7 +200,9 @@ export function aiSignals(ctx) {
 
   // ---- 7 growth
   let growth = null;
-  if (ctx.snapshots) {
+  // no snapshot at all = the answer was written before snapshots existed (or in under 30 s): nothing to compare, so
+  // tool 7 says nothing rather than read "starter code → final answer" as one jump
+  if (ctx.snapshots?.length) {
     growth = growthStats(ctx.snapshots, starter, content);
     const explained = (a?.q_paste_chars ?? 0) + (a?.app_paste_chars ?? 0);
     // a snapshot is taken every 30 s of work, so a step of 100+ characters is more than a pupil types in that time
@@ -207,6 +210,9 @@ export function aiSignals(ctx) {
       add('growth', STRONG, `${pct(growth.maxJump, len)} מהתשובה הופיעו בבת אחת`);
     } else if (growth.steps >= 4) legit.push(`הקוד נבנה בהדרגה (${growth.steps} שלבים)`);
   }
+
+  const recorded = Boolean(a) && ((a.typed_chars ?? 0) + (a.q_paste_chars ?? 0) + (a.app_paste_chars ?? 0) + (a.ext_pasted_chars ?? 0) > 0);
+  if (!recorded && !ctx.snapshots?.length) notes.push('נכתבה לפני עדכון הזיהוי (28.12): אין מקור הדבקה ואין שחזור כתיבה');
 
   const families = new Map();
   for (const r of reasons) families.set(r.family, (families.get(r.family) ?? 0) + r.strength);
@@ -216,7 +222,7 @@ export function aiSignals(ctx) {
   // retypes an AI answer leaves no paste trace, but still writes like the AI (3+ separate style reasons)
   const strongStyle = reasons.filter((r) => r.family === 'style').length >= 3;
   const level = nFam >= 3 && points >= 4 ? 'high' : (nFam >= 2 && points >= 2) || strongStyle ? 'medium' : 'low';
-  return { level, points, families: [...families.keys()], reasons, legit, growth };
+  return { level, points, families: [...families.keys()], reasons, legit, notes, growth };
 }
 
 function mode2(xs) { return xs.length ? mode(xs) : null; }
@@ -229,7 +235,8 @@ export function summarize(results) {
   const list = results.filter(Boolean);
   if (!list.length) return null;
   const top = list.reduce((m, r) => (ORDER[r.level] > ORDER[m] ? r.level : m), 'low');
-  return { level: top, count: list.filter((r) => r.level === top).length, total: list.length };
+  // withSigns: answers that have at least one sign (a low level can still have one)
+  return { level: top, count: list.filter((r) => r.level === top).length, total: list.length, withSigns: list.filter((r) => r.reasons.length > 0).length };
 }
 
 // Builds the inputs of aiSignals() for every question of one student, from the review screen's data.

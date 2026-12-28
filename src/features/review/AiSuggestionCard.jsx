@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Bot, RotateCw, Sparkles, WandSparkles } from 'lucide-react';
+import { AlertTriangle, Info, RotateCw, ShieldCheck, Sparkles, WandSparkles } from 'lucide-react';
+import { LevelMeter, TipIcon, useAnimatedOpen } from './AiSignals';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
 import Markdown from '../../components/markdown/Markdown';
@@ -21,25 +22,31 @@ export const mergeFeedbackText = (current, suggested, how) =>
 const errorText = (type) => t.errors[type] ?? t.errors.fallback;
 const AI_TONE = { low: 'mint', medium: 'butter', high: 'rose' };
 
-// Teacher-only estimate of possible AI use. A small pastel chip; a click shows the concrete signals.
-// Kept apart from the verdict and the student feedback on purpose (it changes neither).
+// Teacher-only Gemini estimate of possible AI use, from the final text only. Sparkles (the card's own icon) + level
+// bars; words only in the tooltip. A click opens its reasons, animated like the signals panel next to the answer.
 export function AiUseBadge({ aiUse }) {
   const [open, setOpen] = useState(false);
+  const panel = useAnimatedOpen(open);
   const level = t.aiUse.levels[aiUse.level];
   const tip = useTooltip(t.aiUse.tip(level));
   return (
     <>
-      <button type="button" className={styles.aiUseChip} data-tone={AI_TONE[aiUse.level]} aria-expanded={open}
+      <button type="button" className={styles.aiChip} data-tone={AI_TONE[aiUse.level]} data-variant="gemini" aria-expanded={open}
         aria-controls="ai-use-signals" aria-label={t.aiUse.tip(level)} data-testid="ai-use-badge"
         {...tip.triggerProps} onClick={(e) => { tip.triggerProps.onClick(e); setOpen((v) => !v); }}>
-        <Bot size={14} aria-hidden="true" /> {t.aiUse.short(level)}
+        <Sparkles size={15} aria-hidden="true" /><LevelMeter level={aiUse.level} />
       </button>
       {tip.node}
-      {open && (
-        <div id="ai-use-signals" className={styles.aiUsePanel} data-tone={AI_TONE[aiUse.level]}>
-          <strong>{t.aiUse.title}</strong>
-          {aiUse.signals.length ? <ul>{aiUse.signals.map((x, i) => <li key={i}>{x}</li>)}</ul> : <p>{t.aiUse.none}</p>}
-          <p className={styles.muted}>{t.aiUse.note}</p>
+      {panel.mounted && (
+        <div id="ai-use-signals" className={styles.aiPanel} data-tone={AI_TONE[aiUse.level]} data-state={panel.state}>
+          <TipIcon icon={Info} label={t.aiUse.note} className={styles.panelInfo} />
+          <ul className={styles.sigList}>
+            {aiUse.signals.length
+              ? aiUse.signals.map((x, i) => (
+                <li key={i} data-strength="medium" style={{ '--i': i }}><TipIcon icon={Sparkles} label={t.aiUse.title} className={styles.sigIcon} /><span>{x}</span></li>
+              ))
+              : <li data-kind="ok"><TipIcon icon={ShieldCheck} label={t.aiUse.title} className={styles.sigIcon} /><span>{t.aiUse.none}</span></li>}
+          </ul>
         </div>
       )}
     </>

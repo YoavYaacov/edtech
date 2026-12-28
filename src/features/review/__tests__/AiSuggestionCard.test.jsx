@@ -253,20 +253,21 @@ describe('failures', () => {
 });
 
 describe('AI-use badge (prompt v3, teacher-only)', () => {
-  it('shows a small chip; a click reveals the signals and the "not proof" note; verdict and feedback untouched', async () => {
+  it('shows a small chip; a click reveals the signals and the "text only" note; verdict and feedback untouched', async () => {
     api.runAiReview.mockResolvedValue(proposal({ aiUse: { level: 'medium', signals: ['הערות באנגלית מלוטשות', 'הדבקה של רוב התשובה'] } }));
     const user = userEvent.setup();
     const s = spies();
     render(<Host spies={s} />);
     await user.click(screen.getByRole('button', { name: 'ניתוח התשובה עם AI' }));
     const chip = await screen.findByTestId('ai-use-badge');
-    expect(chip).toHaveTextContent('AI: בינונית');
+    expect(chip).toHaveAttribute('aria-label', expect.stringContaining('הערכת Gemini'));
+    expect(chip).toHaveAttribute('aria-label', expect.stringContaining('בינונית'));
     expect(chip).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('הערות באנגלית מלוטשות')).toBeNull();
     await user.click(chip);
     expect(chip).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('הערות באנגלית מלוטשות')).toBeInTheDocument();
-    expect(screen.getByText(/לא הוכחה/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /לפי הטקסט הסופי בלבד/ })).toBeInTheDocument();
     expect(s.verdict).not.toHaveBeenCalled();
     expect(s.message).not.toHaveBeenCalled();
   });
