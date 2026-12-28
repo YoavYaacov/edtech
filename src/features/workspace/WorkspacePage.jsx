@@ -19,7 +19,7 @@ import { submitQuestions } from './submitFlow';
 import { useAutosave } from './useAutosave';
 import { fetchHints, fetchSolution, fetchWorkspace, recordAnswerActivity, revealHint, revealSolution, saveAnswer, submitAnswer, submitAssignmentRpc } from './workspaceApi';
 import { useAnswerActivity } from './useAnswerActivity';
-import { FinalAnswerPanel, ProgressReporter } from './Aids';
+import { FinalAnswerPanel, ProgressReporter, RevealButton } from './Aids';
 import { hasAnswerBox, isNewModel, lockedNote, progressStats, reasonText, usesAssignmentSubmit, visibilityMet } from './aids';
 import { errors, formatDateTime, formatTime, languages, questionLabels as L, studentFeedback as sf, verdictLabels, workspace as t } from '../../i18n/he';
 import { VERDICTS } from '../review/VerdictPicker';
@@ -573,10 +573,7 @@ function SolutionPanel({ aq, assignment, submitted, solution, onRevealed, wide =
         assignment.solution_visibility === 'never' ? (
           <p className={styles.muted}><Lock size={14} aria-hidden="true" /> {lockedNote('never')}</p>
         ) : (
-          <>
-            <Button variant="secondary" icon={Eye} loading={busy} onClick={reveal}>{t.revealSolution}</Button>
-            {lockedNote(assignment.solution_visibility, met) && <p className={styles.muted}>{lockedNote(assignment.solution_visibility, met)}</p>}
-          </>
+          <RevealButton note={lockedNote(assignment.solution_visibility, met)} loading={busy} onClick={reveal}>{t.revealSolution}</RevealButton>
         )
       ) : aq.solution_policy === 'locked' ? (
         <p className={styles.muted}><Lock size={14} aria-hidden="true" /> {t.solutionLocked}</p>
