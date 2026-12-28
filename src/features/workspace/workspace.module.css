@@ -203,6 +203,9 @@
   .dockNav { gap: 4px; }
   .dockCount { display: none; }
   .dockSubmit { gap: var(--space-2); }
+  .dockNav, .dockSubmitBtn { flex-shrink: 0; }
+  .dockSubmitBtn { padding-inline: var(--space-3); }
+  .unmarkedChip { min-width: 26px; height: 26px; padding: 0 5px; }
   .readyLong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .readyShort { display: inline; }
 }

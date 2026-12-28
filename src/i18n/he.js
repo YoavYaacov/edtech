@@ -166,6 +166,8 @@ export const common = {
   dragItem: (title) => `גרירה לשינוי הסדר: ${title}`,
   dragRole: 'ידית גרירה',
   back: 'חזרה',
+  showPassword: 'הצגת הסיסמה',
+  hidePassword: 'הסתרת הסיסמה',
 };
 
 export const assignmentLanguage = {
@@ -1059,6 +1061,7 @@ export const workspace = {
     hints_disabled: 'במטלה הזו אין רמזים.',
   },
   submitMine: 'הגשת המטלה',
+  submitMineShort: 'הגשה',
   submitMineBody: 'אחרי ההגשה לא ניתן לערוך. אפשר להגיש גם אם לא סיימתם.',
   submitPartialBody: (done, total) => `ענית על ${done} מתוך ${total} שאלות. להגיש בכל זאת?`,
   submittedMine: 'המטלה הוגשה',

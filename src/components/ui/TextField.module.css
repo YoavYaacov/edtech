@@ -27,3 +27,12 @@
 .hint { font-size: var(--fs-xs); color: var(--text-muted); }
 .error { font-size: var(--fs-xs); color: var(--danger); }
 .textarea { padding-block: var(--space-3); min-height: auto; resize: vertical; line-height: 1.6; }
+/* password: the eye sits inside the frame on the left (the form is RTL; the typed text is LTR and starts on the right) */
+.withToggle .input { padding-left: 40px; }
+.toggle {
+  position: absolute; left: 2px; top: 0; bottom: 0; z-index: 1; width: 36px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--radius-md);
+  background: transparent; color: var(--text-muted); cursor: pointer;
+}
+@media (hover: hover) { .toggle:hover { color: var(--text); } }
+.toggle:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: -2px; }
