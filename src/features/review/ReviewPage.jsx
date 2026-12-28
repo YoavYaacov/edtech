@@ -222,7 +222,7 @@ function ReviewView({ data, reload, flash, setFlash }) {
         <div className={styles.studentSelect}>
           <Select label={t.student} value={student.id} onChange={(e) => go(e.target.value, qi)}
             options={students.map((s) => ({ value: s.id, label: s.full_name }))} />
-          {summary && summary.level !== 'low' && <AiSummaryChip summary={summary} />}
+          {summary && <AiSummaryChip summary={summary} />}
         </div>
         <div className={styles.qChips}>
           {questions.map((x, i) => {

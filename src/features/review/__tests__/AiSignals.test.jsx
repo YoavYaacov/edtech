@@ -22,8 +22,8 @@ describe('AiSignals UI (M18)', () => {
   it('nothing to show without a result; the summary chip names the level', () => {
     const { container } = render(<AiSignalsChip result={null} />);
     expect(container.textContent).toBe('');
-    render(<AiSummaryChip summary={{ level: 'medium', count: 2, total: 3 }} />);
-    expect(screen.getByTestId('ai-summary').textContent).toContain('בינונית (2 מתוך 3 שאלות)');
+    render(<AiSummaryChip summary={{ level: 'medium', count: 1, total: 3, withSigns: 2 }} />);
+    expect(screen.getByTestId('ai-summary').textContent).toContain('בינונית · 2 מתוך 3 תשובות');
   });
 
   it('the replay steps from the starter code through the snapshots to the submission', () => {
@@ -33,6 +33,15 @@ describe('AiSignals UI (M18)', () => {
     fireEvent.change(screen.getByRole('slider'), { target: { value: '1' } });
     expect(screen.getByTestId('replay').textContent).toContain('שלב 2 מתוך 4');
     expect(screen.getByTestId('replay').textContent).toContain('+5 תווים');
+  });
+
+  it('no signs: the chips say so in words, and what was not checked is listed', () => {
+    render(<AiSummaryChip summary={{ level: 'low', count: 4, total: 4, withSigns: 0 }} />);
+    expect(screen.getByTestId('ai-summary').textContent).toContain('אין סימני AI במטלה');
+    render(<AiSignalsChip result={{ level: 'low', reasons: [], legit: [], notes: ['נכתבה לפני עדכון הזיהוי'] }} activity={null} />);
+    expect(screen.getByTestId('ai-signals-chip').textContent).toContain('אין סימני AI');
+    fireEvent.click(screen.getByTestId('ai-signals-chip'));
+    expect(screen.getByTestId('ai-signals-panel').textContent).toContain('לא נבדק');
   });
 
   it('no snapshots yet: a short note', () => {

@@ -1245,9 +1245,9 @@ export const aiReview = {
   manualOk: 'הבדיקה הידנית ממשיכה לעבוד כרגיל.',
   aiUse: {
     levels: { low: 'נמוכה', medium: 'בינונית', high: 'גבוהה' },
-    short: (level) => `AI: ${level}`,
-    tip: (level) => `סבירות לשימוש ב־AI: ${level}. לחיצה מציגה את הסימנים.`,
-    title: 'סימנים לשימוש ב־AI',
+    short: (level) => `Gemini: ${level}`,
+    tip: (level) => `הערכת Gemini לשימוש ב־AI, לפי הטקסט בלבד: ${level}. לחיצה מציגה את הנימוק.`,
+    title: 'הערכת Gemini (לפי הטקסט בלבד)',
     none: 'לא נמצאו סימנים קונקרטיים.',
     note: 'רמז לבדיקה שלך, לא הוכחה. לא משפיע על ההערכה המוצעת ולא מוצג לתלמיד.',
   },
@@ -1265,10 +1265,11 @@ export const answerActivity = {
 // M18: teacher-only AI-use signals (seven tools, no AI call). Never shown to students.
 export const aiSignalsText = {
   levels: { low: 'נמוכה', medium: 'בינונית', high: 'גבוהה' },
-  chip: (level, n) => `סימני AI: ${level}${n ? ` · ${n}` : ''}`,
-  chipTip: 'לחיצה מציגה את הסימנים ואת מה שנראה תקין',
-  summary: (level, count, total) => `סימני AI במטלה: ${level}${count > 1 ? ` (${count} מתוך ${total} שאלות)` : ''}`,
-  summaryTip: 'הרמה הגבוהה ביותר מבין התשובות של התלמיד במטלה',
+  chip: (level, n) => (n ? `סימני AI: ${level} · ${n}` : 'אין סימני AI'),
+  chipTip: 'לחיצה מציגה את הסימנים, מה שנראה תקין ומה שלא נבדק',
+  summary: (level, withSigns, total) => (withSigns ? `סימני AI במטלה: ${level} · ${withSigns} מתוך ${total} תשובות` : 'אין סימני AI במטלה'),
+  summaryTip: 'הרמה הגבוהה ביותר מבין התשובות שהתלמיד הגיש, וכמה מהן עם סימנים',
+  notesTitle: 'לא נבדק',
   questionDot: (level) => `סימני AI: ${level}`,
   title: 'סימנים לשימוש ב־AI',
   none: 'לא נמצאו סימנים.',

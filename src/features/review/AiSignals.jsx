@@ -14,7 +14,7 @@ export function AiSummaryChip({ summary }) {
   if (!summary) return null;
   return (
     <span className={styles.aiUseChip} data-tone={AI_TONE[summary.level]} tabIndex={0} data-testid="ai-summary" {...tip.triggerProps}>
-      <Bot size={14} aria-hidden="true" /> {t.summary(t.levels[summary.level], summary.count, summary.total)}
+      <Bot size={14} aria-hidden="true" /> {t.summary(t.levels[summary.level], summary.withSigns ?? 0, summary.total)}
       {tip.node}
     </span>
   );
@@ -51,6 +51,12 @@ export function AiSignalsChip({ result, activity, canReplay, replayOpen, onRepla
             <>
               <strong className={styles.legitTitle}><CheckCircle2 size={14} aria-hidden="true" /> {t.legitTitle}</strong>
               <ul className={styles.legitList}>{result.legit.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            </>
+          )}
+          {result.notes?.length > 0 && (
+            <>
+              <strong className={styles.notesTitle}>{t.notesTitle}</strong>
+              <ul className={styles.legitList}>{result.notes.map((x, i) => <li key={i}>{x}</li>)}</ul>
             </>
           )}
           {v2 && <p className={styles.muted}>{t.numbers({ typed: a.typed_chars ?? 0, q: a.q_paste_chars ?? 0, app: a.app_paste_chars ?? 0, ext: a.ext_pasted_chars ?? 0 })}</p>}

@@ -193,3 +193,4 @@
 .replayDelta { font-weight: 600; }
 .replayDelta[data-big='true'] { color: var(--rose-700); }
 .replayText { margin: 0; white-space: pre-wrap; font-family: inherit; font-size: var(--fs-sm); background: var(--surface); padding: var(--space-2); border-radius: var(--radius-sm); }
+.notesTitle { color: var(--text-muted); margin-top: 2px; }
