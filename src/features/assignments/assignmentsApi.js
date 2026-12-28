@@ -67,14 +67,15 @@ export function deleteAssignment(id) {
 }
 
 // parent_id / part_label / points exist only after M8; before it the old column list is used unchanged.
+// body_md: the frozen text of a published row; question.body_md (+ its parts): the bank text of a draft row (shown to the teacher).
 export async function fetchAssignmentQuestions(assignmentId) {
-  const sel = (extra) => supabase.from('assignment_questions')
-    .select(`id, question_id, position, hint_policy, solution_policy, title, question_type, hint_count, has_solution, snapshot_at${extra},
-             question:questions(id, title, status, updated_at, question_type, question_hints(count))`)
+  const sel = (extra, qExtra) => supabase.from('assignment_questions')
+    .select(`id, question_id, position, hint_policy, solution_policy, title, body_md, question_type, hint_count, has_solution, snapshot_at${extra},
+             question:questions(id, title, body_md, status, updated_at, question_type, question_hints(count)${qExtra})`)
     .eq('assignment_id', assignmentId)
     .order('position', { ascending: true });
-  const r = await sel(', parent_id, part_label, points');
-  if (r.error && (r.error.code === '42703' || /parent_id|part_label|points/i.test(r.error.message ?? ''))) return sel('');
+  const r = await sel(', parent_id, part_label, points', ', question_parts(label, body_md, position)');
+  if (r.error && (r.error.code === '42703' || r.error.code === 'PGRST200' || /parent_id|part_label|points|question_parts/i.test(r.error.message ?? ''))) return sel('', '');
   return r;
 }
 

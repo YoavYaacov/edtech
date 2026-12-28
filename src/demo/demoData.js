@@ -66,10 +66,15 @@ export function makeDb() {
     starter_code: a === 'a2' && i % 2 ? 'public static int sum(int[] a) {\n  // כתבו כאן\n}\n' : null, hint_count: 2, has_solution: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
   const CALC = ['גזרו: f(x) = x³ − 3x', 'מצאו נקודות קיצון של f(x) = x² − 4x', 'חשבו אינטגרל: ∫(2x+1)dx מ-0 עד 3', 'מצאו את משוואת המשיק ל-y = x² בנקודה x = 1', 'חשבו גבול: lim (x→0) sin(x)/x', 'גזרו: f(x) = e^(2x)', 'מצאו שטח בין y = x ל-y = x² ', 'האם f(x) = |x| גזירה ב-0? נמקו', 'חשבו ∫ x·e^x dx', 'מצאו תחום עלייה של f(x) = x³ − 3x'];
   const mkNew = (a, n, o = {}) => Array.from({ length: n }, (_, i) => ({ id: `${a}q${i + 1}`, assignment_id: a, position: i + 1, title: o.titles?.[i % o.titles.length] ?? CALC[i % CALC.length],
-    body_md: `${o.titles?.[i % o.titles.length] ?? CALC[i % CALC.length]}`, question_type: o.type ?? 'text', programming_language: o.type === 'code' ? 'java' : null,
+    body_md: o.bodies?.[i] ?? `${o.titles?.[i % o.titles.length] ?? CALC[i % CALC.length]}`, question_type: o.type ?? 'text', programming_language: o.type === 'code' ? 'java' : null,
     starter_code: o.type === 'code' ? 'public static int f(int[] a) {\n  // כתבו כאן\n}\n' : null, hint_count: 2, has_solution: true, has_final_answer: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
+  const A7_BODIES = [
+    'כתבו פעולה בשם `Sum` שמקבלת מערך של מספרים שלמים ומחזירה את סכום כל האיברים בו.\n\nלדוגמה, עבור המערך הבא הפעולה תחזיר 15:\n\n```csharp\nint[] a = { 1, 2, 3, 4, 5 };\nConsole.WriteLine(Sum(a)); // 15\n```\n\nאם המערך ריק, הפעולה תחזיר 0.',
+    'כתבו פעולה שמקבלת מערך של מספרים שלמים (לא ריק) ומחזירה את האיבר הגדול ביותר בו.',
+    'כתבו פעולה שמקבלת מערך והופכת את סדר האיברים בו **באותו מערך**, בלי מערך עזר.\n\nלדוגמה, אחרי הקריאה לפעולה המערך הבא יכיל את האיברים 4, 3, 2, 1:\n\n```csharp\nint[] a = { 1, 2, 3, 4 };\nReverse(a);\n```\n\nשאלה למחשבה: כמה החלפות צריך לבצע במערך שאורכו אי־זוגי?',
+  ];
   const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5),
-    ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'] }), ...mkNew('a8', 6)];
+    ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'], bodies: A7_BODIES }), ...mkNew('a8', 6)];
   // multi-part question (M8): a6q3 holds only the shared stem; each part is its own row (parent_id), with its own hints and answers
   const PARTS = [
     { label: null, points: 10, body_md: 'מצאו את נקודות הקיצון של הפונקציה וקבעו את סוגן.' },

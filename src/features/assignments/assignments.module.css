@@ -51,7 +51,6 @@
 .qNum { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--lavender-50); color: var(--lavender-700); font-weight: 700; }
 .qTitle { flex: 1; font-weight: 500; min-width: 140px; }
 .qActions { display: flex; gap: 2px; }
-.policies { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .iconBtn { display: grid; place-items: center; width: 34px; height: 34px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); cursor: pointer; }
 .iconBtn:hover:not(:disabled) { background: var(--surface); color: var(--primary); }
 .iconBtn:disabled { opacity: 0.35; cursor: default; }
@@ -88,7 +87,7 @@
 .textView { padding: var(--space-3); background: var(--surface); border-radius: var(--radius-md); unicode-bidi: plaintext; }
 
 @media (max-width: 720px) {
-  .createGrid, .policies { grid-template-columns: 1fr; }
+  .createGrid { grid-template-columns: 1fr; }
 }
 
 /* Phase 3 fixes: picker filters, readable long text, lifecycle help */
@@ -179,3 +178,34 @@
 .singlesToggle { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--lavender-700); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .singlesToggle[aria-expanded='false'] svg { transform: rotate(90deg); }
 .singlesToggle:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; }
+
+/* 28.12: the question text in the assignment's question list (as in the picker): its start on a white "paper",
+   faded at the bottom, opened by a quiet text toggle; hints and solution as small pastel icon controls on the same row */
+.qBody { position: relative; max-height: 7.5rem; overflow: hidden; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); font-size: .95rem; }
+.qBody[data-long]:not([data-expanded])::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2.25rem; background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
+.qBody[data-expanded] { max-height: none; }
+.qBody > * + * { margin-top: var(--space-2); }
+.qPart { display: flex; flex-direction: column; gap: 2px; }
+.qPartName { font-size: var(--fs-sm); font-weight: 600; color: var(--lavender-700); }
+.qFoot { display: flex; align-items: center; gap: var(--space-2); margin-top: calc(-1 * var(--space-1)); }
+.qMore { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 var(--space-1); border: 0; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--lavender-700); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.qMore[aria-expanded='true'] .qMoreCaret { transform: rotate(180deg); }
+.qMoreCaret { transition: transform var(--dur-fast, .15s) var(--ease, ease); }
+@media (hover: hover) { .qMore:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.qMore:focus-visible, .policyChip:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; }
+.qControls { display: inline-flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+/* 30px to see, 44px to tap (the ::before widens the hit area) */
+.policyChip { --c: var(--butter-700); --bgc: var(--butter-50); --bd: var(--butter-200);
+  position: relative; display: inline-flex; align-items: center; gap: 3px; height: 30px; padding: 0 8px 0 7px; border: 1px solid var(--bd); border-radius: 999px;
+  background: var(--bgc); color: var(--c); font: inherit; font-size: var(--fs-sm); font-weight: 600; line-height: 1; cursor: pointer;
+  transition: background var(--dur-fast, .15s) var(--ease, ease), border-color var(--dur-fast, .15s) var(--ease, ease); }
+.policyChip::before { content: ''; position: absolute; inset: -7px -3px; }
+.policyChip[data-kind='solution'] { --c: var(--mint-700); --bgc: var(--mint-50); --bd: var(--mint-200); }
+.policyChip[data-off] { --c: var(--text-muted); --bgc: var(--surface); --bd: var(--border); }
+@media (hover: hover) { .policyChip:hover:not(:disabled) { border-color: var(--c); } }
+.policyChip[aria-expanded='true'] { border-color: var(--c); }
+.policyChip[aria-expanded='true'] .policyCaret { transform: rotate(180deg); }
+.policyCaret { opacity: .75; transition: transform var(--dur-fast, .15s) var(--ease, ease); }
+.policyCount { font-variant-numeric: tabular-nums; }
+.policyChip:disabled { opacity: .55; cursor: not-allowed; }
+:global(:root[data-contrast='high']) .policyChip { color: var(--text); border-color: var(--border-strong); }
