@@ -3,7 +3,7 @@
 //   s2 מאיה  ordinary work: typed, small slips, built step by step                → low
 //   s3 יונתן pasted the question's own code and a line copied from a lesson        → low (shown as legitimate)
 //   s4 תמר   one big paste from outside right after returning, LINQ, English comments, 1 minute → high
-//   s5 איתי  almost the same code as מאיה, pasted from outside                    → medium
+//   s5 איתי  question 2 is מאיה's code (with her slip), pasted from outside          → medium
 const STARTER = 'public static int f(int[] a) {\n  // כתבו כאן\n}\n';
 const mins = (iso, m) => new Date(Date.parse(iso) - m * 60000).toISOString();
 
@@ -21,8 +21,9 @@ const ANSWERS = {
     a7q2: 'public static int f(int[] a) {\n  // Find the maximum value using LINQ\n  return a.Max();\n}\n',
   },
   s5: {
-    a7q1: 'public static int f(int[] a) {\n  int sum = 0;\n  for (int i = 0; i < a.Length; i++)\n  {\n    sum = sum + a[i];\n  }\n  return sum;\n}\n',
-    a7q2: 'public static int f(int[] a) {\n  int m = a[0];\n  for (int k = 1; k < a.Length; k++)\n    if (a[k] > m) m = a[k];\n  return m;\n}\n',
+    a7q1: 'public static int f(int[] a) {\n  int t = 0;\n  for (int k = 0; k < a.Length; k++) t += a[k];\n  return t;\n}\n',
+    // the same code as מאיה's, including her missing semicolon
+    a7q2: 'public static int f(int[] a) {\n  int max = a[0];\n  for (int i = 1; i < a.Length; i++)\n  {\n    if (a[i] > max)\n      max = a[i]\n  }\n  return max;\n}\n',
   },
 };
 
@@ -33,8 +34,8 @@ const ACT = {
     a7q2: { active_seconds: 420, typed_chars: 90 } },
   s4: { a7q1: { active_seconds: 60, paste_count: 1, pasted_chars: 140, max_paste_chars: 140, typed_chars: 3, ext_paste_count: 1, ext_pasted_chars: 140, ext_max_paste_chars: 140, ext_kept_chars: 138, return_paste_count: 1, return_paste_max_chars: 140 },
     a7q2: { active_seconds: 40, paste_count: 1, pasted_chars: 70, max_paste_chars: 70, typed_chars: 0, ext_paste_count: 1, ext_pasted_chars: 70, ext_max_paste_chars: 70, ext_kept_chars: 70, return_paste_count: 1, return_paste_max_chars: 70 } },
-  s5: { a7q1: { active_seconds: 200, paste_count: 1, pasted_chars: 96, max_paste_chars: 96, typed_chars: 4, ext_paste_count: 1, ext_pasted_chars: 96, ext_max_paste_chars: 96, ext_kept_chars: 90 },
-    a7q2: { active_seconds: 380, typed_chars: 80 } },
+  s5: { a7q1: { active_seconds: 360, typed_chars: 55 },
+    a7q2: { active_seconds: 150, paste_count: 1, pasted_chars: 100, max_paste_chars: 100, typed_chars: 2, ext_paste_count: 1, ext_pasted_chars: 100, ext_max_paste_chars: 100, ext_kept_chars: 98 } },
 };
 
 // Snapshots: מאיה builds her answer line by line; תמר's appears whole in one step.

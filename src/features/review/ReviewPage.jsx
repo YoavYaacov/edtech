@@ -468,7 +468,8 @@ function SubmissionPanel({ aq, answer, subs, reveals, activity, signal, snapshot
                   <AnswerReplay snapshots={snapshots} starter={aq.starter_code ?? ''} final={sub.content}
                     isCode={aq.question_type === 'code'} language={aq.programming_language || 'java'} />
                 )}
-                {aq.question_type === 'code'
+                {/* while the replay is open it shows the answer itself (its last step is the submission) */}
+                {replay && isLatestSub ? null : aq.question_type === 'code'
                   ? <CodeEditor value={sub.content} readOnly minHeight="140px" language={aq.programming_language || 'java'} label={t.answer} />
                   : <div className={styles.textAnswer}><Markdown>{sub.content}</Markdown></div>}
               </>
