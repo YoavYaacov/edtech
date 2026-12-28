@@ -44,7 +44,7 @@ export function makeDb() {
     asg('a3', 'הסתברות מותנית', 'draft', 8, 'c1', 0), asg('a4', 'חזרה לבגרות — אלגברה', 'closed', -6, 'c1', 12), asg('a5', 'משוואות ריבועיות — חזרה', 'published', -2, 'c1', 30),
     // --- new assignment model (demo of the approved kinds); legacy ones above stay kind-less ---
     { ...asg('a6', 'תרגול מונחה — חדו״א, 10 תרגילים', 'published', null, 'c1', 12), kind: 'guided', response_mode: 'progress_only', submission_required: false, hints_enabled: true, hints_staged: true, answer_visibility: 'after_solved', solution_visibility: 'after_solved', tracking_level: 'progress', allow_late_submission: true },
-    { ...asg('a7', 'הגשה במדעי המחשב — מערכים', 'published', 5, 'c2', 5), kind: 'submission', response_mode: 'full_solution', submission_required: true, hints_enabled: true, hints_staged: true, answer_visibility: 'after_submission', solution_visibility: 'after_submission', tracking_level: 'full', allow_late_submission: true },
+    { ...asg('a7', 'הגשה במדעי המחשב — מערכים', 'published', 5, 'c2', 5), programming_language: 'csharp', kind: 'submission', response_mode: 'full_solution', submission_required: true, hints_enabled: true, hints_staged: true, answer_visibility: 'after_submission', solution_visibility: 'after_submission', tracking_level: 'full', allow_late_submission: true },
     { ...asg('a8', 'תרגול חופשי לפני המבחן', 'published', null, 'c1', 12), kind: 'free', response_mode: 'progress_only', submission_required: false, hints_enabled: true, hints_staged: false, answer_visibility: 'open', solution_visibility: 'open', tracking_level: 'minimal', allow_late_submission: true }];
   const assignment_students = [
     ...students.slice(0, 30).map((s) => ({ assignment_id: 'a1', student_id: s.id })),

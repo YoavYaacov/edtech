@@ -65,7 +65,8 @@ function applyQuery(rows, params) {
 
 const courseTitle = (id) => db.courses.find((c) => c.id === id)?.title;
 const membersOf = (classId) => db.class_students.filter((m) => m.class_id === classId).map((m) => ({ student_id: m.student_id }));
-const asgRow = (a) => ({ ...a, course: { id: a.course_id, title: courseTitle(a.course_id), programming_language: 'java', course_languages: [] },
+// the CS course teaches Java and C# in the assignment list, so the list shows each assignment's language chip
+const asgRow = (a) => ({ ...a, course: { id: a.course_id, title: courseTitle(a.course_id), programming_language: 'java', course_languages: a.course_id === 'c2' ? [{ programming_language: 'java' }, { programming_language: 'csharp' }] : [] },
   assignment_students: [{ count: a.n }], assignment_questions: [{ count: 6 }] });
 
 function addAssignment(fields) {

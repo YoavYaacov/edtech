@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, FilePlus2, Plus } from 'lucide-react';
+import { CalendarClock, ChevronLeft, ClipboardList, FilePlus2, ListChecks, Lock, PencilLine, Plus, Send, Users } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
-import Badge from '../../components/ui/Badge';
 import CourseGroups from '../../components/ui/CourseGroups';
 import Select from '../../components/ui/Select';
 import TextField from '../../components/ui/TextField';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
+import { useTooltip } from '../../components/ui/Tooltip';
 import { addRecipient, createAssignment, fetchAssignments } from './assignmentsApi';
 import { courseLanguageList, fetchCourses } from '../content/contentApi';
 import { useAuth } from '../auth/AuthProvider';
@@ -94,24 +94,66 @@ export default function AssignmentsPage() {
         <CourseGroups items={list.data} getId={(a) => a.course?.id} getTitle={(a) => a.course?.title}
           scope="teacher-assignments" enabled={courses.length >= 2}>
           {(items) => (
-          <ul className={`${styles.list} motion-stagger`}>
-            {items.map((a) => (
-              <li key={a.id}>
-                <Link to={`/teacher/assignments/${a.id}`} className={styles.row}>
-                  <span className={styles.rowTitle}>{a.title}</span>
-                  <Badge tone={statusTone[a.status]}>{AL.status[a.status]}</Badge>
-                {courseLanguageList(a.course).length > 1 && a.programming_language && <Badge tone="sky">{langNames[a.programming_language] ?? a.programming_language}</Badge>}
-                  <span className={styles.rowSub}>
-                    {a.course?.title} · {t.counts(a.assignment_questions?.[0]?.count ?? 0, a.assignment_students?.[0]?.count ?? 0)}
-                    {' · '}{a.due_at ? `${t.due} ${formatDateTime(a.due_at)}` : t.noDue}
-                  </span>
-                </Link>
-              </li>
-            ))}
+          <ul className={`${styles.list} motion-stagger`} data-look={searchParams.get('look') === 'b' ? 'b' : 'a'}>
+            {items.map((a) => <AssignmentListRow key={a.id} a={a} />)}
           </ul>
           )}
         </CourseGroups>
       )}
     </>
+  );
+}
+
+const STATUS_ICON = { draft: PencilLine, published: Send, closed: Lock };
+const shortDate = (iso) => {
+  const d = new Date(iso);
+  const date = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric' }).format(d);
+  return d.getHours() === 23 && d.getMinutes() === 59 ? date : `${date} ${new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit' }).format(d)}`;
+};
+
+// An icon with a short value; the full meaning is in a tooltip (hover / long-press) and in hidden text,
+// so the row's link reads in full to a screen reader without words on screen. Not focusable itself:
+// it sits inside the row's link.
+function Fact({ icon: Icon, label, tone, children }) {
+  const tip = useTooltip(label);
+  return (
+    <span className={styles.fact} data-tone={tone} {...tip.triggerProps}>
+      <Icon size={15} aria-hidden="true" />
+      {children != null && <span aria-hidden="true">{children}</span>}
+      <span className="visually-hidden">{label}</span>
+      {tip.node}
+    </span>
+  );
+}
+
+export function AssignmentListRow({ a }) {
+  const StatusIcon = STATUS_ICON[a.status] ?? PencilLine;
+  const status = AL.status[a.status] ?? a.status;
+  const statusTip = useTooltip(status);
+  const q = a.assignment_questions?.[0]?.count ?? 0;
+  const s = a.assignment_students?.[0]?.count ?? 0;
+  const multiLang = courseLanguageList(a.course).length > 1 && a.programming_language;
+  return (
+    <li>
+      <Link to={`/teacher/assignments/${a.id}`} className={styles.row} data-status={a.status}>
+        <span className={styles.statusIcon} data-status={a.status} {...statusTip.triggerProps}>
+          <StatusIcon size={16} aria-hidden="true" />
+          <span className="visually-hidden">{status}</span>
+          {statusTip.node}
+        </span>
+        <span className={styles.rowMain}>
+          <span className={styles.rowTitle}>{a.title}</span>
+          <span className={styles.rowFacts}>
+            <Fact icon={ListChecks} label={t.factQuestions(q)}>{q}</Fact>
+            <Fact icon={Users} label={t.factStudents(s)}>{s}</Fact>
+            {a.due_at
+              ? <Fact icon={CalendarClock} label={`${t.due} ${formatDateTime(a.due_at)}`}>{shortDate(a.due_at)}</Fact>
+              : <Fact icon={CalendarClock} tone="quiet" label={t.noDue} />}
+            {multiLang && <span className={styles.langChip}>{langNames[a.programming_language] ?? a.programming_language}</span>}
+          </span>
+        </span>
+        <ChevronLeft size={18} className={styles.chevron} aria-hidden="true" />
+      </Link>
+    </li>
   );
 }
