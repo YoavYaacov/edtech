@@ -64,10 +64,21 @@ export function BoardCard({ base, posts, loading }) {
   );
 }
 
+// Two quieter ways to open a long post, for Yoav to pick from (28.12): a = small muted words, b = an arrow icon only
+// (its words are in the tooltip). ?board=a / ?board=b switches; the choice is kept in this browser. Remove after his pick.
+function boardToggleVariant() {
+  try {
+    const q = new URLSearchParams(window.location.search).get('board');
+    if (q === 'a' || q === 'b') window.localStorage.setItem('board-toggle', q);
+    return window.localStorage.getItem('board-toggle') === 'b' ? 'b' : 'a';
+  } catch { return 'a'; }
+}
+
 // One board post on the card (Yoav 28.12): up to four lines of the post itself, formatted as on the board;
 // a longer post fades out at the bottom and "show more" opens the rest right here ("show less" folds it back).
 // The pin, the "new" dot and the date sit on the small line under the text.
 export function PostPreview({ post: p, isNew = false }) {
+  const variant = boardToggleVariant();
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
   const clip = useRef(null);
@@ -91,12 +102,14 @@ export function PostPreview({ post: p, isNew = false }) {
         <div ref={inner}><RichText className={styles.postText} stamp={p.edited_at ?? p.created_at}>{p.body ?? p.line}</RichText></div>
       </div>
       <div className={styles.postFoot}>
-        {long && (
-          <button type="button" className={styles.moreToggle} aria-expanded={open} aria-controls={textId} onClick={() => setOpen((o) => !o)}>
+        {long && (variant === 'b' ? (
+          <IconButton icon={ChevronDown} label={open ? t.showLessPost : t.showMorePost} aria-expanded={open} aria-controls={textId}
+            className={`${styles.moreIcon} ${open ? styles.flipIcon : ''}`} onClick={() => setOpen((o) => !o)} />
+        ) : (
+          <button type="button" className={styles.moreText} aria-expanded={open} aria-controls={textId} onClick={() => setOpen((o) => !o)}>
             {open ? t.showLessPost : t.showMorePost}
-            <ChevronDown size={14} aria-hidden="true" className={open ? styles.flip : undefined} />
           </button>
-        )}
+        ))}
         <span className={styles.postMeta}>
           {isNew && <span className={styles.newDot} role="img" aria-label={t.newPostShort} />}
           {p.pinned && <Pin size={14} aria-label={t.pinnedShort} className={styles.pin} />}

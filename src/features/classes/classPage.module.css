@@ -96,8 +96,11 @@
 .postText > :first-child { margin-top: 0; }
 .postText > :last-child { margin-bottom: 0; }
 .postFoot { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; }
-.moreToggle { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--hue-200, var(--border)); background: var(--hue-50, var(--surface-sunken)); color: var(--hue-700, var(--text)); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
-.moreToggle:hover { border-color: var(--hue-500, var(--primary)); }
-.moreToggle:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; }
-.flip { transform: rotate(180deg); }
+.moreText { padding: 4px 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.moreText:hover { color: var(--hue-700, var(--text)); text-decoration: underline; }
+.moreText:focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; border-radius: var(--radius-sm); }
+.moreIcon { color: var(--text-muted); margin-inline-start: -10px; }
+.moreIcon svg { transition: transform 160ms ease; }
+.flipIcon svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .moreIcon svg { transition: none; } }
 .postMeta { display: inline-flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
