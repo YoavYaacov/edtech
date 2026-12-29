@@ -10,7 +10,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import Markdown from '../../components/markdown/Markdown';
-import { AssignmentQuestionImages } from '../../components/media/QuestionImages';
+import { AssignmentQuestionImages, AssignmentSolutionImages } from '../../components/media/QuestionImages';
 import MarkdownField from '../../components/markdown/MarkdownField';
 import { answerEditorFor } from './answerMode';
 import AnswerView from './AnswerView';
@@ -596,6 +596,7 @@ function SolutionPanel({ aq, assignment, submitted, solution, onRevealed, wide =
           {solution.explanation_md?.trim() && (
             <div><p className={styles.hintLabel}>{t.explanation}</p><Markdown>{solution.explanation_md}</Markdown></div>
           )}
+          <AssignmentSolutionImages aqId={aq.id} />
         </>
       ) : isNewModel(assignment) ? (
         assignment.solution_visibility === 'never' ? (

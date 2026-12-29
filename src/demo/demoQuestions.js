@@ -1,4 +1,4 @@
-import { DEMO_PART_IMAGE } from './demoImages';
+import { DEMO_PART_IMAGE, DEMO_PART_SOLUTION_IMAGE } from './demoImages';
 // Made-up bank questions for demo mode (course c1, topics from demoData.js), so the question picker has something to
 // show: every unit, a few sub-topics and all four difficulty levels. Nothing here is real.
 const NOW = new Date().toISOString();
@@ -35,6 +35,7 @@ const part = (id, position, body_md, points, hints, final_answer_md, explanation
   question_part_hints: hints.map((content_md, i) => ({ level: i + 1, content_md })),
   question_part_solutions: { solution_code: '', explanation_md, final_answer_md },
   question_part_images: id === 'dqp2' ? [{ ...DEMO_PART_IMAGE }] : [],
+  question_part_solution_images: id === 'dqp2' ? [{ ...DEMO_PART_SOLUTION_IMAGE }] : [],
 });
 export const DEMO_PARTS = [
   part('dqp1', 0, 'מצאו את תחום ההגדרה של הפונקציה.', 5, ['זו פונקציה פולינומית.'], 'כל $x$ ממשי', 'לפולינום אין הגבלות על $x$.'),

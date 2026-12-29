@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { fetchAssignmentQuestionImages, signImageUrls } from '../../features/questions/questionImagesApi';
+import { fetchAssignmentQuestionImages, fetchAssignmentSolutionImages, signImageUrls } from '../../features/questions/questionImagesApi';
 import { questionImages as t } from '../../i18n/he';
 import styles from './QuestionImages.module.css';
 
@@ -63,6 +63,18 @@ export function AssignmentQuestionImages({ aqId }) {
   useEffect(() => {
     let live = true; setItems([]);
     if (aqId) fetchAssignmentQuestionImages(aqId).then(({ data }) => { if (live) setItems(data ?? []); });
+    return () => { live = false; };
+  }, [aqId]);
+  return <QuestionImages items={items} />;
+}
+
+// The images inside a published solution (M19). Mount it only where the solution itself is shown: the server returns
+// rows only once the solution is open to the reader, so nothing shows earlier anyway.
+export function AssignmentSolutionImages({ aqId }) {
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    let live = true; setItems([]);
+    if (aqId) fetchAssignmentSolutionImages(aqId).then(({ data }) => { if (live) setItems(data ?? []); });
     return () => { live = false; };
   }, [aqId]);
   return <QuestionImages items={items} />;

@@ -78,10 +78,10 @@ function Images({ list, urls }) {
   );
 }
 
-function SolutionBlock({ hints, solution }) {
+function SolutionBlock({ hints, solution, urls }) {
   const hs = Array.isArray(hints) ? hints : [];
   const s = solution && typeof solution === 'object' ? solution : {};
-  const has = s.final_answer_md || s.explanation_md || s.solution_code;
+  const has = s.final_answer_md || s.explanation_md || s.solution_code || (Array.isArray(s.images) && s.images.length);
   return (
     <>
       {hs.length > 0 && (
@@ -96,6 +96,7 @@ function SolutionBlock({ hints, solution }) {
           {s.final_answer_md && <div className={styles.solPart}><span className={styles.solLabel}>{t.finalAnswer}</span><Markdown>{s.final_answer_md}</Markdown></div>}
           {s.explanation_md && <div className={styles.solPart}><span className={styles.solLabel}>{t.explanation}</span><Markdown>{s.explanation_md}</Markdown></div>}
           {s.solution_code && <div className={styles.solPart}><span className={styles.solLabel}>{t.solutionCode}</span><pre className={styles.code} dir="ltr">{s.solution_code}</pre></div>}
+          {urls && <Images list={s.images} urls={urls} />}
         </details>
       )}
     </>
@@ -115,7 +116,7 @@ function Preview({ q, topics, images }) {
       {q.starter_code && (
         <div className={styles.solPart}><span className={styles.solLabel}>{t.starter}</span><pre className={styles.code} dir="ltr">{q.starter_code}</pre></div>
       )}
-      {parts.length === 0 && <SolutionBlock hints={q.hints} solution={q.solution} />}
+      {parts.length === 0 && <SolutionBlock hints={q.hints} solution={q.solution} urls={urls} />}
       {parts.length > 0 && q.hints?.length > 0 && <SolutionBlock hints={q.hints} />}
       {parts.length > 0 && (
         <ol className={styles.parts}>
@@ -125,7 +126,7 @@ function Preview({ q, topics, images }) {
               <div className={styles.partBody}>
                 <Markdown>{p?.body_md ?? ''}</Markdown>
                 <Images list={p?.images} urls={urls} />
-                <SolutionBlock hints={p?.hints} solution={p?.solution} />
+                <SolutionBlock hints={p?.hints} solution={p?.solution} urls={urls} />
               </div>
             </li>
           ))}

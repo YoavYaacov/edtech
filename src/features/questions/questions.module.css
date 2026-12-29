@@ -191,6 +191,8 @@
 .partPointsField { flex: 0 1 110px; }
 .partRemove { margin-inline-start: auto; align-self: center; }
 .partSecrets { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--butter-50); border: 1px solid var(--butter-200); }
+/* a solution and its drawings (M19): a picture dropped or pasted here goes into the solution, not the part */
+.solutionArea { display: flex; flex-direction: column; gap: var(--space-2); }
 
 /* a part's images (M8): an icon button and the list, no drop zone; the whole card takes a dropped or pasted picture */
 .imagesCompact { display: flex; flex-direction: column; gap: var(--space-2); }

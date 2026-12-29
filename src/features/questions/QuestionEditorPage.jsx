@@ -15,7 +15,7 @@ import { courseHasCodeQuestions, fetchQuestion, fetchQuestionParts, probeFinalAn
 import PartsEditor, { partImagesDirty, partsFromRows, partsInvalid, partsToPayload, savedAltFor } from './PartsEditor';
 import VariantsPanel from './VariantsPanel';
 import QuestionImagesEditor from './QuestionImagesEditor';
-import { applyImageChanges, fetchQuestionImages, probeQuestionImages, removeUnusedImageFiles } from './questionImagesApi';
+import { applyImageChanges, fetchQuestionImages, fetchQuestionSolutionImages, probeQuestionImages, probeSolutionImages, removeUnusedImageFiles } from './questionImagesApi';
 import SourceCard from './SourceCard';
 import SplitPartsOffer from './SplitPartsOffer';
 import { courseLanguageList, fetchCourses, fetchTopics } from '../content/contentApi';
@@ -95,10 +95,25 @@ export default function QuestionEditorPage() {
     const list = (imagesQ.data ?? []).map((x) => ({ ...x, key: x.id }));
     setImages(list); setSavedImages(list);
   }, [imagesQ.status, imagesQ.data]);
+  // images inside solutions (M19): the same, for the question's solution and each part's solution
+  const solImagesOnQ = useAsync(() => probeSolutionImages(), []);
+  const solOn = solImagesOnQ.data === true;
+  const solImagesQ = useAsync(() => (isNew || !solOn ? Promise.resolve({ data: [], error: null }) : fetchQuestionSolutionImages(questionId)),
+    [questionId, solOn]);
+  const [solImages, setSolImages] = useState([]);
+  const [savedSolImages, setSavedSolImages] = useState([]);
+  useEffect(() => {
+    if (solImagesQ.status !== 'ready') return;
+    const list = (solImagesQ.data ?? []).map((x) => ({ ...x, key: x.id }));
+    setSolImages(list); setSavedSolImages(list);
+  }, [solImagesQ.status, solImagesQ.data]);
   // multi-part questions (M8): shown only when the database has them
   const partsOnQ = useAsync(() => probeQuestionParts(), []);
-  const partsQ = useAsync(() => (isNew || partsOnQ.data !== true ? Promise.resolve({ data: NO_PARTS, error: null }) : fetchQuestionParts(questionId)),
-    [questionId, partsOnQ.data]);
+  const partsQ = useAsync(async () => {
+    if (isNew || partsOnQ.data !== true) return { data: NO_PARTS, error: null };
+    const withSol = (await probeSolutionImages()).data === true; // its own check, so the parts load once, already complete
+    return fetchQuestionParts(questionId, withSol);
+  }, [questionId, partsOnQ.data]);
   const [parts, setParts] = useState([]);
   const [savedParts, setSavedParts] = useState([]);
   useEffect(() => {
@@ -140,9 +155,10 @@ export default function QuestionEditorPage() {
   const imageSig = (list) => JSON.stringify(list.filter((x) => !x.removed).map((x) => [x.key, x.alt_text ?? '']));
   const imagesDirty = imageSig(images) !== imageSig(savedImages);
   const partsDirty = JSON.stringify(partsToPayload(parts)) !== JSON.stringify(partsToPayload(savedParts));
-  const partImgDirty = partImagesDirty(parts, savedParts);
-  const dirty = useMemo(() => values && saved && (JSON.stringify(values) !== JSON.stringify(saved) || imagesDirty || partsDirty || partImgDirty),
-    [values, saved, imagesDirty, partsDirty, partImgDirty]);
+  const solImagesDirty = imageSig(solImages) !== imageSig(savedSolImages);
+  const partImgDirty = partImagesDirty(parts, savedParts) || partImagesDirty(parts, savedParts, 'solImages');
+  const dirty = useMemo(() => values && saved && (JSON.stringify(values) !== JSON.stringify(saved) || imagesDirty || solImagesDirty || partsDirty || partImgDirty),
+    [values, saved, imagesDirty, solImagesDirty, partsDirty, partImgDirty]);
 
   const unsavedGuard = useUnsavedGuard(!!dirty);
 
@@ -229,6 +245,18 @@ export default function QuestionEditorPage() {
         return setError(it.partFailed);
       }
     }
+    if (solImagesDirty) {
+      setBusy(true);
+      const { failed } = await applyImageChanges(questionId ?? id, solImages,
+        Object.fromEntries(savedSolImages.map((x) => [x.id, x.alt_text ?? ''])), null, 'solution');
+      setBusy(false);
+      if (failed) {
+        setSaved(values); setSavedImages(images);
+        if (isNew) { clearDraft(dKey); navigate(`/teacher/questions/${id}`, { replace: true, state: location.state }); }
+        else solImagesQ.reload();
+        return setError(t.solutionImagesFailed);
+      }
+    }
     let partsForImages = parts;
     if (partsDirty) {
       setBusy(true);
@@ -236,7 +264,7 @@ export default function QuestionEditorPage() {
       setBusy(false);
       if (perr) {
         // the question is saved; the parts stay on screen as typed so nothing is lost
-        setSaved(values); setSavedImages(images);
+        setSaved(values); setSavedImages(images); setSavedSolImages(solImages);
         if (isNew) { clearDraft(dKey); navigate(`/teacher/questions/${id}`, { replace: true, state: location.state }); }
         return setError(t.partsSaveError);
       }
@@ -245,7 +273,10 @@ export default function QuestionEditorPage() {
       const withIds = parts.map((p, i) => ({ ...p, id: ids[i] ?? p.id }));
       setParts(withIds);
       // the parts' text is saved; their images (below) are compared against what was saved before
-      setSavedParts(withIds.map((p) => ({ ...p, images: savedParts.find((x) => x.key === p.key)?.images ?? [] })));
+      setSavedParts(withIds.map((p) => {
+        const before = savedParts.find((x) => x.key === p.key);
+        return { ...p, images: before?.images ?? [], solImages: before?.solImages ?? [] };
+      }));
       partsForImages = withIds;
     }
     if (partImgDirty) {
@@ -255,10 +286,14 @@ export default function QuestionEditorPage() {
         if (!p.id) continue;
         const r = await applyImageChanges(questionId ?? id, p.images ?? [], savedAltFor(savedParts, p.key), p.id);
         failed += r.failed;
+        if (solOn) {
+          const r2 = await applyImageChanges(questionId ?? id, p.solImages ?? [], savedAltFor(savedParts, p.key, 'solImages'), p.id, 'solution');
+          failed += r2.failed;
+        }
       }
       setBusy(false);
       if (failed) {
-        setSaved(values); setSavedImages(images);
+        setSaved(values); setSavedImages(images); setSavedSolImages(solImages);
         if (isNew) { clearDraft(dKey); navigate(`/teacher/questions/${id}`, { replace: true, state: location.state }); }
         else partsQ.reload();
         return setError(t.partImagesFailed);
@@ -266,7 +301,7 @@ export default function QuestionEditorPage() {
     }
     // Saving ends the task (decision 22): back to the bank with a success message.
     clearDraft(dKey);
-    setSaved(values); setSavedImages(images);
+    setSaved(values); setSavedImages(images); setSavedSolImages(solImages);
     navigate(bankPath, { replace: true, state: { flash: isNew ? flash.questionCreated : flash.questionUpdated } });
   }
 
@@ -379,7 +414,7 @@ export default function QuestionEditorPage() {
             </div>
           )}
           <PartsEditor parts={parts} onChange={(list) => { setNotice(''); setParts(list); }} hasCode={hasCode} language={lang}
-            imagesOn={imagesOnQ.data === true} />
+            imagesOn={imagesOnQ.data === true} solutionImagesOn={solOn} />
         </section>
       )}
 
@@ -406,7 +441,7 @@ export default function QuestionEditorPage() {
         )}
       </section>
 
-      <section className={`${styles.panel} ${styles.secret}`} aria-labelledby="sec-solution">
+      <section className={`${styles.panel} ${styles.secret}`} aria-labelledby="sec-solution" data-image-scope={solOn ? 'solution' : undefined}>
         <h2 id="sec-solution" className={styles.panelTitle}><Lock size={18} aria-hidden="true" />{t.sectionSolution}</h2>
         <p className={styles.muted}>{t.solutionExplain}</p>
         {hasCode && (
@@ -416,6 +451,10 @@ export default function QuestionEditorPage() {
           </div>
         )}
         <MarkdownField previewFirst autoGrow maxRows={28} label={t.explanation} rows={2} value={values.explanation_md} onChange={set('explanation_md')} />
+        {solOn && solImagesQ.status === 'ready' && (
+          <QuestionImagesEditor compact scope="solution" items={solImages} testId="solution-images" addLabel={t.solutionImagesAdd}
+            onChange={(list) => { setNotice(''); setSolImages(list); }} />
+        )}
       </section>
 
       {finalAnswerQ.data === true && (

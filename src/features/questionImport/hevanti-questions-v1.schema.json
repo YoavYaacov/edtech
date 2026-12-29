@@ -49,12 +49,16 @@
       "properties": {
         "final_answer_md": { "$ref": "#/$defs/md", "description": "התשובה הסופית בלבד, קצרה. למשל: $x=3$ או $0.3456$" },
         "explanation_md": { "$ref": "#/$defs/md", "description": "פתרון מלא, צעד אחר צעד" },
-        "solution_code": { "type": "string", "description": "רק בשאלות קוד: קוד הפתרון" }
+        "solution_code": { "type": "string", "description": "רק בשאלות קוד: קוד הפתרון" },
+        "images": {
+          "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/image" },
+          "description": "שרטוטים או גרפים שהם חלק מהפתרון (למשל סקיצה של גרף פונקציה). התלמיד רואה אותם רק יחד עם הפתרון."
+        }
       }
     },
     "image": {
       "type": "object", "additionalProperties": false, "required": ["file", "alt"],
-      "description": "תמונה שמצורפת לקובץ ZIP לצד ה-JSON (png / jpg / webp, עד 5MB). עד 3 לשאלה ועד 3 לכל סעיף.",
+      "description": "תמונה שמצורפת לקובץ ZIP לצד ה-JSON (png / jpg / webp, עד 5MB). עד 3 לשאלה, עד 3 לכל סעיף, ועד 3 בכל פתרון (solution.images).",
       "properties": {
         "file": { "type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.(png|jpg|jpeg|webp)$" },
         "alt": { "type": "string", "minLength": 1, "maxLength": 500, "description": "תיאור קצר של התמונה לקורא מסך" }

@@ -1,6 +1,6 @@
 import { DEMO_STUDENT_ID, DEMO_USER_ID, demoPersona, demoUserId } from './demoMode';
 import { makeDb } from './demoData';
-import { DEMO_AQ_IMAGES, DEMO_IMAGE_FILES } from './demoImages';
+import { DEMO_AQ_IMAGES, DEMO_AQ_SOLUTION_IMAGES, DEMO_IMAGE_FILES } from './demoImages';
 import { DEMO_PARTS, DEMO_QUESTIONS } from './demoQuestions';
 import { makeChatDemo } from './demoChat';
 import { addDemoCsCourse, importRpc, importTables } from './demoImport';
@@ -19,7 +19,7 @@ db.classFiles = { k1: [
   { id: 'cf1', title: 'דף נוסחאות לבגרות', path: 'k1/demo/f1.pdf', mime_type: 'application/pdf', size_bytes: 248000, created_at: '2026-12-11T09:00:00Z' },
   { id: 'cf2', title: 'שרטוט פרבולה מהשיעור', path: 'k1/demo/f2.png', mime_type: 'image/png', size_bytes: 61000, created_at: '2026-12-13T12:00:00Z' },
 ], kp48: [{ id: 'cf3', title: 'דף נוסחאות — סדרות', path: 'k1/demo/f1.pdf', mime_type: 'application/pdf', size_bytes: 248000, created_at: '2026-12-14T10:00:00Z' }] };
-db.questions = [...DEMO_QUESTIONS]; db.qparts = DEMO_PARTS.map((x) => ({ ...x })); db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
+db.questions = [...DEMO_QUESTIONS]; db.qparts = DEMO_PARTS.map((x) => ({ ...x })); db.qimages = []; db.aqImages = [...DEMO_AQ_IMAGES]; db.qsolImages = []; db.aqSolImages = [...DEMO_AQ_SOLUTION_IMAGES]; const files = new Map(Object.entries(DEMO_IMAGE_FILES)); const fileMeta = new Map();
 addDemoCsCourse(db);
 addAiSignalsDemo(db, new Date(Date.now() - 864e5).toISOString()); // M18 review-screen demo (a7)
 export const demoImageUrl = (path) => files.get(path) ?? null;
@@ -114,6 +114,8 @@ const tables = {
   question_images: () => db.qimages,
   question_parts: () => db.qparts,
   assignment_question_images: () => db.aqImages,
+  question_solution_images: () => db.qsolImages,
+  assignment_question_solution_images: () => db.aqSolImages,
   ...importTables(db),
 };
 const NOW = () => new Date().toISOString();
@@ -179,6 +181,9 @@ const studentTables = {
   question_images: () => [],
   question_reveals: () => [], // other students' views are the teacher's only
   assignment_question_images: () => db.aqImages.filter((x) => myAqIds().includes(x.assignment_question_id)),
+  question_solution_images: () => [],
+  // M19: only together with the solution itself
+  assignment_question_solution_images: () => db.aqSolImages.filter((x) => myAqIds().includes(x.assignment_question_id) && canRead(x.assignment_question_id, 'solution')),
 };
 
 // chat (M11): its own small module
@@ -391,8 +396,9 @@ function rpc(name, a) {
       const before = db.qparts.filter((x) => x.question_id === a.p_question_id);
       const saved = (a.p_parts ?? []).map((pt, i) => ({ id: pt.id || uid('qp'), question_id: a.p_question_id, position: i, label: pt.label ?? '', body_md: pt.body_md ?? '',
         points: pt.points ?? null, question_part_hints: pt.hints ?? [], question_part_solutions: pt.solution ?? null,
-        question_part_images: before.find((x) => x.id === pt.id)?.question_part_images ?? [] }));
-      const gone = before.filter((x) => !saved.some((y) => y.id === x.id)).flatMap((x) => x.question_part_images ?? []);
+        question_part_images: before.find((x) => x.id === pt.id)?.question_part_images ?? [],
+        question_part_solution_images: before.find((x) => x.id === pt.id)?.question_part_solution_images ?? [] }));
+      const gone = before.filter((x) => !saved.some((y) => y.id === x.id)).flatMap((x) => [...(x.question_part_images ?? []), ...(x.question_part_solution_images ?? [])]);
       db.qparts = [...keep, ...saved];
       return { ok: true, ids: saved.map((x) => x.id), removed_images: gone.map((x) => ({ path: x.path, deletable: !db.aqImages.some((i) => i.path === x.path) })) };
     }
@@ -413,6 +419,37 @@ function rpc(name, a) {
       part.question_part_images = part.question_part_images.filter((i) => i !== x);
       part.question_part_images.filter((i) => i.position > x.position).forEach((i) => { i.position -= 1; });
       return { ok: true, path: x.path, deletable: !db.aqImages.some((i) => i.path === x.path) };
+    }
+    // images inside solutions (M19)
+    case 'add_solution_image': {
+      const m = fileMeta.get(a.p_path); if (!m) return { ok: false, reason: 'not_uploaded' };
+      let mine;
+      if (a.p_part_id) {
+        const part = db.qparts.find((x) => x.id === a.p_part_id); if (!part) return { ok: false, reason: 'not_found' };
+        mine = (part.question_part_solution_images ??= []);
+      } else mine = db.qsolImages.filter((x) => x.question_id === a.p_question_id);
+      if (mine.length >= 3) return { ok: false, reason: 'limit' };
+      let pos = mine.length; if (a.p_position != null && a.p_position < pos) { mine.filter((x) => x.position >= a.p_position).forEach((x) => { x.position += 1; }); pos = a.p_position; }
+      const id = uid('simg'); const row = { id, path: a.p_path, alt_text: a.p_alt ?? '', width: a.p_width, height: a.p_height, position: pos, mime_type: m.type };
+      if (a.p_part_id) mine.push(row); else db.qsolImages.push({ ...row, question_id: a.p_question_id });
+      return { ok: true, id, position: pos };
+    }
+    case 'update_solution_image': {
+      const x = [...db.qsolImages, ...db.qparts.flatMap((pt) => pt.question_part_solution_images ?? [])].find((i) => i.id === a.p_id);
+      if (x) x.alt_text = a.p_alt ?? ''; return { ok: true };
+    }
+    case 'remove_solution_image': {
+      const q = db.qsolImages.find((i) => i.id === a.p_id);
+      if (q) {
+        db.qsolImages = db.qsolImages.filter((i) => i !== q);
+        db.qsolImages.filter((i) => i.question_id === q.question_id && i.position > q.position).forEach((i) => { i.position -= 1; });
+        return { ok: true, path: q.path, deletable: !db.aqSolImages.some((i) => i.path === q.path) };
+      }
+      const part = db.qparts.find((pt) => (pt.question_part_solution_images ?? []).some((i) => i.id === a.p_id)); if (!part) return { ok: false };
+      const x = part.question_part_solution_images.find((i) => i.id === a.p_id);
+      part.question_part_solution_images = part.question_part_solution_images.filter((i) => i !== x);
+      part.question_part_solution_images.filter((i) => i.position > x.position).forEach((i) => { i.position -= 1; });
+      return { ok: true, path: x.path, deletable: !db.aqSolImages.some((i) => i.path === x.path) };
     }
     case 'add_question_image': {
       const m = fileMeta.get(a.p_path); if (!m) return { ok: false, reason: 'not_uploaded' };

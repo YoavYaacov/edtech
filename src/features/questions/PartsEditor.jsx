@@ -28,8 +28,10 @@ const text = (eOrValue) => {
 
 export function emptyPart() {
   return { key: newKey(), id: null, label: '', points: '', body_md: '', hints: ['', '', ''],
-    final_answer_md: '', explanation_md: '', solution_code: '', images: [] };
+    final_answer_md: '', explanation_md: '', solution_code: '', images: [], solImages: [] };
 }
+
+const imageRows = (rows) => (rows ?? []).slice().sort((a, b) => a.position - b.position).map((x) => ({ ...x, key: x.id, alt_text: x.alt_text ?? '' }));
 
 export function partsFromRows(rows) {
   return (rows ?? []).slice().sort((a, b) => a.position - b.position).map((p) => {
@@ -40,7 +42,8 @@ export function partsFromRows(rows) {
       key: p.id, id: p.id, label: p.label ?? '', points: p.points == null ? '' : String(Number(p.points)),
       body_md: p.body_md ?? '', hints,
       final_answer_md: sol?.final_answer_md ?? '', explanation_md: sol?.explanation_md ?? '', solution_code: sol?.solution_code ?? '',
-      images: (p.question_part_images ?? []).slice().sort((a, b) => a.position - b.position).map((x) => ({ ...x, key: x.id, alt_text: x.alt_text ?? '' })),
+      images: imageRows(p.question_part_images),
+      solImages: imageRows(p.question_part_solution_images),
     };
   });
 }
@@ -57,22 +60,24 @@ export function partsToPayload(parts) {
 
 // A part's images are saved apart from the rest of the part (upload + one call per image), so they have their own check.
 const imageSig = (list) => JSON.stringify((list ?? []).filter((x) => !x.removed).map((x) => [x.key, x.alt_text ?? '']));
-export function partImagesDirty(parts, savedParts) {
-  const before = new Map(savedParts.map((p) => [p.key, imageSig(p.images)]));
-  return parts.some((p) => imageSig(p.images) !== (before.get(p.key) ?? '[]'));
+// field: 'images' (the part's own) or 'solImages' (inside the part's solution, M19)
+export function partImagesDirty(parts, savedParts, field = 'images') {
+  const before = new Map(savedParts.map((p) => [p.key, imageSig(p[field])]));
+  return parts.some((p) => imageSig(p[field]) !== (before.get(p.key) ?? '[]'));
 }
-export const savedAltFor = (savedParts, key) => Object.fromEntries(
-  (savedParts.find((p) => p.key === key)?.images ?? []).filter((x) => x.id).map((x) => [x.id, x.alt_text ?? '']));
+export const savedAltFor = (savedParts, key, field = 'images') => Object.fromEntries(
+  (savedParts.find((p) => p.key === key)?.[field] ?? []).filter((x) => x.id).map((x) => [x.id, x.alt_text ?? '']));
 
 export function partsInvalid(parts) {
   return parts.some((p) => p.points !== '' && !(Number(p.points) >= 0 && Number(p.points) <= 1000));
 }
 
-const hasSecrets = (p) => p.hints.some((h) => h.trim()) || p.final_answer_md.trim() || p.explanation_md.trim() || p.solution_code.trim();
+const hasSecrets = (p) => p.hints.some((h) => h.trim()) || p.final_answer_md.trim() || p.explanation_md.trim() || p.solution_code.trim()
+  || (p.solImages ?? []).some((x) => !x.removed);
 
 // The parts of one question (UX_DECISIONS §1.16): each part is solved on its own, with its own hints, final answer and
 // solution. The question's text above stays the shared stem. Order: drag by the three-bar handle only.
-export default function PartsEditor({ parts, onChange, hasCode, language, imagesOn = false }) {
+export default function PartsEditor({ parts, onChange, hasCode, language, imagesOn = false, solutionImagesOn = false }) {
   const [said, setSaid] = useState('');
   const sort = useDragSort((_, from, to) => {
     onChange(arrayMove(parts, from, to));
@@ -128,8 +133,14 @@ export default function PartsEditor({ parts, onChange, hasCode, language, images
                           language={language} label={`${t.solutionCode} · ${t.partN(name)}`} minHeight="100px" />
                       </div>
                     )}
-                    <MarkdownField previewFirst autoGrow maxRows={20} rows={2} label={t.explanation}
-                      value={p.explanation_md} onChange={(e) => update(i, { explanation_md: text(e) })} />
+                    <div className={styles.solutionArea} data-image-scope={solutionImagesOn ? `${p.key}:sol` : undefined}>
+                      <MarkdownField previewFirst autoGrow maxRows={20} rows={2} label={t.explanation}
+                        value={p.explanation_md} onChange={(e) => update(i, { explanation_md: text(e) })} />
+                      {solutionImagesOn && (
+                        <QuestionImagesEditor compact scope={`${p.key}:sol`} items={p.solImages ?? []} testId="part-solution-images"
+                          addLabel={t.solutionImagesAddPart(t.partN(name))} onChange={(list) => update(i, { solImages: list })} />
+                      )}
+                    </div>
                   </div>
                 </Collapsible>
               </li>

@@ -84,6 +84,10 @@ function checkSolution(r, q, where, sol, needFinal, qtype) {
   if (needFinal && !fa.trim()) r.W(q, w, 'חסרה תשובה סופית. התלמיד בודק את עצמו מולה');
   if ([...fa].length > 400) r.W(q, w, 'התשובה הסופית ארוכה. היא אמורה להיות קצרה; הדרך שייכת לפתרון המלא');
   if (qtype !== 'code' && typeof sol.solution_code === 'string' && sol.solution_code.trim()) r.W(q, w, 'קוד פתרון בשאלה שאינה שאלת קוד');
+  const imgs = Array.isArray(sol.images) ? sol.images.length : 0;
+  if (imgs && !fa.trim() && !(typeof sol.explanation_md === 'string' && sol.explanation_md.trim()) && !(typeof sol.solution_code === 'string' && sol.solution_code.trim())) {
+    r.E(q, w, 'בפתרון יש תמונות בלי טקסט. התלמיד רואה את התמונות רק עם הפתרון, לכן צריך גם פתרון מלא');
+  }
 }
 
 function checkImages(r, q, where, imgs, available) {
@@ -183,6 +187,10 @@ export function validateFile(data, images, courses, { courseOverride = null } = 
     if (!parts.length && typeof q.body_md === 'string' && !q.body_md.trim()) r.E(i, 'גוף', 'גוף השאלה ריק');
     checkHints(r, i, '', q.hints);
     checkSolution(r, i, '', q.solution, !parts.length, qt);
+    if (q.solution && typeof q.solution === 'object') {
+      checkImages(r, i, 'פתרון', q.solution.images, images);
+      if (parts.length && Array.isArray(q.solution.images) && q.solution.images.length) r.W(i, 'פתרון · תמונות', 'בשאלה עם סעיפים התלמיד לא רואה את הפתרון הכללי. שרטוט של סעיף שייך לפתרון של הסעיף');
+    }
     checkMd(r, i, 'הערות למורה', q.teacher_notes);
     checkImages(r, i, '', q.images, images);
     if (parts.length === 1) r.W(i, 'סעיפים', 'סעיף אחד בלבד: עדיף שאלה בלי סעיפים');
@@ -195,6 +203,7 @@ export function validateFile(data, images, courses, { courseOverride = null } = 
       checkMd(r, i, `${pw} · גוף`, p.body_md, { allowEmpty: false });
       checkHints(r, i, pw, p.hints);
       checkSolution(r, i, pw, p.solution, true, qt);
+      if (p.solution && typeof p.solution === 'object') checkImages(r, i, `${pw} · פתרון`, p.solution.images, images);
       checkImages(r, i, pw, p.images, images);
     });
     const key = `${norm(stripCode(q.body_md ?? ''))}|${parts.filter((p) => p && typeof p === 'object').map((p) => norm(p.body_md ?? '')).join('|')}`;

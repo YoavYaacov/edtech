@@ -28,7 +28,7 @@ const isEditable = (el) => Boolean(el) && (el.isContentEditable || /^(INPUT|TEXT
 // compact: no drop zone row, only an icon button (with addLabel as its tooltip) and the list.
 export const imageScopeOf = (el) => el?.closest?.('[data-image-scope]')?.getAttribute('data-image-scope') ?? null;
 
-export default function QuestionImagesEditor({ items, onChange, scope = null, compact = false, addLabel }) {
+export default function QuestionImagesEditor({ items, onChange, scope = null, compact = false, addLabel, testId = 'part-images' }) {
   const input = useRef(null);
   const [replaceKey, setReplaceKey] = useState(null);
   const [problem, setProblem] = useState('');
@@ -152,7 +152,7 @@ export default function QuestionImagesEditor({ items, onChange, scope = null, co
 
   if (compact) {
     return (
-      <div className={styles.imagesCompact} data-dragging={(dragging && !full) || undefined} data-testid="part-images">
+      <div className={styles.imagesCompact} data-dragging={(dragging && !full) || undefined} data-testid={testId}>
         {list}
         <div className={styles.imagesCompactBar}>
           <IconButton icon={ImagePlus} label={full ? t.limit(MAX_IMAGES) : (addLabel ?? t.add)} onClick={() => pick()} disabled={full} />

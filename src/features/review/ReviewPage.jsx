@@ -10,7 +10,7 @@ import Select from '../../components/ui/Select';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
 import Markdown from '../../components/markdown/Markdown';
-import { AssignmentQuestionImages } from '../../components/media/QuestionImages';
+import { AssignmentQuestionImages, AssignmentSolutionImages } from '../../components/media/QuestionImages';
 import FeedbackForm, { isReady } from './FeedbackForm';
 import {
   fetchReference, fetchReviewData, fetchSnapshots, getAiBatch, getCachedAiReview, runAiBatch, sendFeedbackToStudent, stopAiBatch, subscribeAiReview,
@@ -404,6 +404,7 @@ function QuestionPanel({ aq }) {
               <CodeEditor value={ref.data.solution.solution_code} readOnly minHeight="60px" language={aq.programming_language || 'java'} label={t.reference} />
             )}
             {ref.data.solution?.explanation_md?.trim() && <Markdown>{ref.data.solution.explanation_md}</Markdown>}
+            {ref.data.solution && <AssignmentSolutionImages aqId={aq.id} />}
           </div>
         )}
       </details>

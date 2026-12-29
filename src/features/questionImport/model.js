@@ -87,7 +87,8 @@ export function importItems(analysis) {
       const img = (list) => (Array.isArray(list) ? list : []).map((im) => ({ name: im.file, alt: im.alt, ...a.file.images[im.file] }))
         .filter((im) => im.blob);
       items.push({ key: x.key, fileName: a.file.name, sha256: a.file.sha256, ref: x.ref, title: x.title, payload,
-        images: img(x.q.images), partImages: (x.q.parts ?? []).map((p) => img(p?.images)) });
+        images: img(x.q.images), partImages: (x.q.parts ?? []).map((p) => img(p?.images)),
+        solutionImages: img(x.q.solution?.images), partSolutionImages: (x.q.parts ?? []).map((p) => img(p?.solution?.images)) });
     }
   }
   return items;

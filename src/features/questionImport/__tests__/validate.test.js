@@ -68,6 +68,26 @@ describe('validateFile (same rules as questions.py)', () => {
     expect(msgs(validateFile(file, { 'a.png': { size: 10 } }, COURSES), 'error')).toEqual([]);
     expect(msgs(validateFile(file, { 'a.png': { size: 6 * 2 ** 20 } }, COURSES), 'error').join()).toContain('5MB');
   });
+  it('images inside a solution (M19): checked against the ZIP, need solution text, and go to the import', () => {
+    const q0 = cs.questions[0];
+    const file = { ...cs, questions: [{ ...q0, solution: { ...q0.solution, explanation_md: 'הסבר', images: [{ file: 'img/s.png', alt: 'גרף' }] } }] };
+    expect(msgs(validateFile(file, { 'img/s.png': { size: 10 } }, COURSES), 'error')).toEqual([]);
+    expect(msgs(validateFile(file, {}, COURSES), 'error').join()).toContain('img/s.png');
+    const bare = { ...cs, questions: [{ ...q0, solution: { images: [{ file: 'img/s.png', alt: 'גרף' }] } }] };
+    expect(msgs(validateFile(bare, { 'img/s.png': { size: 10 } }, COURSES), 'error').join()).toContain('בלי טקסט');
+    const { solution: _s, ...q0NoSol } = q0;
+    const withParts = { ...cs, questions: [{ ...q0NoSol, parts: [
+      { body_md: 'סעיף א', solution: { explanation_md: 'x', images: [{ file: 'img/p.png', alt: 'סקיצה' }] } },
+      { body_md: 'סעיף ב', solution: { explanation_md: 'y' } }] }] };
+    const images = { 'img/p.png': { size: 10, blob: new Blob(['x'], { type: 'image/png' }), type: 'image/png' } };
+    expect(msgs(validateFile(withParts, images, COURSES), 'error')).toEqual([]);
+    const a = analyze([{ id: 'f', name: 'f.zip', sha256: 's', data: withParts, images }], COURSES, indexBank([]), [], new Map());
+    const items = importItems(a);
+    expect(items[0].partSolutionImages[0].map((x) => x.name)).toEqual(['img/p.png']);
+    expect(items[0].partSolutionImages[1]).toEqual([]);
+    expect(items[0].solutionImages).toEqual([]);
+    expect(JSON.stringify(items[0].payload)).not.toContain('img/p.png'); // images are uploaded apart, never in the saved text
+  });
   it('a course picked by hand replaces the name in the file', () => {
     const { course_id: _omit, ...rest } = cs; const file = { ...rest, course: 'לא קיים' };
     expect(validateFile(file, {}, COURSES).course).toBeNull();
