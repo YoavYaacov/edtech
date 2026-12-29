@@ -43,7 +43,7 @@ export function CoursePicker() {
   return (
     <section aria-labelledby="course-pick">
       <h1 id="course-pick" className={styles.pickTitle}>{t.pickTitle}</h1>
-      <ul className={studentStyles.grid}>
+      <ul className={`${studentStyles.grid} motion-stagger`}>
         {courses.map((c) => (
           <li key={c.id}>
             <button type="button" className={`${studentStyles.subjectCard} ${styles.pickCard}`} onClick={() => setActive(c.id)}>

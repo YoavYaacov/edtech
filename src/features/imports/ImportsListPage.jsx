@@ -42,7 +42,7 @@ export default function ImportsListPage() {
           action={<Link to="/teacher/questions/import/new" className={qStyles.linkButton}>{t.newImport}</Link>} />
       )}
       {q.status === 'ready' && list.length > 0 && (
-        <ul className={styles.list}>
+        <ul className={`${styles.list} motion-stagger`}>
           {list.map((imp) => {
             const c = countCandidates(imp.import_candidates);
             const file = imp.import_files?.[0];

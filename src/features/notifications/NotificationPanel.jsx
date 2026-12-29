@@ -13,7 +13,7 @@ import styles from './notifications.module.css';
 // neither ever names a question.
 export default function NotificationPanel({ role, items, loading, error, onRetry, onNavigate, onClose, onMarkRead }) {
   return (
-    <div className={styles.panel} role="dialog" aria-label={t.panelTitle}>
+    <div className={`${styles.panel} motion-pop-in`} role="dialog" aria-label={t.panelTitle}>
       <div className={styles.panelHeader}>
         <h2 className={styles.panelHeaderTitle}>{t.panelTitle}</h2>
         <button type="button" className={styles.closeBtn} onClick={onClose} aria-label={t.close}>
@@ -33,7 +33,7 @@ export default function NotificationPanel({ role, items, loading, error, onRetry
           items.length === 0 ? (
             <p className={styles.empty}>{t.pendingEmpty}</p>
           ) : (
-            <ul className={styles.list}>
+            <ul className={`${styles.list} motion-stagger`}>
               {items.map((row) => {
                 const isCorrection = row.kind === 'teacher_pending' && row.correctionCount > 0;
                 const Icon = row.kind === 'student_board' ? Megaphone

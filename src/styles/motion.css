@@ -8,6 +8,9 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* moderate spring: a short overshoot, no animation library */
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* short lead-ins: a card waits for its logo; a spinner waits so a quick load never flashes it */
+  --delay-lead: 60ms;
+  --delay-wait: 180ms;
 }
 
 /* The grey/blue flash a mobile browser paints on tap is replaced by our own press feedback below.
@@ -77,3 +80,21 @@ dialog[open]::backdrop { opacity: 1; transition: opacity var(--dur) var(--ease),
 /* Dragging a component: lifted card while held, and a gap marker where it will land. */
 .motion-drag-lift { transform: scale(1.02); box-shadow: var(--shadow-lift, 0 8px 24px rgba(0, 0, 0, 0.14)); transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast) var(--ease); }
 .motion-drag-over { outline: 2px dashed var(--lavender-700); outline-offset: 2px; transition: outline-color var(--dur-fast) var(--ease); }
+
+/* ---------- more of the system in motion (✅ Yoav 29.12: "שכל המערכת תהיה מונפשת") ---------- */
+/* something that hides itself (a success notice): fades and settles instead of vanishing */
+.motion-fade-out { animation: motion-fade-out var(--dur-slow) var(--ease) both; pointer-events: none; }
+@keyframes motion-fade-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
+/* a screen's main card (sign-in, joining a class) rises in; its logo settles in a moment before */
+.motion-rise-in { animation: motion-rise var(--dur-slow) var(--ease-out) var(--delay-lead) both; }
+.motion-logo-in { animation: motion-logo var(--dur-slow) var(--ease-spring) both; }
+@keyframes motion-rise { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes motion-logo { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+/* a counter bubble (the bell's number) that just changed: a short bounce */
+.motion-bump { animation: motion-bump var(--dur-slow) var(--ease-spring) both; }
+@keyframes motion-bump { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.18); opacity: 1; } 100% { transform: none; } }
+/* a waiting spinner appears only if the wait is not instant, so a quick load does not flash it */
+.motion-wait-in { animation: motion-fade var(--dur) var(--ease) var(--delay-wait) both; }
+/* an empty-state picture floats in */
+.motion-float-in { animation: motion-float var(--dur-slow) var(--ease-spring) var(--delay-lead) both; }
+@keyframes motion-float { from { opacity: 0; transform: translateY(6px) scale(0.85); } to { opacity: 1; transform: none; } }

@@ -79,7 +79,7 @@ function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubm
     ? extra.filter((id) => !(linked && classes.find((c) => c.id === id)?.course_id !== currentCourse)) : [];
   const toggle = (id) => setExtra((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
   return (
-    <form className={styles.postCard} onSubmit={(e) => { e.preventDefault(); onSubmit(f, chosen); }}>
+    <form className={`${styles.postCard} motion-pop-in`} onSubmit={(e) => { e.preventDefault(); onSubmit(f, chosen); }}>
       <MarkdownField variant="compact" autoGrow label={t.body} rows={3} maxLength={4000} value={f.body} onChange={set('body')} />
       {links && (
         <div className={styles.postFormRow}>
@@ -143,7 +143,7 @@ function Comments({ post, isTeacher, onCount }) {
   if (list.status === 'error') return <ErrorState message={errors.generic} onRetry={list.reload} />;
   return (
     <div>
-      <ul className={styles.commentList}>
+      <ul className={`${styles.commentList} motion-stagger`}>
         {list.data.map((c) => (
           <li key={c.id} className={styles.commentItem}>
             <strong>{c.author_name}</strong>
@@ -334,7 +334,7 @@ export default function ClassBoard({ classId, isTeacher = false, linkables = nul
       {posts.data.length === 0
         ? <EmptyState title={t.empty} />
         : (
-          <ul className={styles.postList}>
+          <ul className={`${styles.postList} motion-stagger`}>
             {posts.data.map((p) => (
               <PostCard key={p.id} post={p} isNew={isNewPost(p, seen)} isTeacher={isTeacher} linkables={linkables} lessonHref={lessonHref}
                 assignmentHref={assignmentHref} onChanged={posts.reload} onError={() => setError(errors.generic)} />

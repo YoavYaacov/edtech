@@ -72,7 +72,7 @@ export function MyAssignments({ classId, rows }) {
   if (!rows.active.length && !rows.closed.length) return <p className={styles.quiet}>{t.noMyAssignmentsAtAll}</p>;
   return (
     <div className={styles.stack}>
-      {rows.active.length ? <ul className={styles.rows}>{rows.active.map((a) => <MyAssignmentRow key={a.id} a={a} />)}</ul>
+      {rows.active.length ? <ul className={`${styles.rows} motion-stagger`}>{rows.active.map((a) => <MyAssignmentRow key={a.id} a={a} />)}</ul>
         : <p className={styles.quiet}>{t.noMyAssignments}</p>}
       {rows.closed.length > 0 && (
         <Collapsible variant="plain" title={t.closedAssignments} meta={rows.closed.length} defaultOpen={false} storageKey={`my-closed:${classId}`}>

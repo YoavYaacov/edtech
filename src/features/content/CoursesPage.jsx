@@ -74,7 +74,7 @@ export default function CoursesPage() {
         <CourseOrderList courses={active} onSave={saveOrder} onCancel={() => setOrdering(false)} />
       )}
       {status === 'ready' && !ordering && visible.length > 0 && (
-        <ul className={styles.courseGrid}>
+        <ul className={`${styles.courseGrid} motion-stagger`}>
           {visible.map((c) => (
             <li key={c.id}>
               <Link to={`/teacher/courses/${c.id}`} className={`${styles.courseCard} ${c.is_archived ? styles.dim : ''}`}

@@ -89,7 +89,7 @@ export default function ClassFiles({ classId, isTeacher, initialFiles }) {
       )}
       {problems.length > 0 && <Notice tone="error">{problems.map((p) => <div key={p}>{p}</div>)}</Notice>}
       {files.length === 0 && !uploading.length ? <p className={styles.quiet}>{isTeacher ? t.noFilesTeacher : t.noFiles}</p> : (
-        <ul className={styles.rows}>
+        <ul className={`${styles.rows} motion-stagger`}>
           {uploading.map((n) => (
             <li key={`up-${n}`} className={styles.row} aria-busy="true">
               <Upload size={16} aria-hidden="true" className={styles.linkIcon} />

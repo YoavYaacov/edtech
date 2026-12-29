@@ -15,5 +15,6 @@ export default function Section({ title, action, children, id }) {
 }
 
 Section.List = function SectionList({ children }) {
-  return <ul className={styles.list}>{children}</ul>;
+  // rows rise in one after another when the list first appears (motion.css)
+  return <ul className={`${styles.list} motion-stagger`}>{children}</ul>;
 };
