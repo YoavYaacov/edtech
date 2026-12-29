@@ -1079,6 +1079,13 @@ export const workspace = {
   submitMineShort: 'הגשה',
   submitMineBody: 'אחרי ההגשה לא ניתן לערוך. אפשר להגיש גם אם לא סיימתם.',
   submitPartialBody: (done, total) => `ענית על ${done} מתוך ${total} שאלות. להגיש בכל זאת?`,
+  // gentle code check before submitting (components/code/codeChecks.js): points, never blocks or fixes
+  codeCheckTitle: 'כדאי להציץ לפני ההגשה',
+  codeCheckBody: 'אולי יש בקוד משהו שכדאי לתקן. אפשר להגיש גם כך.',
+  codeCheckFix: 'לתקן',
+  codeCheckSubmit: 'להגיש בכל זאת',
+  codeCheckWhere: (unit, line) => `שאלה ${unit} · שורה ${line}`,
+  codeIssue: { semicolon: 'אולי חסר ; בסוף השורה', unclosed: (ch) => `${ch} נפתח ולא נסגר`, unopened: (ch) => `${ch} נסגר בלי שנפתח` },
   submittedMine: 'המטלה הוגשה',
   // M17: no submission before every question (every part) carries a mark
   submitNeedMarks: (ask) => `כדי להגיש, צריך לסמן בכל שאלה: פתרתי, ויתרתי או ${ask}.`,

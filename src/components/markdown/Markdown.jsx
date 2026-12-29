@@ -6,6 +6,7 @@ import remarkUnderline, { remarkStrike } from './remarkUnderline';
 import 'katex/dist/katex.min.css';
 import './mathUpright.css';
 import SmartLink from '../media/SmartLink';
+import CodeLines from '../code/CodeLines';
 import { InlineVideoContext, InlineVideoSlot, useInlineVideo } from '../media/InlineVideo';
 import styles from './Markdown.module.css';
 
@@ -20,11 +21,21 @@ const remarkPlugins = [remarkMath, remarkUnderline, remarkStrike];
 const remarkPluginsBreaks = [...remarkPlugins, remarkBreaks];
 const rehypePlugins = [[rehypeKatex, { throwOnError: false, strict: 'ignore', output: 'htmlAndMathml' }]];
 
+// the plain text of a fenced block: <pre><code>text</code></pre>; null when it holds anything else
+function codeText(children) {
+  const el = Array.isArray(children) ? (children.length === 1 ? children[0] : null) : children;
+  const inner = el?.props?.children;
+  if (typeof inner === 'string') return inner;
+  if (Array.isArray(inner) && inner.every((c) => typeof c === 'string')) return inner.join('');
+  return null;
+}
+
 const components = {
   // each block takes its own direction from its first strong character: Hebrew stays RTL, English/code stays LTR
   p: ({ children }) => <p dir="auto">{children}</p>,
   li: ({ children }) => <li dir="auto">{children}</li>,
-  pre: ({ children }) => <pre className={styles.pre} dir="ltr">{children}</pre>,
+  // code blocks get the editor's block colours (one pastel colour per "{ }" level, CodeLines.jsx)
+  pre: ({ children }) => <pre className={styles.pre} dir="ltr">{codeText(children) != null ? <CodeLines text={codeText(children)} /> : children}</pre>,
   code: ({ children, className }) => <code className={className} dir="ltr">{children}</code>,
   // a YouTube video opens in a frame under the text (InlineVideo); any other link opens in a new tab
   a: ({ href, children }) => <SmartLink href={href}>{children}</SmartLink>,

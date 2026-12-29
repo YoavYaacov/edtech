@@ -8,6 +8,7 @@ import Select from '../../components/ui/Select';
 import TextArea from '../../components/ui/TextArea';
 import TextField from '../../components/ui/TextField';
 import Markdown from '../../components/markdown/Markdown';
+import CodeLines from '../../components/code/CodeLines';
 import TopicPicker from '../questions/TopicPicker';
 import { partLetter } from '../../lib/questionParts';
 import { fileImport as t, questionLabels as L } from '../../i18n/he';
@@ -95,7 +96,7 @@ function SolutionBlock({ hints, solution, urls }) {
           <summary>{t.solution}</summary>
           {s.final_answer_md && <div className={styles.solPart}><span className={styles.solLabel}>{t.finalAnswer}</span><Markdown>{s.final_answer_md}</Markdown></div>}
           {s.explanation_md && <div className={styles.solPart}><span className={styles.solLabel}>{t.explanation}</span><Markdown>{s.explanation_md}</Markdown></div>}
-          {s.solution_code && <div className={styles.solPart}><span className={styles.solLabel}>{t.solutionCode}</span><pre className={styles.code} dir="ltr">{s.solution_code}</pre></div>}
+          {s.solution_code && <div className={styles.solPart}><span className={styles.solLabel}>{t.solutionCode}</span><pre className={styles.code} dir="ltr"><CodeLines text={s.solution_code} /></pre></div>}
           {urls && <Images list={s.images} urls={urls} />}
         </details>
       )}
@@ -114,7 +115,7 @@ function Preview({ q, topics, images }) {
       {typeof q.body_md === 'string' && <Markdown>{q.body_md}</Markdown>}
       <Images list={q.images} urls={urls} />
       {q.starter_code && (
-        <div className={styles.solPart}><span className={styles.solLabel}>{t.starter}</span><pre className={styles.code} dir="ltr">{q.starter_code}</pre></div>
+        <div className={styles.solPart}><span className={styles.solLabel}>{t.starter}</span><pre className={styles.code} dir="ltr"><CodeLines text={q.starter_code} /></pre></div>
       )}
       {parts.length === 0 && <SolutionBlock hints={q.hints} solution={q.solution} urls={urls} />}
       {parts.length > 0 && q.hints?.length > 0 && <SolutionBlock hints={q.hints} />}

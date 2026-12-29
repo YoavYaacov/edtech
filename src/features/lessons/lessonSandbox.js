@@ -1,5 +1,6 @@
 import { FONT_CSS } from './lessonFonts';
 import STAGE_JS from './stage/hv-stage.js?raw';
+import { BRACES_JS } from './stage/bracesScript';
 
 // Isolation of lesson code. Three independent layers:
 //  1. <iframe sandbox="allow-scripts"> WITHOUT allow-same-origin => opaque origin: no access to the app's DOM,
@@ -144,8 +145,9 @@ export function buildSrcdoc(bundleHtml, init) {
   const attrs = [...own.map((a) => [a.name, a.value]), ...Object.entries(shown)]
     .map(([n, v]) => ` ${n}="${esc(v)}"`).join('');
   const base = optIn ? `<style id="hv-display">${DISPLAY_CSS}</style>` : '';
-  // Every lesson gets the app's Rubik and code font (lessonFonts.js), whether or not it opted in to display settings.
-  const inject = `<meta http-equiv="Content-Security-Policy" content="${esc(CSP)}"><script>${BRIDGE.replace('__INIT__', safeJson({ ...init, stage, display: optIn ? normalizeDisplay(init.display) : null }))}</script>${stage ? `<script>${scriptSafe(STAGE_JS)}</script>` : ''}<style id="hv-fonts">${FONT_CSS}</style>${base}`;
+  // Every lesson gets the app's Rubik and code font (lessonFonts.js), whether or not it opted in to display settings,
+  // and the block colours of its code braces (stage/hv-braces.js; opt out with <html data-hv-braces="0">).
+  const inject = `<meta http-equiv="Content-Security-Policy" content="${esc(CSP)}"><script>${BRIDGE.replace('__INIT__', safeJson({ ...init, stage, display: optIn ? normalizeDisplay(init.display) : null }))}</script>${stage ? `<script>${scriptSafe(STAGE_JS)}</script>` : ''}<script>${scriptSafe(BRACES_JS)}</script><style id="hv-fonts">${FONT_CSS}</style>${base}`;
   return `<!DOCTYPE html><html${attrs}><head>${inject}${parsed.head.innerHTML}</head>${parsed.body.outerHTML}</html>`;
 }
 
