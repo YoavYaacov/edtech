@@ -5,6 +5,7 @@ import Badge from '../../components/ui/Badge';
 import Collapsible from '../../components/ui/Collapsible';
 import { LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
+import CodeLines from '../../components/code/CodeLines';
 import MarkdownField from '../../components/markdown/MarkdownField';
 import { deleteQuestionVariant, fetchQuestionVariants, recordAiVariantAction, requestQuestionVariantProposal, saveQuestionVariant } from './questionsApi';
 import { languages as names, variants as t } from '../../i18n/he';
@@ -73,8 +74,8 @@ function VariantForm({ questionId, language, existing, base, baseLanguage, propo
           <details className={styles.baseCompare}>
             <summary>{t.ai.baseToggle(names[baseLanguage] ?? baseLanguage)}</summary>
             <p className={styles.fieldLabel}>{t.ai.baseBody}</p><pre>{base.body_md}</pre>
-            <p className={styles.fieldLabel}>{t.ai.baseStarter}</p><pre dir="ltr">{base.starter_code}</pre>
-            <p className={styles.fieldLabel}>{t.ai.baseSolution}</p><pre dir="ltr">{base.solution_code}</pre>
+            <p className={styles.fieldLabel}>{t.ai.baseStarter}</p><pre dir="ltr"><CodeLines text={base.starter_code} /></pre>
+            <p className={styles.fieldLabel}>{t.ai.baseSolution}</p><pre dir="ltr"><CodeLines text={base.solution_code} /></pre>
           </details>
         </div>
       )}

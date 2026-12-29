@@ -1,0 +1,12 @@
+/* inline-block + min-width: the rows are as wide as the longest line, so the bands still reach the end when scrolled */
+.code { display: inline-block; min-width: 100%; font-family: var(--font-code); }
+.line { display: block; }
+.line:empty::before { content: '\200b'; }   /* an empty line keeps its height */
+.brace { font-weight: 700; }
+.l1 { color: var(--code-brace-1); }
+.l2 { color: var(--code-brace-2); }
+.l3 { color: var(--code-brace-3); }
+.l4 { color: var(--code-brace-4); }
+.l5 { color: var(--code-brace-5); }
+.l6 { color: var(--code-brace-6); }
+.unmatched { color: var(--text); outline: 1.5px dashed var(--text-muted); outline-offset: 1px; border-radius: 2px; }

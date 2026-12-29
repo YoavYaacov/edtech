@@ -82,4 +82,30 @@ describe('submission assignment: "הגשת המטלה"', () => {
     fireEvent.click(await waitFor(() => within(dock()).getByRole('button', { name: 'הגשת המטלה' })));
     expect(await screen.findByText(/כדי להגיש, צריך לסמן בכל שאלה/, { selector: 'p' })).toBeTruthy();
   });
+
+  it('a code answer with a likely mistake gets a gentle check first, which never blocks', async () => {
+    const codeQ = { ...q(2), question_type: 'code', programming_language: 'java', starter_code: 'class A\n{\n}' };
+    const codeAns = { ...ans(2), content: 'class A\n{\n    void f()\n    {\n        int x = 5\n    }\n}' };
+    api.next = async () => { const r = ws([ans(1), codeAns]); r.data.questions = [q(1), codeQ]; return r; };
+    mount();
+    fireEvent.click(await waitFor(() => within(dock()).getByRole('button', { name: 'הגשת המטלה' })));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('שאלה 2 · שורה 5')).toBeTruthy();
+    expect(within(dialog).getByText('אולי חסר ; בסוף השורה')).toBeTruthy();
+    expect(api.calls).toEqual([]);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'להגיש בכל זאת' }));
+    await waitFor(() => expect(api.calls).toEqual(['answer:q1', 'answer:q2', 'assignment:a1:false']));
+  });
+
+  it('a row of the check takes the student to that question', async () => {
+    const codeQ = { ...q(2), question_type: 'code', programming_language: 'java', starter_code: '' };
+    const codeAns = { ...ans(2), content: 'class A\n{\n    void f()\n    {\n' };
+    api.next = async () => { const r = ws([ans(1), codeAns]); r.data.questions = [q(1), codeQ]; return r; };
+    mount();
+    fireEvent.click(await waitFor(() => within(dock()).getByRole('button', { name: 'הגשת המטלה' })));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getAllByRole('button', { name: /שאלה 2 · שורה/ })[0]);
+    expect(await screen.findByText('שאלה 2 מתוך 2', { selector: 'p' })).toBeTruthy();
+    expect(api.calls).toEqual([]);
+  });
 });

@@ -37,6 +37,15 @@
   --warning: var(--butter-700);
   --warning-tint: var(--butter-50);
 
+  /* Code blocks (components/code/braceScan.js): a very light band per nesting level + a strong colour for its braces.
+     Neighbouring levels differ in hue and lightness; nothing relies on red vs green. */
+  --code-block-1: #EDF3FF;  --code-brace-1: #2E6BD1;   /* blue */
+  --code-block-2: #FFF3D6;  --code-brace-2: #A26B06;   /* amber */
+  --code-block-3: #F2ECFF;  --code-brace-3: #7346C9;   /* purple */
+  --code-block-4: #E2F5F1;  --code-brace-4: #137A71;   /* teal */
+  --code-block-5: #FCEAF3;  --code-brace-5: #B23A73;   /* pink */
+  --code-block-6: #FFEDDD;  --code-brace-6: #B9550F;   /* orange */
+
   /* Type — rem, so the font-size setting scales everything */
   --font-ui: "Rubik", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
   --font-code: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, "Courier New", monospace;
@@ -90,6 +99,12 @@
   --primary: #8F89F7;
   --primary-hover: #A19CFA;
   --on-primary: #14122E;
+  --code-block-1: #18243A;  --code-brace-1: #8DB8FF;
+  --code-block-2: #2C2614;  --code-brace-2: #F0C75E;
+  --code-block-3: #241E3B;  --code-brace-3: #BFA6FF;
+  --code-block-4: #122B28;  --code-brace-4: #6FD3C6;
+  --code-block-5: #321A29;  --code-brace-5: #F29AC3;
+  --code-block-6: #33221A;  --code-brace-6: #FFB27A;
   --danger: #E8607F;
   --danger-hover: #F07C97;
   --on-danger: #1F0A12;
