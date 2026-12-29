@@ -17,7 +17,7 @@ import java.security.Permission;
 /**
  * Compiles and runs ONE student program inside CheerpJ (Java in the browser, no server).
  * Built by tools/java-runner/build.sh into public/java/hevanti-runner.jar. The web page calls:
- *   cheerpjRunMain("HevantiRunner", "/app/java/hevanti-runner.jar", sourceText, inputText, outDir, fileName, mainClass, timeoutMs)
+ *   cheerpjRunMain("HevantiRunner", "/app/java/hevanti-runner-<ver>.jar", sourceText, inputText, outDir, fileName, mainClass, timeoutMs)
  * The code and the input come in as arguments (plain strings), so nothing depends on CheerpJ's JS-side file areas.
  * and reads outDir/result.txt: first line = status, the rest = what the student should see.
  * Statuses: OK, COMPILE_ERROR, RUNTIME_ERROR, TIMEOUT, NO_MAIN, NO_COMPILER, INTERNAL.

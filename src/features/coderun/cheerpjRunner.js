@@ -5,7 +5,8 @@
 import { parseRunResult, prepareJava } from './javaSource';
 
 export const CHEERPJ_LOADER = 'https://cjrtnc.leaningtech.com/5.1/loader.js';
-const RUNNER_JAR = '/app/java/hevanti-runner.jar';
+// versioned name (tools/java-runner/build.sh): a new runner never meets an old cached copy
+const RUNNER_JAR = '/app/java/hevanti-runner-4.jar';
 export const RUN_TIMEOUT_MS = 5000;
 
 let ready = null; // one shared promise: loading + init happen once per page

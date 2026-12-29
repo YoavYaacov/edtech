@@ -77,8 +77,11 @@ public final class LoopGuard {
             Collections.sort(edits);
             StringBuilder sb = new StringBuilder(source);
             for (Edit e : edits) sb.insert((int) e.pos, e.text);
-            sb.append("\nfinal class ").append(GUARD).append(" { public static volatile long d = Long.MAX_VALUE; ")
-              .append("static void t() { if (System.currentTimeMillis() > d) throw new ").append(STOP).append("(); } }")
+            // every 4096 rounds: give the browser a moment (Thread.yield lets CheerpJ return to the page) and check the clock;
+            // a hard cap on rounds stops the loop even if the clock does not move while Java holds the page's thread
+            sb.append("\nfinal class ").append(GUARD).append(" { public static volatile long d = Long.MAX_VALUE; static long n; ")
+              .append("static void t() { if ((++n & 4095) != 0) return; Thread.yield(); ")
+              .append("if (System.currentTimeMillis() > d || n > 400000000L) throw new ").append(STOP).append("(); } }")
               .append("\nfinal class ").append(STOP).append(" extends Error { ").append(STOP)
               .append("() { super(\"time limit\", null, false, false); } }\n");
             return sb.toString();
