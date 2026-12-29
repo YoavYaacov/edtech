@@ -12,8 +12,6 @@ import java.lang.reflect.Modifier;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.security.Permission;
 
 /**
@@ -72,15 +70,20 @@ public class HevantiRunner {
     static String run(String source, String inputFile, String outDir, String mainClass, long timeoutMs) throws Exception {
         File classes = new File(outDir, "classes");
         classes.mkdirs();
+        // The page hands the files over in CheerpJ's read-only /str/ area; javac reads through NIO, which only sees
+        // the writable /files/ area, so the source is copied there first with plain java.io.
+        File src = new File(outDir, new File(source).getName());
+        byte[] code = readAll(new File(source));
+        try (FileOutputStream f = new FileOutputStream(src)) { f.write(code); }
 
         // 1. compile (javax.tools first, the old javac entry point as a fallback)
         StringWriter diag = new StringWriter();
-        Boolean ok = compile(source, classes.getPath(), new PrintWriter(diag, true));
+        Boolean ok = compile(src.getPath(), classes.getPath(), new PrintWriter(diag, true));
         if (ok == null) return "NO_COMPILER\n";
-        if (!ok) return "COMPILE_ERROR\n" + diag.toString().replace(new File(source).getParent() + File.separator, "");
+        if (!ok) return "COMPILE_ERROR\n" + diag.toString().replace(src.getParent() + File.separator, "");
 
         // 2. run with the prepared input, capped output and a time limit
-        byte[] input = Files.readAllBytes(Paths.get(inputFile));
+        byte[] input = readAll(new File(inputFile));
         CappedStream cap = new CappedStream();
         PrintStream out = new PrintStream(cap, true, "UTF-8");
         PrintStream oldOut = System.out, oldErr = System.err;
@@ -143,6 +146,15 @@ public class HevantiRunner {
             sb.append("\n[EXCEPTION]\n").append(studentTrace(failure[0]));
         }
         return sb.toString();
+    }
+
+    static byte[] readAll(File f) throws IOException {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
+            return b.toByteArray();
+        }
     }
 
     static Boolean compile(String source, String classesDir, PrintWriter diag) {
