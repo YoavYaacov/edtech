@@ -6,10 +6,11 @@ import { parseRunResult, prepareJava } from './javaSource';
 
 export const CHEERPJ_LOADER = 'https://cjrtnc.leaningtech.com/5.1/loader.js';
 // versioned name (tools/java-runner/build.sh): a new runner never meets an old cached copy
-const RUNNER_JAR = '/app/java/hevanti-runner-4.jar';
+const RUNNER_JAR = '/app/java/hevanti-runner-5.jar';
 export const RUN_TIMEOUT_MS = 5000;
 
 let ready = null; // one shared promise: loading + init happen once per page
+let runnerClass = null; // library mode: the runner class, loaded once and kept warm
 let queue = Promise.resolve(); // runs never overlap (one JVM, one System.in/out)
 let seq = 0;
 
@@ -53,13 +54,26 @@ export function runJava(code, input = '', { onStage } = {}) {
     const id = `${Date.now().toString(36)}${seq}`;
     const out = `/files/hv/${id}`;
     const stdin = input.endsWith('\n') || !input ? input : `${input}\n`;
-    // the code and the input go in as plain arguments; the runner writes its result to /files/, read back below
-    await window.cheerpjRunMain('HevantiRunner', RUNNER_JAR, prep.source, stdin, out, prep.fileName, prep.mainClass, String(RUN_TIMEOUT_MS));
-    let raw = '';
+    let raw = null;
+    // library mode first: the JVM and javac stay warm between runs and the result comes back as a string
     try {
-      raw = await (await window.cjFileBlob(`${out}/result.txt`)).text();
+      if (!runnerClass && typeof window.cheerpjRunLibrary === 'function') {
+        const lib = await window.cheerpjRunLibrary(RUNNER_JAR);
+        runnerClass = await lib.HevantiRunner;
+      }
+      if (runnerClass) raw = String(await runnerClass.runJob(prep.source, stdin, out, prep.fileName, prep.mainClass, RUN_TIMEOUT_MS));
     } catch {
-      raw = 'INTERNAL\n';
+      runnerClass = null;
+      raw = null;
+    }
+    if (raw === null) {
+      // fallback: one main() call per run; the code and the input go in as arguments, the result is read back from /files/
+      await window.cheerpjRunMain('HevantiRunner', RUNNER_JAR, prep.source, stdin, out, prep.fileName, prep.mainClass, String(RUN_TIMEOUT_MS));
+      try {
+        raw = await (await window.cjFileBlob(`${out}/result.txt`)).text();
+      } catch {
+        raw = 'INTERNAL\n';
+      }
     }
     return { ...parseRunResult(raw), ...pick(prep), ms: Math.round(performance.now() - t0) };
   });

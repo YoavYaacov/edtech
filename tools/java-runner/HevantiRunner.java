@@ -50,6 +50,15 @@ public class HevantiRunner {
         synchronized String text() { return new String(buf.toByteArray(), StandardCharsets.UTF_8); }
     }
 
+    /** Library mode (cheerpjRunLibrary): one warm JVM for all runs, the result comes back as a string, no file read. */
+    public static String runJob(String sourceText, String inputText, String outDir, String fileName, String mainClass, int timeoutMs) {
+        try {
+            return run(sourceText, inputText, outDir, fileName, mainClass, timeoutMs);
+        } catch (Throwable t) {
+            return "INTERNAL\n" + t;
+        }
+    }
+
     public static void main(String[] args) {
         String outDir = args.length > 2 ? args[2] : "/files/hv";
         String result;
