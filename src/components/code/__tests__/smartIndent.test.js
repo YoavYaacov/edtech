@@ -21,6 +21,7 @@ describe('computeIndent', () => {
     ['switch (x)\n{\n    case 1:\n        a();\n', 'case 2:', 4],
     ['class A\n{\n    @Override\n', '', 4],
     ['class A\n{\n    // a note\n', '', 4],
+    ['int f() {\n  // your code here\n', '', 2],   // follows the starter code's own indentation
     ['', '', 0],
   ])('%j / %j → %i', (before, after, want) => {
     expect(computeIndent(before, after)).toBe(want);

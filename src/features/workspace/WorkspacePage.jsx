@@ -175,7 +175,8 @@ function WorkspaceView({ data }) {
   }
   function showIssue(it) {
     setCodeCheck(null);
-    goUnit(questions.indexOf(it.unit));
+    // no scroll-to-top here: the editor scrolls the flagged line into view itself
+    go(it.unit.number - 1, { part: it.unit.parentRow ? it.unit.partIndex : null });
     setCodeFocus((f) => ({ id: it.unit.id, line: it.line, n: (f?.n ?? 0) + 1 }));
   }
 
@@ -436,7 +437,7 @@ function WorkspaceView({ data }) {
 
       {codeCheck && (
         <ConfirmDialog open title={t.codeCheckTitle} body={t.codeCheckBody} confirmLabel={t.codeCheckSubmit} cancelLabel={t.codeCheckFix}
-          onConfirm={() => { const go = codeCheck.next; setCodeCheck(null); go(); }} onCancel={() => setCodeCheck(null)}>
+          onConfirm={() => { const next = codeCheck.next; setCodeCheck(null); next(); }} onCancel={() => setCodeCheck(null)}>
           <ul className={styles.codeIssues}>
             {codeCheck.items.map((it, k) => (
               <li key={k}>

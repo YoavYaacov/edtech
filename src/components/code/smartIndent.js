@@ -38,7 +38,12 @@ export function computeIndent(before, after, unit = 4) {
     for (const m of marks) { if (m.ch === '{') stack.push(m.line); else if (m.ch === '}') stack.pop(); }
     return stack.length ? indentOf(raw[stack[stack.length - 1]], unit) : Math.max(0, ip - unit);
   }
-  if (tp.endsWith('{')) return ip + unit;
+  if (tp.endsWith('{')) {
+    // the block already has a comment line (e.g. starter code's "// your code here"): follow its indentation
+    let q = raw.length - 1;
+    while (q > p && !raw[q].trim()) q -= 1;
+    return q > p ? indentOf(raw[q], unit) : ip + unit;
+  }
   if (now.startsWith('{')) return ip;                       // Allman: under its header
   if (/^(?:case\b|default\b)/.test(now) && !/^(?:case\b|default\b).*:$/.test(tp)) return Math.max(0, ip - unit);
   if (opensNext(tp)) return ip + unit;
