@@ -72,14 +72,25 @@ public class HevantiRunner {
         File classes = new File(outDir, "classes");
         classes.mkdirs();
         File src = new File(outDir, fileName);
-        try (FileOutputStream f = new FileOutputStream(src)) { f.write(sourceText.getBytes(StandardCharsets.UTF_8)); }
 
-        // 1. compile (javax.tools first, the old javac entry point as a fallback)
+        // 1. compile the loop-guarded copy (see LoopGuard); javax.tools first, the old javac entry point as a fallback
         long t0 = System.currentTimeMillis();
+        String guarded;
+        try { guarded = LoopGuard.instrument(sourceText); } catch (Throwable e) { guarded = sourceText; }
+        boolean hasGuard = !guarded.equals(sourceText);
+        write(src, guarded);
         StringWriter diag = new StringWriter();
         Boolean ok = compile(src.getPath(), classes.getPath(), new PrintWriter(diag, true));
-        long compileMs = System.currentTimeMillis() - t0;
         if (ok == null) return "NO_COMPILER\n";
+        if (!ok && hasGuard) {
+            // errors are reported on the student's own text, never on the guarded copy
+            write(src, sourceText);
+            diag = new StringWriter();
+            ok = compile(src.getPath(), classes.getPath(), new PrintWriter(diag, true));
+            hasGuard = false;
+            if (ok == null) return "NO_COMPILER\n";
+        }
+        long compileMs = System.currentTimeMillis() - t0;
         if (!ok) return "COMPILE_ERROR " + compileMs + " 0\n" + diag.toString().replace(src.getParent() + File.separator, "");
         long t1 = System.currentTimeMillis();
 
@@ -103,6 +114,14 @@ public class HevantiRunner {
             return "NO_MAIN\n";
         }
         final Method main = m;
+        if (hasGuard) {
+            String pkg = mainClass.lastIndexOf('.') >= 0 ? mainClass.substring(0, mainClass.lastIndexOf('.') + 1) : "";
+            try {
+                Class.forName(pkg + LoopGuard.GUARD, true, loader).getField("d").setLong(null, System.currentTimeMillis() + timeoutMs);
+            } catch (Throwable ignore) {
+                // no guard class: the run just has no loop limit
+            }
+        }
         try {
             installExitGuard();
             System.setIn(new ByteArrayInputStream(input));
@@ -122,8 +141,9 @@ public class HevantiRunner {
             t.setDaemon(true);
             t.start();
             t.join(timeoutMs);
-            if (t.isAlive()) {
-                stopThread(t);
+            if (t.isAlive() || (failure[0] != null && LoopGuard.STOP.equals(failure[0].getClass().getSimpleName()))) {
+                if (t.isAlive()) stopThread(t);
+                failure[0] = null;
                 status = "TIMEOUT";
             } else if (failure[0] instanceof OutputLimit || cap.truncated) {
                 status = "OK";
@@ -148,6 +168,10 @@ public class HevantiRunner {
             sb.append("\n[EXCEPTION]\n").append(studentTrace(failure[0]));
         }
         return sb.toString();
+    }
+
+    static void write(File f, String text) throws IOException {
+        try (FileOutputStream out = new FileOutputStream(f)) { out.write(text.getBytes(StandardCharsets.UTF_8)); }
     }
 
     static Boolean compile(String source, String classesDir, PrintWriter diag) {

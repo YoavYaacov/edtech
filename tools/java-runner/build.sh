@@ -5,7 +5,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 tmp=$(mktemp -d)
-javac --release 11 -nowarn -d "$tmp" "$here/HevantiRunner.java"
+javac --release 11 -nowarn -d "$tmp" "$here/HevantiRunner.java" "$here/LoopGuard.java"
 mkdir -p "$root/public/java"
 (cd "$tmp" && jar --create --file "$root/public/java/hevanti-runner.jar" --date=2026-12-29T00:00:00Z .)
 rm -r "$tmp"
