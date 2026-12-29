@@ -68,6 +68,9 @@ export default function RunPanel({ code, run = runJava }) {
             shownText ? <pre className={styles.pre} dir="ltr">{shownText}</pre>
               : result.status === 'OK' && <p className={styles.muted}>{t.empty}</p>
           )}
+          {result.status === 'INTERNAL' && result.output?.trim() && (
+            <details className={styles.muted}><summary>{t.details}</summary><pre className={styles.pre} dir="ltr">{result.output}</pre></details>
+          )}
           {result.truncated && <p className={styles.muted}>{t.truncated}</p>}
           {result.wrapped && result.status === 'COMPILE_ERROR' && <p className={styles.muted}>{t.wrapped}</p>}
         </section>

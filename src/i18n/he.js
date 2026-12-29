@@ -2560,6 +2560,7 @@ export const codeRun = {
   truncated: 'הפלט ארוך מדי, מוצגת רק ההתחלה.',
   noMain: 'כדי להריץ צריך פעולת main: public static void main(String[] args).',
   failed: 'לא הצלחתי להריץ את הקוד. בדקו את החיבור לאינטרנט ונסו שוב.',
+  details: 'פרטים טכניים',
   wrapped: 'הקוד הוכנס אוטומטית לתוך מחלקה בשם Main לצורך ההרצה.',
   took: (s) => `${s} שנ׳`,
   // הגדרת המטלה (מורה)
