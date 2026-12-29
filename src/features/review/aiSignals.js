@@ -20,9 +20,13 @@ const median = (xs) => {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 };
 
+// Placeholder comments that starter code had before 29.12.2026 (now "// your code here"). Answers started
+// before the change still carry them; they are given text, not the student's.
+const LEGACY_STARTER_LINES = ['// השלם כאן', '// כתבו את הפתרון כאן', '// כתוב כאן את הפתרון', '// כאן עליך לכתוב את הקוד'].map(squash);
+
 // The part of the answer the student wrote: lines of the starter code are not theirs.
 export function ownText(content, starter) {
-  const given = new Set(lines(starter).map(squash).filter(Boolean));
+  const given = new Set([...lines(starter).map(squash).filter(Boolean), ...LEGACY_STARTER_LINES]);
   return lines(content).filter((l) => !given.has(squash(l))).join('\n');
 }
 export const ownLen = (content, starter) => squash(ownText(content, starter)).length;

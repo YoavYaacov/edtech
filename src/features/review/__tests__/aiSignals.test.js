@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aiSignals, codeFeatures, growthStats, ownText, similarity, summarize } from '../aiSignals';
 
 // Made-up answers in the style of a grade-10 warm-up (reader convention, natural slips) and one AI-style answer.
-const STARTER = 'import java.util.Scanner;\n\npublic class Main\n{\n    public static void main(String[] args)\n    {\n        // השלם כאן\n    }\n}';
+const STARTER = 'import java.util.Scanner;\n\npublic class Main\n{\n    public static void main(String[] args)\n    {\n        // your code here\n    }\n}';
 const wrap = (body) => `import java.util.Scanner;\n\npublic class Main\n{\n    public static void main(String[] args)\n    {\n${body}\n    }\n}`;
 const STUDENTS = {
   s1: wrap('        System.out.println("enter number:");\n        int num = reader.nextInt()\n            if ( num % 2 == 0 ){\n            System.out.println("Even");\n            }\n        else{ System.out.println("Odd");}'),
@@ -120,5 +120,12 @@ describe('aiSignals (M18)', () => {
     expect(summarize([r('low', 1), r('medium', 2), r('medium', 2), null])).toEqual({ level: 'medium', count: 2, total: 3, withSigns: 3 });
     expect(summarize([r('low', 0), r('low', 0)])).toEqual({ level: 'low', count: 2, total: 2, withSigns: 0 });
     expect(summarize([])).toBeNull();
+  });
+});
+
+describe('ownText and the old Hebrew placeholder', () => {
+  it('a placeholder left from the old starter code is not counted as the student\'s text', () => {
+    const answer = '    {\n        // השלם כאן\n        int x = 5;\n    }';
+    expect(ownText(answer, STARTER)).toBe('        int x = 5;');
   });
 });

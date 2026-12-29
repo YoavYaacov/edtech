@@ -149,6 +149,7 @@ WHAT TO CONVERT
 PEDAGOGICAL LEVEL
 - Use constructs of the same level as the base solution. Do NOT use a library shortcut or an advanced feature that trivializes the exercise (for example LINQ/streams/built-in sum or sort when the exercise is about writing the loop or the algorithm) unless the base solution does the same.
 - Keep the base code style: 4-space indentation, braces on their own line (Allman style) where the base uses it, comparable naming style, comparable comments. Do not add a formatter-style rewrite.
+- starter_code must contain no Hebrew at all: any comment inside it is short English only (for example "// your code here"). Hebrew inside code is hard for students to edit on phones.
 - Typical mappings are only a guide (for example Java Scanner -> Console.ReadLine with parsing, System.out.println -> Console.WriteLine, int[] arrays, String.length() -> .Length); use judgment, never mechanical find-and-replace.
 
 LANGUAGE OF TEXT

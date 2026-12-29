@@ -63,11 +63,11 @@ export function makeDb() {
   const TXT = ['מצאו את האיבר הכללי של הסדרה 3, 7, 11, …', 'חשבו את סכום 20 האיברים הראשונים', 'האם הסדרה 5, 9, 14, … חשבונית? נמקו', 'פתרו: x² − 5x + 6 = 0', 'כמה פתרונות יש למשוואה x² + 4 = 0? הסבירו', 'ציינו שימוש אחד לסדרה חשבונית בחיי היום־יום'];
   const mkQ = (a, n) => Array.from({ length: n }, (_, i) => ({ id: `${a}q${i + 1}`, assignment_id: a, position: i + 1, title: TXT[i % TXT.length],
     body_md: `${TXT[i % TXT.length]}\n\nהראו את דרך הפתרון.`, question_type: a === 'a2' && i % 2 ? 'code' : 'text', programming_language: 'java',
-    starter_code: a === 'a2' && i % 2 ? 'public static int sum(int[] a) {\n  // כתבו כאן\n}\n' : null, hint_count: 2, has_solution: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
+    starter_code: a === 'a2' && i % 2 ? 'public static int sum(int[] a) {\n  // your code here\n}\n' : null, hint_count: 2, has_solution: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
   const CALC = ['גזרו: f(x) = x³ − 3x', 'מצאו נקודות קיצון של f(x) = x² − 4x', 'חשבו אינטגרל: ∫(2x+1)dx מ-0 עד 3', 'מצאו את משוואת המשיק ל-y = x² בנקודה x = 1', 'חשבו גבול: lim (x→0) sin(x)/x', 'גזרו: f(x) = e^(2x)', 'מצאו שטח בין y = x ל-y = x² ', 'האם f(x) = |x| גזירה ב-0? נמקו', 'חשבו ∫ x·e^x dx', 'מצאו תחום עלייה של f(x) = x³ − 3x'];
   const mkNew = (a, n, o = {}) => Array.from({ length: n }, (_, i) => ({ id: `${a}q${i + 1}`, assignment_id: a, position: i + 1, title: o.titles?.[i % o.titles.length] ?? CALC[i % CALC.length],
     body_md: o.bodies?.[i] ?? `${o.titles?.[i % o.titles.length] ?? CALC[i % CALC.length]}`, question_type: o.type ?? 'text', programming_language: o.type === 'code' ? 'java' : null,
-    starter_code: o.type === 'code' ? 'public static int f(int[] a) {\n  // כתבו כאן\n}\n' : null, hint_count: 2, has_solution: true, has_final_answer: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
+    starter_code: o.type === 'code' ? 'public static int f(int[] a) {\n  // your code here\n}\n' : null, hint_count: 2, has_solution: true, has_final_answer: true, hint_policy: 'on_request', solution_policy: 'after_submit' }));
   const A7_BODIES = [
     'כתבו פעולה בשם `Sum` שמקבלת מערך של מספרים שלמים ומחזירה את סכום כל האיברים בו.\n\nלדוגמה, עבור המערך הבא הפעולה תחזיר 15:\n\n```csharp\nint[] a = { 1, 2, 3, 4, 5 };\nConsole.WriteLine(Sum(a)); // 15\n```\n\nאם המערך ריק, הפעולה תחזיר 0.',
     'כתבו פעולה שמקבלת מערך של מספרים שלמים (לא ריק) ומחזירה את האיבר הגדול ביותר בו.',
