@@ -2540,7 +2540,6 @@ export const codeRun = {
   running: 'מריץ…',
   input: 'קלט לתוכנית',
   inputLabel: 'קלט לתוכנית (מה ש־Scanner יקרא, שורה אחרי שורה)',
-  inputPlaceholder: '5\n7',
   close: 'סגירת הפלט',
   loading: 'טוען את Java בפעם הראשונה. זה לוקח רגע.',
   compiling: 'מקמפל ומריץ…',

@@ -52,7 +52,7 @@ export default function RunPanel({ code, run = runJava }) {
         <label className={styles.inputWrap}>
           <span className={styles.inputLabel}>{t.inputLabel}</span>
           <textarea className={styles.input} dir="ltr" rows={3} spellCheck={false} autoCapitalize="off" autoCorrect="off"
-            placeholder={t.inputPlaceholder} value={input} onChange={(e) => setInput(e.target.value)} />
+            value={input} onChange={(e) => setInput(e.target.value)} />
         </label>
       )}
 
@@ -60,7 +60,7 @@ export default function RunPanel({ code, run = runJava }) {
         <section className={styles.out} data-tone={TONES[result.status] ?? 'neutral'} aria-live="polite">
           <header className={styles.outHead}>
             <span className={styles.outTitle}><Icon size={16} aria-hidden="true" />{t.status[result.status] ?? t.status.INTERNAL}</span>
-            {result.ms > 0 && <span className={styles.muted}>{t.took((result.ms / 1000).toFixed(1))}</span>}
+            {result.ms > 0 && <span className={styles.muted} title={result.compileMs ? `javac ${result.compileMs}ms · run ${result.runMs ?? 0}ms` : undefined}>{t.took((result.ms / 1000).toFixed(1))}</span>}
             <IconButton icon={X} label={t.close} className={styles.close} onClick={() => setResult(null)} />
           </header>
           {note && <p className={styles.note}>{note}</p>}

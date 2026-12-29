@@ -69,7 +69,8 @@ export const RUN_STATUSES = ['OK', 'COMPILE_ERROR', 'RUNTIME_ERROR', 'TIMEOUT', 
 export function parseRunResult(raw) {
   const text = (raw ?? '').replace(/\r\n?/g, '\n');
   const nl = text.indexOf('\n');
-  const head = (nl < 0 ? text : text.slice(0, nl)).trim();
+  // "STATUS compileMs runMs" (the times are optional)
+  const [head, compileMs, runMs] = (nl < 0 ? text : text.slice(0, nl)).trim().split(/\s+/);
   const status = RUN_STATUSES.includes(head) ? head : 'INTERNAL';
   let body = nl < 0 ? '' : text.slice(nl + 1);
   let exception = null;
@@ -77,5 +78,5 @@ export function parseRunResult(raw) {
   if (ex >= 0) { exception = body.slice(ex + '\n[EXCEPTION]\n'.length).trim(); body = body.slice(0, ex); }
   const truncated = /\n\[TRUNCATED\]$/.test(body);
   if (truncated) body = body.replace(/\n\[TRUNCATED\]$/, '');
-  return { status, output: body, exception, truncated, needsInput: !!exception && /^java\.util\.NoSuchElementException/.test(exception) };
+  return { status, output: body, exception, truncated, compileMs: Number(compileMs) || null, runMs: Number(runMs) || null, needsInput: !!exception && /^java\.util\.NoSuchElementException/.test(exception) };
 }

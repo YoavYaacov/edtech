@@ -25,7 +25,8 @@
 .note { margin: var(--space-1) 0; font-size: var(--fs-sm); color: var(--text); }
 .pre {
   margin: var(--space-1) 0 0; padding: var(--space-2) var(--space-3); max-height: 260px; overflow: auto;
-  background: var(--surface); border-radius: var(--radius-sm); text-align: left; white-space: pre-wrap; word-break: break-word;
+  background: var(--surface); border-radius: var(--radius-sm); text-align: start; white-space: pre-wrap; word-break: break-word;
+  unicode-bidi: plaintext; /* each line takes its own direction: Hebrew output reads right-to-left, code and errors left-to-right */
   font-family: var(--font-code); font-size: 13.5px; line-height: 1.5; color: var(--text);
 }
 @keyframes outIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

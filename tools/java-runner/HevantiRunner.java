@@ -75,10 +75,13 @@ public class HevantiRunner {
         try (FileOutputStream f = new FileOutputStream(src)) { f.write(sourceText.getBytes(StandardCharsets.UTF_8)); }
 
         // 1. compile (javax.tools first, the old javac entry point as a fallback)
+        long t0 = System.currentTimeMillis();
         StringWriter diag = new StringWriter();
         Boolean ok = compile(src.getPath(), classes.getPath(), new PrintWriter(diag, true));
+        long compileMs = System.currentTimeMillis() - t0;
         if (ok == null) return "NO_COMPILER\n";
-        if (!ok) return "COMPILE_ERROR\n" + diag.toString().replace(src.getParent() + File.separator, "");
+        if (!ok) return "COMPILE_ERROR " + compileMs + " 0\n" + diag.toString().replace(src.getParent() + File.separator, "");
+        long t1 = System.currentTimeMillis();
 
         // 2. run with the prepared input, capped output and a time limit
         byte[] input = inputText.getBytes(StandardCharsets.UTF_8);
@@ -137,7 +140,8 @@ public class HevantiRunner {
             try { System.setSecurityManager(oldSm); } catch (Throwable ignore) { }
         }
 
-        StringBuilder sb = new StringBuilder(status).append('\n');
+        // first line: status, then compile and run times in ms (for measuring; the page shows only the status)
+        StringBuilder sb = new StringBuilder(status).append(' ').append(compileMs).append(' ').append(System.currentTimeMillis() - t1).append('\n');
         sb.append(cap.text());
         if (cap.truncated) sb.append("\n[TRUNCATED]");
         if ("RUNTIME_ERROR".equals(status)) {
