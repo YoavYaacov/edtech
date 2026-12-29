@@ -14,7 +14,7 @@ function FlagGroup({ title, Icon, kind, items }) {
       <h4 className={styles.flagTitle}><Icon size={14} aria-hidden="true" />{title}</h4>
       <ul className={styles.diffList}>
         {items.slice(0, 5).map((x) => (
-          <li key={x.id}><strong>{rv.questionN(x.index)}</strong> <span className={styles.muted}>{x.title}</span>
+          <li key={x.id}><strong>{rv.questionN(x.index)}{x.title ? ` · ${x.title}` : ''}</strong>
             <span className={styles.diffNums}>{t.flagCount(x.names.length)}: {x.names.join(', ')}</span></li>
         ))}
       </ul>

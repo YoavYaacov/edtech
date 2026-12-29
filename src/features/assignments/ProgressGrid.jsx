@@ -33,13 +33,13 @@ function Chip({ student, question, index, mode, info, assignmentId }) {
   const label = `${student.full_name} · ${qn}: ${words.join(' · ')}${canReview ? ` · ${t.grid.openReview}` : ''}`;
   const body = (
     <>
-      {Main ? <Main size={16} strokeWidth={2.4} aria-hidden="true" className={styles.main} /> : <span className={styles.empty} aria-hidden="true" />}
+      {Main ? <Main size={18} strokeWidth={2.4} aria-hidden="true" className={styles.main} /> : <span className={styles.empty} aria-hidden="true" />}
       {(Rep || hints > 0 || sawFinal || sawSolution) && (
         <span className={styles.badges} aria-hidden="true">
-          {Rep && <span className={styles.badge} data-report={rep}><Rep size={11} strokeWidth={2.6} /></span>}
-          {hints > 0 && <span className={styles.badge} data-kind="hint"><Lightbulb size={11} strokeWidth={2.4} />{hints}</span>}
-          {sawFinal && <span className={styles.badge} data-kind="final"><Eye size={11} strokeWidth={2.4} /></span>}
-          {sawSolution && <span className={styles.badge} data-kind="solution"><BookOpen size={11} strokeWidth={2.4} /></span>}
+          {Rep && <span className={styles.badge} data-report={rep}><Rep size={12} strokeWidth={2.6} /></span>}
+          {hints > 0 && <span className={styles.badge} data-kind="hint"><Lightbulb size={12} strokeWidth={2.4} />{hints}</span>}
+          {sawFinal && <span className={styles.badge} data-kind="final"><Eye size={12} strokeWidth={2.4} /></span>}
+          {sawSolution && <span className={styles.badge} data-kind="solution"><BookOpen size={12} strokeWidth={2.4} /></span>}
         </span>
       )}
     </>
@@ -63,13 +63,13 @@ function Legend({ mode }) {
   return (
     <ul className={styles.legend}>
       {items.map(([k, I, w]) => (
-        <li key={k}><span className={styles.swatch} data-state={k}>{I ? <I size={11} strokeWidth={2.6} aria-hidden="true" /> : null}</span>{w}</li>
+        <li key={k}><span className={styles.swatch} data-state={k}>{I ? <I size={12} strokeWidth={2.6} aria-hidden="true" /> : null}</span>{w}</li>
       ))}
       {reports.map(([k, I, w]) => (
-        <li key={k}><span className={styles.badge} data-report={k}><I size={11} strokeWidth={2.6} aria-hidden="true" /></span>{w}</li>
+        <li key={k}><span className={styles.badge} data-report={k}><I size={12} strokeWidth={2.6} aria-hidden="true" /></span>{w}</li>
       ))}
       {extra.map(([k, I, w]) => (
-        <li key={k}><span className={styles.badge} data-kind={k}><I size={11} strokeWidth={2.4} aria-hidden="true" /></span>{w}</li>
+        <li key={k}><span className={styles.badge} data-kind={k}><I size={12} strokeWidth={2.4} aria-hidden="true" /></span>{w}</li>
       ))}
     </ul>
   );

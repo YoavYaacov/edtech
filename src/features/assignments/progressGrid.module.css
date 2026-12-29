@@ -1,11 +1,27 @@
 /* Teacher progress grid (29.12): equal rows, the name in its own row, a pastel chip per question. */
+/* Colour-vision-safe palette (Yoav 29.12: red vs green is hard for him). Hues sit on the blue-yellow axis and
+   differ in lightness, checked with a deuteranopia/protanopia simulation (every pair stays clearly apart):
+   done = blue, in progress = light yellow, wants to ask = orange, gave up = dusty rose (darker), not started = grey dashed.
+   Help escalates by lightness too: hints light yellow -> final answer orange -> full solution dusty rose. Icons carry the meaning as well. */
+.wrap {
+  --c-done-bg: #A9D3F5; --c-done-bd: #6FAFE3; --c-done-fg: #134A75;
+  --c-work-bg: #FBEFB2; --c-work-bd: #E3C94F; --c-work-fg: #5E4A00;
+  --c-ask-bg: #F2A25A;  --c-ask-bd: #D9853A;  --c-ask-fg: #4A2200;
+  --c-gave-bg: #D9809E; --c-gave-bd: #B85C7D; --c-gave-fg: #3F0B20;
+}
+:global(:root[data-theme='dark']) .wrap {
+  --c-done-bg: #1F4E73; --c-done-bd: #3E7DB0; --c-done-fg: #D3E9FC;
+  --c-work-bg: #4D4416; --c-work-bd: #8A7A2A; --c-work-fg: #F8E9A6;
+  --c-ask-bg: #6B3F14;  --c-ask-bd: #A8682C;  --c-ask-fg: #FFD3A8;
+  --c-gave-bg: #6A2840; --c-gave-bd: #A5506F; --c-gave-fg: #F7C3D6;
+}
 /* min-width: 0 keeps the wide table from stretching the page: only the grid scrolls sideways, inside its card */
 .wrap { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; max-width: 100%; }
 
 .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px;
   font-size: var(--fs-xs); color: var(--text-muted); }
 .legend li { display: inline-flex; align-items: center; gap: 5px; }
-.swatch { display: inline-grid; place-items: center; width: 20px; height: 16px; border-radius: 6px;
+.swatch { display: inline-grid; place-items: center; width: 24px; height: 18px; border-radius: 6px;
   border: 1.5px dashed var(--border-strong, var(--border)); background: transparent; }
 
 /* width 0 + min-width 100%: the table never counts toward the page width; position: relative keeps the hidden screen-reader labels inside the scroll box */
@@ -25,7 +41,7 @@
 .grid tbody tr { --rowbg: var(--surface); }
 .grid tbody tr:nth-child(even) { --rowbg: color-mix(in srgb, var(--lavender-50) 55%, var(--surface)); }
 .grid tbody tr:hover { --rowbg: var(--lavender-50); }
-.grid tbody th, .grid tbody td { height: 48px; background: var(--rowbg); transition: background-color var(--dur-fast, 150ms) var(--ease, ease); }
+.grid tbody th, .grid tbody td { height: 52px; background: var(--rowbg); transition: background-color var(--dur-fast, 150ms) var(--ease, ease); }
 .grid tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
 
 /* the name column stays in view while the questions scroll sideways */
@@ -50,7 +66,7 @@
 .cell { padding: 6px 4px !important; text-align: center; }
 .chip {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  width: 100%; min-width: 52px; max-width: 120px; height: 34px; padding: 0 6px; border-radius: 10px;
+  width: 100%; min-width: 56px; max-width: 132px; height: 38px; padding: 0 6px; border-radius: 11px;
   border: 1.5px dashed var(--border); background: transparent; color: var(--text-muted);
   font: inherit; cursor: pointer; transition: transform var(--dur-fast, 150ms) var(--ease, ease), box-shadow var(--dur-fast, 150ms) var(--ease, ease), background-color 250ms;
   animation: chipIn 320ms var(--ease, ease) backwards; animation-delay: calc(var(--row, 0) * 30ms);
@@ -60,23 +76,23 @@
 .chip:focus-visible { outline: 3px solid var(--lavender-200); outline-offset: 2px; }
 .empty { width: 8px; height: 2px; border-radius: 2px; background: var(--border); }
 
-.chip[data-state='draft'], .swatch[data-state='draft'] { border-style: solid; border-color: var(--butter-200); background: var(--butter-50); color: var(--butter-700); }
+.chip[data-state='draft'], .swatch[data-state='draft'] { border-style: solid; border-color: var(--c-work-bd); background: var(--c-work-bg); color: var(--c-work-fg); }
 .chip[data-state='submitted'], .swatch[data-state='submitted'],
-.chip[data-state='solved'], .swatch[data-state='solved'] { border-style: solid; border-color: var(--mint-200); background: var(--mint-50); color: var(--mint-700); }
-.chip[data-state='struggling'], .swatch[data-state='struggling'] { border-style: solid; border-color: var(--peach-200); background: var(--peach-50); color: var(--peach-700); }
-.chip[data-state='gave_up'], .swatch[data-state='gave_up'] { border-style: solid; border-color: var(--rose-200); background: var(--rose-50); color: var(--rose-700); }
+.chip[data-state='solved'], .swatch[data-state='solved'] { border-style: solid; border-color: var(--c-done-bd); background: var(--c-done-bg); color: var(--c-done-fg); }
+.chip[data-state='struggling'], .swatch[data-state='struggling'] { border-style: solid; border-color: var(--c-ask-bd); background: var(--c-ask-bg); color: var(--c-ask-fg); }
+.chip[data-state='gave_up'], .swatch[data-state='gave_up'] { border-style: solid; border-color: var(--c-gave-bd); background: var(--c-gave-bg); color: var(--c-gave-fg); }
 
 .badges { display: inline-flex; align-items: center; gap: 2px; }
-.badge { display: inline-flex; align-items: center; gap: 1px; height: 18px; min-width: 18px; padding: 0 3px; border-radius: 999px;
-  font-size: 11px; font-weight: 700; line-height: 1; justify-content: center; font-variant-numeric: tabular-nums; }
-.badge[data-kind='hint'] { background: var(--butter-50); color: var(--butter-700); box-shadow: inset 0 0 0 1px var(--butter-200); }
-.badge[data-kind='final'] { background: var(--peach-50); color: var(--peach-700); box-shadow: inset 0 0 0 1px var(--peach-200); }
-.badge[data-kind='solution'] { background: var(--rose-50); color: var(--rose-700); box-shadow: inset 0 0 0 1px var(--rose-200); }
-.badge[data-report='solved'] { background: var(--mint-50); color: var(--mint-700); box-shadow: inset 0 0 0 1px var(--mint-200); }
-.badge[data-report='struggling'] { background: var(--peach-50); color: var(--peach-700); box-shadow: inset 0 0 0 1px var(--peach-200); }
-.badge[data-report='gave_up'] { background: var(--rose-50); color: var(--rose-700); box-shadow: inset 0 0 0 1px var(--rose-200); }
-/* inside a coloured chip the badges sit on white so they stay readable */
-.chip .badge { background: var(--surface); }
+.badge { display: inline-flex; align-items: center; gap: 1px; height: 20px; min-width: 20px; padding: 0 4px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; line-height: 1; justify-content: center; font-variant-numeric: tabular-nums; }
+.badge[data-kind='hint'] { background: var(--c-work-bg); color: var(--c-work-fg); box-shadow: inset 0 0 0 1px var(--c-work-bd); }
+.badge[data-kind='final'] { background: var(--c-ask-bg); color: var(--c-ask-fg); box-shadow: inset 0 0 0 1px var(--c-ask-bd); }
+.badge[data-kind='solution'] { background: var(--c-gave-bg); color: var(--c-gave-fg); box-shadow: inset 0 0 0 1px var(--c-gave-bd); }
+.badge[data-report='solved'] { background: var(--c-done-bg); color: var(--c-done-fg); box-shadow: inset 0 0 0 1px var(--c-done-bd); }
+.badge[data-report='struggling'] { background: var(--c-ask-bg); color: var(--c-ask-fg); box-shadow: inset 0 0 0 1px var(--c-ask-bd); }
+.badge[data-report='gave_up'] { background: var(--c-gave-bg); color: var(--c-gave-fg); box-shadow: inset 0 0 0 1px var(--c-gave-bd); }
+/* inside a coloured chip a thin white ring separates the badge from the chip */
+.chip .badge { outline: 1.5px solid var(--surface); }
 
 @keyframes chipIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
 :global(:root[data-motion='reduce']) .chip, :global(:root[data-motion='reduce']) .bar > span { animation: none; transition: none; }
@@ -86,5 +102,5 @@
   .nameText { max-width: 92px; }
   .name { padding-inline: var(--space-2) 6px; }
   .bar { display: none; }
-  .chip { min-width: 44px; height: 32px; }
+  .chip { min-width: 48px; height: 36px; }
 }
