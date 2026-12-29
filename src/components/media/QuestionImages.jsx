@@ -6,7 +6,7 @@ import styles from './QuestionImages.module.css';
 
 // Shows a question's images in their original proportions; a click (or Enter) opens a larger view in a native <dialog>.
 // items: [{ path?, url?, alt_text, width, height }]. Items without a url are signed here.
-export default function QuestionImages({ items }) {
+export default function QuestionImages({ items, label }) {
   const [urls, setUrls] = useState({});
   const [open, setOpen] = useState(null);
   const ref = useRef(null);
@@ -32,7 +32,7 @@ export default function QuestionImages({ items }) {
 
   return (
     <>
-      <ul className={styles.gallery} aria-label={t.galleryLabel(items.length)}>
+      <ul className={styles.gallery} aria-label={(label ?? t.galleryLabel)(items.length)}>
         {list.map((x, i) => (
           <li key={x.path ?? x.url ?? i} className={styles.item}>
             <button type="button" className={styles.thumbBtn} onClick={() => setOpen(i)} aria-label={t.enlarge(x.label)} disabled={!x.src}>
@@ -77,5 +77,5 @@ export function AssignmentSolutionImages({ aqId }) {
     if (aqId) fetchAssignmentSolutionImages(aqId).then(({ data }) => { if (live) setItems(data ?? []); });
     return () => { live = false; };
   }, [aqId]);
-  return <QuestionImages items={items} />;
+  return <QuestionImages items={items} label={t.solutionGalleryLabel} />;
 }

@@ -2377,6 +2377,7 @@ export const questionImages = {
   removeN: (i) => `הסרת תמונה ${i}`,
   noAlt: (i, n) => (n > 1 ? `תמונה ${i} מתוך ${n}` : 'תמונה בשאלה'),
   galleryLabel: (n) => (n > 1 ? `${n} תמונות בשאלה` : 'תמונה בשאלה'),
+  solutionGalleryLabel: (n) => (n > 1 ? `${n} שרטוטים בפתרון` : 'שרטוט בפתרון'),
   enlarge: (label) => `הגדלה: ${label}`,
   close: 'סגירה',
   loading: 'טוען תמונה…',
