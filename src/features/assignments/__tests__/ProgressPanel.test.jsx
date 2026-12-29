@@ -78,3 +78,37 @@ describe('long lists', () => {
     expect(screen.getByText(/ועוד 4 שאלות/)).toBeTruthy();
   });
 });
+
+describe('progress grid (29.12)', () => {
+  const W = A({ kind: 'submission', tracking_level: 'full', response_mode: 'full_solution' });
+  const rvl = (aq, s, kind) => ({ assignment_question_id: aq, student_id: s, kind });
+  it('one row per student, name in its own row header, a chip per question with the details in its name', async () => {
+    mount(W, {
+      answers: [{ id: 'x1', assignment_question_id: 'q1', student_id: 's1', status: 'draft' }, { id: 'x2', assignment_question_id: 'q2', student_id: 's1', status: 'submitted' }],
+      reveals: [rvl('q1', 's1', 'hint'), rvl('q1', 's1', 'hint'), rvl('q1', 's1', 'answer'), rvl('q1', 's1', 'solution')],
+      submittedAnswerIds: ['x2'],
+    });
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(1 + S.length);
+    expect(screen.getByRole('rowheader', { name: /דנה/ })).toBeTruthy();
+    const chip = screen.getByRole('img', { name: /דנה · שאלה 1: בעבודה · רמזים 2\/2 · ראה תשובה סופית · ראה פתרון/ });
+    expect(chip.textContent).toContain('2'); // the hint count badge
+    // a submitted answer opens the review screen
+    expect(screen.getByRole('button', { name: /בדיקת ההגשה: דנה · שאלה 2: הוגש/ })).toBeTruthy();
+    // untouched cells still say so in their name
+    expect(screen.getByRole('img', { name: 'רון · שאלה 3: לא התחיל' })).toBeTruthy();
+  });
+  it('per-student summary counts submitted questions', async () => {
+    mount(W, { answers: [{ id: 'x2', assignment_question_id: 'q2', student_id: 's1', status: 'submitted' }] });
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    expect(screen.getAllByText('1/3')).toHaveLength(1);
+    expect(screen.getAllByText('0/3')).toHaveLength(2);
+  });
+  it('progress only: the chip shows the student\'s own report', async () => {
+    mount(A({ kind: 'guided', tracking_level: 'progress', response_mode: 'progress_only' }), { reports: [R('q2', 's2', 'gave_up')] });
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    const chip = screen.getByRole('img', { name: 'רון · שאלה 2: ויתר' });
+    expect(chip.getAttribute('data-state')).toBe('gave_up');
+  });
+});

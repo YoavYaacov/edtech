@@ -88,7 +88,8 @@ export function makeDb() {
   const isStem = (q) => q.id === 'a6q3';
   // class-wide self-reports for the teacher view: questions 4 and 7 are clearly harder; some students tried fewer
   const demoProgress = () => {
-    const out = [{ aq: 'a6q1', student_id: 's1', state: 'solved' }, { aq: 'a6q2', student_id: 's1', state: 'struggling' }];
+    const out = [{ aq: 'a6q1', student_id: 's1', state: 'solved' }, { aq: 'a6q2', student_id: 's1', state: 'struggling' },
+      { aq: 'a7q1', student_id: 's3', state: 'struggling' }, { aq: 'a7q3', student_id: 's4', state: 'gave_up' }];
     for (let st = 2; st <= 8; st++) for (let q = 1; q <= 10; q++) {
       if ((st * 3 + q) % 5 === 0) continue;                                  // not tried
       const hard = q === 4 || q === 7;
@@ -112,7 +113,14 @@ export function makeDb() {
   const PEER = { a1q1: ['a_n = 3 + 4(n−1) = 4n − 1', 'a_n = 4n + 3', 'd = 4, a_1 = 3 → a_n = 4n − 1'], a1q2: ['S = 820', 'S_20 = 20(3 + 79)/2 = 820', 'S = 10 · 82 = 802'] };
   const peerAnswers = ['s2', 's3', 's4'].flatMap((st, i) => Object.keys(PEER).map((aq) => ({ id: `an-${aq}-${st}`, assignment_question_id: aq,
     student_id: st, content: PEER[aq][i], status: 'submitted', draft_saved_at: day(-1), submitted_at: day(-1), created_at: NOW })));
-  const peerSubmissions = peerAnswers.map((x) => ({ id: `sub-${x.id}`, answer_id: x.id, attempt_number: 1, content: x.content, submitted_at: x.submitted_at, feedback: null }));
+  // the C# submission (a7): a mix of states so the teacher's progress grid shows every kind of chip (29.12)
+  const A7 = { s2: ['submitted', 'draft', null], s3: ['draft', null, null], s4: ['submitted', 'submitted', 'draft'], s5: [null, null, null] };
+  Object.entries(A7).forEach(([st, row]) => row.forEach((status, i) => { if (status) peerAnswers.push({ id: `an-a7q${i + 1}-${st}`, assignment_question_id: `a7q${i + 1}`,
+    student_id: st, content: 'static int Sum(int[] a) {\n  int s = 0;\n  foreach (int x in a) s += x;\n  return s;\n}', status, draft_saved_at: day(-1), submitted_at: status === 'submitted' ? day(-1) : null, created_at: NOW }); }));
+  const rv7 = (q, st, kind, level = null) => ({ assignment_question_id: `a7q${q}`, student_id: st, kind, level, revealed_at: day(-1) });
+  const peerReveals = [rv7(2, 's2', 'hint', 1), rv7(2, 's2', 'hint', 2), rv7(2, 's2', 'answer'), rv7(1, 's3', 'hint', 1),
+    rv7(2, 's4', 'solution'), rv7(3, 's4', 'hint', 1), rv7(3, 's4', 'hint', 2), rv7(3, 's4', 'answer'), rv7(3, 's4', 'solution')];
+  const peerSubmissions = peerAnswers.filter((x) => x.status === 'submitted').map((x) => ({ id: `sub-${x.id}`, answer_id: x.id, attempt_number: 1, content: x.content, submitted_at: x.submitted_at, feedback: null }));
   // M15 work-process counters (teacher's review screen). a1q2 looks like one ready answer pasted in a few minutes.
   const minsBefore = (iso, m) => new Date(Date.parse(iso) - m * 60000).toISOString();
   const activity = [
@@ -164,7 +172,7 @@ export function makeDb() {
     topic_study_status: [...topic_study_status, ...topics.filter((t) => t.parent_id && t.course_id === 'c1').slice(0, 4)
       .map((t, j) => ({ class_id: 'kp48', course_id: 'c1', topic_id: t.id, status: j < 2 ? 'learned' : j === 2 ? 'learning' : 'not_learned' }))],
     assignments, assignment_students, assignment_classes: [...assignment_classes, { assignment_id: 'a1', class_id: 'kp48', created_at: NOW }], teacherSubmitted, lessons, lesson_versions,
-    assignment_questions, answers, answer_submissions, peerAnswers, peerSubmissions, activity, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml },
+    assignment_questions, answers, answer_submissions, peerAnswers, peerSubmissions, peerReveals, activity, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml },
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
     // C5: the demo student's unread "new post on the board" notification (for the first post of יא׳ 1)
     boardNotes: [{ id: 'bn1', post_id: posts[0]?.id, class_id: 'k1', class_title: 'יא׳ 1', course_id: 'c1',

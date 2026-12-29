@@ -106,6 +106,8 @@ const tables = {
   // review screen (feedback box demo): the made-up student's answers and attempts, with the feedback row id the screen keys on
   answers: () => [...db.answers, ...(db.peerAnswers ?? [])].map(({ id, assignment_question_id, student_id, status }) => ({ id, assignment_question_id, student_id, status })),
   answer_submissions: () => [...db.answer_submissions, ...(db.peerSubmissions ?? [])].map((x) => ({ ...x, feedback: x.feedback ? { id: `fb-${x.id}`, returned_at: null, ...x.feedback } : null })),
+  // teacher's progress grid: other students' hints / final answer / solution views (made up, a7)
+  question_reveals: () => db.peerReveals ?? [],
   answer_activity: () => db.activity ?? [],
   answer_snapshots: () => db.snapshots ?? [],
   questions: () => db.questions.map((q) => ({ ...q, question_parts: [{ count: db.qparts.filter((x) => x.question_id === q.id).length }] })),
@@ -175,6 +177,7 @@ const studentTables = {
   lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, created_at: l.created_at, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
     topics: l.topicIds.map((topic_id) => ({ topic_id })) })),
   question_images: () => [],
+  question_reveals: () => [], // other students' views are the teacher's only
   assignment_question_images: () => db.aqImages.filter((x) => myAqIds().includes(x.assignment_question_id)),
 };
 

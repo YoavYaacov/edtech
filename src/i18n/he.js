@@ -973,6 +973,15 @@ export const assignments = {
   lastSaved: 'נשמר לאחרונה',
   submittedAt: 'הוגש',
   revealedHints: 'רמזים שנחשפו',
+  // progress grid (29.12): one compact chip per student × question, details in a tooltip
+  grid: {
+    done: 'הוגשו',
+    solvedReported: 'סימנו שפתרו',
+    doneOf: (n, total) => `${n} מתוך ${total}`,
+    legend: { none: 'לא התחיל', draft: 'בעבודה', submitted: 'הוגש', hints: 'רמזים', final: 'תשובה סופית', solution: 'פתרון',
+      solved: 'פתרתי', struggling: 'רוצה לשאול', gave_up: 'ויתר' },
+    openReview: 'לחיצה פותחת את בדיקת ההגשה',
+  },
 };
 
 export const workspace = {
