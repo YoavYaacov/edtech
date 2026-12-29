@@ -1,17 +1,7 @@
 .panel { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .bar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.on { background: var(--lavender-50); color: var(--primary); }
 .stage { font-size: var(--fs-xs); color: var(--text-muted); }
 .muted { font-size: var(--fs-xs); color: var(--text-muted); margin: 0; }
-
-.inputWrap { display: flex; flex-direction: column; gap: var(--space-1); }
-.inputLabel { font-size: var(--fs-xs); color: var(--text-muted); }
-.input {
-  font-family: var(--font-code); font-size: 14px; line-height: 1.5; text-align: left;
-  border: 1.5px solid var(--border); border-radius: var(--radius-md); background: var(--surface);
-  color: var(--text); padding: var(--space-2) var(--space-3); resize: vertical; min-height: 3.5em;
-}
-.input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--lavender-200); }
 
 .out { border-radius: var(--radius-md); border: 1.5px solid var(--tone-200); background: var(--tone-50); padding: var(--space-2) var(--space-3); animation: outIn var(--dur-fast, .18s) var(--ease, ease-out); }
 .out[data-tone='sky'] { --tone-50: var(--sky-50); --tone-200: var(--sky-200); --tone-700: var(--sky-700); }
@@ -31,3 +21,20 @@
 }
 @keyframes outIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 :global(:root[data-motion='reduce']) .out { animation: none; }
+
+/* the terminal: output and typed input in one window */
+.screen { margin-top: var(--space-1); background: var(--surface); border-radius: var(--radius-sm); max-height: 300px; overflow: auto; cursor: text; }
+.screen .pre { margin: 0; max-height: none; overflow: visible; background: transparent; }
+.typed { color: var(--primary); font-weight: 600; }
+.err { color: var(--rose-700); }
+.prompt { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) var(--space-2); }
+.caret { font-family: var(--font-code); color: var(--primary); font-weight: 700; }
+.input {
+  flex: 1; min-width: 0; font-family: var(--font-code); font-size: 14px; line-height: 1.6; color: var(--primary); font-weight: 600;
+  border: none; border-bottom: 1.5px dashed var(--lavender-200); background: transparent; padding: 2px 0; outline: none; text-align: start;
+}
+.input:focus { border-bottom-color: var(--primary); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sky-700); animation: pulse 1s ease-in-out infinite; }
+.dot[data-waiting] { background: var(--lavender-700); animation-duration: 1.6s; }
+@keyframes pulse { 50% { opacity: .3; } }
+:global(:root[data-motion='reduce']) .dot { animation: none; }

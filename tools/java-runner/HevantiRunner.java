@@ -48,6 +48,7 @@ public class HevantiRunner {
             for (int i = 0; i < len; i++) write(b[off + i]);
         }
         synchronized String text() { return new String(buf.toByteArray(), StandardCharsets.UTF_8); }
+        synchronized byte[] bytes() { return buf.toByteArray(); }
     }
 
     /** Library mode (cheerpjRunLibrary): one warm JVM for all runs, the result comes back as a string, no file read. */
@@ -77,12 +78,16 @@ public class HevantiRunner {
         }
     }
 
-    static String run(String sourceText, String inputText, String outDir, String fileName, String mainClass, long timeoutMs) throws Exception {
+    /** What a successful compile hands to the run: the main method, and the loop guard's deadline field (or null). */
+    static final class Prepared {
+        Method main; java.lang.reflect.Field guard; long compileMs;
+    }
+
+    /** Compiles the student's code (loop-guarded copy, see LoopGuard). Returns a Prepared, or the finished result text. */
+    static Object prepare(String sourceText, String outDir, String fileName, String mainClass) throws Exception {
         File classes = new File(outDir, "classes");
         classes.mkdirs();
         File src = new File(outDir, fileName);
-
-        // 1. compile the loop-guarded copy (see LoopGuard); javax.tools first, the old javac entry point as a fallback
         long t0 = System.currentTimeMillis();
         String guarded;
         try { guarded = LoopGuard.instrument(sourceText); } catch (Throwable e) { guarded = sourceText; }
@@ -101,9 +106,35 @@ public class HevantiRunner {
         }
         long compileMs = System.currentTimeMillis() - t0;
         if (!ok) return "COMPILE_ERROR " + compileMs + " 0\n" + diag.toString().replace(src.getParent() + File.separator, "");
-        long t1 = System.currentTimeMillis();
+        URLClassLoader loader = new URLClassLoader(new URL[] { classes.toURI().toURL() }, HevantiRunner.class.getClassLoader());
+        Prepared p = new Prepared();
+        p.compileMs = compileMs;
+        try {
+            Class<?> c = Class.forName(mainClass, true, loader);
+            p.main = c.getMethod("main", String[].class);
+            if (!Modifier.isStatic(p.main.getModifiers())) return "NO_MAIN\n";
+        } catch (ClassNotFoundException | NoSuchMethodException e) {
+            return "NO_MAIN\n";
+        }
+        if (hasGuard) {
+            String pkg = mainClass.lastIndexOf('.') >= 0 ? mainClass.substring(0, mainClass.lastIndexOf('.') + 1) : "";
+            try { p.guard = Class.forName(pkg + LoopGuard.GUARD, true, loader).getField("d"); } catch (Throwable ignore) { p.guard = null; }
+        }
+        return p;
+    }
 
-        // 2. run with the prepared input, capped output and a time limit
+    static String run(String sourceText, String inputText, String outDir, String fileName, String mainClass, long timeoutMs) throws Exception {
+        Object prep = prepare(sourceText, outDir, fileName, mainClass);
+        if (prep instanceof String) return (String) prep;
+        Prepared pr = (Prepared) prep;
+        long compileMs = pr.compileMs;
+        long t1 = System.currentTimeMillis();
+        final Method main = pr.main;
+        if (pr.guard != null) {
+            try { pr.guard.setLong(null, System.currentTimeMillis() + timeoutMs); } catch (Throwable ignore) { }
+        }
+
+        // 2. run with the prepared input (non-interactive fallback), capped output and a time limit
         byte[] input = inputText.getBytes(StandardCharsets.UTF_8);
         CappedStream cap = new CappedStream();
         PrintStream out = new PrintStream(cap, true, "UTF-8");
@@ -113,24 +144,6 @@ public class HevantiRunner {
         final Throwable[] failure = new Throwable[1];
         final boolean[] exited = new boolean[1];
         String status;
-        URLClassLoader loader = new URLClassLoader(new URL[] { classes.toURI().toURL() }, HevantiRunner.class.getClassLoader());
-        Method m;
-        try {
-            Class<?> c = Class.forName(mainClass, true, loader);
-            m = c.getMethod("main", String[].class);
-            if (!Modifier.isStatic(m.getModifiers())) return "NO_MAIN\n";
-        } catch (ClassNotFoundException | NoSuchMethodException e) {
-            return "NO_MAIN\n";
-        }
-        final Method main = m;
-        if (hasGuard) {
-            String pkg = mainClass.lastIndexOf('.') >= 0 ? mainClass.substring(0, mainClass.lastIndexOf('.') + 1) : "";
-            try {
-                Class.forName(pkg + LoopGuard.GUARD, true, loader).getField("d").setLong(null, System.currentTimeMillis() + timeoutMs);
-            } catch (Throwable ignore) {
-                // no guard class: the run just has no loop limit
-            }
-        }
         try {
             installExitGuard();
             System.setIn(new ByteArrayInputStream(input));

@@ -3,37 +3,62 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import RunPanel from '../RunPanel';
 
-describe('RunPanel', () => {
-  it('runs the code with the typed input and shows the output', async () => {
-    const run = vi.fn(async () => ({ status: 'OK', output: '9\n', exception: null, truncated: false, needsInput: false, ms: 1200 }));
-    render(<RunPanel code="CODE" run={run} />);
-    await userEvent.click(screen.getByRole('button', { name: 'קלט לתוכנית' }));
-    await userEvent.type(screen.getByRole('textbox'), '4 5');
+// A fake running program: prints a prompt, waits for one line, prints the answer, ends.
+function fakeProgram() {
+  const fed = [];
+  let step = 0;
+  const session = {
+    poll: vi.fn(async () => {
+      if (step === 0) { step = 1; return { state: 'WAITING', chunk: 'מספר: ' }; }
+      if (step === 1) return fed.length ? (step = 2, { state: 'RUNNING', chunk: '' }) : { state: 'WAITING', chunk: '' };
+      return { state: 'DONE', chunk: `כפול: ${Number(fed[0]) * 2}\n`, status: 'OK', output: '', exception: null, truncated: false, ms: 1200 };
+    }),
+    feed: vi.fn(async (line) => { fed.push(line); }),
+    stop: vi.fn(async () => {}),
+  };
+  return { session, start: vi.fn(async () => session) };
+}
+
+describe('RunPanel (terminal)', () => {
+  it('shows the prompt, takes a typed line in the same window and shows the rest of the output', async () => {
+    const { session, start } = fakeProgram();
+    render(<RunPanel code="CODE" start={start} />);
     await userEvent.click(screen.getByTestId('run-code'));
-    await waitFor(() => expect(screen.getByText('הפלט')).toBeInTheDocument());
-    expect(run).toHaveBeenCalledWith('CODE', '4 5', expect.any(Object));
-    expect(screen.getByText('9')).toBeInTheDocument();
+    const input = await screen.findByRole('textbox', { name: /קלט לתוכנית/ });
+    await waitFor(() => expect(screen.getByText('מספר:', { exact: false })).toBeInTheDocument());
+    expect(screen.getByText('התוכנית מחכה לקלט')).toBeInTheDocument();
+    await userEvent.type(input, '21{Enter}');
+    expect(session.feed).toHaveBeenCalledWith('21');
+    await waitFor(() => expect(screen.getByText(/כפול: 42/)).toBeInTheDocument(), { timeout: 3000 });
+    expect(screen.getByText('הפלט')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(start).toHaveBeenCalledWith('CODE', expect.any(Object));
   });
 
-  it('shows a compile error as text with its own icon title', async () => {
-    const run = vi.fn(async () => ({ status: 'COMPILE_ERROR', output: 'Main.java:3: error: \';\' expected\n', exception: null, truncated: false, needsInput: false, ms: 900 }));
-    render(<RunPanel code="x" run={run} />);
+  it('has no separate keyboard button any more', () => {
+    render(<RunPanel code="x" start={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'קלט לתוכנית' })).toBeNull();
+  });
+
+  it('shows a compile error that came back at once', async () => {
+    const start = vi.fn(async () => ({ result: { status: 'COMPILE_ERROR', output: "Main.java:3: error: ';' expected\n", exception: null, truncated: false, ms: 900 } }));
+    render(<RunPanel code="x" start={start} />);
     await userEvent.click(screen.getByTestId('run-code'));
     await waitFor(() => expect(screen.getByText('שגיאת קומפילציה')).toBeInTheDocument());
     expect(screen.getByText(/expected/)).toBeInTheDocument();
   });
 
-  it('opens the input box and explains when the program wanted input', async () => {
-    const run = vi.fn(async () => ({ status: 'RUNTIME_ERROR', output: '', exception: 'java.util.NoSuchElementException', truncated: false, needsInput: true, ms: 800 }));
-    render(<RunPanel code="x" run={run} />);
+  it('stops a running program', async () => {
+    const session = { poll: vi.fn(async () => ({ state: 'RUNNING', chunk: '' })), feed: vi.fn(), stop: vi.fn(async () => {}) };
+    render(<RunPanel code="x" start={vi.fn(async () => session)} />);
     await userEvent.click(screen.getByTestId('run-code'));
-    await waitFor(() => expect(screen.getByText(/ביקשה קלט/)).toBeInTheDocument());
-    expect(screen.getByRole('textbox')).toBeInTheDocument();
+    await userEvent.click(await screen.findByTestId('stop-code'));
+    expect(session.stop).toHaveBeenCalled();
+    expect(screen.getByText('עצרת את התוכנית')).toBeInTheDocument();
   });
 
   it('says so when the engine could not load', async () => {
-    const run = vi.fn(async () => { throw new Error('cheerpj_load_failed'); });
-    render(<RunPanel code="x" run={run} />);
+    render(<RunPanel code="x" start={vi.fn(async () => { throw new Error('cheerpj_load_failed'); })} />);
     await userEvent.click(screen.getByTestId('run-code'));
     await waitFor(() => expect(screen.getByText(/לא הצלחתי להריץ/)).toBeInTheDocument());
   });

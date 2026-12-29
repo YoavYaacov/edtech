@@ -64,7 +64,7 @@ export function prepareJava(code) {
 }
 
 // result.txt: first line is the status, then the output. A runtime error appends "[EXCEPTION]" and the trimmed trace.
-export const RUN_STATUSES = ['OK', 'COMPILE_ERROR', 'RUNTIME_ERROR', 'TIMEOUT', 'NO_MAIN', 'NO_COMPILER', 'INTERNAL'];
+export const RUN_STATUSES = ['OK', 'COMPILE_ERROR', 'RUNTIME_ERROR', 'TIMEOUT', 'STOPPED', 'NO_MAIN', 'NO_COMPILER', 'INTERNAL'];
 
 export function parseRunResult(raw) {
   const text = (raw ?? '').replace(/\r\n?/g, '\n');
@@ -79,4 +79,26 @@ export function parseRunResult(raw) {
   const truncated = /\n\[TRUNCATED\]$/.test(body);
   if (truncated) body = body.replace(/\n\[TRUNCATED\]$/, '');
   return { status, output: body, exception, truncated, compileMs: Number(compileMs) || null, runMs: Number(runMs) || null, needsInput: !!exception && /^java\.util\.NoSuchElementException/.test(exception) };
+}
+
+// Terminal mode (HevantiTerminal.start): "STARTED <compileMs>" means the program is running; anything else is a finished result.
+export function parseStart(raw) {
+  const text = raw ?? '';
+  if (/^STARTED\b/.test(text)) return { finished: false, compileMs: Number(text.split(/\s+/)[1]) || null };
+  return { finished: true, result: parseRunResult(text) };
+}
+
+// Terminal mode (HevantiTerminal.poll): "RUNNING\n<new output>", "WAITING\n<new output>" (the program waits for a line),
+// or "DONE <STATUS> <compileMs> <runMs>\n<last output>[TRUNCATED][EXCEPTION ...]".
+export function parsePoll(raw) {
+  const text = (raw ?? '').replace(/\r\n?/g, '\n');
+  const nl = text.indexOf('\n');
+  const head = nl < 0 ? text : text.slice(0, nl);
+  const body = nl < 0 ? '' : text.slice(nl + 1);
+  if (head === 'RUNNING' || head === 'WAITING') return { state: head, chunk: body };
+  if (head.startsWith('DONE ')) {
+    const r = parseRunResult(`${head.slice(5)}\n${body}`);
+    return { state: 'DONE', chunk: r.output, ...r };
+  }
+  return { state: 'DONE', chunk: '', ...parseRunResult('INTERNAL\n') };
 }

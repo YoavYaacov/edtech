@@ -66,3 +66,19 @@ describe('parseRunResult', () => {
     expect(parseRunResult('garbage').status).toBe('INTERNAL');
   });
 });
+
+describe('terminal protocol', () => {
+  it('reads start', async () => {
+    const { parseStart } = await import('../javaSource');
+    expect(parseStart('STARTED 812')).toEqual({ finished: false, compileMs: 812 });
+    expect(parseStart('COMPILE_ERROR 300 0\nMain.java:1: error')).toMatchObject({ finished: true, result: { status: 'COMPILE_ERROR' } });
+  });
+  it('reads poll states', async () => {
+    const { parsePoll } = await import('../javaSource');
+    expect(parsePoll('WAITING\nמספר: ')).toEqual({ state: 'WAITING', chunk: 'מספר: ' });
+    expect(parsePoll('RUNNING\n')).toEqual({ state: 'RUNNING', chunk: '' });
+    const done = parsePoll('DONE RUNTIME_ERROR 500 20\nx\n[EXCEPTION]\njava.lang.ArithmeticException: / by zero');
+    expect(done).toMatchObject({ state: 'DONE', status: 'RUNTIME_ERROR', chunk: 'x', exception: 'java.lang.ArithmeticException: / by zero', compileMs: 500 });
+    expect(parsePoll('DONE STOPPED 1 1\n')).toMatchObject({ state: 'DONE', status: 'STOPPED' });
+  });
+});
