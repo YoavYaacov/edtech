@@ -162,9 +162,12 @@ export async function probeQuestionParts() {
   return { data: !error, error: null };
 }
 
-export async function fetchQuestionParts(questionId) {
+const PART_COLS = 'id, position, label, body_md, points, question_part_hints(level, content_md), question_part_solutions(solution_code, explanation_md, final_answer_md), question_part_images(id, path, alt_text, width, height, position, mime_type)';
+// withSolutionImages: M19 is in this database (the relation is asked for only then, so an older database still answers)
+export async function fetchQuestionParts(questionId, withSolutionImages = false) {
+  const cols = withSolutionImages ? `${PART_COLS}, question_part_solution_images(id, path, alt_text, width, height, position, mime_type)` : PART_COLS;
   const { data, error } = await supabase.from('question_parts')
-    .select('id, position, label, body_md, points, question_part_hints(level, content_md), question_part_solutions(solution_code, explanation_md, final_answer_md), question_part_images(id, path, alt_text, width, height, position, mime_type)')
+    .select(cols)
     .eq('question_id', questionId)
     .order('position');
   return { data: data ?? [], error };

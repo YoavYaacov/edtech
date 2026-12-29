@@ -46,3 +46,10 @@ export const DEMO_AQ_IMAGES = [
 ];
 // the same picture on part ב of the made-up question in the bank (dq11)
 export const DEMO_PART_IMAGE = { id: 'dpimg1', path: 'demo/a6q3p2/cubic.png', alt_text: 'גרף הפונקציה f(x) = x³ − 3x² עם מקסימום ב-(0, 0) ומינימום ב-(2, −4)', width: 420, height: 300, position: 0, mime_type: 'image/png' };
+
+// images inside solutions (M19): the sketch part ג of the made-up bagrut question, and the parabola question
+export const DEMO_AQ_SOLUTION_IMAGES = [
+  { assignment_question_id: 'a6q3p3', position: 0, path: 'demo/a6q3p2/cubic.png', alt_text: 'סקיצה של f(x) = x³ − 3x²: עולה עד (0, 0), יורדת עד (2, −4), ואז עולה', width: 420, height: 300 },
+  { assignment_question_id: 'a6q2', position: 0, path: 'demo/a6q2/graph.png', alt_text: 'גרף הפרבולה y = x² − 4x עם נקודת המינימום (2, −4)', width: 420, height: 320 },
+];
+export const DEMO_PART_SOLUTION_IMAGE = { id: 'dpsimg1', path: 'demo/a6q3p2/cubic.png', alt_text: 'סקיצה של f(x) = x³ − 3x² עם הקיצון (0, 0) ו-(2, −4)', width: 420, height: 300, position: 0, mime_type: 'image/png' };

@@ -27,21 +27,22 @@ export function explainError(error) {
   return m;
 }
 
-async function uploadImages(ownerId, questionId, imgs, already, partId) {
+async function uploadImages(ownerId, questionId, imgs, already, partId, kind = 'body') {
   const failed = [];
   for (let i = already; i < imgs.length; i += 1) {
     const im = imgs[i];
     const file = typeof File === 'function' ? new File([im.blob], im.name, { type: im.type }) : Object.assign(im.blob, { name: im.name });
     const prep = await prepareImage(file);
     if (!prep.ok) { failed.push(`${im.name}: ${prep.reason === 'size' ? 'גדולה מדי' : 'סוג קובץ לא נתמך'}`); continue; }
-    const { error } = await addQuestionImage(ownerId, questionId, { blob: prep.blob, type: prep.type, width: prep.width, height: prep.height, alt: im.alt, position: i }, partId);
+    const { error } = await addQuestionImage(ownerId, questionId, { blob: prep.blob, type: prep.type, width: prep.width, height: prep.height, alt: im.alt, position: i }, partId, kind);
     if (prep.url) try { URL.revokeObjectURL(prep.url); } catch { /* ignore */ }
     if (error) failed.push(`${im.name}: ${explainError(error)}`);
   }
   return failed;
 }
 
-// items: [{ key, fileName, sha256, ref, title, payload: { question, parts }, images: [{ name, blob, type, alt }], partImages: [[...]] }]
+// items: [{ key, fileName, sha256, ref, title, payload: { question, parts }, images: [{ name, blob, type, alt }], partImages: [[...]],
+//          solutionImages: [...], partSolutionImages: [[...]] }]
 // → { ok, done: [{ key, questionId, existing }], failed: [{ key, title, fileName, message }], imageProblems: [{ key, title, message }] }
 export async function runImport({ batchId, label, files, items, onProgress = () => {} }) {
   const out = { ok: false, done: [], failed: [], imageProblems: [], startError: null };
@@ -65,6 +66,15 @@ export async function runImport({ batchId, label, files, items, onProgress = () 
         const pid = r.data.part_ids?.[j];
         if (!pid || !it.partImages[j]?.length) continue;
         problems.push(...await uploadImages(ownerId, qid, it.partImages[j], Number(r.data.part_images?.[j] ?? 0), pid));
+      }
+      // images inside solutions (M19): counted apart, so a second run skips what is already there
+      if (it.solutionImages?.length) {
+        problems.push(...await uploadImages(ownerId, qid, it.solutionImages, Number(r.data.solution_images ?? 0), null, 'solution'));
+      }
+      for (let j = 0; j < (it.partSolutionImages ?? []).length; j += 1) {
+        const pid = r.data.part_ids?.[j];
+        if (!pid || !it.partSolutionImages[j]?.length) continue;
+        problems.push(...await uploadImages(ownerId, qid, it.partSolutionImages[j], Number(r.data.part_solution_images?.[j] ?? 0), pid, 'solution'));
       }
       if (problems.length) out.imageProblems.push({ key: it.key, title: it.title, message: problems.join('; ') });
     }

@@ -5,7 +5,7 @@ const rpcResult = vi.hoisted(() => ({ add: { ok: true, id: 'n', position: 0 }, r
 vi.mock('../../../lib/supabaseClient', () => ({
   supabase: {
     auth: { getUser: async () => ({ data: { user: { id: 'u' } } }) },
-    rpc: vi.fn(async (name, args) => { log.push([name, args]); return { data: name === 'add_question_image' ? rpcResult.add : name === 'remove_question_image' ? rpcResult.remove : { ok: true }, error: null }; }),
+    rpc: vi.fn(async (name, args) => { log.push([name, args]); return { data: /^add_/.test(name) ? rpcResult.add : /^remove_/.test(name) ? rpcResult.remove : { ok: true }, error: null }; }),
     storage: { from: () => ({
       upload: vi.fn(async (path) => { log.push(['upload', path]); return { data: {}, error: null }; }),
       remove: vi.fn(async (paths) => { log.push(['remove-file', paths]); return { data: [], error: null }; }),
@@ -45,5 +45,16 @@ describe('applyImageChanges', () => {
     const r = await addQuestionImage('u', 'q', { blob, type: 'image/png' });
     expect(r.error.reason).toBe('limit');
     expect(log.map((x) => x[0])).toEqual(['upload', 'add_question_image', 'remove-file']);
+  });
+
+  it('solution images (M19) go through their own calls, for the question and for a part', async () => {
+    const items = [{ key: 'x', id: 'x', alt_text: 'X2' }, { key: 'n', blob, type: 'image/png', alt_text: 'גרף' }, { key: 'r', id: 'r', removed: true }];
+    await applyImageChanges('q', items, { x: 'X' }, null, 'solution');
+    expect(log.map((x) => x[0])).toEqual(['remove_solution_image', 'remove-file', 'update_solution_image', 'upload', 'add_solution_image']);
+    expect(log[4][1]).toEqual(expect.objectContaining({ p_question_id: 'q', p_part_id: null, p_alt: 'גרף', p_position: 1 }));
+    log.length = 0;
+    await applyImageChanges('q', [{ key: 'n', blob, type: 'image/png', alt_text: '' }], {}, 'p1', 'solution');
+    expect(log.map((x) => x[0])).toEqual(['upload', 'add_solution_image']);
+    expect(log[1][1]).toEqual(expect.objectContaining({ p_question_id: 'q', p_part_id: 'p1' }));
   });
 });

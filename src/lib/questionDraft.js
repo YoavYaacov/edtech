@@ -32,7 +32,7 @@ function cleanPart(p) {
   };
 }
 
-const stripImages = (parts) => (parts ?? []).map(({ images, ...rest }) => rest); // eslint-disable-line no-unused-vars
+const stripImages = (parts) => (parts ?? []).map(({ images, solImages, ...rest }) => rest); // eslint-disable-line no-unused-vars
 
 export function saveDraft(key, values, parts) {
   try {
@@ -69,8 +69,8 @@ export function draftDiffers(draft, values, parts) {
   return sig(draft.values, draft.parts) !== sig(values, parts);
 }
 
-// The draft's parts with the images the editor already has for the same part (images are not in the draft).
+// The draft's parts with the images (own and solution) the editor already has for the same part (images are not in the draft).
 export function restoreParts(draftParts, currentParts) {
-  const imgs = new Map((currentParts ?? []).map((p) => [p.key, p.images ?? []]));
-  return draftParts.map((p) => ({ ...p, images: imgs.get(p.key) ?? [] }));
+  const cur = new Map((currentParts ?? []).map((p) => [p.key, p]));
+  return draftParts.map((p) => ({ ...p, images: cur.get(p.key)?.images ?? [], solImages: cur.get(p.key)?.solImages ?? [] }));
 }

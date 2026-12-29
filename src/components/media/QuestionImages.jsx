@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { fetchAssignmentQuestionImages, signImageUrls } from '../../features/questions/questionImagesApi';
+import { fetchAssignmentQuestionImages, fetchAssignmentSolutionImages, signImageUrls } from '../../features/questions/questionImagesApi';
 import { questionImages as t } from '../../i18n/he';
 import styles from './QuestionImages.module.css';
 
 // Shows a question's images in their original proportions; a click (or Enter) opens a larger view in a native <dialog>.
 // items: [{ path?, url?, alt_text, width, height }]. Items without a url are signed here.
-export default function QuestionImages({ items }) {
+export default function QuestionImages({ items, label }) {
   const [urls, setUrls] = useState({});
   const [open, setOpen] = useState(null);
   const ref = useRef(null);
@@ -32,7 +32,7 @@ export default function QuestionImages({ items }) {
 
   return (
     <>
-      <ul className={styles.gallery} aria-label={t.galleryLabel(items.length)}>
+      <ul className={styles.gallery} aria-label={(label ?? t.galleryLabel)(items.length)}>
         {list.map((x, i) => (
           <li key={x.path ?? x.url ?? i} className={styles.item}>
             <button type="button" className={styles.thumbBtn} onClick={() => setOpen(i)} aria-label={t.enlarge(x.label)} disabled={!x.src}>
@@ -66,4 +66,16 @@ export function AssignmentQuestionImages({ aqId }) {
     return () => { live = false; };
   }, [aqId]);
   return <QuestionImages items={items} />;
+}
+
+// The images inside a published solution (M19). Mount it only where the solution itself is shown: the server returns
+// rows only once the solution is open to the reader, so nothing shows earlier anyway.
+export function AssignmentSolutionImages({ aqId }) {
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    let live = true; setItems([]);
+    if (aqId) fetchAssignmentSolutionImages(aqId).then(({ data }) => { if (live) setItems(data ?? []); });
+    return () => { live = false; };
+  }, [aqId]);
+  return <QuestionImages items={items} label={t.solutionGalleryLabel} />;
 }

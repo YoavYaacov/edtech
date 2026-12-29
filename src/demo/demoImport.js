@@ -28,7 +28,9 @@ export function importTables(db) {
 const result = (db, qid, existing) => {
   const parts = db.qparts.filter((x) => x.question_id === qid).sort((a, b) => a.position - b.position);
   return { ok: true, question_id: qid, existing, part_ids: parts.map((p) => p.id),
-    images: db.qimages.filter((x) => x.question_id === qid).length, part_images: parts.map((p) => (p.question_part_images ?? []).length) };
+    images: db.qimages.filter((x) => x.question_id === qid).length, part_images: parts.map((p) => (p.question_part_images ?? []).length),
+    solution_images: (db.qsolImages ?? []).filter((x) => x.question_id === qid).length,
+    part_solution_images: parts.map((p) => (p.question_part_solution_images ?? []).length) };
 };
 
 // Returns undefined for names it does not handle.
