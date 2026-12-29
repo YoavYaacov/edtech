@@ -113,13 +113,14 @@ export function makeDb() {
   const PEER = { a1q1: ['a_n = 3 + 4(n−1) = 4n − 1', 'a_n = 4n + 3', 'd = 4, a_1 = 3 → a_n = 4n − 1'], a1q2: ['S = 820', 'S_20 = 20(3 + 79)/2 = 820', 'S = 10 · 82 = 802'] };
   const peerAnswers = ['s2', 's3', 's4'].flatMap((st, i) => Object.keys(PEER).map((aq) => ({ id: `an-${aq}-${st}`, assignment_question_id: aq,
     student_id: st, content: PEER[aq][i], status: 'submitted', draft_saved_at: day(-1), submitted_at: day(-1), created_at: NOW })));
-  // the C# submission (a7): a mix of states so the teacher's progress grid shows every kind of chip (29.12)
-  const A7 = { s2: ['submitted', 'draft', null], s3: ['draft', null, null], s4: ['submitted', 'submitted', 'draft'], s5: [null, null, null] };
+  // the C# submission (a7): questions 1-2 are submitted by s2-s5 (demoAiSignals); question 3 adds work in progress,
+  // and the reveals below add hints / final answer / solution, so the teacher's progress grid shows every kind of chip (29.12)
+  const A7 = { s2: [null, null, 'draft'], s4: [null, null, 'draft'] };
   Object.entries(A7).forEach(([st, row]) => row.forEach((status, i) => { if (status) peerAnswers.push({ id: `an-a7q${i + 1}-${st}`, assignment_question_id: `a7q${i + 1}`,
     student_id: st, content: 'static int Sum(int[] a) {\n  int s = 0;\n  foreach (int x in a) s += x;\n  return s;\n}', status, draft_saved_at: day(-1), submitted_at: status === 'submitted' ? day(-1) : null, created_at: NOW }); }));
   const rv7 = (q, st, kind, level = null) => ({ assignment_question_id: `a7q${q}`, student_id: st, kind, level, revealed_at: day(-1) });
   const peerReveals = [rv7(2, 's2', 'hint', 1), rv7(2, 's2', 'hint', 2), rv7(2, 's2', 'answer'), rv7(1, 's3', 'hint', 1),
-    rv7(2, 's4', 'solution'), rv7(3, 's4', 'hint', 1), rv7(3, 's4', 'hint', 2), rv7(3, 's4', 'answer'), rv7(3, 's4', 'solution')];
+    rv7(2, 's4', 'solution'), rv7(3, 's2', 'hint', 1), rv7(3, 's4', 'hint', 1), rv7(3, 's4', 'hint', 2), rv7(3, 's4', 'answer'), rv7(3, 's4', 'solution')];
   const peerSubmissions = peerAnswers.filter((x) => x.status === 'submitted').map((x) => ({ id: `sub-${x.id}`, answer_id: x.id, attempt_number: 1, content: x.content, submitted_at: x.submitted_at, feedback: null }));
   // M15 work-process counters (teacher's review screen). a1q2 looks like one ready answer pasted in a few minutes.
   const minsBefore = (iso, m) => new Date(Date.parse(iso) - m * 60000).toISOString();

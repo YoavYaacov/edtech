@@ -47,14 +47,14 @@
 .chip {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   width: 100%; min-width: 52px; max-width: 120px; height: 34px; padding: 0 6px; border-radius: 10px;
-  border: 1.5px dashed var(--border-strong, var(--border)); background: transparent; color: var(--text-muted);
+  border: 1.5px dashed var(--border); background: transparent; color: var(--text-muted);
   font: inherit; cursor: pointer; transition: transform var(--dur-fast, 150ms) var(--ease, ease), box-shadow var(--dur-fast, 150ms) var(--ease, ease), background-color 250ms;
   animation: chipIn 320ms var(--ease, ease) backwards; animation-delay: calc(var(--row, 0) * 30ms);
 }
 .chip.static { cursor: default; }
 .chip:hover { transform: translateY(-1px); box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 10%, transparent); }
 .chip:focus-visible { outline: 3px solid var(--lavender-200); outline-offset: 2px; }
-.empty { width: 10px; height: 2px; border-radius: 2px; background: var(--border-strong, var(--border)); }
+.empty { width: 8px; height: 2px; border-radius: 2px; background: var(--border); }
 
 .chip[data-state='draft'], .swatch[data-state='draft'] { border-style: solid; border-color: var(--butter-200); background: var(--butter-50); color: var(--butter-700); }
 .chip[data-state='submitted'], .swatch[data-state='submitted'],
