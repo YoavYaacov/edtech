@@ -15,27 +15,8 @@ export async function fetchAssignments() {
   return r;
 }
 
-// Round 6 Production fix (section 7): a brand-new assignment starts with a
-// due date one week out at 23:59 local time, and a default instructions
-// text — both are plain, editable/removable initial values on the row
-// itself (due_at/instructions_md are already client-insertable columns; no
-// RPC or migration involved), never recomputed when an existing assignment
-// is later edited, since that code path (updateAssignment) never touches
-// this function at all.
+// Default instructions of a brand-new assignment (Round 6, section 7): prefilled in the new-assignment form, editable there.
 export const DEFAULT_INSTRUCTIONS_MD = "בהצלחה! 😊 אם משהו לא ברור, תמיד אפשר להתייעץ איתי ולשלוח לי הודעה כאן בצ'אט.";
-function defaultDueAt() {
-  const d = new Date();
-  d.setDate(d.getDate() + 7);
-  d.setHours(23, 59, 0, 0);
-  return d.toISOString();
-}
-export function createAssignment(ownerId, { courseId, title, language }) {
-  const row = { owner_id: ownerId, course_id: courseId, title, due_at: defaultDueAt(), instructions_md: DEFAULT_INSTRUCTIONS_MD };
-  if (language) row.programming_language = language;   // omitted = the server defaults it (single-language / primary)
-  return supabase.from('assignments')
-    .insert(row)
-    .select('id').single();
-}
 
 // Creates a draft in the new model and sends it to the chosen classes. Questions and publishing follow on the assignment page.
 export async function createNewModelAssignment(ownerId, { courseId, title, instructions, language, columns, classIds, privateIds = [] }) {

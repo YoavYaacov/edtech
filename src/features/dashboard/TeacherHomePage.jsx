@@ -50,7 +50,7 @@ export default function TeacherHomePage() {
       <PageHeader title={common.hello(profile.full_name)}
         actions={<>
           <Button variant="outline" icon={UserPlus} to="/teacher/students">{t.inviteStudent}</Button>
-          <Button icon={ClipboardPlus} to="/teacher/assignments?new=1">{t.newAssignment}</Button>
+          <Button icon={ClipboardPlus} to="/teacher/assignments/new">{t.newAssignment}</Button>
         </>} />
 
       {firstRun ? (
@@ -75,7 +75,7 @@ export default function TeacherHomePage() {
                       </span>
                       <ChevronLeft size={16} aria-hidden="true" className={styles.chevron} />
                     </Link>
-                    <IconButton icon={ClipboardPlus} to={`/teacher/assignments?new=1&course=${c.course_id}`} label={`${t.newAssignmentFor} — ${c.title}`} />
+                    <IconButton icon={ClipboardPlus} to={`/teacher/assignments/new?course=${c.course_id}&class=${c.id}`} label={`${t.newAssignmentFor} — ${c.title}`} />
                   </li>
                 ))}
               </Section.List>
