@@ -40,7 +40,7 @@ describe('TeacherHomePage', () => {
     const row = (await screen.findByText('יא׳ 1')).closest('li');
     expect(within(row).getByText('מתמטיקה · 2 תלמידים')).toBeTruthy();
     expect(within(row).getAllByRole('link').map((a) => a.getAttribute('href')))
-      .toEqual(['/teacher/classes/k1', '/teacher/assignments?new=1&course=c1']);
+      .toEqual(['/teacher/classes/k1', '/teacher/assignments/new?course=c1&class=k1']);
   });
   it('private students are active students who belong to no class, with their courses and open assignments', async () => {
     renderHome();

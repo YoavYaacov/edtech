@@ -7,14 +7,12 @@ import Button from '../../../components/ui/Button';
 import Collapsible from '../../../components/ui/Collapsible';
 import Select from '../../../components/ui/Select';
 import TextField from '../../../components/ui/TextField';
-import Notice from '../../../components/ui/Notice';
 import MarkdownField from '../../../components/markdown/MarkdownField';
 import { LoadingState } from '../../../components/ui/States';
 import { courseLanguageList, fetchCourses, fetchEnrollments } from '../../content/contentApi';
 import { fetchClassesOf } from '../../lessons/lessonsApi';
-import { isDemoActive } from '../../../demo/demoMode';
 import { useAuth } from '../../auth/AuthProvider';
-import { createNewModelAssignment } from '../assignmentsApi';
+import { DEFAULT_INSTRUCTIONS_MD, createNewModelAssignment } from '../assignmentsApi';
 import { useAsync } from '../../../lib/useAsync';
 import { assignmentLanguage as al, languages as langNames, newAssignment as t } from '../../../i18n/he';
 import { DUE_REQUIRED, KINDS, RESPONSE_MODES, TRACKING, VISIBILITY, applyKind, reconcile, settingsFor, toColumns, validateSettings } from './assignmentModel';
@@ -22,8 +20,8 @@ import styles from './newAssignment.module.css';
 
 const opts = (values, labels) => values.map((v) => ({ value: v, label: labels[v] }));
 
-// The new assignment form: kind (defaults only), multiple recipient classes, instructions and every setting editable.
-// Demo mode: nothing is written. Live: saves a draft (the new columns are writable since migration M5א-3, 14.12.2026).
+// The one "new assignment" form: kind (defaults only), recipient classes and private students, instructions and every setting editable.
+// Saves a draft and opens it (in demo mode the demo layer keeps it for the tab). Questions and publishing follow on the assignment page.
 const KIND_ICONS = { submission: ClipboardCheck, guided: Compass, free: Shuffle };
 
 // One kind choice: icon + name; the explanation is a tooltip (hover, focus, long-press) and stays in the accessible name.
@@ -39,9 +37,15 @@ function KindOption({ kind, checked, onSelect }) {
   );
 }
 
+// Default due date, as the old quick form had it: a week from today at 23:59 (datetime-local value, local time).
+function weekFromToday() {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T23:59`;
+}
+
 export default function NewAssignmentPage() {
-  const demo = isDemoActive();
-  const live = !demo;
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { user } = useAuth();
@@ -50,13 +54,12 @@ export default function NewAssignmentPage() {
   const [saveError, setSaveError] = useState(false);
   const [title, setTitle] = useState('');
   const [courseId, setCourseId] = useState(params.get('course') ?? ''); // prefilled from a class or a private student's page
-  const [instructions, setInstructions] = useState('');
-  const [s, setS] = useState(settingsFor('submission'));
-  const [classIds, setClassIds] = useState([]);
+  const [instructions, setInstructions] = useState(DEFAULT_INSTRUCTIONS_MD);
+  const [s, setS] = useState(() => ({ ...settingsFor('submission'), due_at: weekFromToday() }));
+  const [classIds, setClassIds] = useState(() => (params.get('class') ? [params.get('class')] : [])); // prefilled from a class
   const [privateIds, setPrivateIds] = useState(() => (params.get('student') ? [params.get('student')] : []));
   const [language, setLanguage] = useState('');
   const [problems, setProblems] = useState([]);
-  const [done, setDone] = useState(null);
   const [touched, setTouched] = useState(() => new Set()); // fields the teacher changed by hand: a kind switch never overwrites them
 
   const list = (courses.data ?? []).filter((c) => !c.is_archived);
@@ -86,10 +89,6 @@ export default function NewAssignmentPage() {
     if (saving) return undefined;
     const errs = [...(title.trim() ? [] : ['title']), ...(cid ? [] : ['course']), ...validateSettings(s)];
     if (errs.length) return setProblems(errs);
-    if (!live) {
-      setDone({ title: title.trim(), course_id: cid, ...(lang ? { programming_language: lang } : {}), class_ids: chosen, private_ids: chosenPrivate, instructions_md: instructions, ...toColumns(s) });
-      return undefined;
-    }
     setSaving(true);
     setSaveError(false);
     const { data, error } = await createNewModelAssignment(user.id, { courseId: cid, title: title.trim(), instructions, language: lang, columns: toColumns(s), classIds: chosen, privateIds: chosenPrivate });
@@ -99,23 +98,9 @@ export default function NewAssignmentPage() {
     return undefined;
   }
 
-  if (done) {
-    return (
-      <>
-        <PageHeader title={t.doneTitle} />
-        <div className={styles.panel}>
-          <p className={styles.muted}>{t.doneBody}</p>
-          <ul className={styles.summary}>{Object.entries(done).filter(([k]) => k !== 'instructions_md').map(([k, v]) => <li key={k}>{k}: {JSON.stringify(v)}</li>)}</ul>
-          <div><Button variant="secondary" onClick={() => { setDone(null); setTitle(''); setInstructions(''); setClassIds([]); setPrivateIds([]); setS(settingsFor('submission')); setTouched(new Set()); }}>{t.again}</Button></div>
-        </div>
-      </>
-    );
-  }
-
   return (
     <>
       <PageHeader title={t.title} />
-      {!live && <Notice>{t.demoNote}</Notice>}
       <form className={styles.form} onSubmit={submit} noValidate>
         <div className={styles.row}>
           <TextField label={t.name} value={title} onChange={(e) => { setProblems([]); setTitle(e.target.value); }} maxLength={200} />

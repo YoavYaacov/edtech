@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 const m = vi.hoisted(() => ({ create: vi.fn(), demo: false, course: null, enrolled: [] }));
-vi.mock('../../assignmentsApi', () => ({ createNewModelAssignment: m.create }));
+vi.mock('../../assignmentsApi', () => ({ createNewModelAssignment: m.create, DEFAULT_INSTRUCTIONS_MD: 'בהצלחה!' }));
 vi.mock('../../../content/contentApi', async (orig) => ({
   courseLanguageList: (await orig()).courseLanguageList,
   fetchCourses: vi.fn(async () => ({ data: [m.course ?? { id: 'c1', title: 'מתמטיקה', is_archived: false }], error: null })),
@@ -110,5 +110,34 @@ describe('NewAssignmentPage outside demo', () => {
     renderPage();
     const guided = await screen.findByRole('radio', { name: /תרגול מודרך.*בלי חובת הגשה, מעקב התקדמות וקשיים/ });
     expect(guided.querySelector('svg')).not.toBeNull();
+  });
+  it('is the one easy form: due a week ahead at 23:59 and the default instructions prefilled, so a submission saves with just a name', async () => {
+    m.create.mockResolvedValue({ data: { id: 'a9' }, error: null });
+    renderPage();
+    fireEvent.change(await screen.findByLabelText('שם המטלה'), { target: { value: 'x' } });
+    expect(screen.getByLabelText('מועד הגשה').value).toMatch(/T23:59$/);
+    fireEvent.click(screen.getByRole('button', { name: 'יצירת מטלה' }));
+    expect(await screen.findByTestId('loc')).toHaveTextContent('/teacher/assignments/a9');
+    const args = m.create.mock.calls[0][1];
+    expect(args.columns.kind).toBe('submission');
+    const due = new Date(args.columns.due_at);
+    expect(due.getHours()).toBe(23);
+    expect(Math.round((due - Date.now()) / 86400000)).toBe(7);
+    expect(args.instructions).toMatch(/בהצלחה/);
+  });
+
+  it('a class link preselects that class', async () => {
+    m.create.mockResolvedValue({ data: { id: 'a9' }, error: null });
+    renderPage('/teacher/assignments/new?course=c1&class=k1');
+    expect(await screen.findByLabelText('י׳1')).toBeChecked();
+  });
+
+  it('never shows the old demo-only summary; demo mode saves through the same path', async () => {
+    m.demo = true;
+    m.create.mockResolvedValue({ data: { id: 'a9' }, error: null });
+    renderPage();
+    fireEvent.change(await screen.findByLabelText('שם המטלה'), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'יצירת מטלה' }));
+    expect(await screen.findByTestId('loc')).toHaveTextContent('/teacher/assignments/a9');
   });
 });
