@@ -4,7 +4,7 @@
 //   s3 יונתן pasted the question's own code and a line copied from a lesson        → low (shown as legitimate)
 //   s4 תמר   one big paste from outside right after returning, LINQ, English comments, 1 minute → high
 //   s5 איתי  question 2 is מאיה's code (with her slip), pasted from outside          → medium
-const STARTER = 'public static int f(int[] a) {\n  // כתבו כאן\n}\n';
+const STARTER = 'public static int f(int[] a) {\n  // your code here\n}\n';
 const mins = (iso, m) => new Date(Date.parse(iso) - m * 60000).toISOString();
 
 const ANSWERS = {
