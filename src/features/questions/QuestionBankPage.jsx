@@ -180,7 +180,7 @@ export default function QuestionBankPage() {
             <CourseGroups items={list} getId={(q) => q.course_id} getTitle={(q) => courseName.get(q.course_id)}
               scope="bank" enabled={!f.course && courses.length >= 2}>
               {(items) => (
-              <ul className={styles.qList}>
+              <ul className={`${styles.qList} motion-stagger`}>
                 {items.map((q) => (
                   <li key={q.id}>
                     <Link to={`/teacher/questions/${q.id}`} state={editorState} className={`${styles.qRow} ${q.status === 'archived' ? styles.dim : ''}`}>

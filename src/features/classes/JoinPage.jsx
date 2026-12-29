@@ -204,7 +204,9 @@ export default function JoinPage() {
 
   const intro = <p>{t.invite(info.class_title, info.course_title)}</p>;
   let body;
+  let step; // which step is showing: each new step fades in (the card itself rises in once)
   if (result) {
+    step = 'result';
     if (result.ok) {
       body = (<>
         <Notice kind="success">{result.status === 'already_member' ? t.alreadyMember : t.joined(info.class_title)}</Notice>
@@ -218,28 +220,34 @@ export default function JoinPage() {
       </>);
     }
   } else if (session && !isStudent) {
+    step = 'teacher';
     body = (<>
       <Notice>{t.teacherAccount}</Notice>
       <button type="button" className={styles.linkButton} onClick={() => signOut()}>{t.signOut}</button>
     </>);
   } else if (isStudent && ticket) {
+    step = 'joining';
     body = <LoadingState label={t.joining} />;
   } else if (linkUsed && !session && !ticket) {
     // the link was already used (e.g. on the phone): the join is finished on the server, so signing in is enough
+    step = 'used';
     body = (<>
       <Notice>{t.linkUsed}</Notice>
       <AuthStep loginOnly redirectTo={`${window.location.origin}/join/${token}`} ticket={null} onNeedMail={() => {}} onTicketLost={() => {}} />
       <button type="button" className={styles.linkButton} onClick={() => { window.history.replaceState(null, '', window.location.pathname); window.location.reload(); }}>{t.startOver}</button>
     </>);
   } else if (!ticket) {
+    step = 'pick';
     body = (<>{intro}<PickStep students={info.students ?? []} busy={busy} error={error} onSubmit={verify} /></>);
   } else if (mailSent) {
+    step = 'mail';
     body = (<>
       <Notice kind="success">{t.checkEmail}</Notice>
       <Button variant="outline" loading={checkBusy} onClick={() => continueAfterConfirm(false)}>{t.confirmedContinue}</Button>
       {checkMsg && <Notice>{checkMsg}</Notice>}
     </>);
   } else {
+    step = 'auth';
     body = (<>
       {intro}
       <AuthStep redirectTo={`${window.location.origin}/join/${token}`} ticket={ticket} initialTab={preferLogin ? 'login' : 'register'} onNeedMail={(c) => setMailSent(c)}
@@ -248,5 +256,5 @@ export default function JoinPage() {
     </>);
   }
 
-  return <AuthLayout title={t.title}><div className={styles.form}>{body}</div></AuthLayout>;
+  return <AuthLayout title={t.title}><div key={step} className={`${styles.form} motion-fade-in`}>{body}</div></AuthLayout>;
 }

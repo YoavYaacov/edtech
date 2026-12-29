@@ -8,10 +8,10 @@ export default function AuthLayout({ title, children }) {
       <section className={styles.brandPanel}>
         {/* Decorative hand-drawn sketches (math + CS) scattered around the centred logo. */}
         <img className={styles.doodles} src={doodlesUrl} alt="" aria-hidden="true" draggable="false" />
-        <Logo variant="full" size="lg" />
+        <span className="motion-logo-in"><Logo variant="full" size="lg" /></span>
       </section>
       <section className={styles.formPanel}>
-        <div className={styles.card}>
+        <div className={`${styles.card} motion-rise-in`}>
           <h1 className={styles.title}>{title}</h1>
           {children}
         </div>

@@ -58,7 +58,7 @@ export default function StudentsPage() {
           <EmptyState icon={Users} tone="sky" title={t.emptyTitle} body={t.emptyBody} />
         )}
         {status === 'ready' && visible.length > 0 && (
-          <ul className={styles.list}>
+          <ul className={`${styles.list} motion-stagger`}>
             {visible.map((row) => {
               const archived = row.status === 'archived';
               const invite = inviteBy.get(row.student.id);

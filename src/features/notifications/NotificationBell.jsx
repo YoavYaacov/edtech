@@ -46,7 +46,7 @@ export default function NotificationBell({ role, items, loading, error, onRetry,
         aria-label={count > 0 ? t.bellWithCount(count) : t.bell}
       >
         <Bell size={20} aria-hidden="true" />
-        {count > 0 && <span className={styles.badge} aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+        {count > 0 && <span key={count} className={`${styles.badge} motion-bump`} aria-hidden="true">{count > 99 ? '99+' : count}</span>}
       </button>
       {open && (
         <NotificationPanel

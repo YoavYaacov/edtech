@@ -68,7 +68,7 @@ export default function SubjectMapPage() {
           {units.length === 0 ? (
             <EmptyState icon={MapIcon} tone="sky" title={m.emptyMapTitle} body={m.emptyMapBody} />
           ) : (
-            <ul className={styles.units}>
+            <ul className={`${styles.units} motion-stagger`}>
               {units.map((u, i) => <UnitCard key={u.id} unit={u} defaultOpen={false} />)}
             </ul>
           )}
