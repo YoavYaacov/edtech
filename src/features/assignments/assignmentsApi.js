@@ -102,7 +102,7 @@ export async function reorderAssignmentQuestions(orderedIds, currentPositions) {
 }
 
 export function fetchRecipients(assignmentId) {
-  return supabase.from('assignment_students').select('student_id, student:profiles(id, full_name)').eq('assignment_id', assignmentId);
+  return supabase.from('assignment_students').select('student_id, submitted_at, student:profiles(id, full_name)').eq('assignment_id', assignmentId);
 }
 
 export function addRecipient(assignmentId, studentId) {

@@ -975,11 +975,14 @@ export const assignments = {
   revealedHints: 'רמזים שנחשפו',
   // progress grid (29.12): one compact chip per student × question, details in a tooltip
   grid: {
-    done: 'הוגשו',
-    solvedReported: 'סימנו שפתרו',
+    solvedReported: 'סימן שפתר',
+    answeredWord: 'ענה',
     doneOf: (n, total) => `${n} מתוך ${total}`,
-    legend: { none: 'לא התחיל', draft: 'בעבודה', submitted: 'הוגש', hints: 'רמזים', final: 'תשובה סופית', solution: 'פתרון',
-      solved: 'פתרתי', struggling: 'רוצה לשאול', gave_up: 'ויתר' },
+    sentHead: 'הגשת המטלה',
+    sentAt: (t) => `הגיש את המטלה ב-${t}`,
+    notSent: 'עוד לא הגיש את המטלה',
+    legend: { sent: 'הגיש את המטלה', none: 'לא התחיל', draft: 'התחיל לכתוב', answered: 'ענה', hints: 'רמזים', final: 'תשובה סופית', solution: 'פתרון',
+      solved: 'פתר', struggling: 'רוצה לשאול', gave_up: 'ויתר' },
     openReview: 'לחיצה פותחת את בדיקת ההגשה',
   },
 };

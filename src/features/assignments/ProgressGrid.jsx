@@ -1,32 +1,40 @@
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, Check, CircleHelp, Eye, Flag, Lightbulb, Pencil, ListChecks } from 'lucide-react';
+import { BookOpen, Check, CircleHelp, Eye, Flag, Lightbulb, Pencil, ListChecks, SendHorizontal } from 'lucide-react';
 import HueAvatar from '../../components/ui/HueAvatar';
 import { useTooltip } from '../../components/ui/Tooltip';
-import { assignmentLabels as AL, assignments as t, review as rv } from '../../i18n/he';
+import { assignments as t, formatDateTime, review as rv } from '../../i18n/he';
 import styles from './progressGrid.module.css';
 
 // The teacher's progress grid (29.12, replaces the tall text cells): one row per student, one equal-height
 // pastel chip per question. The chip's colour and centre icon say the state; small badges say hints / final
 // answer / solution / the student's own report. The words live in the tooltip (and the accessible name).
-const mainIcon = { none: null, draft: Pencil, submitted: Check };
-const reportIcon = { solved: Check, struggling: CircleHelp, gave_up: Flag };
+// Submission is ONE action for the whole assignment (Yoav 29.12), so a question chip never says "submitted":
+// it shows the student's own mark (solved / wants to ask / gave up), else whether they started writing.
+// Whether the whole assignment was submitted shows once per student, in the summary column.
+const stateIcon = { solved: Check, struggling: CircleHelp, gave_up: Flag, answered: Check, draft: Pencil, none: null };
 
 function Tip({ label, children, as: Tag = 'span', ...rest }) {
   const { triggerProps, node } = useTooltip(label, { rest });
   return <Tag {...rest} {...triggerProps}>{children}{node}</Tag>;
 }
 
+// the chip's main state: the student's mark first; without one, did they write anything (answer modes only)
+export function chipState(mode, info) {
+  if (info.rep && info.rep !== 'none') return info.rep;
+  if (mode === 'progress_only') return 'none';
+  if (info.st === 'submitted') return 'answered';
+  return info.st === 'draft' ? 'draft' : 'none';
+}
+
 // one student × question cell
 function Chip({ student, question, index, mode, info, assignmentId }) {
   const navigate = useNavigate();
-  const { st, rep, hints, hintTotal, sawFinal, sawSolution, canReview } = info;
+  const { hints, hintTotal, sawFinal, sawSolution, canReview } = info;
+  const L = t.grid.legend;
   const qn = rv.questionN(question.label ?? index + 1);
-  // the main state: the answer status, or (progress only) the student's own report
-  const state = mode === 'progress_only' ? rep : st;
-  const Main = mode === 'progress_only' ? (rep === 'none' ? null : reportIcon[rep]) : mainIcon[st];
-  const Rep = mode === 'with_answers' && rep !== 'none' ? reportIcon[rep] : null;
-  const words = [mode === 'progress_only' ? t.reported[rep] : AL.answerStatus[st]];
-  if (Rep) words.push(t.reported[rep]);
+  const state = chipState(mode, info);
+  const Main = stateIcon[state];
+  const words = [L[state]];
   if (hints > 0) words.push(t.hintsUsed(hints, hintTotal));
   if (sawFinal) words.push(t.finalSeen);
   if (sawSolution) words.push(t.solutionSeen);
@@ -34,9 +42,8 @@ function Chip({ student, question, index, mode, info, assignmentId }) {
   const body = (
     <>
       {Main ? <Main size={18} strokeWidth={2.4} aria-hidden="true" className={styles.main} /> : <span className={styles.empty} aria-hidden="true" />}
-      {(Rep || hints > 0 || sawFinal || sawSolution) && (
+      {(hints > 0 || sawFinal || sawSolution) && (
         <span className={styles.badges} aria-hidden="true">
-          {Rep && <span className={styles.badge} data-report={rep}><Rep size={12} strokeWidth={2.6} /></span>}
           {hints > 0 && <span className={styles.badge} data-kind="hint"><Lightbulb size={12} strokeWidth={2.4} />{hints}</span>}
           {sawFinal && <span className={styles.badge} data-kind="final"><Eye size={12} strokeWidth={2.4} /></span>}
           {sawSolution && <span className={styles.badge} data-kind="solution"><BookOpen size={12} strokeWidth={2.4} /></span>}
@@ -55,19 +62,17 @@ function Chip({ student, question, index, mode, info, assignmentId }) {
 
 function Legend({ mode }) {
   const L = t.grid.legend;
-  const items = mode === 'progress_only'
-    ? [['solved', Check, L.solved], ['struggling', CircleHelp, L.struggling], ['gave_up', Flag, L.gave_up], ['none', null, L.none]]
-    : [['submitted', Check, L.submitted], ['draft', Pencil, L.draft], ['none', null, L.none]];
-  const reports = mode === 'with_answers' ? [['struggling', CircleHelp, L.struggling], ['gave_up', Flag, L.gave_up]] : [];
-  const extra = [['hint', Lightbulb, L.hints], ['final', Eye, L.final], ['solution', BookOpen, L.solution]];
+  const states = mode === 'legacy' ? ['answered', 'draft', 'none']
+    : mode === 'progress_only' ? ['solved', 'struggling', 'gave_up', 'none']
+      : ['solved', 'struggling', 'gave_up', 'draft', 'none'];
+  const extra = mode === 'progress_only' ? [] : [['hint', Lightbulb, L.hints], ['final', Eye, L.final], ['solution', BookOpen, L.solution]];
   return (
     <ul className={styles.legend}>
-      {items.map(([k, I, w]) => (
-        <li key={k}><span className={styles.swatch} data-state={k}>{I ? <I size={12} strokeWidth={2.6} aria-hidden="true" /> : null}</span>{w}</li>
-      ))}
-      {reports.map(([k, I, w]) => (
-        <li key={k}><span className={styles.badge} data-report={k}><I size={12} strokeWidth={2.6} aria-hidden="true" /></span>{w}</li>
-      ))}
+      <li><span className={styles.sentMark} data-sent="yes"><SendHorizontal size={12} strokeWidth={2.4} aria-hidden="true" /></span>{L.sent}</li>
+      {states.map((k) => {
+        const I = stateIcon[k];
+        return <li key={k}><span className={styles.swatch} data-state={k}>{I ? <I size={12} strokeWidth={2.6} aria-hidden="true" /> : null}</span>{L[k]}</li>;
+      })}
       {extra.map(([k, I, w]) => (
         <li key={k}><span className={styles.badge} data-kind={k}><I size={12} strokeWidth={2.4} aria-hidden="true" /></span>{w}</li>
       ))}
@@ -75,7 +80,7 @@ function Legend({ mode }) {
   );
 }
 
-export default function ProgressGrid({ questions, students, mode, assignmentId, answerOf, revealsOf, reportOf, submitted }) {
+export default function ProgressGrid({ questions, students, mode, assignmentId, answerOf, revealsOf, reportOf, submitted, submittedAtOf = () => null }) {
   const cellInfo = (s, x) => {
     const a = answerOf(s.id, x.id);
     const rvl = revealsOf(s.id, x.id);
@@ -86,7 +91,7 @@ export default function ProgressGrid({ questions, students, mode, assignmentId, 
       canReview: Boolean(assignmentId && a && submitted.has(a.id)),
     };
   };
-  const doneWord = mode === 'progress_only' ? t.grid.solvedReported : t.grid.done;
+  const doneWord = mode === 'legacy' ? t.grid.answeredWord : t.grid.solvedReported;
   return (
     <div className={styles.wrap}>
       <Legend mode={mode} />
@@ -96,7 +101,7 @@ export default function ProgressGrid({ questions, students, mode, assignmentId, 
             <tr>
               <th scope="col" className={styles.nameHead}>{t.student}</th>
               <th scope="col" className={styles.sumHead}>
-                <Tip label={doneWord} className={styles.headIcon}><ListChecks size={15} aria-hidden="true" /><span className="visually-hidden">{doneWord}</span></Tip>
+                <Tip label={`${t.grid.sentHead} · ${doneWord}`} className={styles.headIcon}><ListChecks size={15} aria-hidden="true" /><span className="visually-hidden">{`${t.grid.sentHead} · ${doneWord}`}</span></Tip>
               </th>
               {questions.map((x, i) => {
                 const qn = rv.questionN(x.label ?? i + 1);
@@ -113,9 +118,12 @@ export default function ProgressGrid({ questions, students, mode, assignmentId, 
           <tbody>
             {students.map((s, r) => {
               const infos = questions.map((x) => cellInfo(s, x));
-              const done = infos.filter((c) => (mode === 'progress_only' ? c.rep === 'solved' : c.st === 'submitted')).length;
-              const working = mode === 'progress_only' ? infos.filter((c) => c.rep !== 'none' && c.rep !== 'solved').length : infos.filter((c) => c.st === 'draft').length;
+              const states = infos.map((c) => chipState(mode, c));
+              const done = states.filter((x) => (mode === 'legacy' ? x === 'answered' : x === 'solved')).length;
+              const working = states.filter((x) => x !== 'none' && x !== 'solved' && x !== 'answered').length;
               const total = questions.length;
+              const sentAt = submittedAtOf(s.id);
+              const sentWord = sentAt ? t.grid.sentAt(formatDateTime(sentAt)) : t.grid.notSent;
               return (
                 <tr key={s.id} style={{ '--row': r }}>
                   <th scope="row" className={styles.name}>
@@ -125,7 +133,10 @@ export default function ProgressGrid({ questions, students, mode, assignmentId, 
                     </span>
                   </th>
                   <td className={styles.sum}>
-                    <Tip label={`${doneWord}: ${t.grid.doneOf(done, total)}`} className={styles.sumInner}>
+                    <Tip label={`${sentWord} · ${doneWord}: ${t.grid.doneOf(done, total)}`} className={styles.sumInner}>
+                      <span className={styles.sentMark} data-sent={sentAt ? 'yes' : 'no'} aria-hidden="true">
+                        {sentAt ? <SendHorizontal size={13} strokeWidth={2.4} /> : null}
+                      </span>
                       <span className={styles.bar} aria-hidden="true">
                         <span className={styles.barDone} style={{ width: total ? `${(done / total) * 100}%` : 0 }} />
                         <span className={styles.barWork} style={{ width: total ? `${(working / total) * 100}%` : 0 }} />

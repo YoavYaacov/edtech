@@ -27,7 +27,7 @@ function FlagGroup({ title, Icon, kind, items }) {
 // Reading answers, reviewing and feedback happen on the review screen, reached
 // only through "בדיקות" (queue) or a direct cell shortcut here — no generic,
 // param-less review-screen entry point (decision 75; step 0 of Phase 5).
-export default function ProgressPanel({ questions, students, assignmentId, assignment }) {
+export default function ProgressPanel({ questions, students, assignmentId, assignment, submittedAt = {} }) {
   const mode = panelMode(assignment);
   const aqIds = questions.map((q) => q.id);
   const q = useAsync(() => fetchProgress(aqIds), [aqIds.join(',')]);
@@ -67,7 +67,8 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
       {mode !== 'minimal' && answers.length === 0 && reveals.length === 0 && reports.length === 0 && <p className={styles.muted}>{t.progressEmpty}</p>}
       {mode !== 'minimal' && (
         <ProgressGrid questions={questions} students={students} mode={mode} assignmentId={assignmentId}
-          answerOf={answerOf} revealsOf={revealsOf} reportOf={reportOf} submitted={submitted} />
+          answerOf={answerOf} revealsOf={revealsOf} reportOf={reportOf} submitted={submitted}
+          submittedAtOf={(sid) => submittedAt[sid] ?? null} />
       )}
     </section>
   );

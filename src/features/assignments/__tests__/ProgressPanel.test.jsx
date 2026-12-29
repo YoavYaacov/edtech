@@ -33,8 +33,8 @@ describe('progress model', () => {
   });
 });
 
-const mount = (assignment, extra = {}) => { st.data = { answers: [], reveals: [], reports: [], submittedAnswerIds: [], ...extra }; st.error = null;
-  return render(<MemoryRouter><ProgressPanel questions={Q} students={S} assignmentId="a1" assignment={assignment} /></MemoryRouter>); };
+const mount = (assignment, extra = {}, submittedAt = {}) => { st.data = { answers: [], reveals: [], reports: [], submittedAnswerIds: [], ...extra }; st.error = null;
+  return render(<MemoryRouter><ProgressPanel questions={Q} students={S} assignmentId="a1" assignment={assignment} submittedAt={submittedAt} /></MemoryRouter>); };
 afterEach(cleanup);
 
 describe('ProgressPanel render matrix', () => {
@@ -92,18 +92,26 @@ describe('progress grid (29.12)', () => {
     const rows = screen.getAllByRole('row');
     expect(rows).toHaveLength(1 + S.length);
     expect(screen.getByRole('rowheader', { name: /דנה/ })).toBeTruthy();
-    const chip = screen.getByRole('img', { name: /דנה · שאלה 1: בעבודה · רמזים 2\/2 · ראה תשובה סופית · ראה פתרון/ });
+    const chip = screen.getByRole('img', { name: /דנה · שאלה 1: התחיל לכתוב · רמזים 2\/2 · ראה תשובה סופית · ראה פתרון/ });
     expect(chip.textContent).toContain('2'); // the hint count badge
     // a submitted answer opens the review screen
-    expect(screen.getByRole('button', { name: /בדיקת ההגשה: דנה · שאלה 2: הוגש/ })).toBeTruthy();
+    // (no per-question "submitted": an answered question without a mark just says it was answered)
+    expect(screen.getByRole('button', { name: /בדיקת ההגשה: דנה · שאלה 2: ענה/ })).toBeTruthy();
+    expect(screen.queryByText(/הוגש\b/)).toBeNull();
     // untouched cells still say so in their name
     expect(screen.getByRole('img', { name: 'רון · שאלה 3: לא התחיל' })).toBeTruthy();
   });
-  it('per-student summary counts submitted questions', async () => {
-    mount(W, { answers: [{ id: 'x2', assignment_question_id: 'q2', student_id: 's1', status: 'submitted' }] });
+  it('the chip shows the student\'s own mark; the summary counts "solved" marks and says once whether the assignment was submitted', async () => {
+    mount(W, { answers: [{ id: 'x2', assignment_question_id: 'q2', student_id: 's1', status: 'submitted' }],
+      reports: [R('q2', 's1', 'solved'), R('q1', 's1', 'struggling')] }, { s1: '2026-12-29T10:00:00Z' });
     await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    expect(screen.getByRole('img', { name: 'דנה · שאלה 2: פתר' }).getAttribute('data-state')).toBe('solved');
+    expect(screen.getByRole('img', { name: 'דנה · שאלה 1: רוצה לשאול' }).getAttribute('data-state')).toBe('struggling');
     expect(screen.getAllByText('1/3')).toHaveLength(1);
     expect(screen.getAllByText('0/3')).toHaveLength(2);
+    const sent = document.querySelectorAll('td [data-sent="yes"]');
+    expect(sent).toHaveLength(1);
+    expect(document.querySelectorAll('td [data-sent="no"]')).toHaveLength(2);
   });
   it('progress only: the chip shows the student\'s own report', async () => {
     mount(A({ kind: 'guided', tracking_level: 'progress', response_mode: 'progress_only' }), { reports: [R('q2', 's2', 'gave_up')] });

@@ -176,7 +176,8 @@ export default function AssignmentPage() {
           instead of below the details, questions and the whole roster. */}
       {!isDraft && qQ.status === 'ready' && rQ.status === 'ready' && (
         <ProgressPanel questions={structureQuestions(qQ.data).units.map((x) => ({ ...x, title: x.title ?? x.question?.title, label: unitLabel(x) }))}
-          students={students} assignmentId={a.id} assignment={a} />
+          students={students} assignmentId={a.id} assignment={a}
+          submittedAt={Object.fromEntries((rQ.data ?? []).map((r) => [r.student_id, r.submitted_at ?? null]))} />
       )}
 
       <DetailsPanel assignment={a} onSaved={aQ.reload} />

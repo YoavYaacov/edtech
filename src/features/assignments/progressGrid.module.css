@@ -77,7 +77,7 @@
 .empty { width: 8px; height: 2px; border-radius: 2px; background: var(--border); }
 
 .chip[data-state='draft'], .swatch[data-state='draft'] { border-style: solid; border-color: var(--c-work-bd); background: var(--c-work-bg); color: var(--c-work-fg); }
-.chip[data-state='submitted'], .swatch[data-state='submitted'],
+.chip[data-state='answered'], .swatch[data-state='answered'],
 .chip[data-state='solved'], .swatch[data-state='solved'] { border-style: solid; border-color: var(--c-done-bd); background: var(--c-done-bg); color: var(--c-done-fg); }
 .chip[data-state='struggling'], .swatch[data-state='struggling'] { border-style: solid; border-color: var(--c-ask-bd); background: var(--c-ask-bg); color: var(--c-ask-fg); }
 .chip[data-state='gave_up'], .swatch[data-state='gave_up'] { border-style: solid; border-color: var(--c-gave-bd); background: var(--c-gave-bg); color: var(--c-gave-fg); }
@@ -104,3 +104,9 @@
   .bar { display: none; }
   .chip { min-width: 48px; height: 36px; }
 }
+
+/* whole-assignment submission, once per student (29.12): a small round mark before the bar */
+.sentMark { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; }
+.sentMark[data-sent='yes'] { background: var(--c-done-bg); color: var(--c-done-fg); border: 1.5px solid var(--c-done-bd); }
+.sentMark[data-sent='no'] { border: 1.5px dashed var(--border); }
+.legend .sentMark { width: 18px; height: 18px; }
