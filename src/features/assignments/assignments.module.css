@@ -209,3 +209,4 @@
 .policyCount { font-variant-numeric: tabular-nums; }
 .policyChip:disabled { opacity: .55; cursor: not-allowed; }
 :global(:root[data-contrast='high']) .policyChip { color: var(--text); border-color: var(--border-strong); }
+.runCheck { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; align-self: flex-start; }

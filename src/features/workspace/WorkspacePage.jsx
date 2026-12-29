@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAdoptCourse } from '../student/ActiveCourse';
 import BackLink from '../../components/ui/BackLink';
@@ -25,6 +25,9 @@ import { errors, formatDateTime, formatTime, languages, questionLabels as L, stu
 import { VERDICTS } from '../review/VerdictPicker';
 import styles from './workspace.module.css';
 import { scrollToY } from '../../lib/scrollRoot';
+
+// Java run button (CheerpJ): its own chunk, loaded only on assignments where the teacher allowed running.
+const RunPanel = lazy(() => import('../coderun/RunPanel'));
 import { structureQuestions, unitLabel } from '../../lib/questionParts';
 
 const answerState = (a) => (!a ? 'none' : a.status === 'submitted' ? 'submitted' : 'draft');
@@ -303,6 +306,7 @@ function WorkspaceView({ data }) {
             </section>
 
             {answerBox ? <AnswerEditor key={aq.id} aq={aq} course={assignment.course} answer={answers[aq.id]} closed={closed} review={reviews[aq.id]}
+              allowRun={assignment.allow_code_run === true}
               onChange={(content) => patchAnswer(aq.id, { content })}
               onSaved={(content) => patchAnswer(aq.id, { serverContent: content, exists: true })}
               registerFlush={(f) => { flushRefs.current[aq.id] = f; }} /> : <p className={styles.muted}>{t.progressOnlyHint}</p>}
@@ -441,7 +445,7 @@ function PartTabs({ parts, current, stateOf, onPick }) {
   );
 }
 
-export function AnswerEditor({ aq, course, answer, closed, review, onChange, onSaved, registerFlush }) {
+export function AnswerEditor({ aq, course, answer, closed, review, onChange, onSaved, registerFlush, allowRun = false }) {
   const submitted = answer?.status === 'submitted';
   const readOnly = submitted || closed;
   const isCode = aq.question_type === 'code';
@@ -505,6 +509,9 @@ export function AnswerEditor({ aq, course, answer, closed, review, onChange, onS
           )
         )}
       </div>
+      {isCode && allowRun && (aq.programming_language || 'java') === 'java' && (
+        <Suspense fallback={null}><RunPanel code={value} /></Suspense>
+      )}
     </section>
   );
 }

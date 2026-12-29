@@ -55,3 +55,15 @@ describe('assignment model', () => {
     expect(toColumns({ ...settingsFor('submission'), due_at: '2026-12-20T10:00', allow_late_submission: false }).allow_late_submission).toBe(false);
   });
 });
+
+describe('allow_code_run (M20)', () => {
+  it('is off by default for every kind and not sent when off', () => {
+    for (const k of ['submission', 'guided', 'free']) {
+      expect(settingsFor(k).allow_code_run).toBe(false);
+      expect('allow_code_run' in toColumns({ ...settingsFor(k), due_at: '2027-01-10T10:00' })).toBe(false);
+    }
+  });
+  it('is sent as true when the teacher turned it on', () => {
+    expect(toColumns({ ...settingsFor('free'), allow_code_run: true }).allow_code_run).toBe(true);
+  });
+});

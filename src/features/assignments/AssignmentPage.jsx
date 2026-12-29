@@ -18,7 +18,8 @@ import QuestionPicker from './QuestionPicker';
 import CloneAssignmentDialog from './CloneAssignmentDialog';
 import { showToast } from '../../components/ui/Toast';
 import { assignmentLanguage as alt, cloneAssignment as cloneT } from '../../i18n/he';
-import { newAssignment as newAssignmentText } from '../../i18n/he';
+import { codeRun as cr, newAssignment as newAssignmentText } from '../../i18n/he';
+import { showsProgrammingLanguage } from '../content/courseKind';
 import { statusTone } from './AssignmentsPage';
 import {
   addAssignmentQuestion, addRecipient, assignClass, deleteAssignment, fetchAssignmentClasses, unassignClass, fetchAssignment, fetchAssignmentQuestions, fetchRecipients,
@@ -180,7 +181,8 @@ export default function AssignmentPage() {
           submittedAt={Object.fromEntries((rQ.data ?? []).map((r) => [r.student_id, r.submitted_at ?? null]))} />
       )}
 
-      <DetailsPanel assignment={a} onSaved={aQ.reload} />
+      <DetailsPanel assignment={a} onSaved={aQ.reload}
+        canRun={typeof a.allow_code_run === 'boolean' && showsProgrammingLanguage(a.course, { hasCodeQuestions: false }) && (a.programming_language ?? a.course?.programming_language ?? 'java') === 'java'} />
 
       {isDraft && courseLanguageList(a.course).length > 1 && (
         <LanguagePanel assignment={a} languages={courseLanguageList(a.course)} onChanged={() => { aQ.reload(); rQ.reload(); }} />
@@ -240,11 +242,12 @@ export default function AssignmentPage() {
   );
 }
 
-function DetailsPanel({ assignment, onSaved }) {
-  const [v, setV] = useState({ title: assignment.title, due: toLocalInput(assignment.due_at), instructions: assignment.instructions_md });
+function DetailsPanel({ assignment, onSaved, canRun = false }) {
+  const [v, setV] = useState({ title: assignment.title, due: toLocalInput(assignment.due_at), instructions: assignment.instructions_md, run: assignment.allow_code_run === true });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState({ kind: '', text: '' });
-  const dirty = v.title !== assignment.title || v.due !== toLocalInput(assignment.due_at) || v.instructions !== assignment.instructions_md;
+  const runChanged = canRun && v.run !== (assignment.allow_code_run === true);
+  const dirty = v.title !== assignment.title || v.due !== toLocalInput(assignment.due_at) || v.instructions !== assignment.instructions_md || runChanged;
 
   async function save(e) {
     e.preventDefault();
@@ -252,6 +255,7 @@ function DetailsPanel({ assignment, onSaved }) {
     setBusy(true);
     const { error } = await updateAssignment(assignment.id, {
       title: v.title.trim(), due_at: fromLocalInput(v.due), instructions_md: v.instructions,
+      ...(runChanged ? { allow_code_run: v.run } : {}),
     });
     setBusy(false);
     if (error) return setNote({ kind: 'error', text: errors.generic });
@@ -267,6 +271,11 @@ function DetailsPanel({ assignment, onSaved }) {
         <TextField label={t.dueLabel} type="datetime-local" value={v.due} dir="ltr" onChange={(e) => setV({ ...v, due: e.target.value })} />
       </div>
       <MarkdownField previewFirst variant="compact" autoGrow maxRows={16} label={t.instructions} rows={2} value={v.instructions} onChange={(e) => setV({ ...v, instructions: e.target.value })} />
+      {canRun && (
+        <label className={styles.runCheck} title={cr.allowNote}>
+          <input type="checkbox" checked={v.run} onChange={(e) => setV({ ...v, run: e.target.checked })} />{cr.allow}
+        </label>
+      )}
       {note.text && <Notice tone={note.kind === 'error' ? 'error' : 'success'} autoHideMs={6000}>{note.text}</Notice>}
       <div className={styles.actionsRow}>
         <Button type="submit" variant="secondary" loading={busy} disabled={!dirty}>{t.saveDetails}</Button>

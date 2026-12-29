@@ -45,17 +45,19 @@ export function makeDb() {
     // --- new assignment model (demo of the approved kinds); legacy ones above stay kind-less ---
     { ...asg('a6', 'תרגול מונחה — חדו״א, 10 תרגילים', 'published', null, 'c1', 12), kind: 'guided', response_mode: 'progress_only', submission_required: false, hints_enabled: true, hints_staged: true, answer_visibility: 'after_solved', solution_visibility: 'after_solved', tracking_level: 'progress', allow_late_submission: true },
     { ...asg('a7', 'הגשה במדעי המחשב — מערכים', 'published', 5, 'c2', 5), programming_language: 'csharp', kind: 'submission', response_mode: 'full_solution', submission_required: true, hints_enabled: true, hints_staged: true, answer_visibility: 'after_submission', solution_visibility: 'after_submission', tracking_level: 'full', allow_late_submission: true },
-    { ...asg('a8', 'תרגול חופשי לפני המבחן', 'published', null, 'c1', 12), kind: 'free', response_mode: 'progress_only', submission_required: false, hints_enabled: true, hints_staged: false, answer_visibility: 'open', solution_visibility: 'open', tracking_level: 'minimal', allow_late_submission: true }];
+    { ...asg('a8', 'תרגול חופשי לפני המבחן', 'published', null, 'c1', 12), kind: 'free', response_mode: 'progress_only', submission_required: false, hints_enabled: true, hints_staged: false, answer_visibility: 'open', solution_visibility: 'open', tracking_level: 'minimal', allow_late_submission: true },
+    // M20: an assignment where the teacher allowed running Java (CheerpJ, in the browser)
+    { ...asg('a9', 'Java: קלט, תנאים ולולאות (עם הרצה)', 'published', 4, 'c2', 3), kind: 'submission', response_mode: 'full_solution', submission_required: true, hints_enabled: true, hints_staged: true, answer_visibility: 'after_submission', solution_visibility: 'after_submission', tracking_level: 'full', allow_late_submission: true, allow_code_run: true }];
   const assignment_students = [
     ...students.slice(0, 30).map((s) => ({ assignment_id: 'a1', student_id: s.id })),
     ...students.slice(42, 47).map((s) => ({ assignment_id: 'a2', student_id: s.id })),
     { assignment_id: 'a5', student_id: 's1' }, { assignment_id: 'a6', student_id: 's1' }, { assignment_id: 'a7', student_id: 's1' }, { assignment_id: 'a8', student_id: 's1' },
-    ...[2, 3, 4, 5, 6, 7, 8].map((i) => ({ assignment_id: 'a6', student_id: `s${i}` })), ...[2, 3, 4, 5].map((i) => ({ assignment_id: 'a7', student_id: `s${i}` })), ...[2, 3, 4].map((i) => ({ assignment_id: 'a8', student_id: `s${i}` })), { assignment_id: 'a4', student_id: 's1' }, { assignment_id: 'a2', student_id: 's1' },
+    ...[2, 3, 4, 5, 6, 7, 8].map((i) => ({ assignment_id: 'a6', student_id: `s${i}` })), ...[2, 3, 4, 5].map((i) => ({ assignment_id: 'a7', student_id: `s${i}` })), ...[2, 3, 4].map((i) => ({ assignment_id: 'a8', student_id: `s${i}` })), { assignment_id: 'a4', student_id: 's1' }, { assignment_id: 'a2', student_id: 's1' }, { assignment_id: 'a9', student_id: 's1' },
     { assignment_id: 'a1', student_id: 's48' }, { assignment_id: 'a1', student_id: 's50' }, { assignment_id: 'a2', student_id: 's50' },
     ...students.slice(1, 30).map((s) => ({ assignment_id: 'a5', student_id: s.id })),
   ];
   // class page (14.12): which assignments belong to which class, and who of the class submitted (teacher view)
-  const assignment_classes = [['a1', 'k1'], ['a5', 'k1'], ['a6', 'k1'], ['a4', 'k1'], ['a2', 'k3'], ['a7', 'k3']].map(([assignment_id, class_id]) => ({ assignment_id, class_id, created_at: NOW }));
+  const assignment_classes = [['a1', 'k1'], ['a5', 'k1'], ['a6', 'k1'], ['a4', 'k1'], ['a2', 'k3'], ['a7', 'k3'], ['a9', 'k3']].map(([assignment_id, class_id]) => ({ assignment_id, class_id, created_at: NOW }));
   const teacherSubmitted = new Set([...students.slice(0, 18).map((s) => `a1:${s.id}`), ...students.slice(1, 9).map((s) => `a5:${s.id}`), ...students.slice(42, 44).map((s) => `a7:${s.id}`), 'a7:s3', 'a7:s5']);
 
   // ---- what the made-up student (s1) sees: questions, her answers and the teacher's released feedback
@@ -73,8 +75,16 @@ export function makeDb() {
     'כתבו פעולה שמקבלת מערך של מספרים שלמים (לא ריק) ומחזירה את האיבר הגדול ביותר בו.',
     'כתבו פעולה שמקבלת מערך והופכת את סדר האיברים בו **באותו מערך**, בלי מערך עזר.\n\nלדוגמה, אחרי הקריאה לפעולה המערך הבא יכיל את האיברים 4, 3, 2, 1:\n\n```csharp\nint[] a = { 1, 2, 3, 4 };\nReverse(a);\n```\n\nשאלה למחשבה: כמה החלפות צריך לבצע במערך שאורכו אי־זוגי?',
   ];
+  const A9_STARTERS = [
+    'import java.util.Scanner;\n\npublic class Main\n{\n    public static void main(String[] args)\n    {\n        Scanner in = new Scanner(System.in);\n        int a = in.nextInt();\n        int b = in.nextInt();\n        // your code here\n    }\n}\n',
+    'public class Main\n{\n    public static void main(String[] args)\n    {\n        for (int i = 1; i <= 10; i++)\n        {\n            // your code here\n        }\n    }\n}\n',
+    'import java.util.Scanner;\n\npublic class Main\n{\n    public static void main(String[] args)\n    {\n        Scanner in = new Scanner(System.in);\n        int grade = in.nextInt();\n        // your code here\n    }\n}\n',
+  ];
+  const A9_QUESTIONS = mkNew('a9', 3, { type: 'code', titles: ['הגדול מבין שני מספרים', 'לוח הכפל של 7', 'ציון במילים'],
+    bodies: ['קלטו שני מספרים שלמים והדפיסו את הגדול מביניהם.\n\nבתיבת הקלט אפשר לכתוב למשל `5 9`.', 'הדפיסו את 10 המכפלות הראשונות של 7, כל אחת בשורה נפרדת.', 'קלטו ציון (0 עד 100) והדפיסו: 90 ומעלה "excellent", 70 עד 89 "good", 55 עד 69 "pass", ומתחת ל־55 "fail".'] })
+    .map((q, i) => ({ ...q, starter_code: A9_STARTERS[i] }));
   const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5),
-    ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'], bodies: A7_BODIES }), ...mkNew('a8', 6)];
+    ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'], bodies: A7_BODIES }), ...mkNew('a8', 6), ...A9_QUESTIONS];
   // multi-part question (M8): a6q3 holds only the shared stem; each part is its own row (parent_id), with its own hints and answers
   const PARTS = [
     { label: null, points: 10, body_md: 'מצאו את נקודות הקיצון של הפונקציה וקבעו את סוגן.' },

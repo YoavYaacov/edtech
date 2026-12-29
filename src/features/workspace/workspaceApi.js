@@ -29,13 +29,15 @@ export async function fetchMyAssignments() {
 // keeps the live app working unchanged: an "undefined column" error (42703) falls back to the old column list.
 const A_OLD = 'id, title, instructions_md, status, due_at, course_id, course:courses(title, code, programming_language)';
 const A_NEW = `${A_OLD}, kind, response_mode, submission_required, hints_enabled, hints_staged, answer_visibility, answer_reveal_at, solution_visibility, solution_reveal_at, tracking_level, allow_late_submission`;
+const A_RUN = `${A_NEW}, allow_code_run`; // M20: the teacher's "allow running Java" switch
 const Q_OLD = 'id, position, title, body_md, question_type, programming_language, starter_code, hint_count, has_solution, hint_policy, solution_policy';
 const Q_NEW = `${Q_OLD}, has_final_answer`;
 const Q_PARTS = `${Q_NEW}, parent_id, part_label, points`; // M8
 const missingColumn = (e) => e && (e.code === '42703' || /column .* does not exist/i.test(e.message ?? ''));
 
 export async function fetchWorkspace(assignmentId) {
-  let a = await supabase.from('assignments').select(A_NEW).eq('id', assignmentId).maybeSingle();
+  let a = await supabase.from('assignments').select(A_RUN).eq('id', assignmentId).maybeSingle();
+  if (missingColumn(a.error)) a = await supabase.from('assignments').select(A_NEW).eq('id', assignmentId).maybeSingle();
   if (missingColumn(a.error)) a = await supabase.from('assignments').select(A_OLD).eq('id', assignmentId).maybeSingle();
   if (a.error || !a.data) return { data: null, error: a.error };
   const qs = (cols) => supabase.from('assignment_questions').select(cols).eq('assignment_id', assignmentId).order('position', { ascending: true });
