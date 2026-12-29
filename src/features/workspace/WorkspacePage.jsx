@@ -9,6 +9,7 @@ import Badge from '../../components/ui/Badge';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import CodeEditor from '../../components/code/CodeEditor';
+import { findCodeIssues } from '../../components/code/codeChecks';
 import Markdown from '../../components/markdown/Markdown';
 import { AssignmentQuestionImages, AssignmentSolutionImages } from '../../components/media/QuestionImages';
 import MarkdownField from '../../components/markdown/MarkdownField';
@@ -154,6 +155,31 @@ function WorkspaceView({ data }) {
 
   const patchAnswer = (id, patch) => setAnswers((m) => ({ ...m, [id]: { ...(m[id] ?? {}), ...patch } }));
 
+  // Gentle code check before submitting (codeChecks.js): lists places that may need a fix (unclosed brackets, a
+  // probably missing ";"), each one takes the student to that line. It never blocks: "submit anyway" goes on.
+  const [codeCheck, setCodeCheck] = useState(null);   // { items: [{ unit, line, kind, ch, text }], next }
+  const [codeMarks, setCodeMarks] = useState({});     // unit id → the issues shown in its editor, until it is edited
+  const [codeFocus, setCodeFocus] = useState(null);   // { id, line, n }
+  const issueText = (it) => (it.kind === 'semicolon' ? t.codeIssue.semicolon : t.codeIssue[it.kind](it.ch));
+  function withCodeCheck(next) {
+    const items = [];
+    for (const u of questions) {
+      if (u.question_type !== 'code' || answers[u.id]?.status === 'submitted' || !isQuestionAnswered(u, answers[u.id])) continue;
+      for (const it of findCodeIssues(answers[u.id]?.content)) items.push({ unit: u, ...it, text: issueText(it) });
+    }
+    if (!items.length) return next();
+    const marks = {};
+    for (const it of items) (marks[it.unit.id] ??= []).push({ line: it.line, ch: it.ch, text: it.text });
+    setCodeMarks(marks);
+    setCodeCheck({ items: items.slice(0, 8), next });
+  }
+  function showIssue(it) {
+    setCodeCheck(null);
+    // no scroll-to-top here: the editor scrolls the flagged line into view itself
+    go(it.unit.number - 1, { part: it.unit.parentRow ? it.unit.partIndex : null });
+    setCodeFocus((f) => ({ id: it.unit.id, line: it.line, n: (f?.n ?? 0) + 1 }));
+  }
+
   // Round 6, section B: submission is one assignment-level action, not one
   // per question — writing/autosave (below, per question) is unchanged.
   // "Ready to submit" = a draft (never-submitted, or reset to draft by a
@@ -180,9 +206,10 @@ function WorkspaceView({ data }) {
   // Every answered question is submitted first (submit_answer → answer_submissions), and only then the assignment.
   // Without that step the teacher's review queue and feedback (both built on answer_submissions) never saw a
   // "submission" assignment: submit_assignment only stamps submitted_at and then locks the questions.
-  async function doSubmitMine(confirmPartial) {
+  async function doSubmitMine(confirmPartial, checked = false) {
     setSubmitFlash('');
     if (unmarked.length) return setSubmitFlash(needMarksText);
+    if (!checked) return withCodeCheck(() => doSubmitMine(confirmPartial, true));
     for (const q of questions) await flushRefs.current[q.id]?.();
     const isDone = (q) => answers[q.id]?.status === 'submitted' || isQuestionAnswered(q, answers[q.id]);
     const answered = questions.filter(isDone).length;
@@ -207,7 +234,7 @@ function WorkspaceView({ data }) {
 
   function askSubmitAssignment() {
     setSubmitFlash('');
-    setSubmitState({ confirming: true, ids: submittableIds, count: submittableIds.length });
+    withCodeCheck(() => setSubmitState({ confirming: true, ids: submittableIds, count: submittableIds.length }));
   }
 
   async function confirmSubmitAssignment() {
@@ -303,7 +330,8 @@ function WorkspaceView({ data }) {
             </section>
 
             {answerBox ? <AnswerEditor key={aq.id} aq={aq} course={assignment.course} answer={answers[aq.id]} closed={closed} review={reviews[aq.id]}
-              onChange={(content) => patchAnswer(aq.id, { content })}
+              onChange={(content) => { patchAnswer(aq.id, { content }); if (codeMarks[aq.id]) setCodeMarks((m) => { const c = { ...m }; delete c[aq.id]; return c; }); }}
+              issues={codeMarks[aq.id] ?? null} focus={codeFocus?.id === aq.id ? codeFocus : null}
               onSaved={(content) => patchAnswer(aq.id, { serverContent: content, exists: true })}
               registerFlush={(f) => { flushRefs.current[aq.id] = f; }} /> : <p className={styles.muted}>{t.progressOnlyHint}</p>}
 
@@ -404,7 +432,26 @@ function WorkspaceView({ data }) {
       )}
       {partial && (
         <ConfirmDialog open title={t.submitMine} body={t.submitPartialBody(partial.answered, partial.total)} confirmLabel={t.submitMine}
-          onConfirm={() => { setPartial(null); doSubmitMine(true); }} onCancel={() => setPartial(null)} />
+          onConfirm={() => { setPartial(null); doSubmitMine(true, true); }} onCancel={() => setPartial(null)} />
+      )}
+
+      {codeCheck && (
+        <ConfirmDialog open title={t.codeCheckTitle} body={t.codeCheckBody} confirmLabel={t.codeCheckSubmit} cancelLabel={t.codeCheckFix}
+          onConfirm={() => { const next = codeCheck.next; setCodeCheck(null); next(); }} onCancel={() => setCodeCheck(null)}>
+          <ul className={styles.codeIssues}>
+            {codeCheck.items.map((it, k) => (
+              <li key={k}>
+                <button type="button" className={styles.codeIssue} onClick={() => showIssue(it)}>
+                  <span className={styles.codeIssueChip} dir="ltr" aria-hidden="true">{it.ch} ?</span>
+                  <span className={styles.codeIssueText}>
+                    <span className={styles.codeIssueWhere}>{t.codeCheckWhere(unitLabel(it.unit), it.line)}</span>
+                    <span>{it.text}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </ConfirmDialog>
       )}
 
       {submitState?.confirming && (
@@ -441,7 +488,7 @@ function PartTabs({ parts, current, stateOf, onPick }) {
   );
 }
 
-export function AnswerEditor({ aq, course, answer, closed, review, onChange, onSaved, registerFlush }) {
+export function AnswerEditor({ aq, course, answer, closed, review, onChange, onSaved, registerFlush, issues = null, focus = null }) {
   const submitted = answer?.status === 'submitted';
   const readOnly = submitted || closed;
   const isCode = aq.question_type === 'code';
@@ -495,7 +542,7 @@ export function AnswerEditor({ aq, course, answer, closed, review, onChange, onS
       <div onPasteCapture={onActivityPaste}>
         {isCode ? (
           <CodeEditor value={value} onChange={change} readOnly={readOnly} minHeight="260px"
-            language={aq.programming_language || 'java'} label={t.yourAnswer} />
+            language={aq.programming_language || 'java'} label={t.yourAnswer} issues={readOnly ? null : issues} focus={focus} />
         ) : (
           readOnly ? (
             <AnswerView value={value} />
