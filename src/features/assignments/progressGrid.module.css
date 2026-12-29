@@ -1,18 +1,18 @@
 /* Teacher progress grid (29.12): equal rows, the name in its own row, a pastel chip per question. */
-/* Colour-vision-safe palette (Yoav 29.12: red vs green is hard for him). Hues sit on the blue-yellow axis and
-   differ in lightness, checked with a deuteranopia/protanopia simulation (every pair stays clearly apart):
-   done = blue, in progress = light yellow, wants to ask = orange, gave up = dusty rose (darker), not started = grey dashed.
-   Help escalates by lightness too: hints light yellow -> final answer orange -> full solution dusty rose. Icons carry the meaning as well. */
+/* Palette (Yoav 29.12): soft pastel; submitted is green. He finds red vs green hard, so the two are kept apart by
+   lightness too (light green vs deeper rose), checked in a deuteranopia/protanopia simulation, and every state has its own icon.
+   done = green, in progress = light yellow, wants to ask = peach, gave up = rose (deeper), not started = grey dashed.
+   Help escalates warmer and deeper: hints yellow -> final answer peach -> full solution rose. */
 .wrap {
-  --c-done-bg: #A9D3F5; --c-done-bd: #6FAFE3; --c-done-fg: #134A75;
-  --c-work-bg: #FBEFB2; --c-work-bd: #E3C94F; --c-work-fg: #5E4A00;
-  --c-ask-bg: #F2A25A;  --c-ask-bd: #D9853A;  --c-ask-fg: #4A2200;
-  --c-gave-bg: #D9809E; --c-gave-bd: #B85C7D; --c-gave-fg: #3F0B20;
+  --c-done-bg: #D6F2E0; --c-done-bd: #8FD0A9; --c-done-fg: #1F6B43;
+  --c-work-bg: #FFF3C4; --c-work-bd: #EBD27A; --c-work-fg: #6B5300;
+  --c-ask-bg: #FDC79C;  --c-ask-bd: #E9A26A;  --c-ask-fg: #7A3B0C;
+  --c-gave-bg: #E8A3B8; --c-gave-bd: #CF7F99; --c-gave-fg: #6B1D38;
 }
 :global(:root[data-theme='dark']) .wrap {
-  --c-done-bg: #1F4E73; --c-done-bd: #3E7DB0; --c-done-fg: #D3E9FC;
-  --c-work-bg: #4D4416; --c-work-bd: #8A7A2A; --c-work-fg: #F8E9A6;
-  --c-ask-bg: #6B3F14;  --c-ask-bd: #A8682C;  --c-ask-fg: #FFD3A8;
+  --c-done-bg: #1E4A33; --c-done-bd: #3D8A61; --c-done-fg: #C9F0D8;
+  --c-work-bg: #4A4218; --c-work-bd: #8A7A2A; --c-work-fg: #F8E9A6;
+  --c-ask-bg: #5E3A1A;  --c-ask-bd: #A8682C;  --c-ask-fg: #FFD3A8;
   --c-gave-bg: #6A2840; --c-gave-bd: #A5506F; --c-gave-fg: #F7C3D6;
 }
 /* min-width: 0 keeps the wide table from stretching the page: only the grid scrolls sideways, inside its card */
