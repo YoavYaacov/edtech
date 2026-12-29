@@ -6,6 +6,7 @@ import { csharp } from '@codemirror/legacy-modes/mode/clike';
 import { EditorView } from '@codemirror/view';
 import { blockColors } from './blockColors';
 import { issueMarks } from './issueMarks';
+import { smartIndent } from './smartIndent';
 import styles from './CodeEditor.module.css';
 
 // Code is always LTR. 4-space indentation, no auto-formatter
@@ -24,13 +25,14 @@ const theme = EditorView.theme({
 });
 
 const languageExtensions = { java: [java()], csharp: [StreamLanguage.define(csharp)] };
+const indentRules = smartIndent(4);
 
 // issues: places to point at ([{ line, ch, text }], from codeChecks.js); focus: { line, n } moves the cursor to the end of
 // that line and scrolls it into view (n changes on every request, so the same line can be asked for twice).
 export default function CodeEditor({ value, onChange, language = 'java', readOnly = false, minHeight = '180px', label, issues = null, focus = null }) {
   const cm = useRef(null);
   const marks = useMemo(() => (issues?.length ? issueMarks(issues) : []), [issues]);
-  const extensions = [theme, indentUnit.of('    '), EditorView.lineWrapping, blockColors(), marks, ...(languageExtensions[language] ?? [])];
+  const extensions = [theme, indentUnit.of('    '), EditorView.lineWrapping, blockColors(), indentRules, marks, ...(languageExtensions[language] ?? [])];
   useEffect(() => {
     if (!focus?.line) return undefined;
     const timer = setTimeout(() => {
