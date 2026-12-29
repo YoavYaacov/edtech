@@ -33,8 +33,8 @@ describe('progress model', () => {
   });
 });
 
-const mount = (assignment, extra = {}) => { st.data = { answers: [], reveals: [], reports: [], submittedAnswerIds: [], ...extra }; st.error = null;
-  return render(<MemoryRouter><ProgressPanel questions={Q} students={S} assignmentId="a1" assignment={assignment} /></MemoryRouter>); };
+const mount = (assignment, extra = {}, submittedAt = {}) => { st.data = { answers: [], reveals: [], reports: [], submittedAnswerIds: [], ...extra }; st.error = null;
+  return render(<MemoryRouter><ProgressPanel questions={Q} students={S} assignmentId="a1" assignment={assignment} submittedAt={submittedAt} /></MemoryRouter>); };
 afterEach(cleanup);
 
 describe('ProgressPanel render matrix', () => {
@@ -76,5 +76,47 @@ describe('long lists', () => {
     render(<MemoryRouter><ProgressPanel questions={many} students={S} assignmentId="a1" assignment={A({ kind: 'guided', tracking_level: 'progress', response_mode: 'progress_only' })} /></MemoryRouter>);
     await waitFor(() => expect(screen.getByText('שאלות שתלמידים רוצים לשאול אותי')).toBeTruthy());
     expect(screen.getByText(/ועוד 4 שאלות/)).toBeTruthy();
+  });
+});
+
+describe('progress grid (29.12)', () => {
+  const W = A({ kind: 'submission', tracking_level: 'full', response_mode: 'full_solution' });
+  const rvl = (aq, s, kind) => ({ assignment_question_id: aq, student_id: s, kind });
+  it('one row per student, name in its own row header, a chip per question with the details in its name', async () => {
+    mount(W, {
+      answers: [{ id: 'x1', assignment_question_id: 'q1', student_id: 's1', status: 'draft' }, { id: 'x2', assignment_question_id: 'q2', student_id: 's1', status: 'submitted' }],
+      reveals: [rvl('q1', 's1', 'hint'), rvl('q1', 's1', 'hint'), rvl('q1', 's1', 'answer'), rvl('q1', 's1', 'solution')],
+      submittedAnswerIds: ['x2'],
+    });
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(1 + S.length);
+    expect(screen.getByRole('rowheader', { name: /דנה/ })).toBeTruthy();
+    const chip = screen.getByRole('img', { name: /דנה · שאלה 1: התחיל לכתוב · רמזים 2\/2 · ראה תשובה סופית · ראה פתרון/ });
+    expect(chip.textContent).toContain('2'); // the hint count badge
+    // a submitted answer opens the review screen
+    // (no per-question "submitted": an answered question without a mark just says it was answered)
+    expect(screen.getByRole('button', { name: /בדיקת ההגשה: דנה · שאלה 2: ענה/ })).toBeTruthy();
+    expect(screen.queryByText(/הוגש\b/)).toBeNull();
+    // untouched cells still say so in their name
+    expect(screen.getByRole('img', { name: 'רון · שאלה 3: לא התחיל' })).toBeTruthy();
+  });
+  it('the chip shows the student\'s own mark; the summary counts "solved" marks and says once whether the assignment was submitted', async () => {
+    mount(W, { answers: [{ id: 'x2', assignment_question_id: 'q2', student_id: 's1', status: 'submitted' }],
+      reports: [R('q2', 's1', 'solved'), R('q1', 's1', 'struggling')] }, { s1: '2026-12-29T10:00:00Z' });
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    expect(screen.getByRole('img', { name: 'דנה · שאלה 2: פתר' }).getAttribute('data-state')).toBe('solved');
+    expect(screen.getByRole('img', { name: 'דנה · שאלה 1: רוצה לשאול' }).getAttribute('data-state')).toBe('struggling');
+    expect(screen.getAllByText('1/3')).toHaveLength(1);
+    expect(screen.getAllByText('0/3')).toHaveLength(2);
+    const sent = document.querySelectorAll('td [data-sent="yes"]');
+    expect(sent).toHaveLength(1);
+    expect(document.querySelectorAll('td [data-sent="no"]')).toHaveLength(2);
+  });
+  it('progress only: the chip shows the student\'s own report', async () => {
+    mount(A({ kind: 'guided', tracking_level: 'progress', response_mode: 'progress_only' }), { reports: [R('q2', 's2', 'gave_up')] });
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    const chip = screen.getByRole('img', { name: 'רון · שאלה 2: ויתר' });
+    expect(chip.getAttribute('data-state')).toBe('gave_up');
   });
 });

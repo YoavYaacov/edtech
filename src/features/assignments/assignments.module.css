@@ -141,7 +141,7 @@
 .diffNums { display: block; font-size: var(--fs-xs); opacity: 0.85; }
 [data-report='solved'] { color: #1f7a45; }
 [data-report='struggling'] { color: #9a6410; }
-[data-report='gave_up'] { color: #5d49b0; }
+[data-report='gave_up'] { color: var(--rose-700); }
 
 /* Batch 18: collapsible panel (the recipients roster). The summary is the panel's
    own heading row, with the chosen count, so the panel reads the same open or shut. */

@@ -56,7 +56,7 @@ export function makeDb() {
   ];
   // class page (14.12): which assignments belong to which class, and who of the class submitted (teacher view)
   const assignment_classes = [['a1', 'k1'], ['a5', 'k1'], ['a6', 'k1'], ['a4', 'k1'], ['a2', 'k3'], ['a7', 'k3']].map(([assignment_id, class_id]) => ({ assignment_id, class_id, created_at: NOW }));
-  const teacherSubmitted = new Set([...students.slice(0, 18).map((s) => `a1:${s.id}`), ...students.slice(1, 9).map((s) => `a5:${s.id}`), ...students.slice(42, 44).map((s) => `a7:${s.id}`)]);
+  const teacherSubmitted = new Set([...students.slice(0, 18).map((s) => `a1:${s.id}`), ...students.slice(1, 9).map((s) => `a5:${s.id}`), ...students.slice(42, 44).map((s) => `a7:${s.id}`), 'a7:s3', 'a7:s5']);
 
   // ---- what the made-up student (s1) sees: questions, her answers and the teacher's released feedback
   course_enrollments.push({ course_id: 'c2', student_id: 's1', created_at: NOW, programming_language: null }); // enrolled, but in no class
@@ -88,7 +88,11 @@ export function makeDb() {
   const isStem = (q) => q.id === 'a6q3';
   // class-wide self-reports for the teacher view: questions 4 and 7 are clearly harder; some students tried fewer
   const demoProgress = () => {
-    const out = [{ aq: 'a6q1', student_id: 's1', state: 'solved' }, { aq: 'a6q2', student_id: 's1', state: 'struggling' }];
+    const out = [{ aq: 'a6q1', student_id: 's1', state: 'solved' }, { aq: 'a6q2', student_id: 's1', state: 'struggling' },
+      { aq: 'a7q1', student_id: 's3', state: 'struggling' }, { aq: 'a7q3', student_id: 's4', state: 'gave_up' },
+      // a7 marks: s3 and s5 submitted the whole assignment (every question marked), s2 and s4 are still working
+      ...[['s2', 1, 'solved'], ['s2', 2, 'solved'], ['s3', 2, 'solved'], ['s3', 3, 'solved'], ['s4', 1, 'solved'], ['s4', 2, 'solved'],
+        ['s5', 1, 'solved'], ['s5', 2, 'struggling'], ['s5', 3, 'solved']].map(([student_id, q, state]) => ({ aq: `a7q${q}`, student_id, state }))];
     for (let st = 2; st <= 8; st++) for (let q = 1; q <= 10; q++) {
       if ((st * 3 + q) % 5 === 0) continue;                                  // not tried
       const hard = q === 4 || q === 7;
@@ -112,7 +116,15 @@ export function makeDb() {
   const PEER = { a1q1: ['a_n = 3 + 4(n−1) = 4n − 1', 'a_n = 4n + 3', 'd = 4, a_1 = 3 → a_n = 4n − 1'], a1q2: ['S = 820', 'S_20 = 20(3 + 79)/2 = 820', 'S = 10 · 82 = 802'] };
   const peerAnswers = ['s2', 's3', 's4'].flatMap((st, i) => Object.keys(PEER).map((aq) => ({ id: `an-${aq}-${st}`, assignment_question_id: aq,
     student_id: st, content: PEER[aq][i], status: 'submitted', draft_saved_at: day(-1), submitted_at: day(-1), created_at: NOW })));
-  const peerSubmissions = peerAnswers.map((x) => ({ id: `sub-${x.id}`, answer_id: x.id, attempt_number: 1, content: x.content, submitted_at: x.submitted_at, feedback: null }));
+  // the C# submission (a7): questions 1-2 are submitted by s2-s5 (demoAiSignals); question 3 adds work in progress,
+  // and the reveals below add hints / final answer / solution, so the teacher's progress grid shows every kind of chip (29.12)
+  const A7 = { s2: [null, null, 'draft'], s4: [null, null, 'draft'], s3: [null, null, 'submitted'], s5: [null, null, 'submitted'] };
+  Object.entries(A7).forEach(([st, row]) => row.forEach((status, i) => { if (status) peerAnswers.push({ id: `an-a7q${i + 1}-${st}`, assignment_question_id: `a7q${i + 1}`,
+    student_id: st, content: i === 2 ? 'static void Reverse(int[] a) {\n  for (int i = 0; i < a.Length / 2; i++) {\n    int t = a[i]; a[i] = a[a.Length - 1 - i]; a[a.Length - 1 - i] = t;\n  }\n}' : 'static int Sum(int[] a) {\n  int s = 0;\n  foreach (int x in a) s += x;\n  return s;\n}', status, draft_saved_at: day(-1), submitted_at: status === 'submitted' ? day(-1) : null, created_at: NOW }); }));
+  const rv7 = (q, st, kind, level = null) => ({ assignment_question_id: `a7q${q}`, student_id: st, kind, level, revealed_at: day(-1) });
+  const peerReveals = [rv7(2, 's2', 'hint', 1), rv7(2, 's2', 'hint', 2), rv7(2, 's2', 'answer'), rv7(1, 's3', 'hint', 1),
+    rv7(2, 's4', 'solution'), rv7(3, 's2', 'hint', 1), rv7(3, 's4', 'hint', 1), rv7(3, 's4', 'hint', 2), rv7(3, 's4', 'answer'), rv7(3, 's4', 'solution')];
+  const peerSubmissions = peerAnswers.filter((x) => x.status === 'submitted').map((x) => ({ id: `sub-${x.id}`, answer_id: x.id, attempt_number: 1, content: x.content, submitted_at: x.submitted_at, feedback: null }));
   // M15 work-process counters (teacher's review screen). a1q2 looks like one ready answer pasted in a few minutes.
   const minsBefore = (iso, m) => new Date(Date.parse(iso) - m * 60000).toISOString();
   const activity = [
@@ -164,7 +176,7 @@ export function makeDb() {
     topic_study_status: [...topic_study_status, ...topics.filter((t) => t.parent_id && t.course_id === 'c1').slice(0, 4)
       .map((t, j) => ({ class_id: 'kp48', course_id: 'c1', topic_id: t.id, status: j < 2 ? 'learned' : j === 2 ? 'learning' : 'not_learned' }))],
     assignments, assignment_students, assignment_classes: [...assignment_classes, { assignment_id: 'a1', class_id: 'kp48', created_at: NOW }], teacherSubmitted, lessons, lesson_versions,
-    assignment_questions, answers, answer_submissions, peerAnswers, peerSubmissions, activity, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml },
+    assignment_questions, answers, answer_submissions, peerAnswers, peerSubmissions, peerReveals, activity, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml },
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
     // C5: the demo student's unread "new post on the board" notification (for the first post of יא׳ 1)
     boardNotes: [{ id: 'bn1', post_id: posts[0]?.id, class_id: 'k1', class_title: 'יא׳ 1', course_id: 'c1',

@@ -1,0 +1,112 @@
+/* Teacher progress grid (29.12): equal rows, the name in its own row, a pastel chip per question. */
+/* Palette (Yoav 29.12): soft pastel; submitted is green. He finds red vs green hard, so the two are kept apart by
+   lightness too (light green vs deeper rose), checked in a deuteranopia/protanopia simulation, and every state has its own icon.
+   done = green, in progress = light yellow, wants to ask = peach, gave up = rose (deeper), not started = grey dashed.
+   Help escalates warmer and deeper: hints yellow -> final answer peach -> full solution rose. */
+.wrap {
+  --c-done-bg: #D6F2E0; --c-done-bd: #8FD0A9; --c-done-fg: #1F6B43;
+  --c-work-bg: #FFF3C4; --c-work-bd: #EBD27A; --c-work-fg: #6B5300;
+  --c-ask-bg: #FDC79C;  --c-ask-bd: #E9A26A;  --c-ask-fg: #7A3B0C;
+  --c-gave-bg: #E8A3B8; --c-gave-bd: #CF7F99; --c-gave-fg: #6B1D38;
+}
+:global(:root[data-theme='dark']) .wrap {
+  --c-done-bg: #1E4A33; --c-done-bd: #3D8A61; --c-done-fg: #C9F0D8;
+  --c-work-bg: #4A4218; --c-work-bd: #8A7A2A; --c-work-fg: #F8E9A6;
+  --c-ask-bg: #5E3A1A;  --c-ask-bd: #A8682C;  --c-ask-fg: #FFD3A8;
+  --c-gave-bg: #6A2840; --c-gave-bd: #A5506F; --c-gave-fg: #F7C3D6;
+}
+/* min-width: 0 keeps the wide table from stretching the page: only the grid scrolls sideways, inside its card */
+.wrap { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; max-width: 100%; }
+
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px;
+  font-size: var(--fs-xs); color: var(--text-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { display: inline-grid; place-items: center; width: 24px; height: 18px; border-radius: 6px;
+  border: 1.5px dashed var(--border-strong, var(--border)); background: transparent; }
+
+/* width 0 + min-width 100%: the table never counts toward the page width; position: relative keeps the hidden screen-reader labels inside the scroll box */
+.scroll { position: relative; width: 0; min-width: 100%; max-width: 100%; overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); }
+.grid { border-collapse: separate; border-spacing: 0; width: 100%; }
+.grid th, .grid td { padding: 0; vertical-align: middle; }
+
+/* header */
+.grid thead th { height: 40px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); text-align: center;
+  border-bottom: 1px solid var(--border); background: var(--surface); }
+.grid thead .nameHead { text-align: start; padding-inline: var(--space-3); }
+.qNum { display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 6px; border-radius: 999px;
+  background: var(--lavender-50); color: var(--lavender-700); font-weight: 700; cursor: default; }
+.headIcon { display: inline-grid; place-items: center; color: var(--text-muted); cursor: default; }
+
+/* rows: one fixed height, soft stripes, the whole row lights up under the pointer */
+.grid tbody tr { --rowbg: var(--surface); }
+.grid tbody tr:nth-child(even) { --rowbg: color-mix(in srgb, var(--lavender-50) 55%, var(--surface)); }
+.grid tbody tr:hover { --rowbg: var(--lavender-50); }
+.grid tbody th, .grid tbody td { height: 52px; background: var(--rowbg); transition: background-color var(--dur-fast, 150ms) var(--ease, ease); }
+.grid tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+
+/* the name column stays in view while the questions scroll sideways */
+.name, .nameHead { position: sticky; inset-inline-start: 0; z-index: 1; }
+.name { text-align: start; font-weight: 600; font-size: var(--fs-sm); color: var(--text); padding-inline: var(--space-3) var(--space-2);
+  border-inline-end: 1px solid var(--border); }
+.nameHead { border-inline-end: 1px solid var(--border); }
+.nameInner { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nameText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+
+/* per-student summary: x/n with a two-colour bar (done, in progress) */
+.sum { padding-inline: var(--space-2) !important; width: 1%; }
+.sumInner { display: inline-flex; align-items: center; gap: 6px; cursor: default; }
+.bar { display: inline-flex; width: 44px; height: 6px; border-radius: 999px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); }
+.barDone { background: var(--c-done-bd); transition: width 400ms var(--ease, ease); }
+.barWork { background: var(--c-work-bd); transition: width 400ms var(--ease, ease); }
+.sumNum { font-size: var(--fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 26px; }
+
+/* colours follow meaning (Yoav 29.12): green = done, yellow = in progress, grey = not started;
+   the more help or trouble, the warmer: hints yellow → final answer orange → full solution red; wants to ask orange, gave up red. */
+/* question chips */
+.cell { padding: 6px 4px !important; text-align: center; }
+.chip {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; min-width: 56px; max-width: 132px; height: 38px; padding: 0 6px; border-radius: 11px;
+  border: 1.5px dashed var(--border); background: transparent; color: var(--text-muted);
+  font: inherit; cursor: pointer; transition: transform var(--dur-fast, 150ms) var(--ease, ease), box-shadow var(--dur-fast, 150ms) var(--ease, ease), background-color 250ms;
+  animation: chipIn 320ms var(--ease, ease) backwards; animation-delay: calc(var(--row, 0) * 30ms);
+}
+.chip.static { cursor: default; }
+.chip:hover { transform: translateY(-1px); box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 10%, transparent); }
+.chip:focus-visible { outline: 3px solid var(--lavender-200); outline-offset: 2px; }
+.empty { width: 8px; height: 2px; border-radius: 2px; background: var(--border); }
+
+.chip[data-state='draft'], .swatch[data-state='draft'] { border-style: solid; border-color: var(--c-work-bd); background: var(--c-work-bg); color: var(--c-work-fg); }
+.chip[data-state='answered'], .swatch[data-state='answered'],
+.chip[data-state='solved'], .swatch[data-state='solved'] { border-style: solid; border-color: var(--c-done-bd); background: var(--c-done-bg); color: var(--c-done-fg); }
+.chip[data-state='struggling'], .swatch[data-state='struggling'] { border-style: solid; border-color: var(--c-ask-bd); background: var(--c-ask-bg); color: var(--c-ask-fg); }
+.chip[data-state='gave_up'], .swatch[data-state='gave_up'] { border-style: solid; border-color: var(--c-gave-bd); background: var(--c-gave-bg); color: var(--c-gave-fg); }
+
+.badges { display: inline-flex; align-items: center; gap: 2px; }
+.badge { display: inline-flex; align-items: center; gap: 1px; height: 20px; min-width: 20px; padding: 0 4px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; line-height: 1; justify-content: center; font-variant-numeric: tabular-nums; }
+.badge[data-kind='hint'] { background: var(--c-work-bg); color: var(--c-work-fg); box-shadow: inset 0 0 0 1px var(--c-work-bd); }
+.badge[data-kind='final'] { background: var(--c-ask-bg); color: var(--c-ask-fg); box-shadow: inset 0 0 0 1px var(--c-ask-bd); }
+.badge[data-kind='solution'] { background: var(--c-gave-bg); color: var(--c-gave-fg); box-shadow: inset 0 0 0 1px var(--c-gave-bd); }
+.badge[data-report='solved'] { background: var(--c-done-bg); color: var(--c-done-fg); box-shadow: inset 0 0 0 1px var(--c-done-bd); }
+.badge[data-report='struggling'] { background: var(--c-ask-bg); color: var(--c-ask-fg); box-shadow: inset 0 0 0 1px var(--c-ask-bd); }
+.badge[data-report='gave_up'] { background: var(--c-gave-bg); color: var(--c-gave-fg); box-shadow: inset 0 0 0 1px var(--c-gave-bd); }
+/* inside a coloured chip a thin white ring separates the badge from the chip */
+.chip .badge { outline: 1.5px solid var(--surface); }
+
+@keyframes chipIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+:global(:root[data-motion='reduce']) .chip, :global(:root[data-motion='reduce']) .bar > span { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .chip, .bar > span { animation: none; transition: none; } }
+
+@media (max-width: 600px) {
+  .nameText { max-width: 92px; }
+  .name { padding-inline: var(--space-2) 6px; }
+  .bar { display: none; }
+  .chip { min-width: 48px; height: 36px; }
+}
+
+/* whole-assignment submission, once per student (29.12): a small round mark before the bar */
+.sentMark { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; }
+.sentMark[data-sent='yes'] { background: var(--c-done-bg); color: var(--c-done-fg); border: 1.5px solid var(--c-done-bd); }
+.sentMark[data-sent='no'] { border: 1.5px dashed var(--border); }
+.legend .sentMark { width: 18px; height: 18px; }
