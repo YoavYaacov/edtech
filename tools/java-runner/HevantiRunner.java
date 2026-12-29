@@ -17,7 +17,8 @@ import java.security.Permission;
 /**
  * Compiles and runs ONE student program inside CheerpJ (Java in the browser, no server).
  * Built by tools/java-runner/build.sh into public/java/hevanti-runner.jar. The web page calls:
- *   cheerpjRunMain("HevantiRunner", "/app/java/hevanti-runner.jar", source, input, outDir, mainClass, timeoutMs)
+ *   cheerpjRunMain("HevantiRunner", "/app/java/hevanti-runner.jar", sourceText, inputText, outDir, fileName, mainClass, timeoutMs)
+ * The code and the input come in as arguments (plain strings), so nothing depends on CheerpJ's JS-side file areas.
  * and reads outDir/result.txt: first line = status, the rest = what the student should see.
  * Statuses: OK, COMPILE_ERROR, RUNTIME_ERROR, TIMEOUT, NO_MAIN, NO_COMPILER, INTERNAL.
  * Nothing here touches the network; the student's code never leaves the device.
@@ -53,7 +54,7 @@ public class HevantiRunner {
         String outDir = args.length > 2 ? args[2] : "/files/hv";
         String result;
         try {
-            result = run(args[0], args[1], outDir, args[3], Long.parseLong(args[4]));
+            result = run(args[0], args[1], outDir, args[3], args[4], Long.parseLong(args[5]));
         } catch (Throwable t) {
             result = "INTERNAL\n" + t;
         }
@@ -67,14 +68,11 @@ public class HevantiRunner {
         }
     }
 
-    static String run(String source, String inputFile, String outDir, String mainClass, long timeoutMs) throws Exception {
+    static String run(String sourceText, String inputText, String outDir, String fileName, String mainClass, long timeoutMs) throws Exception {
         File classes = new File(outDir, "classes");
         classes.mkdirs();
-        // The page hands the files over in CheerpJ's read-only /str/ area; javac reads through NIO, which only sees
-        // the writable /files/ area, so the source is copied there first with plain java.io.
-        File src = new File(outDir, new File(source).getName());
-        byte[] code = readAll(new File(source));
-        try (FileOutputStream f = new FileOutputStream(src)) { f.write(code); }
+        File src = new File(outDir, fileName);
+        try (FileOutputStream f = new FileOutputStream(src)) { f.write(sourceText.getBytes(StandardCharsets.UTF_8)); }
 
         // 1. compile (javax.tools first, the old javac entry point as a fallback)
         StringWriter diag = new StringWriter();
@@ -83,7 +81,7 @@ public class HevantiRunner {
         if (!ok) return "COMPILE_ERROR\n" + diag.toString().replace(src.getParent() + File.separator, "");
 
         // 2. run with the prepared input, capped output and a time limit
-        byte[] input = readAll(new File(inputFile));
+        byte[] input = inputText.getBytes(StandardCharsets.UTF_8);
         CappedStream cap = new CappedStream();
         PrintStream out = new PrintStream(cap, true, "UTF-8");
         PrintStream oldOut = System.out, oldErr = System.err;
@@ -146,15 +144,6 @@ public class HevantiRunner {
             sb.append("\n[EXCEPTION]\n").append(studentTrace(failure[0]));
         }
         return sb.toString();
-    }
-
-    static byte[] readAll(File f) throws IOException {
-        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
-            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
-            return b.toByteArray();
-        }
     }
 
     static Boolean compile(String source, String classesDir, PrintWriter diag) {

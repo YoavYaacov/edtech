@@ -50,11 +50,10 @@ export function runJava(code, input = '', { onStage } = {}) {
     onStage?.('compile');
     seq += 1;
     const id = `${Date.now().toString(36)}${seq}`;
-    const dir = `/str/hv/${id}`;
-    window.cheerpOSAddStringFile(`${dir}/${prep.fileName}`, prep.source);
-    window.cheerpOSAddStringFile(`${dir}/input.txt`, input.endsWith('\n') || !input ? input : `${input}\n`);
     const out = `/files/hv/${id}`;
-    await window.cheerpjRunMain('HevantiRunner', RUNNER_JAR, `${dir}/${prep.fileName}`, `${dir}/input.txt`, out, prep.mainClass, String(RUN_TIMEOUT_MS));
+    const stdin = input.endsWith('\n') || !input ? input : `${input}\n`;
+    // the code and the input go in as plain arguments; the runner writes its result to /files/, read back below
+    await window.cheerpjRunMain('HevantiRunner', RUNNER_JAR, prep.source, stdin, out, prep.fileName, prep.mainClass, String(RUN_TIMEOUT_MS));
     let raw = '';
     try {
       raw = await (await window.cjFileBlob(`${out}/result.txt`)).text();
