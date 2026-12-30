@@ -81,7 +81,7 @@ export function makeDb() {
     'import java.util.Scanner;\n\npublic class Main\n{\n    public static void main(String[] args)\n    {\n        Scanner in = new Scanner(System.in);\n        int grade = in.nextInt();\n        // your code here\n    }\n}\n',
   ];
   const A9_QUESTIONS = mkNew('a9', 3, { type: 'code', titles: ['הגדול מבין שני מספרים', 'לוח הכפל של 7', 'ציון במילים'],
-    bodies: ['קלטו שני מספרים שלמים והדפיסו את הגדול מביניהם.\n\nבתיבת הקלט אפשר לכתוב למשל `5 9`.', 'הדפיסו את 10 המכפלות הראשונות של 7, כל אחת בשורה נפרדת.', 'קלטו ציון (0 עד 100) והדפיסו: 90 ומעלה "excellent", 70 עד 89 "good", 55 עד 69 "pass", ומתחת ל־55 "fail".'] })
+    bodies: ['קלטו שני מספרים שלמים והדפיסו את הגדול מביניהם.\n\nכשהתוכנית מחכה לקלט, כתבו מספר ולחצו Enter.', 'הדפיסו את 10 המכפלות הראשונות של 7, כל אחת בשורה נפרדת.', 'קלטו ציון (0 עד 100) והדפיסו: 90 ומעלה "excellent", 70 עד 89 "good", 55 עד 69 "pass", ומתחת ל־55 "fail".'] })
     .map((q, i) => ({ ...q, starter_code: A9_STARTERS[i] }));
   const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5),
     ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'], bodies: A7_BODIES }), ...mkNew('a8', 6), ...A9_QUESTIONS];

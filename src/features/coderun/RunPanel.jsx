@@ -94,6 +94,8 @@ export default function RunPanel({ code, start = startJava }) {
   // a result that finished at once (compile error) carries its text in output; a terminal run streamed it into lines
   const shown = lines.length ? lines : result?.output && status !== 'INTERNAL' ? [{ kind: 'out', text: result.output }] : [];
   const showScreen = running || shown.length > 0 || !!result?.exception;
+  // the time the computer worked (compile + run), never the time the program waited for the student's typing
+  const workMs = result?.compileMs != null ? result.compileMs + (result.runMs ?? 0) : result?.ms ?? 0;
 
   return (
     <div className={styles.panel}>
@@ -111,7 +113,7 @@ export default function RunPanel({ code, start = startJava }) {
               {running ? <span className={styles.dot} data-waiting={waiting || undefined} aria-hidden="true" /> : <Icon size={16} aria-hidden="true" />}
               {running ? (waiting ? t.waiting : t.runningNow) : t.status[status] ?? t.status.INTERNAL}
             </span>
-            {!running && result?.ms > 0 && <span className={styles.muted} title={result.compileMs ? `javac ${result.compileMs}ms · run ${result.runMs ?? 0}ms` : undefined}>{t.took((result.ms / 1000).toFixed(1))}</span>}
+            {!running && workMs > 0 && <span className={styles.muted} title={result.compileMs ? `javac ${result.compileMs}ms · run ${result.runMs ?? 0}ms` : undefined}>{t.took((workMs / 1000).toFixed(1))}</span>}
             {!running && <IconButton icon={X} label={t.close} onClick={() => { setResult(null); setLines([]); setPhase('idle'); }} />}
           </header>
           {note && <p className={styles.note}>{note}</p>}
@@ -120,14 +122,13 @@ export default function RunPanel({ code, start = startJava }) {
               <pre className={styles.pre}>
                 {shown.map((l, i) => <span key={i} className={l.kind === 'in' ? styles.typed : undefined}>{l.text}</span>)}
                 {result?.exception && <span className={styles.err}>{`${shown.length && !shown[shown.length - 1].text.endsWith('\n') ? '\n' : ''}${result.exception}`}</span>}
-              </pre>
-              {running && (
-                <form className={styles.prompt} onSubmit={onSend}>
-                  <span className={styles.caret} aria-hidden="true">›</span>
+                {/* the input line sits right after the program's last output, like a console cursor */}
+                {running && (
                   <input ref={inputRef} className={styles.input} dir="auto" value={typed} onChange={(e) => setTyped(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') onSend(e); }} style={{ width: `${Math.max(typed.length + 2, 6)}ch` }}
                     aria-label={t.inputLabel} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="send" />
-                </form>
-              )}
+                )}
+              </pre>
             </div>
           )}
           {!running && status === 'OK' && !shown.length && <p className={styles.muted}>{t.empty}</p>}
