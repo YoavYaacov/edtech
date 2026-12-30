@@ -74,6 +74,14 @@ describe('phone notifications (M23)', () => {
     expect(sb.rpc).not.toHaveBeenCalled();
   });
 
+  it('on by default: a phone that already allows notifications is subscribed on start without asking', async () => {
+    browser({ permission: 'granted' });
+    await syncPush();
+    expect(Notification.requestPermission).not.toHaveBeenCalled();
+    expect(reg.pushManager.subscribe).toHaveBeenCalled();
+    expect(sb.rpc).toHaveBeenCalledWith('save_push_subscription', expect.objectContaining({ p_endpoint: SUB.endpoint }));
+  });
+
   it('iPhone in Safari (not from the Home Screen): asks to open from the icon', async () => {
     vi.stubGlobal('Notification', undefined); delete globalThis.Notification;
     Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) Safari' });

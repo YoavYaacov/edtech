@@ -94,11 +94,17 @@ export async function disablePush() {
   return 'off';
 }
 
-// On every app start of a signed-in user: a device that is on is saved again (its address can change), so it stays on.
+// On every app start of a signed-in user whose phone already allows notifications: on by default (Yoav 30.12.2026).
+// The device is subscribed if it is not yet (for example after another user signed out on it) and saved again (its
+// address can change). No question is asked here: the phone already said yes.
 export async function syncPush() {
   if (isDemoActive() || !supported() || Notification.permission !== 'granted') return;
-  const sub = await currentSubscription();
-  if (sub) { try { await save(sub); } catch { /* next start */ } }
+  try {
+    const reg = await registration();
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(await vapidPublicKey()) });
+    await save(sub);
+  } catch { /* next start */ }
 }
 
 // Before signing out: this device stops getting the user's notifications. Never holds the sign-out for long.

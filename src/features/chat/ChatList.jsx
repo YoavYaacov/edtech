@@ -5,7 +5,6 @@ import HueAvatar, { hueFor } from '../../components/ui/HueAvatar';
 import { ErrorState } from '../../components/ui/States';
 import { chat as t, common, formatTime } from '../../i18n/he';
 import { chatKey, visibleChats } from './chatModel';
-import { PushInvite } from './PushControls';
 import styles from './chat.module.css';
 
 const shortWhen = (iso) => {
@@ -26,7 +25,6 @@ export default function ChatList({ chats, error, onRetry, role, base, activeId }
 
   return (
     <nav className={styles.list} aria-label={t.listLabel}>
-      {chats !== null && <PushInvite />}
       {(role === 'teacher' || many || query) && (
         <label className={styles.search}>
           <Search size={16} aria-hidden="true" />

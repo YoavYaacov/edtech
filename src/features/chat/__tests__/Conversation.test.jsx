@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   sendMessage: vi.fn(), purgeExpired: vi.fn(() => Promise.resolve({ data: { ok: true }, error: null })),
   deleteMessage: vi.fn(), setPinned: vi.fn(), setMuted: vi.fn(), setWriteBlock: vi.fn(), reportMessage: vi.fn(),
   dismissReports: vi.fn(), setRetention: vi.fn(),
+  fetchNotifyState: vi.fn(() => Promise.resolve({ data: { ok: true, can_mute: true, muted: false }, error: null })), setNotifyMuted: vi.fn(),
 }));
 vi.mock('../chatApi', () => api);
 const push = vi.hoisted(() => ({ notifyChatMessage: vi.fn() }));

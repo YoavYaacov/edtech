@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { syncPush } from '../../lib/push';
 
-// M23: once a user is signed in, a device that already has phone notifications on is saved again (its address can
-// change). And a tap on a notification that reaches an open app (the service worker could not move it itself)
+// M23: once a user is signed in, a phone that already allows notifications is subscribed and saved (on by default). And a tap on a notification that reaches an open app (the service worker could not move it itself)
 // opens the conversation here, without reloading.
 export default function PushBridge() {
   const { profile } = useAuth();

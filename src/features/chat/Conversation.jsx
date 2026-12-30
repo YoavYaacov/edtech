@@ -16,6 +16,7 @@ import { announceChatRead } from './useChatUnread';
 import { MAX_BODY, canSend, mergeMessages, messageRows, sinceFor } from './chatModel';
 import { getConv, setConv } from './chatCache';
 import ChatHeader, { useChatChrome } from './ChatHeader';
+import { GroupMuteBell } from './PushControls';
 import { useLiveRefresh, useLiveStatus } from '../../lib/live';
 import { notifyChatMessage } from '../../lib/push';
 import styles from './chat.module.css';
@@ -226,7 +227,9 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
 
   const note = !feed.canWrite ? (feed.blocked ? t.blockedNote : t.mutedNote) : isTeacher && feed.muted ? t.mutedTeacherNote : null;
   const tooLong = text.trim().length > MAX_BODY;
-  const menu = chatMenu.length > 0 ? <ActionMenu label={t.chatMenu} items={chatMenu} /> : null;
+  const actions = chatMenu.length > 0 ? <ActionMenu label={t.chatMenu} items={chatMenu} /> : null;
+  // a class chat has a bell to mute its phone notifications (M25); a personal chat with the teacher cannot be muted
+  const menu = isClass || actions ? <>{isClass && <GroupMuteBell key={threadId} threadId={threadId} />}{actions}</> : null;
 
   return (
     <div className={`hued ${styles.conversation}`} style={{ '--h': hueFor(head.seed ?? head.title) }}>
