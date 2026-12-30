@@ -14,6 +14,7 @@ import ChatHeader, { ChatChrome } from './ChatHeader';
 import ChatList from './ChatList';
 import Conversation, { ConversationSkeleton } from './Conversation';
 import { useLiveRefresh, useLiveStatus } from '../../lib/live';
+import { backToList, leaveChat, normalizeChat, useChatHistoryShape } from './chatNav';
 import styles from './chat.module.css';
 
 // /teacher/chat[/:threadId] and /student/chat[/:threadId]. ?class=<id> or ?person=<id> finds or starts that conversation
@@ -43,9 +44,10 @@ export default function ChatPage() {
   const classIds = useCourseClasses(role === 'student' ? active?.id : null);
   const shown = chats && classIds !== undefined ? inCourse(chats, classIds) : null;
 
-  // On a phone the chat opens over the screen it was called from, like a pop-up that fills the screen; the red X
-  // goes back there. The chat icon passes that screen along; it is kept for the session, since moving between
-  // conversations inside the chat does not carry it.
+  // On a phone the chat opens over the screen it was called from, like a pop-up that fills the screen. Back (the arrow,
+  // Android's Back, the browser's) goes from a conversation to the list and from the list out to that screen, as in
+  // WhatsApp; the red X leaves the chat at once. The history is kept in that shape by chatNav.js. The screen the chat
+  // was opened from is also kept for the session, for the X when the history cannot be used (a tab opened on the chat).
   const location = useLocation();
   useEffect(() => {
     const from = location.state?.chatFrom;
@@ -53,8 +55,13 @@ export default function ChatPage() {
   }, [location.state, base]);
   const close = useCallback(() => {
     let from = null; try { from = sessionStorage.getItem(FROM_KEY); } catch { /* ignore */ }
-    navigate(from && from.startsWith(`/${role}`) && !from.startsWith(base) ? from : `/${role}`);
-  }, [navigate, role, base]);
+    leaveChat(navigate, location, from && from.startsWith(`/${role}`) && !from.startsWith(base) ? from : `/${role}`);
+  }, [navigate, location, role, base]);
+  const back = useCallback(() => backToList(navigate, location, base), [navigate, location, base]);
+  // A chat entry reached any other way (the class page, a notification, a typed address) is put into that shape once.
+  const wantClass = params.get('class');
+  const wantPerson = params.get('person');
+  useChatHistoryShape({ base, home: `/${role}`, threadId, skip: Boolean(wantClass || wantPerson) });
 
   const loadList = useCallback(async () => {
     if (busy.current) return;
@@ -76,9 +83,7 @@ export default function ChatPage() {
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
   }, [loadList, live]);
 
-  // ?class= / ?person= → the conversation's own address
-  const wantClass = params.get('class');
-  const wantPerson = params.get('person');
+  // ?class= / ?person= → the conversation's own address, in the same place in the history
   useEffect(() => {
     if (!wantClass && !wantPerson) return undefined;
     let live = true;
@@ -87,11 +92,12 @@ export default function ChatPage() {
       if (!live) return;
       if (error || !data?.ok) { setOpening('failed'); return; }
       setOpening(null);
-      navigate(`${base}/${data.thread_id}`, { replace: true });
+      if (location.state?.fromList) navigate(`${base}/${data.thread_id}`, { replace: true, state: location.state });
+      else normalizeChat(navigate, location, { base, home: `/${role}`, threadId: data.thread_id });
       loadList();
     }, () => { if (live) setOpening('failed'); });
     return () => { live = false; };
-  }, [wantClass, wantPerson, base, navigate, loadList]);
+  }, [wantClass, wantPerson, base, navigate, loadList]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const unreadAll = (shown ?? []).reduce((n, c) => n + (Number(c.unread) || 0), 0);
   // The header: the open conversation's own details once it has them, until then its row in the list.
@@ -148,7 +154,7 @@ export default function ChatPage() {
   return (
     <ChatChrome.Provider value={chrome}>
       <div ref={pageRef} className={styles.page} data-open={mode} data-moved={moved ? '' : undefined}>
-        <ChatHeader head={head} base={base} onClose={close} slotRef={setSlot} />
+        <ChatHeader head={head} onBack={threadId ? back : null} onClose={close} slotRef={setSlot} />
         <ChatList chats={listError ? chats : shown} error={listError} onRetry={loadList} role={role} base={base} activeId={threadId ?? null} />
         <section className={styles.pane} aria-label={t.title}>{open}</section>
       </div>
