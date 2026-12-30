@@ -84,9 +84,24 @@ def main():
         PG(f"update public.assignments set due_at = now() + interval '1 day' where id = '{A_SUB}'"), AUTO], 'val=0')
     t('A5 closed after the reopen: submitted automatically', None, 'postgres', [S(T1, REOPEN()), OLD_REOPEN,
         PG(f"update public.assignments set status = 'closed', closed_at = now() where id = '{A_SUB}'"), AUTO, PG(ROW())], 'val=true/auto/true')
-    t('A6 a student who never submitted is never submitted automatically', None, 'postgres', [
+    t('A6 a student who started and never submitted: submitted automatically at the due date', None, 'postgres', [
         PG(f"insert into public.answers (assignment_question_id, student_id, content) values ({u('e1')}, {u('b2')}, 'draft')"),
+        PG(f"update public.assignments set due_at = now() - interval '1 minute' where id = '{A_SUB}'"), AUTO, PG(ROW(s=S2))], 'val=true/auto/false')
+    t('A6b ... and the answer is submitted as attempt 1', None, 'postgres', [
+        PG(f"insert into public.answers (assignment_question_id, student_id, content) values ({u('e1')}, {u('b2')}, 'draft')"),
+        PG(f"update public.assignments set due_at = now() - interval '1 minute' where id = '{A_SUB}'"), AUTO,
+        PG(f"select an.status || '/' || (select max(attempt_number) from public.answer_submissions where answer_id = an.id) from public.answers an where an.student_id = '{S2}'")], 'val=submitted/1')
+    t('A6c a student with no answer stays not submitted', None, 'postgres', [
         PG(f"update public.assignments set due_at = now() - interval '1 minute' where id = '{A_SUB}'"), AUTO, PG(ROW(s=S2))], 'val=false/-/false')
+    t('A6d only blank answers count as not started', None, 'postgres', [
+        PG(f"insert into public.answers (assignment_question_id, student_id, content) values ({u('e1')}, {u('b2')}, '   ')"),
+        PG(f"update public.assignments set due_at = now() - interval '1 minute' where id = '{A_SUB}'"), AUTO, PG(ROW(s=S2))], 'val=false/-/false')
+    t('A6e a started student when the assignment is closed', None, 'postgres', [
+        PG(f"insert into public.answers (assignment_question_id, student_id, content) values ({u('e1')}, {u('b2')}, 'draft')"),
+        PG(f"update public.assignments set status = 'closed', closed_at = now() where id = '{A_SUB}'"), AUTO, PG(ROW(s=S2))], 'val=true/auto/false')
+    t('A6f a started student, due date ahead: nothing', None, 'postgres', [
+        PG(f"insert into public.answers (assignment_question_id, student_id, content) values ({u('e1')}, {u('b2')}, 'draft')"),
+        PG(f"update public.assignments set due_at = now() + interval '1 day' where id = '{A_SUB}'"), AUTO], 'val=0')
     t('A7 running twice does nothing more', None, 'postgres', [S(T1, REOPEN()), OLD_REOPEN,
         PG(f"update public.assignments set due_at = now() - interval '1 minute' where id = '{A_SUB}'"), AUTO, AUTO], 'val=0')
     t('A8 the job is scheduled every 10 minutes', None, 'postgres', [PG("select schedule || ' ' || command from cron.job where jobname = 'hevanti_auto_submit_reopened'")],

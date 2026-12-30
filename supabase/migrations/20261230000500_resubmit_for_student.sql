@@ -12,10 +12,12 @@
 --     Then submitted_at = now(), submitted_by = by.
 --   * public.teacher_submit_for_student(assignment, student): the owner teacher, for a submission that was reopened
 --     (reopened_at set) and is not submitted now. Works on a published or closed assignment, also after the due date.
---   * private.auto_submit_reopened() + a pg_cron job every 10 minutes: a reopened submission that the student did not
---     submit again is submitted automatically ('auto') once the due date passes or the assignment is closed, but only
---     when that deadline came AFTER the reopen (a reopen made after the deadline is a deliberate extra chance and is
---     left alone). Students who never submitted are never submitted automatically.
+--   * private.auto_submit_reopened() + a pg_cron job every 10 minutes: once the due date passes or the assignment is
+--     closed, a submission is sent automatically ('auto') for (a) a reopened submission the student did not send again,
+--     only when that deadline came AFTER the reopen (a reopen made after the deadline is a deliberate extra chance and
+--     is left alone), and (b) a student who never submitted but saved at least one non-empty answer (Yoav 30.12:
+--     "ברור שאם תלמיד התחיל מטלה, לא הגיש ועבר הזמן שלה, זה יוגש אוטומטית"). A student with no answer stays not submitted.
+--     On 30.12.2026 ~20:20 UTC no student matched (b) or (a) yet, so nothing is submitted the moment this runs.
 --
 -- Risk tier: R2. Two nullable columns on an existing table (no backfill), one function replaced (M22 body + 2 columns),
 --   three new functions, the pg_cron extension (free on Supabase) and one cron job. No policy or grant change beyond
@@ -159,7 +161,7 @@ end $$;
 revoke all on function public.teacher_submit_for_student(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.teacher_submit_for_student(uuid, uuid) to authenticated;
 
--- 5. automatic submission at the deadline, for reopened submissions only
+-- 5. automatic submission at the deadline: reopened submissions, and students who started and did not submit
 create or replace function private.auto_submit_reopened() returns int
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -169,10 +171,21 @@ begin
   for r in
     select s.assignment_id, s.student_id from public.assignment_students s
       join public.assignments a on a.id = s.assignment_id
-     where s.submitted_at is null and s.reopened_at is not null
+     where s.submitted_at is null
        and a.kind = 'submission' and a.status in ('published', 'closed')
-       and ((a.due_at is not null and a.due_at <= now() and s.reopened_at < a.due_at)
-            or (a.closed_at is not null and s.reopened_at < a.closed_at))
+       and (
+         -- returned for correction: only when that deadline came after the reopen
+         (s.reopened_at is not null
+          and ((a.due_at is not null and a.due_at <= now() and s.reopened_at < a.due_at)
+               or (a.closed_at is not null and s.reopened_at < a.closed_at)))
+         -- never submitted: when the student started (saved at least one non-empty answer)
+         or (s.reopened_at is null
+             and ((a.due_at is not null and a.due_at <= now()) or a.closed_at is not null)
+             and exists (select 1 from public.answers an
+                           join public.assignment_questions q on q.id = an.assignment_question_id
+                          where q.assignment_id = s.assignment_id and an.student_id = s.student_id
+                            and btrim(coalesce(an.content, '')) <> ''))
+       )
   loop
     begin
       perform 1 from public.assignments where id = r.assignment_id for share;
