@@ -6,6 +6,7 @@
 // (which decide when a lesson opens) are untouched. Archived or unknown topics are ignored; no usable topic → `loose`.
 import { buildTree, flattenTree } from '../../lib/topicTree';
 import { unitHue } from '../../lib/topicColors';
+import { compareLessonNumbers } from './lessonNumber';
 
 // topicIds of one lesson → the ids it is shown under
 export function placementsOf(topicIds, topicsById) {
@@ -51,10 +52,12 @@ export function buildLessonTree(topics, lessons) {
     if (!at.has(home)) at.set(home, []);
     at.get(home).push(tags.length > 0 ? { ...l, tags } : l);
   }
-  // the teacher builds lessons in teaching order, so within a topic the oldest lesson comes first
-  const byAge = (a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')) || a.title.localeCompare(b.title, 'he');
-  for (const list of at.values()) list.sort(byAge);
-  loose.sort(byAge);
+  // within a topic: by the lesson's number (1.1, 1.2 … 1.10, M27), then lessons without a number, oldest first
+  // (the teacher builds lessons in teaching order)
+  const byOrder = (a, b) => compareLessonNumbers(a.lesson_number, b.lesson_number)
+    || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')) || a.title.localeCompare(b.title, 'he');
+  for (const list of at.values()) list.sort(byOrder);
+  loose.sort(byOrder);
   const shape = (node) => {
     const children = node.children.map(shape).filter(Boolean);
     const own = at.get(node.id) ?? [];
