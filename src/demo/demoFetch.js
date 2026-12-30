@@ -549,6 +549,7 @@ export async function demoFetch(input, init = {}) {
     await new Promise((r) => setTimeout(r, 600 + Math.floor(Math.random() * 900)));
     return J(demoAiReview(body?.submission_id));
   }
+  if (url.pathname.startsWith('/functions/v1/chat-push')) return J({ ok: true, sent: 0 }); // demo: phone notifications are not sent
   if (url.pathname.startsWith('/rest/v1/rpc/')) {
     const out = rpc(url.pathname.split('/').pop(), body ?? {});
     return out?.__error ? J({ code: 'P0002', message: 'not found', details: '', hint: '' }, 400) : J(out);

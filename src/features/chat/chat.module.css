@@ -208,3 +208,19 @@
 .skelBubble { height: 38px; max-width: 70%; border-radius: var(--radius-lg); border-start-start-radius: 4px; background: var(--surface); border: 1px solid var(--hue-200, var(--border)); align-self: flex-start; animation: skelPulse 1.2s var(--ease) infinite alternate both; }
 .skelMine { align-self: flex-end; background: var(--lavender-100); border-color: var(--lavender-200); border-start-start-radius: var(--radius-lg); border-start-end-radius: 4px; }
 @keyframes skelPulse { from { opacity: 0.55; } to { opacity: 1; } }
+
+/* ---------- phone notifications (M23) ---------- */
+/* the bell in the chat's header (list view): quiet when off, the list's own colour when on */
+.pushBell { flex: none; color: var(--text-muted); }
+.pushBellOn { color: var(--hue-700); }
+.pushBellOn svg { animation: bellRing 900ms var(--ease-out) 1; transform-origin: 50% 10%; }
+@keyframes bellRing { 0%, 100% { transform: none; } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } }
+/* turned off or muted: the bell dips and settles, quiet */
+.pushBellMuted svg { animation: bellMute 520ms var(--ease-out) 1; transform-origin: 50% 10%; }
+@keyframes bellMute { 0% { transform: none; opacity: 1; } 35% { transform: rotate(-18deg) scale(0.82); opacity: 0.6; } 70% { transform: rotate(6deg) scale(1.04); } 100% { transform: none; opacity: 1; } }
+/* not allowed yet: the bell rings softly every few seconds, so it is found without any words */
+.pushBellAsk { color: var(--hue-700); }
+.pushBellAsk svg { animation: bellAsk 4s var(--ease-out) 1s infinite; transform-origin: 50% 10%; }
+@keyframes bellAsk { 0%, 24%, 100% { transform: none; } 4% { transform: rotate(14deg); } 8% { transform: rotate(-12deg); } 12% { transform: rotate(8deg); } 16% { transform: rotate(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .pushBellOn svg, .pushBellAsk svg, .pushBellMuted svg { animation: none !important; } }
+:global([data-motion='reduce']) :is(.pushBellOn svg, .pushBellAsk svg, .pushBellMuted svg) { animation: none !important; }
