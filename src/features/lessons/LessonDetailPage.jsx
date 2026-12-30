@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import PublishDialog from './PublishDialog';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, ChevronRight, Play, RotateCcw, Send, Settings, XCircle } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, ChevronRight, Hash, Play, RotateCcw, Send, Settings, XCircle } from 'lucide-react';
 import { useBackClick } from '../../components/ui/BackLink';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
@@ -17,12 +17,14 @@ import LessonFrame from './LessonFrame';
 import { useAuth } from '../auth/AuthProvider';
 import { pickCodeLang, readCodeLang, writeCodeLang } from './codeLang';
 import { useLessonDone } from './useLessonDone';
-import { archiveLesson, fetchBundle, fetchClassesOf, fetchLesson, restoreVersion, setEarlyAccess, setLessonTopics, unpublishLesson } from './lessonsApi';
+import { archiveLesson, fetchBundle, fetchClassesOf, fetchLesson, restoreVersion, setEarlyAccess, setLessonNumber, setLessonTopics, unpublishLesson } from './lessonsApi';
+import { parseLessonNumber } from './lessonNumber';
+import { useTooltip } from '../../components/ui/Tooltip';
 import { classLabel } from '../classes/classKind';
 import { fetchTopics } from '../content/contentApi';
 import { showToast } from '../../components/ui/Toast';
 import { useAsync } from '../../lib/useAsync';
-import { errors, formatDate, lessons as t, lessonsUx as u, privateStudent as ps } from '../../i18n/he';
+import { errors, formatDate, lessonNumbers as ln, lessons as t, lessonsUx as u, privateStudent as ps } from '../../i18n/he';
 import styles from './lessons.module.css';
 
 // pastel hue of each version's number (the live version is always mint)
@@ -41,7 +43,7 @@ function Viewer({ lesson, versions, versionId, listHref, settingsTo }) {
     <div className={styles.viewer} data-lesson-page="">
       <div className={styles.viewerBar}>
         <IconButton icon={ChevronRight} label={t.back} to={listHref} onClick={onBack} />
-        <h1>{lesson.title}</h1>
+        <h1>{lesson.lesson_number && <span className={styles.lessonNum} dir="ltr">{lesson.lesson_number}</span>}{lesson.title}</h1>
         {v && <Badge tone="neutral">{u.viewing(v.version_no)}</Badge>}
         <IconButton icon={Settings} label={u.settings} to={settingsTo} state={{ from: listHref.slice('/teacher/lessons'.length) }} />
       </div>
@@ -50,6 +52,34 @@ function Viewer({ lesson, versions, versionId, listHref, settingsTo }) {
       {html.data && <div className={styles.viewerFrame}><LessonFrame html={html.data} title={lesson.title} fill
         codeLang={codeLang} onCodeLang={(l) => writeCodeLang(user?.id, courseId, l)} onDone={onDone} /></div>}
     </div>
+  );
+}
+
+// The lesson's number (M26): a small field under the title. The tick appears only when the text changed; Enter saves too.
+// Empty = no number. The server normalises it ("01.02" → "1.2") and refuses anything that is not numbers and dots.
+function NumberField({ lesson, disabled, save }) {
+  const [text, setText] = useState(lesson.lesson_number ?? '');
+  const [bad, setBad] = useState(false);
+  useEffect(() => { setText(lesson.lesson_number ?? ''); setBad(false); }, [lesson.lesson_number]);
+  const tip = useTooltip(ln.hint);
+  const dirty = text.trim() !== (lesson.lesson_number ?? '');
+  async function submit(e) {
+    e?.preventDefault();
+    if (!dirty || disabled) return;
+    const v = text.trim();
+    if (v && !parseLessonNumber(v)) { setBad(true); return; }
+    setBad(false);
+    await save(v);
+  }
+  return (
+    <form className={styles.numRow} onSubmit={submit}>
+      <span className={styles.numIcon} aria-hidden="true" {...tip.triggerProps}><Hash size={16} />{tip.node}</span>
+      <input className={styles.numInput} dir="ltr" inputMode="decimal" autoComplete="off" placeholder="1.1" value={text}
+        aria-label={ln.label} aria-invalid={bad || undefined} aria-describedby={bad ? 'lesson-num-bad' : undefined}
+        onChange={(e) => { setText(e.target.value); setBad(false); }} />
+      {dirty && <span className="motion-fade-in"><IconButton icon={Check} label={ln.save} type="submit" disabled={disabled} /></span>}
+      {bad && <span id="lesson-num-bad" className={styles.numBad} role="alert">{ln.bad}</span>}
+    </form>
   );
 }
 
@@ -86,7 +116,7 @@ export default function LessonDetailPage() {
     const { data, error: err } = await fn();
     setBusy(false);
     if (err) { setError(errors.generic); return false; }
-    if (data && data.ok === false) { setError(t.publishReasons[data.reason] ?? t.reasons[data.reason] ?? errors.generic); return false; }
+    if (data && data.ok === false) { setError(t.publishReasons[data.reason] ?? t.reasons[data.reason] ?? (data.reason === 'bad_number' ? ln.bad : errors.generic)); return false; }
     if (okMsg) showToast(okMsg);
     q.reload();
     return true;
@@ -106,6 +136,8 @@ export default function LessonDetailPage() {
               : [{ label: t.archive, icon: Archive, onSelect: () => act(() => archiveLesson(lesson.id, true)) }]} />
           </>
         )} />
+      <NumberField lesson={lesson} disabled={busy}
+        save={(v) => act(() => setLessonNumber(lesson.id, v), v ? ln.saved : ln.removed)} />
       {error && <Notice tone="error">{error}</Notice>}
       {noTopics && !lesson.is_archived && <Notice tone="info">{t.publishReasons.no_topics}</Notice>}
 

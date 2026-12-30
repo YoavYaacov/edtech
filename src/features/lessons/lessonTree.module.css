@@ -47,6 +47,9 @@
 .link:has(.tags) .dot { margin-top: 17px; }   /* (44 - 1.3em)/2 + (1.3em - 10)/2 */
 .link:has(.tags) .play { margin-top: 9px; }   /* (44 - 1.3em)/2 + (1.3em - 26)/2 */
 .tag { font-size: var(--fs-xs); font-weight: 500; line-height: 1.4; padding: 0 8px; border-radius: 999px; background: var(--hue-50); color: var(--hue-700); border: 1px solid var(--hue-100); }
+/* the lesson's number (M26): a small calm label in the unit's colour, before the title; digits keep one width */
+.num { display: inline-block; margin-inline-end: 6px; padding: 0 6px; border-radius: 6px; background: var(--hue-50); color: var(--hue-700);
+  font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 
 .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-inline: var(--space-1); background: var(--border-strong, var(--border)); }
 .dot[data-tone='live'] { background: var(--mint-700); }

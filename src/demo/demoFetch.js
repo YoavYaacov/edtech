@@ -177,7 +177,7 @@ const studentTables = {
   assignment_question_answers: () => db.finals.filter((x) => canRead(x.assignment_question_id, 'answer')),
   assignment_progress: () => db.progress.filter((x) => x.student_id === ME).map((x) => ({ assignment_question_id: x.aq, state: x.state })),
   assignment_students: () => db.assignment_students.filter((r) => r.student_id === ME).map((r) => ({ ...r, submitted_at: db.submittedAt[r.assignment_id] ?? null })),
-  lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, created_at: l.created_at, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
+  lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, lesson_number: l.lesson_number, created_at: l.created_at, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
     topics: l.topicIds.map((topic_id) => ({ topic_id })) })),
   question_images: () => [],
   question_reveals: () => [], // other students' views are the teacher's only
@@ -241,7 +241,8 @@ function rpc(name, a) {
     // demo upload: the lesson lives in memory only (never sent anywhere), so a file can be tried in the real viewer
     case 'import_lesson_version': {
       let l = db.lessons.find((x) => x.lesson_key === a.p_lesson_key);
-      if (!l) { l = { id: `lu${db.lessons.length + 1}`, title: a.p_title, lesson_key: a.p_lesson_key, course_id: a.p_course_id, published_version_id: null, is_archived: false, updated_at: NOW(), topicIds: a.p_topic_ids ?? [] }; db.lessons.push(l); }
+      if (!l) { l = { id: `lu${db.lessons.length + 1}`, title: a.p_title, lesson_key: a.p_lesson_key, lesson_number: null, course_id: a.p_course_id, published_version_id: null, is_archived: false, updated_at: NOW(), created_at: NOW(), topicIds: a.p_topic_ids ?? [] }; db.lessons.push(l); }
+      if (/^[0-9]{1,3}(\.[0-9]{1,3}){0,3}$/.test(String(a.p_meta?.lessonNumber ?? ''))) l.lesson_number = String(a.p_meta.lessonNumber);
       const no = db.lesson_versions.filter((v) => v.lesson_id === l.id).length + 1;
       const id = `${l.id}v${no}`;
       db.lesson_versions.push({ id, lesson_id: l.id, version_no: no, title: a.p_title, size_bytes: (a.p_html ?? '').length, origin: 'upload', restored_from: null, created_at: NOW(), published_at: null });
@@ -250,6 +251,12 @@ function rpc(name, a) {
     }
     case 'unpublish_lesson': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.published_version_id = null; return { ok: true }; }
     case 'archive_lesson': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.is_archived = !!a.p_archived; return { ok: true }; }
+    case 'set_lesson_number': {   // M26 demo mirror (the real rules are in the migration and its tests)
+      const l = db.lessons.find((x) => x.id === a.p_lesson_id); const v = String(a.p_number ?? '').trim();
+      if (v && !/^[0-9]{1,3}(\.[0-9]{1,3}){0,3}$/.test(v)) return { ok: false, reason: 'bad_number' };
+      const n = v ? v.split('.').map((p) => String(Number(p))).join('.') : null;
+      if (l) l.lesson_number = n; return { ok: true, lesson_number: n };
+    }
     case 'set_lesson_topics': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.topicIds = a.p_topic_ids; return { ok: true }; }
     case 'ta_groups': return { ok: true, groups: db.taGroups };
     case 'ta_pending': return { ok: true, classes: [], unlinked_groups: 1 };

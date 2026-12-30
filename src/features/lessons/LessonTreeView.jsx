@@ -83,9 +83,11 @@ export default function LessonTreeView({ tree, renderLesson, looseTitle, storage
 }
 
 // A lesson's title, and under it the topics it covers when it is linked to several (small tags, one line, they wrap).
+// A numbered lesson (M26) shows its number first, in the unit's colour ("2.1 המחשב מקבל החלטות").
 export function LessonName({ lesson }) {
   return (
     <span className={styles.name}>
+      {lesson.lesson_number && <span className={styles.num} dir="ltr">{lesson.lesson_number}</span>}
       {lesson.title}
       {lesson.tags?.length > 0 && (
         <span className={styles.tags}>
