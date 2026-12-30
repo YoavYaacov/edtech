@@ -74,13 +74,13 @@ describe('bubbleHue', () => {
     for (const conv of [0, 45, 205, 262, 335]) {
       const all = [{ mine: true }, { from_teacher: true }, { author_id: 's1' }, { author_id: 's2' }, { author_id: 's3' }, { author_name: 'דנה' }]
         .map((m) => bubbleHue(conv, m));
-      all.forEach((h) => { expect(h).toBeGreaterThanOrEqual(0); expect(h).toBeLessThan(360); expect(near(h, conv)).toBeGreaterThan(0); expect(near(h, conv)).toBeLessThanOrEqual(40); });
+      all.forEach((h) => { expect(h).toBeGreaterThanOrEqual(0); expect(h).toBeLessThan(360); expect(near(h, conv)).toBeGreaterThan(0); expect(near(h, conv)).toBeLessThanOrEqual(24); });
     }
   });
   it('mine and the teacher lean to opposite sides, and a student keeps the same shade', () => {
-    expect(bubbleHue(200, { mine: true })).toBe(172);
-    expect(bubbleHue(200, { from_teacher: true })).toBe(228);
-    expect(bubbleHue(10, { mine: true })).toBe(342);
+    expect(bubbleHue(200, { mine: true })).toBe(184);
+    expect(bubbleHue(200, { from_teacher: true })).toBe(216);
+    expect(bubbleHue(10, { mine: true })).toBe(354);
     expect(bubbleHue(200, { author_id: 'abc' })).toBe(bubbleHue(200, { author_id: 'abc' }));
   });
 });
