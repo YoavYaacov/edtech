@@ -228,7 +228,7 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
   const note = !feed.canWrite ? (feed.blocked ? t.blockedNote : t.mutedNote) : isTeacher && feed.muted ? t.mutedTeacherNote : null;
   const tooLong = text.trim().length > MAX_BODY;
   const actions = chatMenu.length > 0 ? <ActionMenu label={t.chatMenu} items={chatMenu} /> : null;
-  // a class chat has a bell to mute its phone notifications (M25); a personal chat with the teacher cannot be muted
+  // a class chat has a bell to mute its phone notifications (M26); a personal chat with the teacher cannot be muted
   const menu = isClass || actions ? <>{isClass && <GroupMuteBell key={threadId} threadId={threadId} />}{actions}</> : null;
 
   return (

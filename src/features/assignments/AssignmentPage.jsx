@@ -178,7 +178,9 @@ export default function AssignmentPage() {
       {!isDraft && qQ.status === 'ready' && rQ.status === 'ready' && (
         <ProgressPanel questions={structureQuestions(qQ.data).units.map((x) => ({ ...x, title: x.title ?? x.question?.title, label: unitLabel(x) }))}
           students={students} assignmentId={a.id} assignment={a}
-          submittedAt={Object.fromEntries((rQ.data ?? []).map((r) => [r.student_id, r.submitted_at ?? null]))} onReopened={rQ.reload} />
+          submittedAt={Object.fromEntries((rQ.data ?? []).map((r) => [r.student_id, r.submitted_at ?? null]))}
+          recipientInfo={Object.fromEntries((rQ.data ?? []).map((r) => [r.student_id, { reopenedAt: r.reopened_at ?? null, submittedBy: r.submitted_by ?? null }]))}
+          onReopened={rQ.reload} />
       )}
 
       <DetailsPanel assignment={a} onSaved={aQ.reload}

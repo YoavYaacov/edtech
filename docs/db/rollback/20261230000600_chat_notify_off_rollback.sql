@@ -1,4 +1,4 @@
--- Rollback for M25 (20261230000500_chat_notify_off): restores chat_push_targets as in M23 and removes the mute objects.
+-- Rollback for M26 (20261230000600_chat_notify_off): restores chat_push_targets as in M23 and removes the mute objects.
 -- Loses: which class chats users muted (they mute again).
 begin;
 create or replace function public.chat_push_targets(p_message_id uuid, p_author uuid)
@@ -56,5 +56,5 @@ $$;
 drop function if exists public.set_chat_notify(uuid, boolean);
 drop function if exists public.chat_notify_state(uuid);
 drop table if exists public.chat_notify_off;
-delete from private.applied_migrations where version = '20261230000500';
+delete from private.applied_migrations where version = '20261230000600';
 commit;

@@ -14,7 +14,7 @@ beforeEach(() => { vi.clearAllMocks(); });
 const OFF = 'הפעלת התראות בטלפון על הודעות בצ׳אט';
 const ON = 'התראות בטלפון פועלות. הקשה מכבה אותן במכשיר הזה';
 
-describe('phone notification bells (M23, M25)', () => {
+describe('phone notification bells (M23, M26)', () => {
   it('not allowed yet: a bell that rings softly (no text); a tap asks the phone and lights it', async () => {
     push.pushState.mockResolvedValue('off'); push.enablePush.mockResolvedValue('on');
     const { PushBell } = await load();

@@ -41,7 +41,7 @@ export function makeChatDemo({ db, isStudent, me, teacherId, teacherName, course
   read('ch-s1', T, ago(60 * 3 - 10)); read('ch-s5', T, ago(60));
   read('ch-k1', 's1', ago(39)); read('ch-s1', 's1', ago(11)); read('ch-s48', 's48', ago(60 * 10));
   const blocks = new Set(['ch-k1:s12']);
-  const notifyOff = new Set(); // M25: '<thread>:<user>' class chats muted for phone notifications
+  const notifyOff = new Set(); // M26: '<thread>:<user>' class chats muted for phone notifications
   const reports = [{ message_id: messages[5].id, reporter_id: 's4', handled: false }];
   let retention = 12;
 
@@ -165,7 +165,7 @@ export function makeChatDemo({ db, isStudent, me, teacherId, teacherName, course
         return { ok: true, id, created_at: now };
       }
       case 'mark_chat_read': if (role) read(th.id, myId()); return null;
-      // M25: phone notifications per class chat, muted for me only (this tab)
+      // M26: phone notifications per class chat, muted for me only (this tab)
       case 'chat_notify_state': if (!role) return { __error: true }; return { ok: true, can_mute: th.kind === 'class', muted: notifyOff.has(`${th.id}:${myId()}`) };
       case 'set_chat_notify': {
         if (!role) return { __error: true };

@@ -123,4 +123,9 @@
 .sentMark { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; }
 .sentMark[data-sent='yes'] { background: var(--c-done-bg); color: var(--c-done-fg); border: 1.5px solid var(--c-done-bd); }
 .sentMark[data-sent='no'] { border: 1.5px dashed var(--border); }
+/* M25: returned for correction and not sent again — a small arrow back in a dashed sky ring */
+.sentMark[data-sent='reopened'] { border: 1.5px dashed var(--sky-200); color: var(--sky-700); background: var(--sky-50); }
+/* sent on the student's behalf (by the teacher or automatically at the deadline): the same mark, dashed ring */
+.sentMark[data-sent='yes'][data-by] { border-style: dashed; }
+.reopenBtn[data-kind='resubmit']:hover { transform: translateX(-2px) scale(1.08); }
 .legend .sentMark { width: 18px; height: 18px; }

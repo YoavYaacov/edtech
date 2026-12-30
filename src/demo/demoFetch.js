@@ -91,7 +91,8 @@ const tables = {
   course_enrollments: () => db.course_enrollments.map((e) => ({ ...e, student: db.students.find((s) => s.id === e.student_id), course: { ...db.courses.find((c) => c.id === e.course_id) } })),
   assignments: () => db.assignments.map(asgRow),
   assignment_classes: () => db.assignment_classes.map((r) => ({ ...r, assignment: db.assignments.find((a) => a.id === r.assignment_id) ?? null })),
-  assignment_students: () => db.assignment_students.map((r) => ({ ...r, submitted_at: db.teacherSubmitted.has(`${r.assignment_id}:${r.student_id}`) ? NOW() : null, assignment: db.assignments.find((a) => a.id === r.assignment_id), student: db.students.find((s) => s.id === r.student_id) ?? null })),
+  assignment_students: () => db.assignment_students.map((r) => ({ ...r, submitted_at: db.teacherSubmitted.has(`${r.assignment_id}:${r.student_id}`) ? NOW() : null,
+    reopened_at: db.reopenedAt?.[`${r.assignment_id}:${r.student_id}`] ?? null, submitted_by: db.submittedBy?.[`${r.assignment_id}:${r.student_id}`] ?? null, assignment: db.assignments.find((a) => a.id === r.assignment_id), student: db.students.find((s) => s.id === r.student_id) ?? null })),
   // teacher: self-reports follow the assignment's tracking level (minimal → nothing, as row-level security will do)
   assignment_progress: () => db.progress.filter((x) => asgOf(x.aq)?.tracking_level !== 'minimal').map((x) => ({ assignment_question_id: x.aq, student_id: x.student_id, state: x.state })),
   assignment_questions: () => db.assignment_questions.map((q) => ({ ...q, question: { id: q.id, title: q.title, body_md: q.body_md, status: 'ready', updated_at: NOW(), question_type: q.question_type, question_hints: [{ count: 2 }],
@@ -397,8 +398,20 @@ function rpc(name, a) {
       const subs = [...db.answer_submissions, ...(db.peerSubmissions ?? [])].filter((x) => mine.some((m) => m.id === x.answer_id));
       if (subs.some((x) => x.feedback)) return { ok: false, reason: 'review_started' };
       db.teacherSubmitted.delete(key);
+      db.reopenedAt = { ...(db.reopenedAt ?? {}), [key]: NOW() }; if (db.submittedBy) delete db.submittedBy[key];
       const open = mine.filter((x) => x.status === 'submitted'); open.forEach((x) => { x.status = 'draft'; });
       return { ok: true, answers_reopened: open.length };
+    }
+    // M25 (demo mirror): the teacher submits a reopened submission with the answers as they are now
+    case 'teacher_submit_for_student': {
+      const key = `${a.p_assignment_id}:${a.p_student_id}`;
+      if (db.teacherSubmitted.has(key)) return { ok: false, reason: 'already_submitted' };
+      if (!db.reopenedAt?.[key]) return { ok: false, reason: 'not_reopened' };
+      const aqIds = db.assignment_questions.filter((q) => q.assignment_id === a.p_assignment_id).map((q) => q.id);
+      const mine = [...db.answers, ...(db.peerAnswers ?? [])].filter((x) => x.student_id === a.p_student_id && aqIds.includes(x.assignment_question_id) && x.status === 'draft' && String(x.content ?? '').trim());
+      mine.forEach((x) => { x.status = 'submitted'; });
+      db.teacherSubmitted.add(key); db.submittedBy = { ...(db.submittedBy ?? {}), [key]: 'teacher' };
+      return { ok: true, answers_submitted: mine.length };
     }
     case 'clone_assignment_to_language': {
       const src = db.assignments.find((x) => x.id === a.p_source_id); if (!src) return { ok: false, reason: 'not_found' };

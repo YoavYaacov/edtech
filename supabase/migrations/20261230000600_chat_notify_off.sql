@@ -1,9 +1,9 @@
--- M25 — השתקת התראות טלפון לצ'אט קבוצה. גרסה 20261230000500. דרגת סיכון R0/R1: טבלה ופונקציות חדשות,
+-- M26 — השתקת התראות טלפון לצ'אט קבוצה. גרסה 20261230000600. דרגת סיכון R0/R1: טבלה ופונקציות חדשות,
 -- ו-chat_push_targets (מ-M23, משמשת רק את chat-push) מוחלפת כדי לדלג על מי שהשתיק את הקבוצה.
 -- החלטת Yoav (30.12.2026 20:16): ההתראות פעילות כברירת מחדל; השתקה בפעמון בראש כל קבוצה; שיחה אישית עם המורה לא ניתנת להשתקה.
 -- כל משתמש משתיק רק לעצמו, ורק צ'אט כיתה (kind = 'class') שיש לו גישה אליו עכשיו.
 -- אין קשר ל-chat_threads.muted (סגירת כתיבה בידי המורה). נתונים קיימים: ללא שינוי.
--- שחזור: docs/db/rollback/20261230000500_chat_notify_off_rollback.sql
+-- שחזור: docs/db/rollback/20261230000600_chat_notify_off_rollback.sql
 begin;
 
 do $$
@@ -11,8 +11,8 @@ begin
   if not exists (select 1 from private.applied_migrations where version = '20261230000300') then
     raise exception 'Run 20261230000300_push_subscriptions.sql first.';
   end if;
-  if exists (select 1 from private.applied_migrations where version = '20261230000500') then
-    raise exception 'Migration 20261230000500 already applied.';
+  if exists (select 1 from private.applied_migrations where version = '20261230000600') then
+    raise exception 'Migration 20261230000600 already applied.';
   end if;
 end $$;
 
@@ -23,7 +23,7 @@ create table public.chat_notify_off (
   primary key (thread_id, user_id)
 );
 create index chat_notify_off_user_idx on public.chat_notify_off (user_id);
-comment on table public.chat_notify_off is 'M25: class chats a user muted for phone notifications. Written only through set_chat_notify.';
+comment on table public.chat_notify_off is 'M26: class chats a user muted for phone notifications. Written only through set_chat_notify.';
 alter table public.chat_notify_off enable row level security;
 revoke all on public.chat_notify_off from public, anon, authenticated;
 
@@ -126,6 +126,6 @@ $$;
 revoke all on function public.chat_push_targets(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.chat_push_targets(uuid, uuid) to service_role;
 
-insert into private.applied_migrations (version, name) values ('20261230000500', 'chat_notify_off');
+insert into private.applied_migrations (version, name) values ('20261230000600', 'chat_notify_off');
 
 commit;

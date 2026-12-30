@@ -7,7 +7,7 @@ import { disablePush, enablePush, pushState } from '../../lib/push';
 import { fetchNotifyState, setNotifyMuted } from './chatApi';
 import styles from './chat.module.css';
 
-// Phone notifications in the chat (M23, M25). Yoav 30.12.2026: on by default, no banners or text, just bells with a
+// Phone notifications in the chat (M23, M26). Yoav 30.12.2026: on by default, no banners or text, just bells with a
 // tooltip. The phone itself must allow notifications once, from a tap: the bell in the chat's header does that (and
 // rings softly until then). A phone that already allows them is subscribed by itself on every start (syncPush). Once
 // on, every chat notifies. A class chat can be muted with the bell in its header (GroupMuteBell); a personal chat

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CircleHelp, Flag } from 'lucide-react';
 import { flagged, panelMode } from './progressModel';
 import { ErrorState, LoadingState } from '../../components/ui/States';
-import { fetchProgress, reopenSubmission } from './assignmentsApi';
+import { fetchProgress, reopenSubmission, teacherSubmitForStudent } from './assignmentsApi';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Notice from '../../components/ui/Notice';
 import { useAsync } from '../../lib/useAsync';
@@ -38,9 +38,10 @@ export function assignmentTakesReopen(a, now = Date.now()) {
   return !(a.due_at && a.allow_late_submission === false && new Date(a.due_at).getTime() < now);
 }
 
-export default function ProgressPanel({ questions, students, assignmentId, assignment, submittedAt = {}, onReopened }) {
+export default function ProgressPanel({ questions, students, assignmentId, assignment, submittedAt = {}, recipientInfo = {}, onReopened }) {
   const mode = panelMode(assignment);
   const [reopening, setReopening] = useState(null); // the student whose submission is being returned
+  const [resubmitting, setResubmitting] = useState(null); // M25: the student whose reopened submission is being submitted
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(null); // { tone, text }
   const aqIds = questions.map((q) => q.id);
@@ -73,6 +74,20 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
     q.reload(); onReopened?.();
   }
 
+  // M25: a reopened submission the student did not send again goes in with the answers as they are now
+  const canResubmitOf = (sid) => Boolean(recipientInfo[sid]?.reopenedAt) && !submittedAt[sid]
+    && assignment?.kind === 'submission' && ['published', 'closed'].includes(assignment?.status);
+  async function confirmResubmit() {
+    const s = resubmitting;
+    setBusy(true);
+    const { data, error } = await teacherSubmitForStudent(assignmentId, s.id);
+    setBusy(false); setResubmitting(null);
+    const F = t.grid.resubmitFailed;
+    if (error || !data?.ok) setNote({ tone: 'error', text: F[data?.reason] ?? F.generic });
+    else setNote({ tone: 'success', text: t.grid.resubmitDone(s.full_name) });
+    q.reload(); onReopened?.();
+  }
+
   return (
     <section className={styles.panel} aria-labelledby="progress-title">
       <div className={styles.panelHead}>
@@ -100,11 +115,16 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
         <ProgressGrid questions={questions} students={students} mode={mode} assignmentId={assignmentId}
           answerOf={answerOf} revealsOf={revealsOf} reportOf={reportOf} submitted={submitted}
           submittedAtOf={(sid) => submittedAt[sid] ?? null}
-          canReopenOf={canReopenOf} onReopen={(s) => { setNote(null); setReopening(s); }} />
+          canReopenOf={canReopenOf} onReopen={(s) => { setNote(null); setReopening(s); }}
+          infoOf={(sid) => recipientInfo[sid] ?? {}} canResubmitOf={canResubmitOf} onResubmit={(s) => { setNote(null); setResubmitting(s); }} />
       )}
       {reopening && (
         <ConfirmDialog open title={t.grid.reopenTitle(reopening.full_name)} body={t.grid.reopenBody}
           confirmLabel={t.grid.reopenConfirm} busy={busy} onConfirm={confirmReopen} onCancel={() => setReopening(null)} />
+      )}
+      {resubmitting && (
+        <ConfirmDialog open title={t.grid.resubmitTitle(resubmitting.full_name)} body={t.grid.resubmitBody}
+          confirmLabel={t.grid.resubmitConfirm} busy={busy} onConfirm={confirmResubmit} onCancel={() => setResubmitting(null)} />
       )}
     </section>
   );
