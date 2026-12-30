@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, Check, CircleHelp, Eye, Flag, Lightbulb, Pencil, ListChecks, SendHorizontal } from 'lucide-react';
+import { BookOpen, Check, CircleHelp, Eye, Flag, Lightbulb, Pencil, ListChecks, SendHorizontal, Undo2 } from 'lucide-react';
 import HueAvatar from '../../components/ui/HueAvatar';
 import { useTooltip } from '../../components/ui/Tooltip';
 import { assignments as t, formatDateTime, review as rv } from '../../i18n/he';
@@ -80,7 +80,26 @@ function Legend({ mode }) {
   );
 }
 
-export default function ProgressGrid({ questions, students, mode, assignmentId, answerOf, revealsOf, reportOf, submitted, submittedAtOf = () => null }) {
+// The student's name opens that student's answers on the review screen (Yoav 30.12). The small "return for correction"
+// button sits beside the submission mark only while it can work: submitted, and checking not started (M22).
+function StudentName({ student, assignmentId }) {
+  const navigate = useNavigate();
+  const inner = (
+    <span className={styles.nameInner}>
+      <HueAvatar seed={student.id} name={student.full_name} size={26} />
+      <span className={styles.nameText}>{student.full_name}</span>
+    </span>
+  );
+  if (!assignmentId) return inner;
+  const label = t.grid.openStudent(student.full_name);
+  return (
+    <Tip as="button" type="button" label={label} aria-label={label} className={styles.nameBtn}
+      onClick={() => navigate(`/teacher/assignments/${assignmentId}/review?student=${student.id}`)}>{inner}</Tip>
+  );
+}
+
+export default function ProgressGrid({ questions, students, mode, assignmentId, answerOf, revealsOf, reportOf, submitted, submittedAtOf = () => null,
+  canReopenOf = () => false, onReopen }) {
   const cellInfo = (s, x) => {
     const a = answerOf(s.id, x.id);
     const rvl = revealsOf(s.id, x.id);
@@ -127,10 +146,7 @@ export default function ProgressGrid({ questions, students, mode, assignmentId, 
               return (
                 <tr key={s.id} style={{ '--row': r }}>
                   <th scope="row" className={styles.name}>
-                    <span className={styles.nameInner}>
-                      <HueAvatar seed={s.id} name={s.full_name} size={26} />
-                      <span className={styles.nameText}>{s.full_name}</span>
-                    </span>
+                    <StudentName student={s} assignmentId={assignmentId} />
                   </th>
                   <td className={styles.sum}>
                     <Tip label={`${sentWord} · ${doneWord}: ${t.grid.doneOf(done, total)}`} className={styles.sumInner}>
@@ -143,6 +159,12 @@ export default function ProgressGrid({ questions, students, mode, assignmentId, 
                       </span>
                       <span className={styles.sumNum}>{done}/{total}</span>
                     </Tip>
+                    {onReopen && sentAt && canReopenOf(s.id) && (
+                      <Tip as="button" type="button" label={t.grid.reopen} aria-label={`${t.grid.reopen}: ${s.full_name}`}
+                        className={styles.reopenBtn} onClick={() => onReopen(s)}>
+                        <Undo2 size={14} strokeWidth={2.4} aria-hidden="true" />
+                      </Tip>
+                    )}
                   </td>
                   {questions.map((x, i) => (
                     <td key={x.id} className={styles.cell}>

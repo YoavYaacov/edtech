@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { CircleHelp, Flag } from 'lucide-react';
 import { flagged, panelMode } from './progressModel';
 import { ErrorState, LoadingState } from '../../components/ui/States';
-import { fetchProgress } from './assignmentsApi';
+import { fetchProgress, reopenSubmission } from './assignmentsApi';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import Notice from '../../components/ui/Notice';
 import { useAsync } from '../../lib/useAsync';
 import { assignments as t, errors, review as rv } from '../../i18n/he';
 import styles from './assignments.module.css';
@@ -28,8 +31,18 @@ function FlagGroup({ title, Icon, kind, items }) {
 // Reading answers, reviewing and feedback happen on the review screen, reached
 // only through "בדיקות" (queue) or a direct cell shortcut here — no generic,
 // param-less review-screen entry point (decision 75; step 0 of Phase 5).
-export default function ProgressPanel({ questions, students, assignmentId, assignment, submittedAt = {} }) {
+// M22: the teacher can return a whole-assignment submission for correction while the assignment still takes work
+// and no feedback was started on it. The server checks all of this again (reopen_submission).
+export function assignmentTakesReopen(a, now = Date.now()) {
+  if (!a || a.kind !== 'submission' || a.status !== 'published' || a.closed_at) return false;
+  return !(a.due_at && a.allow_late_submission === false && new Date(a.due_at).getTime() < now);
+}
+
+export default function ProgressPanel({ questions, students, assignmentId, assignment, submittedAt = {}, onReopened }) {
   const mode = panelMode(assignment);
+  const [reopening, setReopening] = useState(null); // the student whose submission is being returned
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null); // { tone, text }
   const aqIds = questions.map((q) => q.id);
   const q = useAsync(() => fetchProgress(aqIds), [aqIds.join(',')]);
   // live updates (M20): a student's mark or submission shows at once
@@ -45,6 +58,20 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
   const submitted = new Set(submittedAnswerIds);
   const answerOf = (sid, aqId) => answers.find((a) => a.student_id === sid && a.assignment_question_id === aqId);
   const revealsOf = (sid, aqId) => reveals.filter((r) => r.student_id === sid && r.assignment_question_id === aqId);
+  const reviewStarted = new Set(q.data.reviewStartedStudentIds ?? []);
+  const takesReopen = assignmentTakesReopen(assignment);
+  const canReopenOf = (sid) => takesReopen && !reviewStarted.has(sid);
+
+  async function confirmReopen() {
+    const s = reopening;
+    setBusy(true);
+    const { data, error } = await reopenSubmission(assignmentId, s.id);
+    setBusy(false); setReopening(null);
+    const F = t.grid.reopenFailed;
+    if (error || !data?.ok) setNote({ tone: 'error', text: F[data?.reason] ?? F.generic });
+    else setNote({ tone: 'success', text: t.grid.reopenDone(s.full_name) });
+    q.reload(); onReopened?.();
+  }
 
   return (
     <section className={styles.panel} aria-labelledby="progress-title">
@@ -67,11 +94,17 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
           )}
         </div>
       )}
+      {note && <Notice tone={note.tone} autoHideMs={6000} key={note.text}>{note.text}</Notice>}
       {mode !== 'minimal' && answers.length === 0 && reveals.length === 0 && reports.length === 0 && <p className={styles.muted}>{t.progressEmpty}</p>}
       {mode !== 'minimal' && (
         <ProgressGrid questions={questions} students={students} mode={mode} assignmentId={assignmentId}
           answerOf={answerOf} revealsOf={revealsOf} reportOf={reportOf} submitted={submitted}
-          submittedAtOf={(sid) => submittedAt[sid] ?? null} />
+          submittedAtOf={(sid) => submittedAt[sid] ?? null}
+          canReopenOf={canReopenOf} onReopen={(s) => { setNote(null); setReopening(s); }} />
+      )}
+      {reopening && (
+        <ConfirmDialog open title={t.grid.reopenTitle(reopening.full_name)} body={t.grid.reopenBody}
+          confirmLabel={t.grid.reopenConfirm} busy={busy} onConfirm={confirmReopen} onCancel={() => setReopening(null)} />
       )}
     </section>
   );
