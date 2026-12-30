@@ -63,6 +63,24 @@ describe('Conversation', () => {
     expect(box.value).toBe('');
   });
 
+  it('the keyboard stays open after Send: the button does not take the focus, and the box keeps it', async () => {
+    api.fetchThreadInfo.mockResolvedValue({ data: { ok: true, kind: 'direct', role: 'student', title: 'דנה לוי', person_id: 'a1' }, error: null });
+    api.fetchFeed.mockResolvedValue(feed([]));
+    api.sendMessage.mockResolvedValue({ data: { ok: true, id: 'y' }, error: null });
+    show('student');
+    const box = await screen.findByRole('textbox', { name: 'כתיבת הודעה' });
+    box.focus();
+    fireEvent.change(box, { target: { value: 'שלום' } });
+    const sendBtn = screen.getByRole('button', { name: 'שליחה' });
+    fireEvent.pointerDown(sendBtn);
+    const down = fireEvent.mouseDown(sendBtn);
+    expect(down).toBe(false); // the press does not move the focus (and so does not close the phone's keyboard)
+    await act(async () => { fireEvent.click(sendBtn); });
+    expect(api.sendMessage).toHaveBeenCalledWith('t1', 'שלום');
+    await waitFor(() => expect(box.value).toBe(''));
+    expect(document.activeElement).toBe(box);
+  });
+
   it('a student cannot write when the class chat is closed', async () => {
     api.fetchThreadInfo.mockResolvedValue({ data: { ok: true, kind: 'class', role: 'student', title: 'יא׳ 1', members: 3, class_id: 'k1' }, error: null });
     api.fetchFeed.mockResolvedValue(feed([msg('m1', 'א')], { can_write: false, muted: true }));
