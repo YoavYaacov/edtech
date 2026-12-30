@@ -14,10 +14,13 @@ import styles from './CodeEditor.module.css';
 // Auto-indent: Enter starts the new line at the block's indent, typing "{" or "}" on its own line re-indents it,
 // Tab indents (Shift+Tab un-indents), Backspace in leading spaces removes one indent step.
 // blockColors: one pastel colour per nesting level for each "{ }" pair and a light band for the lines inside it.
+// No line wrapping: a long line stays one line and the code scrolls sideways (the line numbers stay put, the bands
+// run the full width). A wrapped line broke the indentation and cut the bands mid-line, unreadable on a phone.
+// The font size comes from CodeEditor.module.css (a bit smaller on narrow screens).
 const theme = EditorView.theme({
-  '&': { fontSize: '14.5px', backgroundColor: 'var(--surface)' },
+  '&': { fontSize: 'var(--code-editor-fs, 14.5px)', backgroundColor: 'var(--surface)' },
   '.cm-content, .cm-gutters': { fontFamily: 'var(--font-code)' },
-  '.cm-scroller': { lineHeight: '1.6' },
+  '.cm-scroller': { lineHeight: '1.6', overscrollBehaviorX: 'contain' },
   '.cm-gutters': { backgroundColor: 'var(--surface-sunken)', color: 'var(--text-muted)', border: 'none' },
   '.cm-activeLine': { backgroundColor: 'rgba(91, 83, 201, 0.05)' },
   '.cm-activeLineGutter': { backgroundColor: 'var(--lavender-50)' },
@@ -32,7 +35,7 @@ const indentRules = smartIndent(4);
 export default function CodeEditor({ value, onChange, language = 'java', readOnly = false, minHeight = '180px', label, issues = null, focus = null }) {
   const cm = useRef(null);
   const marks = useMemo(() => (issues?.length ? issueMarks(issues) : []), [issues]);
-  const extensions = [theme, indentUnit.of('    '), EditorView.lineWrapping, blockColors(), indentRules, marks, ...(languageExtensions[language] ?? [])];
+  const extensions = [theme, indentUnit.of('    '), blockColors(), indentRules, marks, ...(languageExtensions[language] ?? [])];
   useEffect(() => {
     if (!focus?.line) return undefined;
     const timer = setTimeout(() => {

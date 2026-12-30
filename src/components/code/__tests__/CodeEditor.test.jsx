@@ -30,3 +30,11 @@ describe('CodeEditor block colours', () => {
     expect(lines[0].getAttribute('style') ?? '').not.toContain('--code-block');
   });
 });
+
+describe('CodeEditor long lines', () => {
+  it('does not wrap: a long line stays one line and scrolls sideways', async () => {
+    const { container } = render(<CodeEditor value={'class A\n{\n    public static void main(String[] args) { System.out.println("a very long line that would wrap on a phone"); }\n}'} readOnly label="code" />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(container.querySelector('.cm-content').classList.contains('cm-lineWrapping')).toBe(false);
+  });
+});
