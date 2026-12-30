@@ -37,6 +37,8 @@
 .link:focus-visible { outline: none; }
 .item:has(.link:focus-visible) { outline: 3px solid var(--focus); outline-offset: 1px; }
 .play { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--hue-100); color: var(--hue-700); }
+.play[data-view='opened'] { background: var(--peach-50); color: var(--peach-700); box-shadow: inset 0 0 0 1.5px var(--peach-200); }
+.play[data-view='done'] { background: var(--sky-700); color: var(--surface); }
 .name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; padding-block: var(--space-1); }
 /* the topics a lesson covers, when it is linked to several: small calm tags in the unit's colour */
 .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }

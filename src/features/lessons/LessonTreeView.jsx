@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, ChevronDown } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, Eye, Play } from 'lucide-react';
 import { useTooltip } from '../../components/ui/Tooltip';
 import Reveal from '../../components/ui/Reveal';
 import { lessonLibrary as t } from '../../i18n/he';
@@ -103,6 +103,21 @@ export function StateDot({ tone, label }) {
   return (
     <span className={styles.dot} data-tone={tone} {...tip.triggerProps}>
       <span className="visually-hidden">{label}</span>
+      {tip.node}
+    </span>
+  );
+}
+
+// The student's mark at the start of a lesson chip (M22): not seen yet = the play mark in the unit's colour (as before),
+// opened = an eye on warm peach, completed = a check on solid blue. The shape carries the meaning, not the colour alone
+// (✅ Yoav 29.12: red/green are hard to tell apart). The words are its tooltip; the link's own label says them too.
+const MARK_ICON = { new: Play, opened: Eye, done: Check };
+export function LessonMark({ state = 'new', label, fresh = false }) {
+  const tip = useTooltip(label);
+  const Icon = MARK_ICON[state] ?? Play;
+  return (
+    <span className={`${styles.play}${fresh ? ' motion-done' : ''}`} data-view={state} aria-hidden="true" {...tip.triggerProps}>
+      <Icon size={14} strokeWidth={state === 'done' ? 3 : 2} />
       {tip.node}
     </span>
   );

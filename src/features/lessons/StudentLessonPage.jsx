@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useAdoptCourse } from '../student/ActiveCourse';
@@ -9,6 +10,7 @@ import { fetchStudentLesson } from './lessonsApi';
 import { progressKey } from './lessonProgress';
 import { pickCodeLang, readCodeLang, writeCodeLang } from './codeLang';
 import { useLessonDone } from './useLessonDone';
+import { recordLessonView } from './lessonViews';
 import { studentLessons as t } from '../../i18n/he';
 import styles from './lessons.module.css';
 
@@ -18,7 +20,11 @@ export default function StudentLessonPage() {
   const { user } = useAuth();
   const q = useAsync(() => fetchStudentLesson(lessonId, user.id), [lessonId, user.id]);
   useAdoptCourse(q.data?.lesson?.course?.id);
-  const onDone = useLessonDone('/student/library');
+  const done = useLessonDone('/student/library');
+  // the mark in the library (M22): opened when the lesson shows, completed on the ✓ of its last step
+  const shownId = q.data?.lesson?.id ?? null;
+  useEffect(() => { if (shownId) recordLessonView(user.id, shownId, false); }, [shownId, user.id]);
+  const onDone = () => { if (shownId) recordLessonView(user.id, shownId, true); done(); };
   if (q.status === 'loading') return <LoadingState />;
   if (q.status === 'error') return <ErrorState message={t.loadError} onRetry={q.reload} />;
   if (!q.data) return <EmptyState title={t.notFoundTitle} body={t.notFoundBody} action={<Link to="/student/library">{t.back}</Link>} />;

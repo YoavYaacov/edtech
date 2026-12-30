@@ -122,6 +122,11 @@ const NOW = () => new Date().toISOString();
 
 // ---- the made-up student's view (what row-level security would return for her): only HER class, courses, answers
 const isStudent = () => demoPersona() === 'student';
+// M22: the demo student has completed one lesson and opened another, so the library shows all three marks
+db.lessonViews = [
+  { lesson_id: 'l2', student_id: DEMO_STUDENT_ID, first_opened_at: NOW(), last_opened_at: NOW(), completed_at: NOW() },
+  { lesson_id: 'l7', student_id: DEMO_STUDENT_ID, first_opened_at: NOW(), last_opened_at: NOW(), completed_at: null },
+];
 const ME = DEMO_STUDENT_ID;
 const TEACHER = { id: DEMO_USER_ID, full_name: 'דנה כהן (הדגמה)' };
 const myClassIds = () => db.class_students.filter((m) => m.student_id === ME).map((m) => m.class_id);
@@ -176,6 +181,7 @@ const studentTables = {
   assignment_question_answers: () => db.finals.filter((x) => canRead(x.assignment_question_id, 'answer')),
   assignment_progress: () => db.progress.filter((x) => x.student_id === ME).map((x) => ({ assignment_question_id: x.aq, state: x.state })),
   assignment_students: () => db.assignment_students.filter((r) => r.student_id === ME).map((r) => ({ ...r, submitted_at: db.submittedAt[r.assignment_id] ?? null })),
+  lesson_views: () => db.lessonViews.filter((v) => v.student_id === ME),
   lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, created_at: l.created_at, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
     topics: l.topicIds.map((topic_id) => ({ topic_id })) })),
   question_images: () => [],
@@ -332,6 +338,14 @@ function rpc(name, a) {
       return { ok: true, path };
     }
     case 'list_post_comments': return a.p_post_id === 'po1' ? [{ id: 'cm1', body: 'תודה! מתחילה היום.', author_name: db.students[0].full_name, created_at: NOW(), mine: true }] : [];
+    // M22 demo mirror: the student's opened / completed mark (the real rules are in the migration and its tests)
+    case 'record_lesson_view': {
+      if (!isStudent() || !visibleLessons().some((l) => l.id === a.p_lesson_id)) return { ok: false, reason: 'not_available' };
+      let v = db.lessonViews.find((x) => x.lesson_id === a.p_lesson_id && x.student_id === ME);
+      if (!v) { v = { lesson_id: a.p_lesson_id, student_id: ME, first_opened_at: NOW(), last_opened_at: NOW(), completed_at: null }; db.lessonViews.push(v); }
+      if (a.p_completed) v.completed_at = v.completed_at ?? NOW(); else v.last_opened_at = NOW();
+      return { ok: true };
+    }
     case 'set_lesson_early_access': {
       db.lesson_early_access = db.lesson_early_access.filter((e) => e.lesson_id !== a.p_lesson_id || e.class_id !== a.p_class_id);
       if (a.p_enabled) db.lesson_early_access.push({ lesson_id: a.p_lesson_id, class_id: a.p_class_id });
