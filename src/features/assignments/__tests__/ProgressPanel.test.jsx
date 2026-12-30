@@ -6,7 +6,8 @@ import { flagged, panelMode, questionStats } from '../progressModel';
 const st = vi.hoisted(() => ({ data: null, error: null }));
 const rp = vi.hoisted(() => ({ result: { data: { ok: true }, error: null }, calls: [] }));
 vi.mock('../assignmentsApi', () => ({ fetchProgress: vi.fn(async () => ({ data: st.data, error: st.error })),
-  reopenSubmission: vi.fn(async (a, s) => { rp.calls.push([a, s]); return rp.result; }) }));
+  reopenSubmission: vi.fn(async (a, s) => { rp.calls.push([a, s]); return rp.result; }),
+  teacherSubmitForStudent: vi.fn(async (a, s) => { rp.calls.push(['submit', a, s]); return rp.result; }) }));
 import ProgressPanel, { assignmentTakesReopen } from '../ProgressPanel';
 HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };
 HTMLDialogElement.prototype.close ||= function () { this.open = false; };
@@ -176,5 +177,29 @@ describe('return for correction (M22) and the student name link', () => {
     </Routes></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'פתיחת התשובות של רון' }));
     expect(screen.getByTestId('where').textContent).toBe('/teacher/assignments/a1/review?student=s2');
+  });
+});
+
+describe('submit a reopened submission (M25)', () => {
+  const sub = A({ kind: 'submission', status: 'published', tracking_level: 'full', response_mode: 'full_solution', allow_late_submission: true });
+  const info = { s1: { reopenedAt: '2026-12-30T12:00:00Z', submittedBy: null }, s2: { reopenedAt: '2026-12-29T12:00:00Z', submittedBy: 'auto' } };
+  const go = (assignment = sub, sent = { s2: '2026-12-30T13:00:00Z' }) => { st.data = { answers: [], reveals: [], reports: [], submittedAnswerIds: [] }; st.error = null;
+    return render(<MemoryRouter><ProgressPanel questions={Q} students={S} assignmentId="a1" assignment={assignment} submittedAt={sent} recipientInfo={info} /></MemoryRouter>); };
+  it('button only for a reopened student who has not sent again', async () => {
+    go(); await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'החזרה להגשה: דנה' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'החזרה להגשה: רון' })).toBeNull();  // already sent (automatically)
+    expect(screen.queryByRole('button', { name: 'החזרה להגשה: נועה' })).toBeNull(); // never reopened
+  });
+  it('also on a closed assignment', async () => {
+    go({ ...sub, status: 'closed' }); expect(await screen.findByRole('button', { name: 'החזרה להגשה: דנה' })).toBeTruthy();
+  });
+  it('confirm submits once and reports', async () => {
+    rp.calls = []; rp.result = { data: { ok: true, answers_submitted: 2 }, error: null };
+    go(); fireEvent.click(await screen.findByRole('button', { name: 'החזרה להגשה: דנה' }));
+    expect(screen.getByText('להגיש בשם דנה את התשובות הנוכחיות?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'הגשה' }));
+    await waitFor(() => expect(screen.getByText('התשובות של דנה הוגשו.')).toBeTruthy());
+    expect(rp.calls).toEqual([['submit', 'a1', 's1']]);
   });
 });

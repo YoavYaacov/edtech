@@ -86,8 +86,12 @@ export async function reorderAssignmentQuestions(orderedIds, currentPositions) {
   return { error: null };
 }
 
-export function fetchRecipients(assignmentId) {
-  return supabase.from('assignment_students').select('student_id, submitted_at, student:profiles(id, full_name)').eq('assignment_id', assignmentId);
+// reopened_at / submitted_by exist only after M25; before it the same query without them.
+export async function fetchRecipients(assignmentId) {
+  const sel = (extra) => supabase.from('assignment_students').select(`student_id, submitted_at${extra}, student:profiles(id, full_name)`).eq('assignment_id', assignmentId);
+  const r = await sel(', reopened_at, submitted_by');
+  if (r.error && (r.error.code === '42703' || /reopened_at|submitted_by/i.test(r.error.message ?? ''))) return sel('');
+  return r;
 }
 
 export function addRecipient(assignmentId, studentId) {
@@ -150,6 +154,9 @@ export async function fetchProgress(aqIds) {
 // M22: the owner teacher reopens a whole-assignment submission before checking starts (answers go back to draft).
 export const reopenSubmission = (assignmentId, studentId) =>
   supabase.rpc('reopen_submission', { p_assignment_id: assignmentId, p_student_id: studentId });
+// M25: the owner teacher submits a reopened submission on the student's behalf, with the answers as they are now.
+export const teacherSubmitForStudent = (assignmentId, studentId) =>
+  supabase.rpc('teacher_submit_for_student', { p_assignment_id: assignmentId, p_student_id: studentId });
 
 // Draft builder: which questions block publishing in this assignment's language, which recipients study another one.
 export const fetchAssignmentLanguageStatus = (id) => supabase.rpc('assignment_language_status', { p_assignment_id: id });
