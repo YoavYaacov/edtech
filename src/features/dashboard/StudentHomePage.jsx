@@ -17,6 +17,7 @@ import CourseGroups from '../../components/ui/CourseGroups';
 import Badge from '../../components/ui/Badge';
 import { common, formatDateTime, studentHome as t, workspace as w } from '../../i18n/he';
 import styles from './dashboard.module.css';
+import { useLiveRefresh } from '../../lib/live';
 
 export default function StudentHomePage() {
   const { user, profile } = useAuth();
@@ -24,6 +25,10 @@ export default function StudentHomePage() {
   const coursesQ = useAsync(() => fetchMyCourses(user.id), [user.id]);
   const assignmentsQ = useAsync(() => fetchMyAssignments(), [user.id]);
   const libQ = useAsync(() => fetchLibrary(user.id), [user.id]);
+  // live updates (M20)
+  useLiveRefresh(['classes'], coursesQ.reload);
+  useLiveRefresh(['asg'], assignmentsQ.reload);
+  useLiveRefresh(['topics', 'lessons', 'asg'], libQ.reload);
   const { active } = useActiveCourse();
   const inCourse = (cid) => !active || cid === active.id; // everything on the page follows the active course
   const myAssignments = assignmentsQ.status === 'ready' ? assignmentsQ.data.filter((a) => inCourse(a.course_id)) : [];

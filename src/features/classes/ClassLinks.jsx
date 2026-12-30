@@ -15,12 +15,14 @@ import { addClassLink, deleteClassLink, listClassLinks, reorderClassLinks, updat
 import { hostOf, normalizeUrl } from './classLinks';
 import { classEnv as t, errors } from '../../i18n/he';
 import styles from './classPage.module.css';
+import { forClass, useLiveRefresh } from '../../lib/live';
 
 // The class's fixed links (✅ Yoav 14.12, decision 7): the teacher manages them, students only open them.
 // A YouTube video plays in a frame that opens right under its row (Yoav 23.12); other links open in a new tab.
 // The teacher reorders by dragging the three-bar handle; edit and delete sit in each row's "more" menu.
 export default function ClassLinks({ classId, isTeacher, startAdding = false }) {
   const list = useAsync(() => listClassLinks(classId), [classId]);
+  useLiveRefresh(['links'], list.reload, { filter: forClass(classId) }); // live updates (M20)
   const [editing, setEditing] = useState(startAdding ? 'new' : null); // null | 'new' | link id
   const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);

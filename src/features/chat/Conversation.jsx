@@ -16,12 +16,15 @@ import { announceChatRead } from './useChatUnread';
 import { MAX_BODY, canSend, mergeMessages, messageRows, sinceFor } from './chatModel';
 import { getConv, setConv } from './chatCache';
 import ChatHeader, { useChatChrome } from './ChatHeader';
+import { useLiveRefresh, useLiveStatus } from '../../lib/live';
 import styles from './chat.module.css';
 
-// One open conversation. No Realtime here: while the tab is visible it asks every few seconds for what changed
-// (new, deleted, pinned or reported messages) and merges it in. Opening it, and new messages arriving while it is on
+// One open conversation. A live ping for this conversation (M20) makes it ask at once for what changed (new, deleted,
+// pinned or reported messages) and merge it in; while live it also asks every 30 seconds as a safety net, and every
+// few seconds when live updates are off. Opening it, and new messages arriving while it is on
 // screen, mark it read.
 const POLL_MS = 3000;
+const POLL_LIVE_MS = 30_000;
 const RETENTION_CHOICES = [3, 6, 12, 18, 24, 36];
 // the pinned bar is one line of plain text: the marks of bold, italics and code are left out
 const plain = (md) => String(md ?? '').replace(/\*\*|__|`/g, '').replace(/\s+/g, ' ').trim();
@@ -91,12 +94,14 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
     } catch { /* the next tick tries again */ } finally { polling.current = false; }
   }, [threadId, markSeen]);
 
+  const live = useLiveStatus() === 'live';
+  useLiveRefresh(['chat'], poll, { filter: (e) => e.t === threadId, delay: 50 });
   useEffect(() => {
     const tick = () => { if (document.visibilityState === 'visible') poll(); };
-    const timer = setInterval(tick, POLL_MS);
+    const timer = setInterval(tick, live ? POLL_LIVE_MS : POLL_MS);
     document.addEventListener('visibilitychange', tick);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
-  }, [poll]);
+  }, [poll, live]);
 
   // the teacher's screen also clears messages whose keeping time is over (reads hide them anyway); once per tab and day
   useEffect(() => {

@@ -12,6 +12,7 @@ import { useNotificationCenter } from '../features/notifications/useNotification
 import ChatButton from '../features/chat/ChatButton';
 import { useChatUnread } from '../features/chat/useChatUnread';
 import { useAuth } from '../features/auth/AuthProvider';
+import { useLiveBridge } from '../lib/useLiveBridge';
 import { nav, roles } from '../i18n/he';
 import MenuNav, { hueStyle, splitForTabs, useActiveTo } from './MenuNav';
 import { useTabPager } from './useTabPager';
@@ -134,6 +135,7 @@ export default function AppShell({ items, top = null, outlet = null, chat = true
   // Fetched once here (not inside NotificationBell): both the desktop
   // sidebar and the mobile topbar below always mount — only one is
   // CSS-hidden per viewport — so fetching per-bell would double every request.
+  useLiveBridge(profile); // live updates (M20): joins the user's and their classes' channels
   const notif = useNotificationCenter(profile.role);
   const chatUnread = useChatUnread(chatClasses);
   const activeItem = items.find((i) => i.to === activeTo) ?? null;

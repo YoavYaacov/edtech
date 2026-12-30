@@ -7,12 +7,14 @@ import { fetchReviewQueue } from './reviewApi';
 import { useAsync } from '../../lib/useAsync';
 import { errors, formatRelativeDay, reviewQueue as t } from '../../i18n/he';
 import styles from './review.module.css';
+import { useLiveRefresh } from '../../lib/live';
 
 // Central review queue (UX fix 2, decision 72): one row per student × assignment.
 // Built on the existing teacher_review_queue view; no course/assignment/student
 // selection is needed to start working.
 export default function ReviewQueuePage() {
   const q = useAsync(() => fetchReviewQueue(), []);
+  useLiveRefresh(['progress', 'notify'], q.reload, { delay: 500 }); // live updates (M20): new submissions show at once
   return (
     <>
       <PageHeader title={t.title} subtitle={t.subtitle} />

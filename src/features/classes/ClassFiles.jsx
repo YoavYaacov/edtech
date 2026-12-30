@@ -11,6 +11,7 @@ import { ACCEPT, MAX_FILES, detectFile, formatSize, kindOf, listClassFiles, open
 import { classEnv as t, errors } from '../../i18n/he';
 import styles from './classPage.module.css';
 import { useFileViewer } from './FileViewer';
+import { forClass, useLiveRefresh } from '../../lib/live';
 
 const ICONS = { pdf: FileText, image: FileImage, sheet: FileSpreadsheet, slides: Presentation, doc: FileIcon };
 export const FileKindIcon = ({ mime, size = 16, plain = false }) => { const I = ICONS[kindOf(mime)]; return <I size={size} aria-hidden="true" className={plain ? undefined : styles.linkIcon} />; };
@@ -21,6 +22,7 @@ const shortDate = (iso) => new Intl.DateTimeFormat('he-IL', { day: 'numeric', mo
 // initialFiles: files picked from the class page card's upload shortcut; they are uploaded as soon as the list is in.
 export default function ClassFiles({ classId, isTeacher, initialFiles }) {
   const list = useAsync(() => listClassFiles(classId), [classId]);
+  useLiveRefresh(['files'], list.reload, { filter: forClass(classId) }); // live updates (M20)
   const [uploading, setUploading] = useState([]); // names being uploaded right now
   const [renaming, setRenaming] = useState(null);
   const [removing, setRemoving] = useState(null);

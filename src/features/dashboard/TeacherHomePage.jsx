@@ -14,6 +14,7 @@ import { fetchTeacherClasses } from '../classes/classesApi';
 import { isRegularClass } from '../classes/classKind';
 import { common, teacherHome as t } from '../../i18n/he';
 import styles from './dashboard.module.css';
+import { useLiveRefresh } from '../../lib/live';
 
 // The teacher's working surface: my classes, and my private students (students who belong to no class).
 // Only real data. What depends on the class↔assignment model (open assignments per class, topics, due dates,
@@ -37,6 +38,9 @@ export default function TeacherHomePage() {
   const idsKey = privateStudents.map((s) => s.id).join(',');
   const coursesQ = useAsync(async () => (idsKey ? fetchStudentCourses(idsKey.split(',')) : { data: [], error: null }), [idsKey]);
   const openQ = useAsync(async () => (idsKey ? fetchStudentOpenAssignments(idsKey.split(',')) : { data: [], error: null }), [idsKey]);
+  // live updates (M20)
+  useLiveRefresh(['roster'], classesQ.reload, { delay: 500 });
+  useLiveRefresh(['progress'], openQ.reload, { delay: 500 });
 
   const coursesOf = (id) => (coursesQ.data ?? []).filter((r) => r.student_id === id && r.course && !r.course.is_archived).map((r) => r.course);
   const openOf = (id) => (openQ.data ?? []).filter((r) => r.student_id === id && r.assignment);

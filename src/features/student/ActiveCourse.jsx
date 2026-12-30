@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States
 import { studentCourse as t } from '../../i18n/he';
 import styles from './activeCourse.module.css';
 import studentStyles from './student.module.css';
+import { useLiveRefresh } from '../../lib/live';
 
 // The active course is the context of the whole learning environment (home, assignments, board, lessons, library, map).
 // One course → entered directly, no tabs. Two or more → a picker after every new login, then tabs to switch.
@@ -25,6 +26,7 @@ export function useAdoptCourse(courseId) {
 export function ActiveCourseProvider({ children }) {
   const { user } = useAuth();
   const q = useAsync(() => fetchMySubjects(user.id), [user.id]);
+  useLiveRefresh(['classes'], q.reload); // live updates (M20): a class joined elsewhere shows at once
   const courses = useMemo(() => (q.status === 'ready' ? q.data : []), [q.status, q.data]);
   const [activeId, setActiveId] = useState(() => readActiveCourse(user.id));
   const active = courses.length === 1 ? courses[0] : courses.find((c) => c.id === activeId) ?? null;

@@ -26,6 +26,7 @@ import { deleteClass, fetchClasses, fetchEnrollments, fetchTopicStatuses, fetchT
 import { chat as chatT, classEnv as t, classes as ct, errors, nav, privateStudent as pt } from '../../i18n/he';
 import styles from './classEnv.module.css';
 import page from './classPage.module.css';
+import { forClass, useLiveRefresh, useLiveTopics } from '../../lib/live';
 
 // Default order (✅ Yoav 14.12, 2ג): assignments, board, progress, links, files, students. The teacher can change it
 // per class (C4, D26); the class's students see the same order.
@@ -70,6 +71,16 @@ export default function TeacherClassBoardPage() {
   const fileList = useAsync(() => (!part ? listClassFiles(classId) : none(null)), [classId, part]);
   // TeacherApp bridge: only the TeacherApp owner gets groups back; for everyone else the feature stays hidden
   const ta = useAsync(async () => { if (personalId !== null || !cls.data) return { data: null, error: null }; const { data, error: err } = await taGroups(); return { data: err || !data?.ok ? null : data.groups, error: null }; }, [classId, personalId, cls.data]);
+  // live updates (M20): this class's channel stays joined while the page is open (a private student's page too), and
+  // each card is read again when its part changes
+  useLiveTopics([`c:${classId}`]);
+  const thisClass = forClass(classId);
+  useLiveRefresh(['roster', 'classes'], () => { classes.reload(); enrolled.reload(); }, { filter: (e) => e.k === 'classes' || thisClass(e) });
+  useLiveRefresh(['topics'], statuses.reload, { filter: thisClass });
+  useLiveRefresh(['asg', 'progress'], asg.reload, { delay: 500 });
+  useLiveRefresh(['board'], posts.reload, { filter: thisClass, enabled: !part });
+  useLiveRefresh(['links'], linkList.reload, { filter: thisClass, enabled: !part });
+  useLiveRefresh(['files'], fileList.reload, { filter: thisClass, enabled: !part });
   const [panel, setPanel] = useState(params.get('panel') === 'sync' ? 'sync' : null); // null | 'sync' | 'talink' | 'arrange'
   const [layout, setLayout] = useState(undefined); // undefined = as loaded with the class; null = default order
   const [saving, setSaving] = useState(false);

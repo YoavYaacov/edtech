@@ -13,12 +13,15 @@ import { getList, setList } from './chatCache';
 import ChatHeader, { ChatChrome } from './ChatHeader';
 import ChatList from './ChatList';
 import Conversation, { ConversationSkeleton } from './Conversation';
+import { useLiveRefresh, useLiveStatus } from '../../lib/live';
 import styles from './chat.module.css';
 
 // /teacher/chat[/:threadId] and /student/chat[/:threadId]. ?class=<id> or ?person=<id> finds or starts that conversation
 // (links from the class page and the private student's page) and replaces the address with the conversation's own.
 // Desktop: the list and the open conversation side by side. Phone: the list, or the conversation with a way back.
+// with live updates (M20) the list is read again on every chat ping; the timer is only a slow safety net
 const LIST_EVERY_MS = 15_000;
+const LIST_EVERY_LIVE_MS = 60_000;
 const FROM_KEY = 'hevanti.chatFrom';
 const PHONE = '(max-width: 800px)';
 
@@ -63,13 +66,15 @@ export default function ChatPage() {
     } catch { setListError(true); } finally { busy.current = false; }
   }, [listKey]);
 
+  const live = useLiveStatus() === 'live';
+  useLiveRefresh(['chat'], loadList);
   useEffect(() => {
     loadList();
     const tick = () => { if (document.visibilityState === 'visible') loadList(); };
-    const timer = setInterval(tick, LIST_EVERY_MS);
+    const timer = setInterval(tick, live ? LIST_EVERY_LIVE_MS : LIST_EVERY_MS);
     document.addEventListener('visibilitychange', tick);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
-  }, [loadList]);
+  }, [loadList, live]);
 
   // ?class= / ?person= → the conversation's own address
   const wantClass = params.get('class');
