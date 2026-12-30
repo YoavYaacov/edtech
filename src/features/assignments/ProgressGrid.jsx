@@ -99,7 +99,7 @@ function StudentName({ student, assignmentId }) {
 }
 
 export default function ProgressGrid({ questions, students, mode, assignmentId, answerOf, revealsOf, reportOf, submitted, submittedAtOf = () => null,
-  canReopenOf = () => false, onReopen }) {
+  canReopenOf = () => false, onReopen, infoOf = () => ({}), canResubmitOf = () => false, onResubmit }) {
   const cellInfo = (s, x) => {
     const a = answerOf(s.id, x.id);
     const rvl = revealsOf(s.id, x.id);
@@ -142,7 +142,11 @@ export default function ProgressGrid({ questions, students, mode, assignmentId, 
               const working = states.filter((x) => x !== 'none' && x !== 'solved' && x !== 'answered').length;
               const total = questions.length;
               const sentAt = submittedAtOf(s.id);
-              const sentWord = sentAt ? t.grid.sentAt(formatDateTime(sentAt)) : t.grid.notSent;
+              const info = infoOf(s.id);
+              const sentWord = sentAt
+                ? (info.submittedBy === 'teacher' ? t.grid.sentByTeacher(formatDateTime(sentAt))
+                  : info.submittedBy === 'auto' ? t.grid.sentByAuto(formatDateTime(sentAt)) : t.grid.sentAt(formatDateTime(sentAt)))
+                : info.reopenedAt ? t.grid.reopenedWaiting(formatDateTime(info.reopenedAt)) : t.grid.notSent;
               return (
                 <tr key={s.id} style={{ '--row': r }}>
                   <th scope="row" className={styles.name}>
@@ -150,8 +154,8 @@ export default function ProgressGrid({ questions, students, mode, assignmentId, 
                   </th>
                   <td className={styles.sum}>
                     <Tip label={`${sentWord} · ${doneWord}: ${t.grid.doneOf(done, total)}`} className={styles.sumInner}>
-                      <span className={styles.sentMark} data-sent={sentAt ? 'yes' : 'no'} aria-hidden="true">
-                        {sentAt ? <SendHorizontal size={13} strokeWidth={2.4} /> : null}
+                      <span className={styles.sentMark} data-sent={sentAt ? 'yes' : info.reopenedAt ? 'reopened' : 'no'} data-by={sentAt ? info.submittedBy ?? undefined : undefined} aria-hidden="true">
+                        {sentAt ? <SendHorizontal size={13} strokeWidth={2.4} /> : info.reopenedAt ? <Undo2 size={12} strokeWidth={2.4} /> : null}
                       </span>
                       <span className={styles.bar} aria-hidden="true">
                         <span className={styles.barDone} style={{ width: total ? `${(done / total) * 100}%` : 0 }} />
@@ -163,6 +167,12 @@ export default function ProgressGrid({ questions, students, mode, assignmentId, 
                       <Tip as="button" type="button" label={t.grid.reopen} aria-label={`${t.grid.reopen}: ${s.full_name}`}
                         className={styles.reopenBtn} onClick={() => onReopen(s)}>
                         <Undo2 size={14} strokeWidth={2.4} aria-hidden="true" />
+                      </Tip>
+                    )}
+                    {onResubmit && !sentAt && canResubmitOf(s.id) && (
+                      <Tip as="button" type="button" label={t.grid.resubmit} aria-label={`${t.grid.resubmit}: ${s.full_name}`}
+                        className={styles.reopenBtn} data-kind="resubmit" onClick={() => onResubmit(s)}>
+                        <SendHorizontal size={14} strokeWidth={2.4} aria-hidden="true" />
                       </Tip>
                     )}
                   </td>
