@@ -10,11 +10,12 @@ import TextField from '../../../components/ui/TextField';
 import MarkdownField from '../../../components/markdown/MarkdownField';
 import { LoadingState } from '../../../components/ui/States';
 import { courseLanguageList, fetchCourses, fetchEnrollments } from '../../content/contentApi';
+import { showsProgrammingLanguage } from '../../content/courseKind';
 import { fetchClassesOf } from '../../lessons/lessonsApi';
 import { useAuth } from '../../auth/AuthProvider';
 import { DEFAULT_INSTRUCTIONS_MD, createNewModelAssignment } from '../assignmentsApi';
 import { useAsync } from '../../../lib/useAsync';
-import { assignmentLanguage as al, languages as langNames, newAssignment as t } from '../../../i18n/he';
+import { assignmentLanguage as al, codeRun as cr, languages as langNames, newAssignment as t } from '../../../i18n/he';
 import { DUE_REQUIRED, KINDS, RESPONSE_MODES, TRACKING, VISIBILITY, applyKind, reconcile, settingsFor, toColumns, validateSettings } from './assignmentModel';
 import styles from './newAssignment.module.css';
 
@@ -68,6 +69,8 @@ export default function NewAssignmentPage() {
   const langs = courseLanguageList(course);
   // Multi-language course: the assignment's one language (the server defaults to the primary one when omitted).
   const lang = langs.length > 1 ? (langs.includes(language) ? language : course.programming_language) : undefined;
+  // Java run button (M20): only for a programming course, and only when the assignment's language is Java
+  const canRun = !!course && showsProgrammingLanguage(course, { hasCodeQuestions: false }) && (lang ?? course.programming_language ?? 'java') === 'java';
   const classes = useAsync(() => (cid ? fetchClassesOf(cid) : Promise.resolve({ data: [] })), [cid]);
   const enrolled = useAsync(() => (cid ? fetchEnrollments(cid) : Promise.resolve({ data: [] })), [cid]);
 
@@ -91,7 +94,7 @@ export default function NewAssignmentPage() {
     if (errs.length) return setProblems(errs);
     setSaving(true);
     setSaveError(false);
-    const { data, error } = await createNewModelAssignment(user.id, { courseId: cid, title: title.trim(), instructions, language: lang, columns: toColumns(s), classIds: chosen, privateIds: chosenPrivate });
+    const { data, error } = await createNewModelAssignment(user.id, { courseId: cid, title: title.trim(), instructions, language: lang, columns: toColumns({ ...s, allow_code_run: canRun && s.allow_code_run }), classIds: chosen, privateIds: chosenPrivate });
     setSaving(false);
     if (data?.id) return navigate(`/teacher/assignments/${data.id}`, { state: error ? { recipientsFailed: true, languageMismatch: error.message === 'recipient_language_mismatch' } : undefined });
     setSaveError(true);
@@ -156,6 +159,11 @@ export default function NewAssignmentPage() {
               <label className={styles.check}><input type="checkbox" checked={s.allow_late_submission} onChange={(e) => set({ allow_late_submission: e.target.checked })} />{t.allowLate}</label>
             )}
           </div>
+          {canRun && (
+            <label className={styles.check} title={cr.allowNote}>
+              <input type="checkbox" checked={!!s.allow_code_run} onChange={(e) => set({ allow_code_run: e.target.checked })} />{cr.allow}
+            </label>
+          )}
         </div>
 
         <Collapsible title={t.settings} defaultOpen={false} headingLevel={2}>

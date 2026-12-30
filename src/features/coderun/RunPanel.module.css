@@ -1,0 +1,38 @@
+.panel { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
+.bar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.stage { font-size: var(--fs-xs); color: var(--text-muted); }
+.muted { font-size: var(--fs-xs); color: var(--text-muted); margin: 0; }
+
+.out { border-radius: var(--radius-md); border: 1.5px solid var(--tone-200); background: var(--tone-50); padding: var(--space-2) var(--space-3); animation: outIn var(--dur-fast, .18s) var(--ease, ease-out); }
+.out[data-tone='sky'] { --tone-50: var(--sky-50); --tone-200: var(--sky-200); --tone-700: var(--sky-700); }
+.out[data-tone='peach'] { --tone-50: var(--peach-50); --tone-200: var(--peach-200); --tone-700: var(--peach-700); }
+.out[data-tone='rose'] { --tone-50: var(--rose-50); --tone-200: var(--rose-200); --tone-700: var(--rose-700); }
+.out[data-tone='butter'] { --tone-50: var(--butter-50); --tone-200: var(--butter-200); --tone-700: var(--butter-700); }
+.out[data-tone='lavender'] { --tone-50: var(--lavender-50); --tone-200: var(--lavender-200); --tone-700: var(--lavender-700); }
+.out[data-tone='neutral'] { --tone-50: var(--surface-sunken); --tone-200: var(--border); --tone-700: var(--text-muted); }
+.outHead { display: flex; align-items: center; gap: var(--space-2); }
+.outTitle { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; font-size: var(--fs-sm); color: var(--tone-700); flex: 1; }
+.note { margin: var(--space-1) 0; font-size: var(--fs-sm); color: var(--text); }
+.pre {
+  margin: var(--space-1) 0 0; padding: var(--space-2) var(--space-3); max-height: 260px; overflow: auto;
+  background: var(--surface); border-radius: var(--radius-sm); text-align: start; white-space: pre-wrap; word-break: break-word;
+  unicode-bidi: plaintext; /* each line takes its own direction: Hebrew output reads right-to-left, code and errors left-to-right */
+  font-family: var(--font-code); font-size: 13.5px; line-height: 1.5; color: var(--text);
+}
+@keyframes outIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+:global(:root[data-motion='reduce']) .out { animation: none; }
+
+/* the terminal: output and typed input in one window */
+.screen { margin-top: var(--space-1); background: var(--surface); border-radius: var(--radius-sm); max-height: 300px; overflow: auto; cursor: text; }
+.screen .pre { margin: 0; max-height: none; overflow: visible; background: transparent; }
+.typed { color: var(--primary); font-weight: 600; }
+.err { color: var(--rose-700); }
+.input {
+  display: inline-block; vertical-align: baseline; max-width: 100%; font: inherit; color: var(--primary); font-weight: 600;
+  border: none; border-bottom: 1.5px dashed var(--lavender-200); background: transparent; padding: 0 2px; margin: 0; outline: none;
+}
+.input:focus { border-bottom-color: var(--primary); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sky-700); animation: pulse 1s ease-in-out infinite; }
+.dot[data-waiting] { background: var(--lavender-700); animation-duration: 1.6s; }
+@keyframes pulse { 50% { opacity: .3; } }
+:global(:root[data-motion='reduce']) .dot { animation: none; }

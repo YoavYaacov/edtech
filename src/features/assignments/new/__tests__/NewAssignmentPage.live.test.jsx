@@ -122,7 +122,9 @@ describe('NewAssignmentPage outside demo', () => {
     expect(args.columns.kind).toBe('submission');
     const due = new Date(args.columns.due_at);
     expect(due.getHours()).toBe(23);
-    expect(Math.round((due - Date.now()) / 86400000)).toBe(7);
+    const weekAhead = new Date();
+    weekAhead.setDate(weekAhead.getDate() + 7);
+    expect(due.toDateString()).toBe(weekAhead.toDateString());
     expect(args.instructions).toMatch(/בהצלחה/);
   });
 
