@@ -15,10 +15,10 @@ describe('phone notification controls (M22)', () => {
     const { PushBell, PushInvite } = await load();
     render(<><PushBell /><PushInvite /></>);
     const on = await screen.findByRole('button', { name: 'הפעלה' });
-    expect(screen.getByText('לקבל התראה בטלפון כשמגיעה הודעה?')).toBeTruthy();
+    expect(screen.getByText('התראה בטלפון על הודעה חדשה?')).toBeTruthy();
     await act(async () => { fireEvent.click(on); });
     expect(push.enablePush).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.queryByText('לקבל התראה בטלפון כשמגיעה הודעה?')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('התראה בטלפון על הודעה חדשה?')).toBeNull());
     expect(screen.getByRole('button', { name: 'התראות בטלפון פועלות. הקשה מכבה' })).toBeTruthy();
     expect(toast.showToast).toHaveBeenCalledWith('התראות הופעלו במכשיר הזה');
   });
