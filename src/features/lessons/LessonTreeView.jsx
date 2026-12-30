@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Check, ChevronDown, Eye, Play } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, Play } from 'lucide-react';
 import { useTooltip } from '../../components/ui/Tooltip';
 import Reveal from '../../components/ui/Reveal';
 import { lessonLibrary as t } from '../../i18n/he';
@@ -108,16 +108,26 @@ export function StateDot({ tone, label }) {
   );
 }
 
-// The student's mark at the start of a lesson chip (M22): not seen yet = the play mark in the unit's colour (as before),
-// opened = an eye on warm peach, completed = a check on solid blue. The shape carries the meaning, not the colour alone
-// (✅ Yoav 29.12: red/green are hard to tell apart). The words are its tooltip; the link's own label says them too.
-const MARK_ICON = { new: Play, opened: Eye, done: Check };
+// The student's mark at the start of a lesson chip (M22): all in the unit's own colour (✅ Yoav 30.12: no colour that
+// stands out). Not seen yet = the play mark (as before); opened = a half-filled circle ("started, not finished");
+// completed = a check on a darker shade of the unit's colour. The shape carries the meaning, not the colour (red/green, 29.12).
+// The words are its tooltip; the link's own label says them too.
+function HalfCircle({ size = 14 }) {
+  // the filled half is the start side in RTL (right), the way progress reads
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+const MARK_ICON = { new: Play, opened: HalfCircle, done: Check };
 export function LessonMark({ state = 'new', label, fresh = false }) {
   const tip = useTooltip(label);
   const Icon = MARK_ICON[state] ?? Play;
   return (
     <span className={`${styles.play}${fresh ? ' motion-done' : ''}`} data-view={state} aria-hidden="true" {...tip.triggerProps}>
-      <Icon size={14} strokeWidth={state === 'done' ? 3 : 2} />
+      <Icon size={14} {...(state === 'done' ? { strokeWidth: 3 } : {})} />
       {tip.node}
     </span>
   );
