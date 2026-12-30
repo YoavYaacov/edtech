@@ -5,6 +5,7 @@ import { DEMO_PARTS, DEMO_QUESTIONS } from './demoQuestions';
 import { makeChatDemo } from './demoChat';
 import { addDemoCsCourse, importRpc, importTables } from './demoImport';
 import { addAiSignalsDemo } from './demoAiSignals';
+import { makeLiveDemo } from './demoLive';
 
 // An in-memory PostgREST/GoTrue look-alike. Changes live only until the page is reloaded.
 const db = makeDb();
@@ -190,8 +191,11 @@ const studentTables = {
 // chat (M11): its own small module
 const chatDemo = makeChatDemo({ db, isStudent, me: ME, teacherId: DEMO_USER_ID, teacherName: TEACHER.full_name, courseTitle });
 
+const liveDemo = makeLiveDemo({ isStudent });
+
 function rpc(name, a) {
   const imp = importRpc(db, name, a); if (imp !== undefined) return imp;
+  const fromLive = liveDemo(name, a); if (fromLive !== undefined) return fromLive;
   const fromChat = chatDemo(name, a);
   if (fromChat !== undefined) return fromChat;
   switch (name) {

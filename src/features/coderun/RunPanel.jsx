@@ -3,6 +3,7 @@ import { AlertTriangle, Bug, CheckCircle2, Clock, Play, Puzzle, Square, WifiOff,
 import IconButton from '../../components/ui/IconButton';
 import { codeRun as t } from '../../i18n/he';
 import { RUN_TIMEOUT_MS, startJava } from './cheerpjRunner';
+import { shownLines, useJavaRun, workMs as workTime } from './useJavaRun';
 import styles from './RunPanel.module.css';
 
 // Run button + a terminal under a Java code answer: the program's output and the student's input share one window,
@@ -11,74 +12,21 @@ import styles from './RunPanel.module.css';
 // The panel never changes the answer itself: autosave and the copy-signals see exactly what they saw before.
 const ICONS = { OK: CheckCircle2, COMPILE_ERROR: AlertTriangle, RUNTIME_ERROR: Bug, TIMEOUT: Clock, STOPPED: Square, NO_MAIN: Puzzle, NO_COMPILER: WifiOff, INTERNAL: WifiOff, LOAD_FAILED: WifiOff };
 const TONES = { OK: 'sky', COMPILE_ERROR: 'peach', RUNTIME_ERROR: 'rose', TIMEOUT: 'butter', STOPPED: 'neutral', NO_MAIN: 'lavender', NO_COMPILER: 'neutral', INTERNAL: 'neutral', LOAD_FAILED: 'neutral' };
-const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 export default function RunPanel({ code, start = startJava }) {
-  const [phase, setPhase] = useState('idle'); // idle | starting | running | done
-  const [stage, setStage] = useState(null); // 'load' | 'compile' while starting
-  const [lines, setLines] = useState([]); // terminal transcript: { kind: 'out' | 'in', text }
-  const [waiting, setWaiting] = useState(false);
-  const [result, setResult] = useState(null);
+  const { phase, stage, lines, waiting, result, run, stop, send, clear } = useJavaRun({ start });
   const [typed, setTyped] = useState('');
-  const session = useRef(null);
-  const runId = useRef(0);
   const inputRef = useRef(null);
   const screenRef = useRef(null);
 
-  const append = (kind, text) => { if (text) setLines((cur) => [...cur, { kind, text }]); };
-
-  // leaving the question (or the page) ends a program that is still running
-  useEffect(() => () => { runId.current += 1; session.current?.stop?.().catch(() => {}); }, []);
   useEffect(() => { if (waiting) inputRef.current?.focus({ preventScroll: true }); }, [waiting]);
   useEffect(() => { const el = screenRef.current; if (el) el.scrollTop = el.scrollHeight; }, [lines, waiting]);
 
-  async function onRun() {
-    const id = runId.current + 1;
-    runId.current = id;
-    setLines([]); setResult(null); setWaiting(false); setTyped('');
-    setPhase('starting'); setStage('compile');
-    let s;
-    try {
-      s = await start(code, { onStage: setStage });
-    } catch {
-      if (runId.current === id) { setResult({ status: 'LOAD_FAILED', output: '' }); setPhase('done'); }
-      return;
-    }
-    if (runId.current !== id) { s?.stop?.().catch(() => {}); return; }
-    if (s.result) { setResult(s.result); setPhase('done'); return; }
-    session.current = s;
-    setPhase('running');
-    try {
-      for (;;) {
-        const r = await s.poll();
-        if (runId.current !== id) return;
-        append('out', r.chunk);
-        if (r.state === 'DONE') { setResult(r); break; }
-        setWaiting(r.state === 'WAITING');
-        await sleep(r.state === 'WAITING' ? 150 : 100);
-      }
-    } catch {
-      if (runId.current === id) setResult({ status: 'INTERNAL', output: '' });
-    }
-    if (runId.current === id) { session.current = null; setWaiting(false); setPhase('done'); }
-  }
-
-  async function onStop() {
-    const s = session.current;
-    runId.current += 1;
-    session.current = null;
-    setWaiting(false);
-    setResult({ status: 'STOPPED', output: '' });
-    setPhase('done');
-    try { await s?.stop(); } catch { /* already over */ }
-  }
-
+  const onRun = () => { setTyped(''); run(code); };
+  const onStop = () => stop();
   function onSend(e) {
     e.preventDefault();
-    const s = session.current;
-    if (!s) return;
-    append('in', `${typed}\n`);
-    s.feed(typed).catch(() => {});
+    send(typed);
     setTyped('');
   }
 
@@ -92,10 +40,10 @@ export default function RunPanel({ code, start = startJava }) {
     : status === 'NO_MAIN' ? t.noMain
     : null;
   // a result that finished at once (compile error) carries its text in output; a terminal run streamed it into lines
-  const shown = lines.length ? lines : result?.output && status !== 'INTERNAL' ? [{ kind: 'out', text: result.output }] : [];
+  const shown = shownLines(lines, result);
   const showScreen = running || shown.length > 0 || !!result?.exception;
   // the time the computer worked (compile + run), never the time the program waited for the student's typing
-  const workMs = result?.compileMs != null ? result.compileMs + (result.runMs ?? 0) : result?.ms ?? 0;
+  const workMs = workTime(result);
 
   return (
     <div className={styles.panel}>
@@ -114,7 +62,7 @@ export default function RunPanel({ code, start = startJava }) {
               {running ? (waiting ? t.waiting : t.runningNow) : t.status[status] ?? t.status.INTERNAL}
             </span>
             {!running && workMs > 0 && <span className={styles.muted} title={result.compileMs ? `javac ${result.compileMs}ms · run ${result.runMs ?? 0}ms` : undefined}>{t.took((workMs / 1000).toFixed(1))}</span>}
-            {!running && <IconButton icon={X} label={t.close} onClick={() => { setResult(null); setLines([]); setPhase('idle'); }} />}
+            {!running && <IconButton icon={X} label={t.close} onClick={clear} />}
           </header>
           {note && <p className={styles.note}>{note}</p>}
           {showScreen && (

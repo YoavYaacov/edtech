@@ -22,6 +22,9 @@ export const pages = {
   ReviewPage: () => import('../features/review/ReviewPage'),
   ReviewQueuePage: () => import('../features/review/ReviewQueuePage'),
   ChatPage: () => import('../features/chat/ChatPage'),
+  LiveClassPage: () => import('../features/live/LiveClassPage'),
+  TeacherLivePage: () => import('../features/live/TeacherLivePage'),
+  StudentLivePage: () => import('../features/live/StudentLivePage'),
 };
 
 const byPath = {
@@ -63,6 +66,9 @@ const routeChunks = [
   [/^\/teacher\/assignments$/, 'AssignmentsPage'],
   [/^\/teacher\/lessons\/[^/]+$/, 'LessonDetailPage'],
   [/^\/teacher\/lessons$/, 'LessonsPage'],
+  [/^\/teacher\/classes\/[^/]+\/live$/, 'LiveClassPage'],
+  [/^\/teacher\/live\/[^/]+$/, 'TeacherLivePage'],
+  [/^\/student\/live\/[^/]+$/, 'StudentLivePage'],
   [/^\/teacher\/classes\/[^/]+(\/[^/]+)?$/, 'TeacherClassBoardPage'],
   [/^\/teacher\/classes$/, 'TeacherClassesPage'],
   [/^\/teacher\/private\/[^/]+$/, 'PrivateStudentPage'],
