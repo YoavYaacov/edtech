@@ -13,7 +13,7 @@ import Markdown from '../../components/markdown/Markdown';
 import { chat as t, common, formatRelativeDay, formatTime } from '../../i18n/he';
 import * as api from './chatApi';
 import { announceChatRead } from './useChatUnread';
-import { MAX_BODY, canSend, mergeMessages, messageRows, sinceFor } from './chatModel';
+import { MAX_BODY, bubbleHue, canSend, mergeMessages, messageRows, sinceFor } from './chatModel';
 import { getConv, setConv } from './chatCache';
 import ChatHeader, { useChatChrome } from './ChatHeader';
 import { GroupMuteBell } from './PushControls';
@@ -235,8 +235,9 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
   // a class chat has a bell to mute its phone notifications (M26); a personal chat with the teacher cannot be muted
   const menu = isClass || actions ? <>{isClass && <GroupMuteBell key={threadId} threadId={threadId} />}{actions}</> : null;
 
+  const convHue = hueFor(head.seed ?? head.title);
   return (
-    <div className={`hued ${styles.conversation}`} style={{ '--h': hueFor(head.seed ?? head.title) }}>
+    <div className={`hued ${styles.conversation}`} style={{ '--h': convHue }}>
       {chrome ? (chrome.slot && menu && createPortal(menu, chrome.slot))
         : <ChatHeader head={head}>{menu}</ChatHeader>}
 
@@ -259,7 +260,7 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
         <ol className={styles.messages} aria-live="polite" aria-relevant="additions">
           {messageRows(feed.messages).map((r) => (r.type === 'day'
             ? <li key={r.key} className={styles.day}><span>{formatRelativeDay(r.at)}</span></li>
-            : <Message key={r.key} m={r.message} first={r.first} isClass={isClass} isTeacher={isTeacher} menu={messageMenu(r.message)}
+            : <Message key={r.key} m={r.message} first={r.first} convHue={convHue} isClass={isClass} isTeacher={isTeacher} menu={messageMenu(r.message)}
               fresh={Boolean(known.current) && !known.current.has(r.message.id)} />))}
         </ol>
       </div>
@@ -290,13 +291,13 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
 }
 
 // The other side's bubbles carry the writer's own pastel colour (the teacher's are mint, mine lavender).
-function Message({ m, first, isClass, isTeacher, menu, fresh }) {
+function Message({ m, first, convHue, isClass, isTeacher, menu, fresh }) {
   const showName = first && !m.mine && isClass;
-  const tinted = !m.mine && !m.from_teacher && !m.deleted;
+  // every bubble in a neighbouring shade of the conversation's colour (bubbleHue); a deleted one stays an empty outline
+  const kind = m.mine ? styles.mineBubble : m.from_teacher ? styles.fromTeacher : styles.tinted;
   return (
     <li className={`${styles.msgRow} ${m.mine ? styles.mine : ''} ${first ? styles.first : ''} ${fresh ? 'motion-item-in' : ''}`}>
-      <div className={`${styles.bubble} ${tinted ? `hued ${styles.tinted}` : ''} ${m.from_teacher && !m.mine ? styles.fromTeacher : ''} ${m.deleted ? styles.deletedBubble : ''}`}
-        style={tinted ? { '--h': hueFor(m.author_id ?? m.author_name) } : undefined}>
+      <div className={`hued ${styles.bubble} ${m.deleted ? styles.deletedBubble : kind}`} style={{ '--h': bubbleHue(convHue, m) }}>
         {showName && (
           <span className={styles.author}>{m.author_name}{m.from_teacher && <span className={styles.teacherTag}>{t.teacherTag}</span>}</span>
         )}

@@ -59,3 +59,17 @@ export const chatKey = (c) => c.thread_id ?? `${c.kind}:${c.class_id ?? c.person
 // A message is at most 2000 characters (the database refuses longer); blank text is not sent.
 export const MAX_BODY = 2000;
 export const canSend = (text) => { const t = String(text ?? '').trim(); return t.length > 0 && t.length <= MAX_BODY; };
+
+// Bubble colours come from the conversation's own colour family, like a messaging app's theme: each bubble takes a
+// neighbouring hue of the conversation's hue (never the same, at most 24° away), so the screen reads as one palette.
+// Mine lean one way, the teacher's the other way, and in a class chat each student keeps a steady near hue of their own.
+const STUDENT_SHIFTS = [-24, -12, 12, 24];
+const wrap = (h) => ((Math.round(h) % 360) + 360) % 360;
+export function bubbleHue(convHue, m) {
+  if (m.mine) return wrap(convHue - 16);
+  if (m.from_teacher) return wrap(convHue + 16);
+  const s = String(m.author_id ?? m.author_name ?? '');
+  let h = 0;
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return wrap(convHue + STUDENT_SHIFTS[h % STUDENT_SHIFTS.length]);
+}

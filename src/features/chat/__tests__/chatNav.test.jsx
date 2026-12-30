@@ -60,10 +60,12 @@ describe('chat back order (as in WhatsApp)', () => {
     await userEvent.click(screen.getByText('open-a'));
     expect(where()).toBe('conv:a');
     // the arrow back to the list and into another conversation, twice
+    // the arrow goes back in the history (popstate arrives a moment later)
     await userEvent.click(screen.getByText('arrow'));
-    expect(where()).toBe('list');
+    await waitFor(() => expect(where()).toBe('list'));
     await userEvent.click(screen.getByText('open-b'));
     await userEvent.click(screen.getByText('arrow'));
+    await waitFor(() => expect(where()).toBe('list'));
     await userEvent.click(screen.getByText('open-c'));
     expect(where()).toBe('conv:c');
     await back('list');
