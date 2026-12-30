@@ -119,12 +119,13 @@
 .convTitle { margin: 0; font-size: var(--fs-md); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .convSub { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* the pinned messages in the conversation's colour, a shade stronger than its wallpaper (was always yellow) */
 .pinnedBar {
   display: flex; gap: var(--space-2); align-items: flex-start; flex: none;
-  padding: var(--space-2) var(--space-3); background: var(--butter-50); border-bottom: 1px solid var(--butter-200);
+  padding: var(--space-2) var(--space-3); background: var(--hue-100, var(--butter-50)); border-bottom: 1px solid var(--hue-200, var(--butter-200));
   font-size: var(--fs-sm);
 }
-.pinIcon { flex: none; margin-top: 3px; color: var(--butter-700); }
+.pinIcon { flex: none; margin-top: 3px; color: var(--hue-700, var(--butter-700)); }
 .pinnedList { list-style: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pinnedItem { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
