@@ -1,4 +1,4 @@
-// Lesson numbers (M26, Yoav 30.12.2026): "1.1", "1.2" ... "1.10", per his plan. Pure helpers, no DOM, no network.
+// Lesson numbers (M27, Yoav 30.12.2026): "1.1", "1.2" ... "1.10", per his plan. Pure helpers, no DOM, no network.
 // Format = the database check: 1 to 4 whole numbers (up to 3 digits each) joined by dots. Leading zeros are dropped.
 // Sorting goes part by part, so 1.10 comes after 1.9 and 2.1 after 1.11; a lesson with no number comes after numbered ones.
 

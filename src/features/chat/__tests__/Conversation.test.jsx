@@ -7,8 +7,11 @@ const api = vi.hoisted(() => ({
   sendMessage: vi.fn(), purgeExpired: vi.fn(() => Promise.resolve({ data: { ok: true }, error: null })),
   deleteMessage: vi.fn(), setPinned: vi.fn(), setMuted: vi.fn(), setWriteBlock: vi.fn(), reportMessage: vi.fn(),
   dismissReports: vi.fn(), setRetention: vi.fn(),
+  fetchNotifyState: vi.fn(() => Promise.resolve({ data: { ok: true, can_mute: true, muted: false }, error: null })), setNotifyMuted: vi.fn(),
 }));
 vi.mock('../chatApi', () => api);
+const push = vi.hoisted(() => ({ notifyChatMessage: vi.fn() }));
+vi.mock('../../../lib/push', () => push);
 vi.mock('../../../components/markdown/Markdown', () => ({ default: ({ children }) => <p>{children}</p> }));
 
 import Conversation from '../Conversation';
@@ -56,7 +59,26 @@ describe('Conversation', () => {
     fireEvent.change(box, { target: { value: '  היי  ' } });
     await act(async () => { fireEvent.submit(box.closest('form')); });
     expect(api.sendMessage).toHaveBeenCalledWith('t1', 'היי');
+    expect(push.notifyChatMessage).toHaveBeenCalledWith('x'); // phone notification for the other side (M23)
     expect(box.value).toBe('');
+  });
+
+  it('the keyboard stays open after Send: the button does not take the focus, and the box keeps it', async () => {
+    api.fetchThreadInfo.mockResolvedValue({ data: { ok: true, kind: 'direct', role: 'student', title: 'דנה לוי', person_id: 'a1' }, error: null });
+    api.fetchFeed.mockResolvedValue(feed([]));
+    api.sendMessage.mockResolvedValue({ data: { ok: true, id: 'y' }, error: null });
+    show('student');
+    const box = await screen.findByRole('textbox', { name: 'כתיבת הודעה' });
+    box.focus();
+    fireEvent.change(box, { target: { value: 'שלום' } });
+    const sendBtn = screen.getByRole('button', { name: 'שליחה' });
+    fireEvent.pointerDown(sendBtn);
+    const down = fireEvent.mouseDown(sendBtn);
+    expect(down).toBe(false); // the press does not move the focus (and so does not close the phone's keyboard)
+    await act(async () => { fireEvent.click(sendBtn); });
+    expect(api.sendMessage).toHaveBeenCalledWith('t1', 'שלום');
+    await waitFor(() => expect(box.value).toBe(''));
+    expect(document.activeElement).toBe(box);
   });
 
   it('a student cannot write when the class chat is closed', async () => {

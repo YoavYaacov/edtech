@@ -1,93 +1,75 @@
-"""Local tests for M26 (lesson numbers: 1.1, 1.2 ... 1.10).
-Runs against the LOCAL replica only.
+"""Local tests for M26 (mute phone notifications for a class chat). Runs against the LOCAL replica only.
 Build first:  STOP_BEFORE=20261230000100 PGDIR=/tmp/pgdry PGPORT=5499 bash docs/db/replica/build.sh
-Run:  python3 -I docs/db/tests/m26_tests.py"""
-import json, os, sys
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'replica'))
-sys.path.insert(0, HERE)
+(M21 needs a realtime stub and M23 does not depend on it, so the replica is built without both and M23 is applied here.)
+Run:  python3 -I docs/db/tests/m26_tests.py   (applies M23 and M26)"""
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'replica'))
 from sqltest import Runner
-import m25_tests as m25
 
-D = os.path.join(HERE, '..', '..', '..', 'supabase', 'migrations')
-MIG = os.path.join(D, '20261230000700_lesson_numbers.sql')
-ROLLBACK = os.path.join(HERE, '..', 'rollback', '20261230000700_lesson_numbers_rollback.sql')
-u, S, PG = m25.u, m25.S, m25.PG
-T1, T2, S1 = m25.T1, m25.T2, m25.S1
-CS = '33b11d30-4864-4023-b979-f738d0fe0730'
-HTML = '<!DOCTYPE html><html><body>x</body></html>'
-H1, H2, H3 = 'a' * 64, 'b' * 64, 'c' * 64
-
-def NUM(key): return f"select coalesce(lesson_number, 'null') from public.lessons where lesson_key = '{key}'"
-def SETN(num, lid=u('71')): return f"select public.set_lesson_number({lid}, {'null' if num is None else repr(num)})"
-def IMP(key, meta, h=H1, course=CS):
-    return (f"select public.import_lesson_version('{key}', 'title', '{course}', '{json.dumps(meta)}'::jsonb, '{h}', '{HTML}', '{{}}'::uuid[])")
+D = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'supabase', 'migrations')
+MIG = os.path.join(D, '20261230000300_push_subscriptions.sql')
+MIG25 = os.path.join(D, '20261230000600_chat_notify_off.sql')
+ROLLBACK = os.path.join(os.path.dirname(__file__), '..', 'rollback', '20261230000600_chat_notify_off_rollback.sql')
+P = '00000000-0000-4000-8000-0000000000'
+def u(x): return f"'{P}{x}'::uuid"
+T1, T2, S1, S2, S3 = (f'{P}{x}' for x in ('a1', 'a2', 'b1', 'b2', 'b3'))
+S = lambda uid, sql: ('authenticated', uid, sql)
+PG = lambda sql: ('postgres', None, sql)
+SR = lambda sql: ('service_role', None, sql)
+K = 'BKeyKeyKeyKeyKeyKeyKeyKeyKeyKeyKeyKeyKey'   # 40 chars, stands for p256dh
+A = 'authAuthAuth'                                # 12 chars
+def SAVE(ep): return f"select public.save_push_subscription('https://push.example/{ep}', '{K}', '{A}', 'test ua')"
+def MSG(mid, thread, author, age="0 minutes"): return PG(f"insert into public.chat_messages (id, thread_id, author_id, body, created_at) values ({u(mid)}, {u(thread)}, '{author}', 'secret text', now() - interval '{age}')")
+def TARGETS(mid, author): return f"select public.chat_push_targets({u(mid)}, '{author}')"
+def ENDPOINTS(mid, author): return SR(f"select coalesce(string_agg(right(e->>'endpoint', 2) || ':' || (e->>'role'), ',' order by e->>'endpoint'), '-') from jsonb_array_elements(coalesce(({TARGETS(mid, author)})->'subs', '[]')) e")
 
 def build(r):
-    m25.build(r)
-    # lessons that exist before M26: two from the plan (one in the plan's course) and one the plan does not list
+    r.apply(MIG, MIG25)
     r.fixtures(f"""
-    insert into public.courses (id, owner_id, title) values ('{CS}', {u('a1')}, 'cs');
-    insert into public.lessons (id, owner_id, course_id, lesson_key, title) values
-      ({u('71')}, {u('a1')}, '{CS}', 'cs-fundamentals-if', 'המחשב מקבל החלטות'),
-      ({u('72')}, {u('a1')}, '{CS}', 'cs-fundamentals-loop-tracing', 'מעקב אחר לולאות'),
-      ({u('73')}, {u('a1')}, '{CS}', 'recursion-call-stack', 'רקורסיה'),
-      ({u('74')}, {u('a1')}, {u('c1')}, 'cs-fundamentals-output', 'פלט באחר קורס');
+    insert into auth.users (id) values ({u('a1')}),({u('a2')}),({u('b1')}),({u('b2')}),({u('b3')});
+    update public.profiles set role = 'teacher' where id in ({u('a1')},{u('a2')});
+    update public.profiles set full_name = 'Teacher One' where id = {u('a1')};
+    update public.profiles set full_name = 'Student One' where id = {u('b1')};
+    insert into public.courses (id, owner_id, title) values ({u('c1')},{u('a1')},'c1');
+    insert into public.classes (id, owner_id, course_id, title) values ({u('e1')},{u('a1')},{u('c1')},'Class K1');
+    insert into public.course_enrollments (course_id, student_id) values ({u('c1')},{u('b1')}),({u('c1')},{u('b2')}),({u('c1')},{u('b3')});
+    insert into public.class_students (class_id, course_id, student_id) values ({u('e1')},{u('c1')},{u('b1')}),({u('e1')},{u('c1')},{u('b2')});
+    insert into public.teacher_students (teacher_id, student_id, status) values ({u('a1')},{u('b1')},'active'),({u('a1')},{u('b3')},'archived');
+    insert into public.chat_threads (id, kind, teacher_id, student_id) values ({u('f1')},'direct',{u('a1')},{u('b1')}),({u('f3')},'direct',{u('a1')},{u('b3')});
+    insert into public.chat_threads (id, kind, teacher_id, class_id) values ({u('f2')},'class',{u('a1')},{u('e1')});
+    insert into public.push_subscriptions (endpoint, user_id, p256dh, auth) values
+      ('https://push.example/t1', {u('a1')}, '{K}', '{A}'), ('https://push.example/s1', {u('b1')}, '{K}', '{A}'),
+      ('https://push.example/s2', {u('b2')}, '{K}', '{A}'), ('https://push.example/s3', {u('b3')}, '{K}', '{A}'),
+      ('https://push.example/t2', {u('a2')}, '{K}', '{A}');
     """)
-    r.apply(MIG)
 
 def main():
     r = Runner(); build(r); T = []
     t = lambda *a: T.append(a)
-    # backfill
-    t('B1 plan lesson in the plan course gets its number', None, 'postgres', [PG(NUM('cs-fundamentals-if'))], 'val=2.1')
-    t('B2 two-digit part kept', None, 'postgres', [PG(NUM('cs-fundamentals-loop-tracing'))], 'val=3.11')
-    t('B3 lesson not in the plan stays without a number', None, 'postgres', [PG(NUM('recursion-call-stack'))], 'val=null')
-    t('B4 same key in another course is not touched', None, 'postgres', [PG(NUM('cs-fundamentals-output'))], 'val=null')
-    t('B5 titles unchanged', None, 'postgres', [PG(f"select title from public.lessons where id = {u('71')}")], 'val=המחשב מקבל החלטות')
-    # set_lesson_number
-    t('S1 owner sets a number', T1, 'authenticated', SETN('4.7'), 'json={"ok": true, "lesson_number": "4.7"}')
-    t('S2 stored', None, 'postgres', [S(T1, SETN('4.7')), PG(NUM('cs-fundamentals-if'))], 'val=4.7')
-    t('S3 leading zeros and spaces normalised', T1, 'authenticated', SETN(' 01.02 '), 'json={"ok": true, "lesson_number": "1.2"}')
-    t('S4 empty removes the number', None, 'postgres', [S(T1, SETN('')), PG(NUM('cs-fundamentals-if'))], 'val=null')
-    t('S5 null removes the number', None, 'postgres', [S(T1, SETN(None)), PG(NUM('cs-fundamentals-if'))], 'val=null')
-    t('S6 letters refused', T1, 'authenticated', SETN('1.a'), 'json={"ok": false, "reason": "bad_number"}')
-    t('S7 five parts refused', T1, 'authenticated', SETN('1.2.3.4.5'), 'json={"ok": false, "reason": "bad_number"}')
-    t('S8 trailing dot refused', T1, 'authenticated', SETN('1.'), 'json={"ok": false, "reason": "bad_number"}')
-    t('S9 refused leaves the old number', None, 'postgres', [S(T1, SETN('1.a')), PG(NUM('cs-fundamentals-if'))], 'val=2.1')
-    t('S10 single whole number allowed', T1, 'authenticated', SETN('5'), 'json={"ok": true, "lesson_number": "5"}')
-    t('P1 another teacher cannot', T2, 'authenticated', SETN('9.9'), 'err=P0002:Lesson not found')
-    t('P2 a student cannot', S1, 'authenticated', SETN('9.9'), 'err=P0002:Lesson not found')
-    t('P3 anon cannot call', None, 'postgres', [('anon', None, SETN('9.9'))], 'err=42501:')
-    t('P4 no direct update by the teacher', T1, 'authenticated', f"update public.lessons set lesson_number = '9.9' where id = {u('71')}", 'err=42501:')
-    t('P5 the check refuses a bad value even for postgres', None, 'postgres', [PG(f"update public.lessons set lesson_number = 'x' where id = {u('71')}")], 'err=23514:')
-    t('P6 the helper is not callable by clients', T1, 'authenticated', "select private.lesson_number_or_null('1.1')", 'err=42501:')
-    # upload
-    t('U1 new lesson takes the manifest number', None, 'postgres', [S(T1, IMP('new-lesson-1', {'lessonNumber': '6.2'})), PG(NUM('new-lesson-1'))], 'val=6.2')
-    t('U2 new lesson without a number has none', None, 'postgres', [S(T1, IMP('new-lesson-2', {})), PG(NUM('new-lesson-2'))], 'val=null')
-    t('U3 new version with a number changes it', None, 'postgres', [S(T1, IMP('cs-fundamentals-if', {'lessonNumber': '2.9'}, H2)), PG(NUM('cs-fundamentals-if'))], 'val=2.9')
-    t('U4 new version without a number keeps it', None, 'postgres', [S(T1, IMP('cs-fundamentals-if', {}, H2)), PG(NUM('cs-fundamentals-if'))], 'val=2.1')
-    t('U5 invalid number in the manifest is ignored', None, 'postgres', [S(T1, IMP('cs-fundamentals-if', {'lessonNumber': 'abc'}, H2)), PG(NUM('cs-fundamentals-if'))], 'val=2.1')
-    t('U6 duplicate upload still takes the number', None, 'postgres', [S(T1, IMP('cs-fundamentals-if', {}, H3)),
-        S(T1, IMP('cs-fundamentals-if', {'lessonNumber': '2.2'}, H3)), PG(NUM('cs-fundamentals-if'))], 'val=2.2')
-    t('U7 upload result unchanged in shape', T1, 'authenticated', IMP('new-lesson-3', {'lessonNumber': '1.1'}), 'json={"ok": true, "duplicate": false, "version_no": 1, "created_lesson": true}')
-    t('U8 a number given as a JSON number works too', None, 'postgres', [S(T1, IMP('new-lesson-4', {'lessonNumber': 7})), PG(NUM('new-lesson-4'))], 'val=7')
-    t('U9 the manifest is still stored as given', None, 'postgres', [S(T1, IMP('new-lesson-5', {'lessonNumber': '1.4'})),
-        PG("select meta->>'lessonNumber' from public.lesson_versions v join public.lessons l on l.id = v.lesson_id where l.lesson_key = 'new-lesson-5'")], 'val=1.4')
-    t('U10 course mismatch still refused before anything changes', None, 'postgres', [S(T1, IMP('cs-fundamentals-if', {'lessonNumber': '8.8'}, H2, course=m25.m22.P + 'c1')), PG(NUM('cs-fundamentals-if'))], 'val=2.1')
-    # reading
-    t('R1 the owner reads the number', T1, 'authenticated', f"select lesson_number from public.lessons where id = {u('71')}", 'val=2.1')
-    t('E1 ledger row written once', None, 'postgres', [PG("select count(*) from private.applied_migrations where version = '20261230000700'")], 'val=1')
+    F1, F2 = f'{P}f1', f'{P}f2'
+    STATE = lambda th: f"select public.chat_notify_state('{th}')"
+    SET = lambda th, v: f"select public.set_chat_notify('{th}', {v})"
+    t('N1 class chat: can mute, not muted', S1, 'authenticated', STATE(F2), 'json={"ok": true, "can_mute": true, "muted": false}')
+    t('N2 personal chat cannot be muted (state)', S1, 'authenticated', STATE(F1), 'json={"ok": true, "can_mute": false, "muted": false}')
+    t('N3 personal chat cannot be muted (set)', S1, 'authenticated', SET(F1, 'true'), 'json={"ok": false, "reason": "not_class"}')
+    t('N4 teacher cannot mute personal chat either', T1, 'authenticated', SET(F1, 'true'), 'json={"ok": false, "reason": "not_class"}')
+    t('N5 student mutes the class chat', None, 'postgres', [S(S1, SET(F2, 'true')), S(S1, STATE(F2))], 'json={"muted": true}')
+    t('N6 muting is per user', None, 'postgres', [S(S1, SET(F2, 'true')), S(S2, STATE(F2))], 'json={"muted": false}')
+    t('N7 unmute', None, 'postgres', [S(S1, SET(F2, 'true')), S(S1, SET(F2, 'false')), S(S1, STATE(F2))], 'json={"muted": false}')
+    t('N8 outsider: not found', S3, 'authenticated', SET(F2, 'true'), 'err=P0002:')
+    t('N9 anon cannot call', None, 'postgres', [('anon', None, STATE(F2))], 'err=42501:')
+    t('N10 clients cannot read the table', S1, 'authenticated', "select * from public.chat_notify_off", 'err=42501:')
+    t('P1 muted student gets no push from the class', None, 'postgres', [S(S2, SET(F2, 'true')), MSG('93', 'f2', S1), ENDPOINTS('93', S1)], 'val=t1:teacher')
+    t('P2 muted teacher gets no push from the class', None, 'postgres', [S(T1, SET(F2, 'true')), MSG('94', 'f2', S1), ENDPOINTS('94', S1)], 'val=s2:student')
+    t('P3 class mute does not touch the personal chat', None, 'postgres', [S(S1, SET(F2, 'true')), MSG('95', 'f1', T1), ENDPOINTS('95', T1)], 'val=s1:student')
+    t('P4 nobody muted: everyone as before', None, 'postgres', [MSG('96', 'f2', S1), ENDPOINTS('96', S1)], 'val=s2:student,t1:teacher')
+    t('P5 still once per message', None, 'postgres', [MSG('97', 'f1', T1), SR(TARGETS('97', T1)), ENDPOINTS('97', T1)], 'val=-')
+    t('P6 students still cannot call chat_push_targets', None, 'postgres', [MSG('98', 'f1', S1), S(S1, TARGETS('98', S1))], 'err=42501:')
+    t('D1 ledger', None, 'postgres', [PG("select count(*)::text from private.applied_migrations where version = '20261230000600'")], 'val=1')
     r.run(T)
-    r.run([('RB1 rollback: column and functions gone, import back to the old body', None, 'postgres', [
+    r.run([('RB1 rollback: mute objects gone, chat_push_targets back to M23 (no mute check)', None, 'postgres', [
         PG(open(ROLLBACK, encoding='utf-8').read().replace('begin;', '').replace('commit;', '')),
-        PG("select (select count(*) from information_schema.columns where table_name = 'lessons' and column_name = 'lesson_number')"
-           " || '/' || (select count(*) from pg_proc where proname in ('set_lesson_number','lesson_number_or_null'))"
-           " || '/' || (select count(*) from private.applied_migrations where version = '20261230000700')"
-           " || '/' || (select (prosrc not like '%lessonNumber%')::text from pg_proc where proname = 'import_lesson_version')")], 'val=0/0/0/true'),
-        ('RB2 after rollback an upload still works', None, 'postgres', [
-        PG(open(ROLLBACK, encoding='utf-8').read().replace('begin;', '').replace('commit;', '')),
-        S(T1, IMP('after-rb', {'lessonNumber': '1.1'}))], 'json={"ok": true, "created_lesson": true}')])
+        PG("select ((select count(*) from pg_proc where proname in ('set_chat_notify','chat_notify_state')) + (select count(*) from pg_class where relname = 'chat_notify_off') + (select count(*) from private.applied_migrations where version = '20261230000600') + (select count(*) from pg_proc where proname = 'chat_push_targets' and prosrc like '%chat_notify_off%'))::text")], 'val=0')])
     r.finish()
 
 if __name__ == '__main__':

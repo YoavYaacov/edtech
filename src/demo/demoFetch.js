@@ -251,7 +251,7 @@ function rpc(name, a) {
     }
     case 'unpublish_lesson': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.published_version_id = null; return { ok: true }; }
     case 'archive_lesson': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.is_archived = !!a.p_archived; return { ok: true }; }
-    case 'set_lesson_number': {   // M26 demo mirror (the real rules are in the migration and its tests)
+    case 'set_lesson_number': {   // M27 demo mirror (the real rules are in the migration and its tests)
       const l = db.lessons.find((x) => x.id === a.p_lesson_id); const v = String(a.p_number ?? '').trim();
       if (v && !/^[0-9]{1,3}(\.[0-9]{1,3}){0,3}$/.test(v)) return { ok: false, reason: 'bad_number' };
       const n = v ? v.split('.').map((p) => String(Number(p))).join('.') : null;
@@ -556,6 +556,7 @@ export async function demoFetch(input, init = {}) {
     await new Promise((r) => setTimeout(r, 600 + Math.floor(Math.random() * 900)));
     return J(demoAiReview(body?.submission_id));
   }
+  if (url.pathname.startsWith('/functions/v1/chat-push')) return J({ ok: true, sent: 0 }); // demo: phone notifications are not sent
   if (url.pathname.startsWith('/rest/v1/rpc/')) {
     const out = rpc(url.pathname.split('/').pop(), body ?? {});
     return out?.__error ? J({ code: 'P0002', message: 'not found', details: '', hint: '' }, 400) : J(out);

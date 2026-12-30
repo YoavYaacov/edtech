@@ -52,7 +52,7 @@ export function buildLessonTree(topics, lessons) {
     if (!at.has(home)) at.set(home, []);
     at.get(home).push(tags.length > 0 ? { ...l, tags } : l);
   }
-  // within a topic: by the lesson's number (1.1, 1.2 … 1.10, M26), then lessons without a number, oldest first
+  // within a topic: by the lesson's number (1.1, 1.2 … 1.10, M27), then lessons without a number, oldest first
   // (the teacher builds lessons in teaching order)
   const byOrder = (a, b) => compareLessonNumbers(a.lesson_number, b.lesson_number)
     || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')) || a.title.localeCompare(b.title, 'he');

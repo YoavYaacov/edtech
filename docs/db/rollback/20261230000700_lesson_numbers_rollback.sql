@@ -1,6 +1,6 @@
--- Rollback for 20261230000700_lesson_numbers (M26). Restores import_lesson_version to its body before M26
+-- Rollback for 20261230000700_lesson_numbers (M27). Restores import_lesson_version to its body before M27
 -- (as live on 30.12.2026), drops set_lesson_number, the helper, the check and the column (the numbers are lost;
--- a copy of the numbers is in the M26 backup folder), and removes the ledger row.
+-- a copy of the numbers is in the M27 backup folder), and removes the ledger row.
 begin;
 create or replace function public.import_lesson_version(p_lesson_key text, p_title text, p_course_id uuid, p_meta jsonb, p_hash text, p_html text, p_topic_ids uuid[] default '{}'::uuid[])
 returns jsonb language plpgsql security definer set search_path = '' as $function$

@@ -24,3 +24,6 @@ export const dismissReports = (id) => supabase.rpc('dismiss_chat_reports', { p_m
 export const fetchChatSettings = () => supabase.rpc('get_chat_settings');
 export const setRetention = (months) => supabase.rpc('set_chat_retention', { p_months: months });
 export const purgeExpired = () => supabase.rpc('chat_purge_expired');
+// M26: phone notifications can be muted per class chat (never a personal chat), each user for themselves
+export const fetchNotifyState = (threadId) => supabase.rpc('chat_notify_state', { p_thread_id: threadId });
+export const setNotifyMuted = (threadId, muted) => supabase.rpc('set_chat_notify', { p_thread_id: threadId, p_muted: muted });

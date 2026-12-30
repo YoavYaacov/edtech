@@ -1,5 +1,5 @@
 -- =====================================================================
--- Migration: 20261230000700_lesson_numbers   (M26, a number for every lesson: 1.1, 1.2 ... 1.10)
+-- Migration: 20261230000700_lesson_numbers   (M27, a number for every lesson: 1.1, 1.2 ... 1.10)
 -- Asked for: Yoav 30.12.2026:
 --   "כל השיעורונים צריכים להיות ממוספרים: 1.1, 1.2, 1.3 וכן הלאה כפי ששם הקובץ שלהם מתאם אותם. זה פשוט לפי התכנון שלי."
 --   and his numbered plan (CS fundamentals chapters 1-9, math 572 complex numbers units 1-4), same day 20:48 UTC.
@@ -17,7 +17,7 @@
 -- Risk tier: R1. One nullable column + check, two new functions, one function replaced (same signature, live body plus
 --   one block). Rows changed: lessons.lesson_number (and updated_at by its trigger) on the 42 mapped lessons only.
 --   No policy or grant change on tables (lessons already has table-level SELECT for authenticated).
--- Prerequisite: 20261230000500 (M25).
+-- Prerequisite: 20261230000500 (M25). (20261230000600 is M26, chat mute; not required.)
 -- Rollback: docs/db/rollback/20261230000700_lesson_numbers_rollback.sql
 -- =====================================================================
 begin;
@@ -109,7 +109,7 @@ begin
   end if;
   -- existing lesson: topic links are kept exactly as they are (changed only via set_lesson_topics)
 
-  -- M26: the upload's number (manifest lessonNumber) becomes the lesson's number; no number = keep the current one
+  -- M27: the upload's number (manifest lessonNumber) becomes the lesson's number; no number = keep the current one
   if v_num is not null and v_lesson.lesson_number is distinct from v_num then
     update public.lessons set lesson_number = v_num where id = v_lesson.id;
   end if;

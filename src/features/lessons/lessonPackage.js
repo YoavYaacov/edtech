@@ -281,12 +281,12 @@ async function buildLesson(name, files, entry, errors, warnings) {
   if (errors.length) return { name, ok: false, errors, warnings, manifest: read.manifest, html: null };
 
   const rawTitle = read.manifest?.title || bundled.title || name.split('/').pop().replace(/\.[^.]+$/, '');
-  // the lesson number (M26): manifest lessonNumber, else the file / folder name ("1.1 …"), else the title's start.
+  // the lesson number (M27): manifest lessonNumber, else the file / folder name ("1.1 …"), else the title's start.
   // It travels in the stored manifest (meta.lessonNumber); a title that starts with the same number loses that copy.
   const { number: lessonNumber } = uploadNumber({ manifest: read.manifest, names: [name, entry], title: rawTitle });
   const title = stripNumberPrefix(rawTitle, lessonNumber);
   const manifest = lessonNumber ? { ...(read.manifest ?? {}), lessonNumber } : read.manifest;
-  const lessonKey = manifest?.lessonId || slugKey(rawTitle);   // the full title, as before M26, so a re-upload keeps its key
+  const lessonKey = manifest?.lessonId || slugKey(rawTitle);   // the full title, as before M27, so a re-upload keeps its key
   if (!manifest?.lessonId) warnings.push({ code: lessonKey ? 'no_lesson_id' : 'no_lesson_id_unusable' });
   if (!lessonKey) { errors.push({ code: 'no_lesson_key' }); return { name, ok: false, errors, warnings, manifest, html: null }; }
   const hash = await sha256Hex(bundled.html);

@@ -16,7 +16,9 @@ import { announceChatRead } from './useChatUnread';
 import { MAX_BODY, canSend, mergeMessages, messageRows, sinceFor } from './chatModel';
 import { getConv, setConv } from './chatCache';
 import ChatHeader, { useChatChrome } from './ChatHeader';
+import { GroupMuteBell } from './PushControls';
 import { useLiveRefresh, useLiveStatus } from '../../lib/live';
+import { notifyChatMessage } from '../../lib/push';
 import styles from './chat.module.css';
 
 // One open conversation. A live ping for this conversation (M20) makes it ask at once for what changed (new, deleted,
@@ -51,6 +53,10 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
   const anchor = useRef(null); // { height, top } while an older page is merged in, to keep the view still
   const feedRef = useRef(null); feedRef.current = feed;
   const polling = useRef(false);
+  // The keyboard stays open after Send, as in WhatsApp: the send button never takes the focus from the writing box, and
+  // when the box had it as the button was pressed it gets it back at once (within the tap, so a phone keeps its keyboard).
+  const input = useRef(null);
+  const typing = useRef(false);
 
   const markSeen = useCallback(() => {
     api.markRead(threadId).then(() => { announceChatRead(); onActivity?.(); }, () => {});
@@ -154,6 +160,7 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
         if (reason === 'muted' || reason === 'blocked') poll();
         return;
       }
+      notifyChatMessage(data.id); // phone notifications for the other side (M23); never waits, never fails the send
       setText('');
       nearBottom.current = true;
       await poll();
@@ -224,12 +231,14 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
 
   const note = !feed.canWrite ? (feed.blocked ? t.blockedNote : t.mutedNote) : isTeacher && feed.muted ? t.mutedTeacherNote : null;
   const tooLong = text.trim().length > MAX_BODY;
-  const menu = chatMenu.length > 0 ? <ActionMenu label={t.chatMenu} items={chatMenu} /> : null;
+  const actions = chatMenu.length > 0 ? <ActionMenu label={t.chatMenu} items={chatMenu} /> : null;
+  // a class chat has a bell to mute its phone notifications (M26); a personal chat with the teacher cannot be muted
+  const menu = isClass || actions ? <>{isClass && <GroupMuteBell key={threadId} threadId={threadId} />}{actions}</> : null;
 
   return (
     <div className={`hued ${styles.conversation}`} style={{ '--h': hueFor(head.seed ?? head.title) }}>
       {chrome ? (chrome.slot && menu && createPortal(menu, chrome.slot))
-        : <ChatHeader head={head} base={base}>{menu}</ChatHeader>}
+        : <ChatHeader head={head}>{menu}</ChatHeader>}
 
       {showRetention && <RetentionPanel current={info.retention_months} onClose={() => setShowRetention(false)} onSaved={reloadInfo} />}
 
@@ -257,11 +266,18 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
 
       {note && <p className={styles.writeNote} role="status">{note}</p>}
       {feed.canWrite && (
-        <form className={styles.composer} onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <form className={styles.composer} onSubmit={(e) => {
+          e.preventDefault();
+          if (typing.current && document.activeElement !== input.current) input.current?.focus({ preventScroll: true });
+          typing.current = false;
+          send();
+        }}>
           <textarea className={styles.input} value={text} rows={1} dir="auto" aria-label={t.write} placeholder={t.write}
             onChange={(e) => { setText(e.target.value); setSendError(null); }} onKeyDown={onKeyDown}
-            ref={(el) => { if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; el.style.overflowY = el.scrollHeight > 160 ? 'auto' : 'hidden'; } }} />
-          <IconButton type="submit" icon={SendHorizontal} label={t.send} variant="primary" disabled={!canSend(text)} loading={sending} />
+            ref={(el) => { input.current = el; if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; el.style.overflowY = el.scrollHeight > 160 ? 'auto' : 'hidden'; } }} />
+          <IconButton type="submit" icon={SendHorizontal} label={t.send} variant="primary" disabled={!canSend(text)} loading={sending}
+            onPointerDown={() => { typing.current = document.activeElement === input.current; }}
+            onMouseDown={(e) => e.preventDefault()} />
         </form>
       )}
       {(sendError || tooLong) && <p className={styles.sendError} role="alert">{tooLong ? t.tooLong(MAX_BODY) : sendError}</p>}

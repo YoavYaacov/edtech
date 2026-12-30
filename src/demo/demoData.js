@@ -149,7 +149,7 @@ export function makeDb() {
   ];
 
   let made = 0; // lessons are made in teaching order (the library lists a topic's lessons oldest first)
-  // lesson_number (M26): most lessons carry one, a few do not (they come after the numbered ones in their topic)
+  // lesson_number (M27): most lessons carry one, a few do not (they come after the numbered ones in their topic)
   const lesson = (id, title, course, o) => ({ id, title, lesson_key: id, lesson_number: null, course_id: course, published_version_id: null, is_archived: false, updated_at: NOW, created_at: day(-40 + made++), topicIds: ['p1t1'], ...o });
   const lessons = [
     lesson('l1', 'פונקציות ריבועיות', 'c1', { lesson_number: '1.1', published_version_id: 'v1b' }),

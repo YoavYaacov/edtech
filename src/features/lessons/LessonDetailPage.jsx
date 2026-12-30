@@ -55,7 +55,7 @@ function Viewer({ lesson, versions, versionId, listHref, settingsTo }) {
   );
 }
 
-// The lesson's number (M26): a small field under the title. The tick appears only when the text changed; Enter saves too.
+// The lesson's number (M27): a small field under the title. The tick appears only when the text changed; Enter saves too.
 // Empty = no number. The server normalises it ("01.02" → "1.2") and refuses anything that is not numbers and dots.
 function NumberField({ lesson, disabled, save }) {
   const [text, setText] = useState(lesson.lesson_number ?? '');
