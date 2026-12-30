@@ -24,7 +24,7 @@ function browser({ permission = 'default', ask = 'granted', ua = 'Mozilla/5.0 (L
 beforeEach(() => { vi.clearAllMocks(); sb.rpc.mockResolvedValue({ data: { ok: true }, error: null }); sb.invoke.mockResolvedValue({ data: {}, error: null }); });
 afterEach(() => { vi.unstubAllGlobals(); delete navigator.serviceWorker; });
 
-describe('phone notifications (M22)', () => {
+describe('phone notifications (M23)', () => {
   it('off until turned on; turning on asks, subscribes with the public key and saves the device', async () => {
     browser();
     expect(await pushState()).toBe('off');

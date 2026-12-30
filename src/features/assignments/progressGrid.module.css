@@ -51,6 +51,12 @@
 .nameHead { border-inline-end: 1px solid var(--border); }
 .nameInner { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .nameText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+/* the name opens the student's answers (30.12): looks like the name, underline on hover */
+.nameBtn { display: block; width: 100%; padding: 4px 0; border: 0; background: none; font: inherit; color: inherit; text-align: start;
+  cursor: pointer; border-radius: 8px; transition: background-color var(--dur-fast, 150ms) var(--ease, ease); }
+.nameBtn:hover { background: color-mix(in srgb, var(--lavender-200) 35%, transparent); }
+.nameBtn:hover .nameText { text-decoration: underline; text-underline-offset: 3px; }
+.nameBtn:focus-visible { outline: 3px solid var(--lavender-200); outline-offset: 1px; }
 
 /* per-student summary: x/n with a two-colour bar (done, in progress) */
 .sum { padding-inline: var(--space-2) !important; width: 1%; }
@@ -59,6 +65,14 @@
 .barDone { background: var(--c-done-bd); transition: width 400ms var(--ease, ease); }
 .barWork { background: var(--c-work-bd); transition: width 400ms var(--ease, ease); }
 .sumNum { font-size: var(--fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 26px; }
+.sum { white-space: nowrap; }
+/* return for correction (M22): a small round arrow-back button, pastel blue, shape carries the meaning */
+.reopenBtn { display: inline-grid; place-items: center; vertical-align: middle; width: 26px; height: 26px; margin-inline-start: 6px; padding: 0;
+  border-radius: 50%; border: 1.5px solid var(--sky-200, #bfdbfe); background: var(--sky-50, #eff6ff); color: var(--sky-700, #1d4ed8);
+  cursor: pointer; transition: transform var(--dur-fast, 150ms) var(--ease, ease), box-shadow var(--dur-fast, 150ms) var(--ease, ease);
+  animation: chipIn 320ms var(--ease, ease) backwards; }
+.reopenBtn:hover { transform: rotate(-20deg) scale(1.08); box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 12%, transparent); }
+.reopenBtn:focus-visible { outline: 3px solid var(--lavender-200); outline-offset: 2px; }
 
 /* colours follow meaning (Yoav 29.12): green = done, yellow = in progress, grey = not started;
    the more help or trouble, the warmer: hints yellow → final answer orange → full solution red; wants to ask orange, gave up red. */
@@ -95,8 +109,8 @@
 .chip .badge { outline: 1.5px solid var(--surface); }
 
 @keyframes chipIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
-:global(:root[data-motion='reduce']) .chip, :global(:root[data-motion='reduce']) .bar > span { animation: none; transition: none; }
-@media (prefers-reduced-motion: reduce) { .chip, .bar > span { animation: none; transition: none; } }
+:global(:root[data-motion='reduce']) .chip, :global(:root[data-motion='reduce']) .bar > span, :global(:root[data-motion='reduce']) .reopenBtn { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .chip, .bar > span, .reopenBtn { animation: none; transition: none; } }
 
 @media (max-width: 600px) {
   .nameText { max-width: 92px; }

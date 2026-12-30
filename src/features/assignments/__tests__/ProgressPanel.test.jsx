@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { render, screen, waitFor, cleanup, fireEvent } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { flagged, panelMode, questionStats } from '../progressModel';
 
 const st = vi.hoisted(() => ({ data: null, error: null }));
-vi.mock('../assignmentsApi', () => ({ fetchProgress: vi.fn(async () => ({ data: st.data, error: st.error })) }));
-import ProgressPanel from '../ProgressPanel';
+const rp = vi.hoisted(() => ({ result: { data: { ok: true }, error: null }, calls: [] }));
+vi.mock('../assignmentsApi', () => ({ fetchProgress: vi.fn(async () => ({ data: st.data, error: st.error })),
+  reopenSubmission: vi.fn(async (a, s) => { rp.calls.push([a, s]); return rp.result; }) }));
+import ProgressPanel, { assignmentTakesReopen } from '../ProgressPanel';
+HTMLDialogElement.prototype.showModal ||= function () { this.open = true; };
+HTMLDialogElement.prototype.close ||= function () { this.open = false; };
 
 const Q = [{ id: 'q1', title: 'א', hint_count: 2 }, { id: 'q2', title: 'ב', hint_count: 0 }, { id: 'q3', title: 'ג', hint_count: 2 }];
 const S = [{ id: 's1', full_name: 'דנה' }, { id: 's2', full_name: 'רון' }, { id: 's3', full_name: 'נועה' }];
@@ -118,5 +122,59 @@ describe('progress grid (29.12)', () => {
     await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
     const chip = screen.getByRole('img', { name: 'רון · שאלה 2: ויתר' });
     expect(chip.getAttribute('data-state')).toBe('gave_up');
+  });
+});
+
+describe('return for correction (M22) and the student name link', () => {
+  const sub = A({ kind: 'submission', status: 'published', tracking_level: 'full', response_mode: 'full_solution', allow_late_submission: true });
+  const sent = { s1: '2026-12-30T10:00:00Z', s2: '2026-12-30T11:00:00Z' };
+  const answers = [{ id: 'x1', assignment_question_id: 'q1', student_id: 's1', status: 'submitted' }, { id: 'x2', assignment_question_id: 'q1', student_id: 's2', status: 'submitted' }];
+  it('the rule mirrors the server: published submission, open, not past a no-late due date', () => {
+    expect(assignmentTakesReopen(sub)).toBe(true);
+    expect(assignmentTakesReopen({ ...sub, kind: 'guided' })).toBe(false);
+    expect(assignmentTakesReopen({ ...sub, status: 'closed' })).toBe(false);
+    expect(assignmentTakesReopen({ ...sub, closed_at: '2026-12-01' })).toBe(false);
+    expect(assignmentTakesReopen({ ...sub, due_at: '2020-01-01', allow_late_submission: false })).toBe(false);
+    expect(assignmentTakesReopen({ ...sub, due_at: '2020-01-01', allow_late_submission: true })).toBe(true);
+  });
+  it('button only for a submitted student whose checking has not started', async () => {
+    mount(sub, { answers, submittedAnswerIds: ['x1', 'x2'], reviewStartedStudentIds: ['s2'] }, sent);
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'החזרה לתיקון: דנה' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'החזרה לתיקון: רון' })).toBeNull();   // checking started
+    expect(screen.queryByRole('button', { name: 'החזרה לתיקון: נועה' })).toBeNull(); // not submitted
+  });
+  it('no button on a closed assignment', async () => {
+    mount({ ...sub, status: 'closed' }, { answers, submittedAnswerIds: ['x1'] }, sent);
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: /החזרה לתיקון/ })).toBeNull();
+  });
+  it('confirm calls the server once and reports success', async () => {
+    rp.calls = []; rp.result = { data: { ok: true, answers_reopened: 1 }, error: null };
+    const onReopened = vi.fn();
+    st.data = { answers, reveals: [], reports: [], submittedAnswerIds: ['x1'] }; st.error = null;
+    render(<MemoryRouter><ProgressPanel questions={Q} students={S} assignmentId="a1" assignment={sub} submittedAt={sent} onReopened={onReopened} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'החזרה לתיקון: דנה' }));
+    expect(screen.getByText('להחזיר לתיקון את ההגשה של דנה?')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'החזרה לתיקון' }).at(-1));
+    await waitFor(() => expect(screen.getByText('ההגשה של דנה חזרה לתיקון.')).toBeTruthy());
+    expect(rp.calls).toEqual([['a1', 's1']]); expect(onReopened).toHaveBeenCalled();
+  });
+  it('a refusal shows its reason', async () => {
+    rp.result = { data: { ok: false, reason: 'review_started' }, error: null };
+    mount(sub, { answers, submittedAnswerIds: ['x1'] }, sent);
+    fireEvent.click(await screen.findByRole('button', { name: 'החזרה לתיקון: דנה' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'החזרה לתיקון' }).at(-1));
+    await waitFor(() => expect(screen.getByText(/כבר התחלת לבדוק/)).toBeTruthy());
+  });
+  it('the student name opens that student on the review screen', async () => {
+    function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search}</p>; }
+    st.data = { answers: [], reveals: [], reports: [], submittedAnswerIds: [] }; st.error = null;
+    render(<MemoryRouter initialEntries={['/teacher/assignments/a1']}><Routes>
+      <Route path="/teacher/assignments/a1" element={<ProgressPanel questions={Q} students={S} assignmentId="a1" assignment={sub} />} />
+      <Route path="/teacher/assignments/a1/review" element={<Where />} />
+    </Routes></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'פתיחת התשובות של רון' }));
+    expect(screen.getByTestId('where').textContent).toBe('/teacher/assignments/a1/review?student=s2');
   });
 });

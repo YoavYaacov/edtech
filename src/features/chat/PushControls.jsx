@@ -7,7 +7,7 @@ import { chatPush as t } from '../../i18n/he';
 import { disablePush, enablePush, pushState } from '../../lib/push';
 import styles from './chat.module.css';
 
-// Phone notifications in the chat (M22): a bell in the chat's header turns them on and off on this device, and a quiet
+// Phone notifications in the chat (M23): a bell in the chat's header turns them on and off on this device, and a quiet
 // one-line invitation at the top of the conversations list offers them once (until turned on or dismissed).
 // One shared state for the bell and the invitation.
 let state = null; // null = not read yet | 'on' | 'off' | 'blocked' | 'install' | 'unsupported'

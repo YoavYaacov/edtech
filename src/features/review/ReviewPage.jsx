@@ -448,7 +448,17 @@ function SubmissionPanel({ aq, answer, subs, reveals, activity, signal, snapshot
           {aq.hint_count > 0 && <span><Lightbulb size={15} aria-hidden="true" /> {t.hintsUsed(hintReveals.length, aq.hint_count, byTeacher)}</span>}
           {aq.has_solution && <span><Eye size={15} aria-hidden="true" /> {solution ? t.solutionSeen(formatDateTime(solution.revealed_at)) : t.solutionNotSeen}</span>}
         </p>
-        {subs.length === 0 ? <p className={styles.muted}>{t.noSubmission}</p> : (
+        {subs.length === 0 ? (
+          // nothing submitted yet: the teacher still sees what the student wrote so far (Yoav 30.12, "לראות מה הוא ענה")
+          answer?.content?.trim() ? (
+            <>
+              <p className={styles.muted}>{t.draftNotSubmitted(answer.draft_saved_at ? formatDateTime(answer.draft_saved_at) : '')}</p>
+              {aq.question_type === 'code'
+                ? <CodeEditor value={answer.content} readOnly minHeight="140px" language={aq.programming_language || 'java'} label={t.answer} />
+                : <div className={styles.textAnswer}><Markdown>{answer.content}</Markdown></div>}
+            </>
+          ) : <p className={styles.muted}>{t.noSubmission}</p>
+        ) : (
           <>
             <div className={styles.tabs} role="tablist">
               {subs.map((s) => (

@@ -1,11 +1,11 @@
--- M22 — התראות בטלפון (Web Push) על הודעת צ'אט חדשה. גרסה 20261230000200. דרגת סיכון R0/R1: אובייקטים חדשים בלבד.
+-- M23 — התראות בטלפון (Web Push) על הודעת צ'אט חדשה. גרסה 20261230000300. דרגת סיכון R0/R1: אובייקטים חדשים בלבד.
 -- מה זה מאפשר: מכשיר (טלפון/מחשב) שהמשתמש הפעיל בו התראות נרשם כאן. כשנשלחת הודעת צ'אט, האפליקציה של השולח
 -- מבקשת מ-Edge Function בשם chat-push לשלוח התראה. הפונקציה קוראת ל-chat_push_targets (רק service_role), שבודקת
 -- שההודעה אמיתית, של השולח, חדשה (עד 2 דקות) ולא נשלחה עליה התראה קודם, ומחזירה את המכשירים של מי שרשאי לקרוא אותה.
 -- תוכן ההודעה לא נשלח בהתראה: רק שם השולח (ובצ'אט כיתה גם שם הכיתה) ו"הודעה חדשה".
 -- נתונים קיימים: ללא שינוי. אין שינוי בטבלה, עמודה, פונקציה, טריגר או מדיניות קיימים. אין שינוי ב-TeacherApp.
 -- עלות: אפס (שירותי הפוש של Google/Apple/Mozilla חינמיים; Edge Functions: 500,000 קריאות בחודש בתוכנית החינמית).
--- שחזור: docs/db/rollback/20261230000200_push_subscriptions_rollback.sql
+-- שחזור: docs/db/rollback/20261230000300_push_subscriptions_rollback.sql
 begin;
 
 do $$
@@ -13,8 +13,8 @@ begin
   if not exists (select 1 from private.applied_migrations where version = '20261215000300') then
     raise exception 'Run 20261215000300_chat.sql first.';
   end if;
-  if exists (select 1 from private.applied_migrations where version = '20261230000200') then
-    raise exception 'Migration 20261230000200 already applied.';
+  if exists (select 1 from private.applied_migrations where version = '20261230000300') then
+    raise exception 'Migration 20261230000300 already applied.';
   end if;
 end $$;
 
@@ -30,7 +30,7 @@ create table public.push_subscriptions (
   updated_at  timestamptz not null default now()
 );
 create index push_subscriptions_user_idx on public.push_subscriptions (user_id);
-comment on table public.push_subscriptions is 'M22: Web Push devices. Written only through save/remove_push_subscription; read only by the chat-push Edge Function (service_role).';
+comment on table public.push_subscriptions is 'M23: Web Push devices. Written only through save/remove_push_subscription; read only by the chat-push Edge Function (service_role).';
 alter table public.push_subscriptions enable row level security;
 revoke all on public.push_subscriptions from public, anon, authenticated;
 grant select, delete on public.push_subscriptions to service_role;
@@ -149,6 +149,6 @@ $$;
 revoke all on function public.chat_push_targets(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.chat_push_targets(uuid, uuid) to service_role;
 
-insert into private.applied_migrations (version, name) values ('20261230000200', 'push_subscriptions');
+insert into private.applied_migrations (version, name) values ('20261230000300', 'push_subscriptions');
 
 commit;

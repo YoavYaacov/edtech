@@ -1,4 +1,4 @@
-/* הבנתי service worker (M22): phone notifications for new chat messages, and nothing else.
+/* הבנתי service worker (M23): phone notifications for new chat messages, and nothing else.
    No fetch handler and no cache: pages and files load exactly as before.
    The push carries { title, body, url, tag } and never the message text. */
 'use strict';

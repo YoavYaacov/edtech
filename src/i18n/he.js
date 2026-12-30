@@ -987,6 +987,20 @@ export const assignments = {
     legend: { sent: 'הגיש את המטלה', none: 'לא התחיל', draft: 'התחיל לכתוב', answered: 'ענה', hints: 'רמזים', final: 'תשובה סופית', solution: 'פתרון',
       solved: 'פתר', struggling: 'רוצה לשאול', gave_up: 'ויתר' },
     openReview: 'לחיצה פותחת את בדיקת ההגשה',
+    openStudent: (name) => `פתיחת התשובות של ${name}`,
+    reopen: 'החזרה לתיקון',
+    reopenTitle: (name) => `להחזיר לתיקון את ההגשה של ${name}?`,
+    reopenBody: 'ההגשה תיפתח שוב, והתלמיד יוכל לערוך את התשובות ולהגיש מחדש. אפשר לעשות זאת רק לפני שהתחלת לבדוק.',
+    reopenConfirm: 'החזרה לתיקון',
+    reopenDone: (name) => `ההגשה של ${name} חזרה לתיקון.`,
+    reopenFailed: {
+      review_started: 'כבר התחלת לבדוק את ההגשה הזו, ולכן אי אפשר להחזיר אותה לתיקון מכאן.',
+      not_submitted: 'ההגשה כבר פתוחה.',
+      closed: 'המטלה סגורה. פתחו אותה מחדש כדי להחזיר הגשה לתיקון.',
+      past_due: 'מועד ההגשה עבר והמטלה לא מקבלת הגשות מאוחרות.',
+      not_a_submission: 'במטלה הזו אין הגשה של כל המטלה.',
+      generic: 'ההחזרה לתיקון לא הצליחה. נסו שוב.',
+    },
   },
 };
 
@@ -1167,6 +1181,7 @@ export const review = {
   submittedAt: 'הוגש',
   answer: 'התשובה שהוגשה',
   noSubmission: 'התלמיד עוד לא הגיש תשובה לשאלה הזו.',
+  draftNotSubmitted: (t) => (t ? `טיוטה, עוד לא הוגשה (נשמרה ${t})` : 'טיוטה, עוד לא הוגשה'),
   workingOnNext: (n) => `התלמיד עובד כעת על ניסיון ${n}.`,
   hintsUsed: (n, total, byTeacher) => `רמזים שנחשפו: ${n} מתוך ${total}${byTeacher ? ` (${byTeacher} נפתחו על ידי המורה)` : ''}`,
   solutionSeen: (when) => `התלמיד צפה בפתרון (${when})`,
@@ -2458,7 +2473,7 @@ export const chat = {
   yesterday: 'אתמול',
 };
 
-// M22: phone notifications for new chat messages (Web Push)
+// M23: phone notifications for new chat messages (Web Push)
 export const chatPush = {
   bellOn: 'התראות בטלפון פועלות. הקשה מכבה',
   bellOff: 'התראות בטלפון כבויות. הקשה מפעילה',

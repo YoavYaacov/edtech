@@ -1,7 +1,7 @@
 import { supabase } from './supabaseClient';
 import { isDemoActive } from '../demo/demoMode';
 
-// Phone notifications for new chat messages (M22), with standard Web Push: free, no outside service of our own.
+// Phone notifications for new chat messages (M23), with standard Web Push: free, no outside service of our own.
 // A device turns them on with one tap (the browser asks the user), its address is kept in push_subscriptions, and the
 // chat-push Edge Function sends the notification. Turning off removes the device. Signing out turns them off on this
 // device, so whoever signs in next starts with them off.

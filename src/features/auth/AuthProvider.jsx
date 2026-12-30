@@ -71,7 +71,7 @@ export function AuthProvider({ children }) {
       // nothing sent from the browser can create a teacher or admin.
       signUp: (email, password, redirectTo) =>
         supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } }),
-      // this device stops getting the user's phone notifications first (M22), so the next user starts with them off
+      // this device stops getting the user's phone notifications first (M23), so the next user starts with them off
       signOut: async () => { clearActiveCourse(); await disablePushBeforeSignOut(); return supabase.auth.signOut(); },
       sendPasswordReset: (email) =>
         supabase.auth.resetPasswordForEmail(email, {

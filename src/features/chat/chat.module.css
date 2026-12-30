@@ -209,7 +209,7 @@
 .skelMine { align-self: flex-end; background: var(--lavender-100); border-color: var(--lavender-200); border-start-start-radius: var(--radius-lg); border-start-end-radius: 4px; }
 @keyframes skelPulse { from { opacity: 0.55; } to { opacity: 1; } }
 
-/* ---------- phone notifications (M22) ---------- */
+/* ---------- phone notifications (M23) ---------- */
 /* the bell in the chat's header (list view): quiet when off, the list's own colour when on */
 .pushBell { flex: none; color: var(--text-muted); }
 .pushBellOn { color: var(--hue-700); }

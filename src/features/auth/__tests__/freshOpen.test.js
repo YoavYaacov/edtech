@@ -27,7 +27,7 @@ describe('fresh open', () => {
     expect(freshOpenTarget(`/student/assignments/${id}`, '/student')).toBeNull();
   });
 
-  it('a tap on a chat notification opens that conversation (M22), not a bare chat or other screens', () => {
+  it('a tap on a chat notification opens that conversation (M23), not a bare chat or other screens', () => {
     expect(freshOpenTarget(`/student/chat/${id}`, '/student')).toBeNull();
     expect(freshOpenTarget(`/teacher/chat/${id}`, '/teacher')).toBeNull();
     expect(freshOpenTarget('/student/chat', '/student')).toBe('/student');

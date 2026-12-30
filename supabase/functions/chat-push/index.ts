@@ -1,9 +1,9 @@
-// Edge Function: chat-push (M22). Phone notifications for a new chat message, with standard Web Push (VAPID).
+// Edge Function: chat-push (M23). Phone notifications for a new chat message, with standard Web Push (VAPID).
 // Body: { "message_id": "<uuid>" }, sent by the message's author right after send_chat_message succeeded.
 // Secrets (Dashboard -> Edge Functions -> Secrets): VAPID_KEYS (JSON {publicKey, privateKey} as JWK, private, never in
 // the repo), ALLOWED_ORIGINS (shared). Optional: VAPID_SUBJECT (defaults to the production address).
 // Provided automatically by Supabase: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
-// Requires migration 20261230000200 (push_subscriptions, chat_push_targets).
+// Requires migration 20261230000300 (push_subscriptions, chat_push_targets).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
 import { handleRequest, type PushResult, type PushTarget, type Store, type Targets } from "./handler.ts";

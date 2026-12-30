@@ -58,7 +58,7 @@ describe('Conversation', () => {
     fireEvent.change(box, { target: { value: '  היי  ' } });
     await act(async () => { fireEvent.submit(box.closest('form')); });
     expect(api.sendMessage).toHaveBeenCalledWith('t1', 'היי');
-    expect(push.notifyChatMessage).toHaveBeenCalledWith('x'); // phone notification for the other side (M22)
+    expect(push.notifyChatMessage).toHaveBeenCalledWith('x'); // phone notification for the other side (M23)
     expect(box.value).toBe('');
   });
 

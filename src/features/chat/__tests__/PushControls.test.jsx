@@ -9,7 +9,7 @@ vi.mock('../../../components/ui/Toast', () => toast);
 async function load() { vi.resetModules(); return import('../PushControls'); }
 beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
 
-describe('phone notification controls (M22)', () => {
+describe('phone notification controls (M23)', () => {
   it('off: the list offers it once; turning on hides the offer and lights the bell', async () => {
     push.pushState.mockResolvedValue('off'); push.enablePush.mockResolvedValue('on');
     const { PushBell, PushInvite } = await load();

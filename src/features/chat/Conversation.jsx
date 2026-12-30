@@ -155,7 +155,7 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
         if (reason === 'muted' || reason === 'blocked') poll();
         return;
       }
-      notifyChatMessage(data.id); // phone notifications for the other side (M22); never waits, never fails the send
+      notifyChatMessage(data.id); // phone notifications for the other side (M23); never waits, never fails the send
       setText('');
       nearBottom.current = true;
       await poll();

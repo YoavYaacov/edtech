@@ -104,7 +104,7 @@ const tables = {
   lesson_bundles: () => [{ version_id: null, html: db.lessonHtml }],
   teacher_review_queue: () => [],
   // review screen (feedback box demo): the made-up student's answers and attempts, with the feedback row id the screen keys on
-  answers: () => [...db.answers, ...(db.peerAnswers ?? [])].map(({ id, assignment_question_id, student_id, status }) => ({ id, assignment_question_id, student_id, status })),
+  answers: () => [...db.answers, ...(db.peerAnswers ?? [])].map(({ id, assignment_question_id, student_id, status, content, draft_saved_at }) => ({ id, assignment_question_id, student_id, status, content: content ?? null, draft_saved_at: draft_saved_at ?? null })),
   answer_submissions: () => [...db.answer_submissions, ...(db.peerSubmissions ?? [])].map((x) => ({ ...x, feedback: x.feedback ? { id: `fb-${x.id}`, returned_at: null, ...x.feedback } : null })),
   // teacher's progress grid: other students' hints / final answer / solution views (made up, a7)
   question_reveals: () => db.peerReveals ?? [],
@@ -384,6 +384,21 @@ function rpc(name, a) {
       const done = qs.filter((q) => String(db.answers.find((x) => x.assignment_question_id === q.id)?.content ?? '').trim()).length;
       if (done < qs.length && !a.p_confirm_partial) return { ok: false, reason: 'partial_needs_confirm', answered: done, total: qs.length };
       db.submittedAt[a.p_assignment_id] = NOW(); return { ok: true, submitted_at: db.submittedAt[a.p_assignment_id], answered: done, total: qs.length };
+    }
+    // M22 (demo mirror; the real rules are in the migration and its tests): the teacher returns a submission for correction
+    case 'reopen_submission': {
+      const asg = db.assignments.find((x) => x.id === a.p_assignment_id); const key = `${a.p_assignment_id}:${a.p_student_id}`;
+      if (!asg) return { ok: false, reason: 'not_a_submission' };
+      if (asg.kind !== 'submission') return { ok: false, reason: 'not_a_submission' };
+      if (!db.teacherSubmitted.has(key)) return { ok: false, reason: 'not_submitted' };
+      if (asg.status !== 'published' || asg.closed_at) return { ok: false, reason: 'closed' };
+      const aqIds = db.assignment_questions.filter((q) => q.assignment_id === asg.id).map((q) => q.id);
+      const mine = [...db.answers, ...(db.peerAnswers ?? [])].filter((x) => x.student_id === a.p_student_id && aqIds.includes(x.assignment_question_id));
+      const subs = [...db.answer_submissions, ...(db.peerSubmissions ?? [])].filter((x) => mine.some((m) => m.id === x.answer_id));
+      if (subs.some((x) => x.feedback)) return { ok: false, reason: 'review_started' };
+      db.teacherSubmitted.delete(key);
+      const open = mine.filter((x) => x.status === 'submitted'); open.forEach((x) => { x.status = 'draft'; });
+      return { ok: true, answers_reopened: open.length };
     }
     case 'clone_assignment_to_language': {
       const src = db.assignments.find((x) => x.id === a.p_source_id); if (!src) return { ok: false, reason: 'not_found' };
