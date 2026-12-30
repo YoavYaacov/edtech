@@ -38,9 +38,12 @@ export function homeOf(places, topicsById, order = new Map()) {
 
 // topics: rows of ONE course { id, parent_id, title, position, is_archived }; lessons: [{ id, topicIds: [] , ... }]
 // → { units: [{ id, title, hue, lessons, children: [same shape, no hue], count }], loose: [lesson], total }
+// Default (Yoav 30.12, after the numbering): no grouping by sub-topic. Each unit holds ONE list of its lessons in
+// number order (1.1, 1.2 … 1.10, then lessons without a number), with no sub-topic tiles and no topic tags.
+// { byTopic: true } keeps the older tree: tiles per topic and tags on lessons linked to several topics.
 // Only branches that hold a lesson are kept. `count` = distinct lessons in the branch. The hue comes from the unit's
 // place among ALL active units of the course, so a unit keeps its colour when other units have no lessons.
-export function buildLessonTree(topics, lessons) {
+export function buildLessonTree(topics, lessons, { byTopic = false } = {}) {
   const active = topics.filter((t) => !t.is_archived);
   const byId = new Map(active.map((t) => [t.id, t]));
   const order = new Map(flattenTree(buildTree(active)).map((t, i) => [t.id, i]));
@@ -58,6 +61,21 @@ export function buildLessonTree(topics, lessons) {
     || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')) || a.title.localeCompare(b.title, 'he');
   for (const list of at.values()) list.sort(byOrder);
   loose.sort(byOrder);
+  if (!byTopic) {
+    // the unit of a lesson = the top of its home topic's chain; one list per unit, in number order
+    const unitOf = (id) => { let cur = byId.get(id); let guard = 0; while (cur?.parent_id && byId.has(cur.parent_id) && guard++ < 10) cur = byId.get(cur.parent_id); return cur?.id; };
+    const inUnit = new Map();
+    for (const [home, list] of at) {
+      const u = unitOf(home);
+      if (!inUnit.has(u)) inUnit.set(u, []);
+      inUnit.get(u).push(...list.map(({ tags, ...l }) => l));
+    }
+    for (const list of inUnit.values()) list.sort(byOrder);
+    const units = buildTree(active)
+      .map((u, i) => (inUnit.has(u.id) ? { id: u.id, title: u.title, lessons: inUnit.get(u.id), children: [], count: inUnit.get(u.id).length, hue: unitHue(i) } : null))
+      .filter(Boolean);
+    return { units, loose, total: [...inUnit.values()].flat().length + loose.length };
+  }
   const shape = (node) => {
     const children = node.children.map(shape).filter(Boolean);
     const own = at.get(node.id) ?? [];
