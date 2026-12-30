@@ -8,16 +8,15 @@ import { applyMessage, mergeFetched } from './liveSync';
 // topic 'l:<class id>' is applied (applyMessage). The whole state is read again after a lost message, a structural
 // change, a reconnect, the tab coming back, and every so often as a safety net (slowly while connected, every few
 // seconds while not), so a student who lost the connection or joined late always catches up without reloading.
-// The channel is joined only while the lesson screen is open. presence: 'track' (a student: counted as watching) or
-// 'count' (the teacher: gets the number of students watching).
+// The channel is joined only while the lesson screen is open. No presence (the free plan allows 20 presence
+// messages/s for the whole project; a class of 40 joining at once would pass it).
 const SAFETY_LIVE_MS = 45_000;
 const SAFETY_OFF_MS = 4_000;
 
-export function useLiveLesson(lessonId, { presence = null, applyMessages = true, userId = null } = {}) {
+export function useLiveLesson(lessonId, { applyMessages = true } = {}) {
   const [state, setState] = useState(null);           // { ok, can_manage, lesson, items } | { ok: false } | null while loading
   const [error, setError] = useState(false);
   const [conn, setConn] = useState('connecting');      // connecting | live | offline
-  const [viewers, setViewers] = useState(0);
   const stateRef = useRef(null);
   stateRef.current = state;
   const reading = useRef(null);
@@ -56,7 +55,7 @@ export function useLiveLesson(lessonId, { presence = null, applyMessages = true,
     let alive = true;
     let ch = null;
     let everJoined = false;
-    const opts = { config: { private: true, ...(presence ? { presence: { key: userId ?? 'x' } } : {}) } };
+    const opts = { config: { private: true } };
     (async () => {
       try { await supabase.realtime?.setAuth?.(); } catch { /* the socket keeps its token */ }
       if (!alive) return;
@@ -73,17 +72,10 @@ export function useLiveLesson(lessonId, { presence = null, applyMessages = true,
         if (next !== cur) { stateRef.current = next; setState(next); }
         if (refetch) soon();
       });
-      if (presence === 'count') {
-        ch.on('presence', { event: 'sync' }, () => {
-          const st = ch.presenceState();
-          setViewers(Object.keys(st).filter((k) => k !== userId).length);
-        });
-      }
-      ch.subscribe(async (status) => {
+      ch.subscribe((status) => {
         if (!alive) return;
         if (status === 'SUBSCRIBED') {
           setConn('live');
-          if (presence === 'track') { try { await ch.track({ r: 's' }); } catch { /* presence is only a count */ } }
           if (everJoined) soon(0); // back after a drop: catch up
           everJoined = true;
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
@@ -92,7 +84,7 @@ export function useLiveLesson(lessonId, { presence = null, applyMessages = true,
       });
     })();
     return () => { alive = false; if (ch) { try { supabase.removeChannel(ch); } catch { /* gone */ } } };
-  }, [classId, presence, userId, applyMessages, soon]);
+  }, [classId, applyMessages, soon]);
 
   // safety net + tab back + network back
   useEffect(() => {
@@ -107,5 +99,5 @@ export function useLiveLesson(lessonId, { presence = null, applyMessages = true,
     return () => { clearInterval(tick); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); };
   }, [lessonId, conn, read, soon]);
 
-  return { state, setState, error, conn, viewers, reload: read, latency };
+  return { state, setState, error, conn, reload: read, latency };
 }

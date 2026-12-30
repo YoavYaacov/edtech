@@ -16,8 +16,8 @@ export const updateLiveItem = (itemId, { title = null, language = null }) =>
 export const reorderLiveItems = (lessonId, ids) => supabase.rpc('live_reorder_items', { p_lesson_id: lessonId, p_ids: ids });
 export const deleteLiveItem = (itemId) => supabase.rpc('live_delete_item', { p_item_id: itemId });
 export const setLiveActive = (lessonId, itemId) => supabase.rpc('live_set_active', { p_lesson_id: lessonId, p_item_id: itemId });
-export const pushLiveCode = (itemId, code, atLine, highlight) =>
-  supabase.rpc('live_push', { p_item_id: itemId, p_code: code, p_at_line: atLine ?? null, p_highlight: highlight ?? null });
+export const pushLiveCode = (itemId, code, atLine, highlight, patch = null) =>
+  supabase.rpc('live_push', { p_item_id: itemId, p_code: code, p_at_line: atLine ?? null, p_highlight: highlight ?? null, p_patch: patch });
 export const pushLiveRun = (itemId, run) => supabase.rpc('live_push_run', { p_item_id: itemId, p_run: run });
 export const setLiveBase = (itemId, code) => supabase.rpc('live_set_base', { p_item_id: itemId, p_code: code });
 export const deleteLiveDraft = (lessonId) => supabase.rpc('live_delete_draft', { p_lesson_id: lessonId });

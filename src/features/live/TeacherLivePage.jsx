@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowUpDown, Cloud, CloudOff, Copy, CopyPlus, Expand, FileCode2, FilePlus2, Highlighter, ListRestart, Pause, Pencil,
-  Play, Plus, Presentation, Radio, RotateCcw, Shrink, Square, Trash2, Users, X, ZoomIn, ZoomOut, Eraser, Flag, BookMarked, ArrowRight,
+  Play, Plus, Presentation, Radio, RotateCcw, Shrink, Square, Trash2, X, ZoomIn, ZoomOut, Eraser, Flag, BookMarked, ArrowRight,
 } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -10,13 +10,12 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import CodeEditor from '../../components/code/CodeEditor';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { showToast } from '../../components/ui/Toast';
-import { useAuth } from '../auth/AuthProvider';
 import { useJavaRun } from '../coderun/useJavaRun';
 import {
   addLiveItem, createLive, deleteLiveItem, duplicateLiveItem, fetchQuestionStarter, pushLiveCode, pushLiveRun, reorderLiveItems,
   setLiveActive, setLiveBase, setLiveStatus, setLiveTitle, updateLiveItem,
 } from './liveApi';
-import { TEMPLATES, compileErrorLines, createSender, runSnapshot, snapshotLines } from './liveSync';
+import { TEMPLATES, compileErrorLines, createSender, diffOne, runSnapshot, snapshotLines, spacingFor } from './liveSync';
 import { useLiveLesson } from './useLiveLesson';
 import LiveTerminal from './LiveTerminal';
 import { QuestionPick } from './LivePickers';
@@ -31,8 +30,7 @@ import styles from './live.module.css';
 // terminal is sent to the class. Nothing is broadcast while the lesson is paused or still a draft.
 export default function TeacherLivePage() {
   const { lessonId } = useParams();
-  const { profile } = useAuth();
-  const live = useLiveLesson(lessonId, { presence: 'count', applyMessages: false, userId: profile?.id ?? null });
+  const live = useLiveLesson(lessonId, { applyMessages: false });
   const s = live.state;
   if (!s) return live.error ? <ErrorState message={t.notFound} onRetry={live.reload} /> : <LoadingState fullPage />;
   if (!s.ok || !s.can_manage) return <ErrorState message={t.notFound} />;
@@ -75,15 +73,22 @@ function Workspace({ live }) {
   const hlOf = useCallback((it) => (it ? lines.current.get(it.id) ?? it.highlight ?? [] : []), []);
 
   // ---------- sending ----------
-  const sender = useMemo(() => createSender((itemId, v) => pushLiveCode(itemId, v.code, v.at, v.hl).then((res) => {
-    if (!res.error && res.data?.ok) revs.current.set(itemId, res.data.rev);
-    return res;
-  }), {
-    interval: 400,
-    onState: setSave,
-    onRefused: () => {},
-  }), []);
-  const runSender = useMemo(() => createSender((itemId, run) => pushLiveRun(itemId, run), { interval: 300 }), []);
+  // acked: what the database holds per example (code + rev), so a batch can go as one small edit against it
+  const acked = useRef(new Map(items.map((it) => [it.id, { code: it.code ?? '', rev: it.rev ?? 0 }])));
+  const limiter = useMemo(() => ({ next: 0, spacing: spacingFor(lesson.members) }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const sender = useMemo(() => createSender((itemId, v) => {
+    const base = acked.current.get(itemId);
+    const d = base ? diffOne(base.code, v.code) : null;
+    const patch = d ? { b: base.rev, f: d.f, t: d.t, i: d.i } : null;
+    return pushLiveCode(itemId, v.code, v.at, v.hl, patch).then((res) => {
+      if (!res.error && res.data?.ok) { revs.current.set(itemId, res.data.rev); acked.current.set(itemId, { code: v.code, rev: res.data.rev }); }
+      return res;
+    });
+  }, { interval: 400, limiter, onState: setSave }), [limiter]);
+  const runSender = useMemo(() => createSender((itemId, run) => pushLiveRun(itemId, run), { interval: 300, limiter }), [limiter]);
+  useEffect(() => { // examples added, copied or reloaded: the database's copy is the base for the next edit
+    for (const it of items) if (!acked.current.has(it.id) && !codes.current.has(it.id)) acked.current.set(it.id, { code: it.code ?? '', rev: it.rev ?? 0 });
+  }, [items]);
   useEffect(() => () => { sender.flush(); runSender.flush(); }, [sender, runSender]);
 
   // unsent typing is kept on this device until the database has it (a dropped connection never loses work)
@@ -345,11 +350,6 @@ function Workspace({ live }) {
           {!project && <span className={styles.sub}>{shown.class_title}</span>}
         </div>
         <StatusPill status={status} conn={live.conn} />
-        {(status === 'live' || status === 'paused') && !project && (
-          <span className={`${styles.meta} ${styles.hideNarrow}`} title={t.viewers(live.viewers)} aria-label={t.viewers(live.viewers)}>
-            <Users size={16} aria-hidden="true" />{live.viewers}
-          </span>
-        )}
         {!ended && <span className={`${styles.saveIcon} ${styles.hideNarrow}`} data-state={save} title={t.save[save]} aria-label={t.save[save]} role="status"><SaveIcon size={18} aria-hidden="true" /></span>}
         <span className={styles.spacer} />
         <div className={styles.barGroup}>

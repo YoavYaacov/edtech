@@ -1,7 +1,8 @@
 // Pure logic of the live lesson's sync (no React, no network): tested in __tests__/liveSync.test.js.
 //
 // Messages on 'l:<class id>' (event 'live', sent by the database, M28): { t, l: lesson id, s: seq, ... }
-//   code: { i: item, r: rev, c: whole code, at: teacher's line, hl: highlighted lines }
+//   code: { i: item, r: rev, at: teacher's line, hl: highlighted lines } plus either c: the whole code, or
+//         d: [from, to, inserted] + b: the version it applies to (applied only when the student holds version b)
 //   run:  { i: item, run: terminal snapshot }
 //   meta: { st: status, a: active item } — something structural changed: read the state again
 // seq grows by one per message. A message at or below the known seq is old and dropped; a jump means one was lost
@@ -18,9 +19,20 @@ export function applyMessage(state, msg) {
     const idx = state.items.findIndex((it) => it.id === msg.i);
     if (idx < 0) return { state: { ...state, lesson }, refetch: true };
     const items = state.items.slice();
-    items[idx] = msg.t === 'code'
-      ? { ...items[idx], code: msg.c ?? '', rev: msg.r ?? items[idx].rev, at_line: msg.at ?? null, highlight: Array.isArray(msg.hl) ? msg.hl : [] }
-      : { ...items[idx], run: msg.run ?? null };
+    const it = items[idx];
+    if (msg.t === 'code') {
+      let code;
+      if (typeof msg.c === 'string') code = msg.c;
+      else if (Array.isArray(msg.d) && Number(msg.b) === Number(it.rev)) {
+        const [f, to, ins] = msg.d;
+        code = (it.code ?? '').slice(0, f) + (ins ?? '') + (it.code ?? '').slice(to);
+      } else {
+        return { state: { ...state, lesson }, refetch: true }; // an edit against a version this student does not hold
+      }
+      items[idx] = { ...it, code, rev: msg.r ?? it.rev, at_line: msg.at ?? null, highlight: Array.isArray(msg.hl) ? msg.hl : [] };
+    } else {
+      items[idx] = { ...it, run: msg.run ?? null };
+    }
     return { state: { ...state, lesson, items }, refetch: gap };
   }
   if (msg.t === 'meta') {
@@ -40,7 +52,9 @@ export function mergeFetched(current, fetched) {
 // Sends the latest value per key, at most once per `interval` ms, one request at a time (so the database sees the
 // teacher's batches in order). A failed send is kept and tried again (2 s, then up to 15 s) unless a newer value
 // replaced it. onState('saving' | 'saved' | 'error').
-export function createSender(send, { interval = 400, onState = () => {}, onRefused = () => {}, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+// limiter (optional, shared by several senders): { next, spacing } — the class's whole message budget, so code and
+// terminal updates together stay under the Realtime limit (every student's copy of a message counts).
+export function createSender(send, { interval = 400, limiter = null, onState = () => {}, onRefused = () => {}, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
   const pending = new Map();
   let inflight = false;
   let last = 0;
@@ -55,11 +69,12 @@ export function createSender(send, { interval = 400, onState = () => {}, onRefus
   }
   async function pump() {
     if (inflight || !pending.size) { settle(); return; }
-    const wait = idle.length ? 0 : last + interval - now(); // a flush sends everything now
+    const wait = idle.length ? 0 : Math.max(last + interval - now(), limiter ? limiter.next - now() : 0); // a flush sends now
     if (wait > 0) { schedule(wait); return; }
     const [key, value] = pending.entries().next().value;
     pending.delete(key);
     inflight = true; last = now(); onState('saving');
+    if (limiter) limiter.next = last + (limiter.spacing ?? 0);
     let ok = false;
     let refused = null;
     try {
@@ -93,15 +108,32 @@ export function createSender(send, { interval = 400, onState = () => {}, onRefus
   };
 }
 
+// Realtime free plan: 100 messages/s for the whole project, and every student's copy counts. The lesson keeps to about
+// 80/s: with the teacher and n students, one message every (n + 1) / 80 s at most (9 students: no extra wait).
+export const spacingFor = (members) => Math.ceil(((Number(members) || 0) + 1) * 1000 / 80);
+
+// One edit that turns `before` into `after` (common start and end kept): { f, t, i } in UTF-16 units, like String.slice.
+export function diffOne(before, after) {
+  const a = before ?? ''; const b = after ?? '';
+  let f = 0;
+  const max = Math.min(a.length, b.length);
+  while (f < max && a.charCodeAt(f) === b.charCodeAt(f)) f += 1;
+  let ea = a.length; let eb = b.length;
+  while (ea > f && eb > f && a.charCodeAt(ea - 1) === b.charCodeAt(eb - 1)) { ea -= 1; eb -= 1; }
+  return { f, t: ea, i: b.slice(f, eb) };
+}
+
 // The terminal as sent to the class: the transcript (output and typed input), its status and the code version that ran.
 // Long output keeps its end (the newest lines matter most) within ~24 000 characters.
 const MAX_OUT = 24000;
+const MAX_OUT_RUNNING = 6000; // while it runs, only the newest output is sent (the whole of it when it ends)
 export function runSnapshot({ phase, lines, waiting, result }, { id, rev, startedAt }) {
+  const cap = phase === 'done' ? MAX_OUT : MAX_OUT_RUNNING;
   let total = 0;
   const kept = [];
   for (let i = lines.length - 1; i >= 0; i -= 1) {
     const text = String(lines[i].text ?? '');
-    if (total + text.length > MAX_OUT) { kept.unshift({ k: lines[i].kind === 'in' ? 'in' : 'out', t: text.slice(text.length - (MAX_OUT - total)) }); total = MAX_OUT; break; }
+    if (total + text.length > cap) { kept.unshift({ k: lines[i].kind === 'in' ? 'in' : 'out', t: text.slice(text.length - (cap - total)) }); total = cap; break; }
     kept.unshift({ k: lines[i].kind === 'in' ? 'in' : 'out', t: text }); total += text.length;
   }
   const done = phase === 'done';
@@ -109,7 +141,7 @@ export function runSnapshot({ phase, lines, waiting, result }, { id, rev, starte
     id, rev, at: startedAt, st: phase === 'starting' ? 'starting' : phase === 'running' ? (waiting ? 'waiting' : 'running') : done ? 'done' : 'idle',
     status: done ? result?.status ?? null : null,
     lines: kept,
-    cut: total >= MAX_OUT || undefined,
+    cut: total >= cap || undefined,
     out: !lines.length && done && result?.output && result.status !== 'INTERNAL' ? String(result.output).slice(-MAX_OUT) : undefined,
     exc: done && result?.exception ? String(result.exception).slice(0, 4000) : undefined,
     w: done && result?.wrapped ? true : undefined,

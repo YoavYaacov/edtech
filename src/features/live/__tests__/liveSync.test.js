@@ -132,3 +132,30 @@ describe('compileErrorLines', () => {
       { line: 5, text: "';' expected" }, { line: 9, text: 'cannot find symbol' }]);
   });
 });
+
+describe('edits instead of whole code', () => {
+  it('diffOne gives the one changed range', async () => {
+    const { diffOne } = await import('../liveSync');
+    expect(diffOne('int x = 1;', 'int xy = 1;')).toEqual({ f: 5, t: 5, i: 'y' });
+    expect(diffOne('abc', 'abc')).toEqual({ f: 3, t: 3, i: '' });
+    expect(diffOne('a\nb\nc', 'a\nc')).toEqual({ f: 2, t: 4, i: '' });
+    const before = 'for (int i = 0; i < n; i++)'; const after = 'for (int j = 0; j < n; j++)';
+    const d = diffOne(before, after);
+    expect(before.slice(0, d.f) + d.i + before.slice(d.t)).toBe(after);
+  });
+  it('a student applies an edit against the version it holds', () => {
+    const { state, refetch } = applyMessage(base(), { l: 'L', s: 6, t: 'code', i: 'a', r: 2, b: 1, d: [1, 1, 'yz'] });
+    expect(state.items[0]).toMatchObject({ code: 'xyz', rev: 2 });
+    expect(refetch).toBe(false);
+  });
+  it('an edit against another version is not applied: read again', () => {
+    const { state, refetch } = applyMessage(base(), { l: 'L', s: 6, t: 'code', i: 'a', r: 3, b: 2, d: [0, 0, 'q'] });
+    expect(state.items[0].code).toBe('x');
+    expect(refetch).toBe(true);
+  });
+  it('spacing grows with the class', async () => {
+    const { spacingFor } = await import('../liveSync');
+    expect(spacingFor(9)).toBe(125);
+    expect(spacingFor(40)).toBe(513);
+  });
+});

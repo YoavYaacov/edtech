@@ -6,7 +6,6 @@ import IconButton from '../../components/ui/IconButton';
 import CodeEditor from '../../components/code/CodeEditor';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { showToast } from '../../components/ui/Toast';
-import { useAuth } from '../auth/AuthProvider';
 import { useLiveLesson } from './useLiveLesson';
 import { compileErrorLines, snapshotLines } from './liveSync';
 import LiveTerminal from './LiveTerminal';
@@ -20,8 +19,7 @@ import styles from './live.module.css';
 // has ended (from the class's history), without the live parts.
 export default function StudentLivePage() {
   const { lessonId } = useParams();
-  const { profile } = useAuth();
-  const live = useLiveLesson(lessonId, { presence: 'track', userId: profile?.id ?? null });
+  const live = useLiveLesson(lessonId);
   const s = live.state;
   const navigate = useNavigate();
   if (!s) return live.error ? <ErrorState message={t.notFound} onRetry={live.reload} /> : <LoadingState fullPage />;

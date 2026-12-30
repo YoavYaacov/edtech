@@ -1,0 +1,71 @@
+joined 40/40; outsider: CHANNEL_ERROR; join ms p50 87 max 135
+student broadcast attempt -> ok; received by others: 0; s0 status history 43:SUBSCRIBED,5022:CHANNEL_ERROR
+student s39 drops
+student s39 back
+late student joins
+{
+ "students": 40,
+ "pushes": 117,
+ "run_updates": 7,
+ "push_interval_ms": 513,
+ "duration_s": 60,
+ "teacher_rpc_ms": {
+  "p50": 5,
+  "p95": 7,
+  "max": 9
+ },
+ "end_to_end_ms": {
+  "p50": 7,
+  "p95": 9,
+  "p99": 10,
+  "max": 12
+ },
+ "db_to_student_ms": {
+  "p50": 3,
+  "p95": 4,
+  "max": 6
+ },
+ "messages_sent_by_db": 658,
+ "messages_received_total": 4988,
+ "per_student_received": {
+  "min": 123,
+  "max": 124
+ },
+ "out_of_order": 0,
+ "all_connected_have_final_code": false,
+ "bytes_per_second_all_students": 20690,
+ "avg_payload_bytes": 257,
+ "messages_per_second_all_students": 81,
+ "final_code_bytes": 3668,
+ "students_who_had_to_read_again": [
+  {
+   "who": "s0",
+   "got": 123
+  }
+ ],
+ "gaps": [],
+ "s0_hist": [
+  "43:SUBSCRIBED",
+  "5022:CHANNEL_ERROR",
+  "6034:SUBSCRIBED"
+ ],
+ "dropped_student": {
+  "received": 105,
+  "live_code_final": false,
+  "after_read_final": true
+ },
+ "late_student": {
+  "status": "SUBSCRIBED",
+  "received": 48,
+  "after_read_final": true
+ },
+ "outsider": {
+  "channel": "CHANNEL_ERROR",
+  "received": 0,
+  "state": {
+   "ok": false,
+   "reason": "not_found"
+  }
+ },
+ "presence_syncs_per_student_avg": 0
+}

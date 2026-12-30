@@ -13,16 +13,18 @@
 --     Writes: only the class's teacher (class owner or course owner). Reads (live_state, live_list): the teacher sees
 --     everything; a student of the class sees only the public copy, never a draft lesson and never base code.
 --   * Realtime (same mechanism as M21): every visible change is sent from the database with realtime.send on the
---     PRIVATE topic 'l:<class id>', event 'live'. Payload: {t: 'code'|'run'|'meta', l: lesson, s: seq, ...}. A code
---     message carries the whole code of one item (never a diff), so a late or reconnected student only needs the latest
---     state (live_state) and the next message. `seq` grows by one per message; a gap tells the client to read again.
---     Listening: the class's teacher and students (policy below). Sending from a browser: not allowed. Presence (viewer
---     count) on the same topic: the class's teacher and students may track their own presence there.
+--     PRIVATE topic 'l:<class id>', event 'live'. Payload: {t: 'code'|'run'|'meta', l: lesson, s: seq, ts, ...}. A code
+--     message carries the edit against the previous version ({d, b}) when that is smaller, else the whole code ({c}).
+--     A late or reconnected student reads the latest state (live_state) and applies the next messages; `seq` grows by
+--     one per message, and a gap (or an edit against a version the student does not hold) makes the client read again.
+--     Listening: the class's teacher and students (policy below). Sending from a browser (broadcast or presence): not
+--     allowed. (No viewer count by presence for now: the free plan allows only 20 presence messages/s.)
+--     (Free-plan Realtime limits, 30.12.2026: 100 messages/s per project, each delivered copy counts; the app spaces its
+--     sends by the class size so a class of 40 stays well under it. Measured locally: docs/db/tests/realtime-load/.)
 --   * On a status change the class channel 'c:<class id>' also gets a 'live' ping (M21), so class pages show
 --     "live now" without polling.
 --
--- Risk tier: R1. Two new tables, new functions, two new policies on realtime.messages (SELECT and INSERT, presence
---   only for INSERT). No change to any existing table, function, trigger or policy. Rows changed: none.
+-- Risk tier: R1. Two new tables, new functions, one new SELECT policy on realtime.messages (no INSERT policy). No change to any existing table, function, trigger or policy. Rows changed: none.
 -- Prerequisite: 20261230000100 (M21, realtime pings: private.rt_ping, private.rt_can_listen).
 -- Rollback: docs/db/rollback/20261231000100_live_lessons_rollback.sql
 -- =====================================================================
@@ -103,7 +105,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
            or exists (select 1 from public.class_students cs where cs.class_id = c.id and cs.student_id = (select auth.uid())))))
 $$;
 
--- topic 'l:<class id>' → may listen / track presence
+-- topic 'l:<class id>' → may listen
 create or replace function private.live_topic_ok(p_topic text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select case
@@ -212,6 +214,7 @@ begin
       'active_item_id', case when v_manage then v.active_item_id else v.public_active_item_id end,
       'started_at', v.started_at, 'ended_at', v.ended_at, 'created_at', v.created_at,
       'class_title', (select title from public.classes where id = v.class_id),
+      'members', case when v_manage then (select count(*) from public.class_students where class_id = v.class_id) end,
       'course_id', (select course_id from public.classes where id = v.class_id)),
     'items', coalesce((select jsonb_agg(private.live_item_json(i, v_manage) order by i.position, i.created_at)
       from public.live_lesson_items i where i.lesson_id = v.id and (v_manage or i.is_public)), '[]'::jsonb));
@@ -452,13 +455,22 @@ $$;
 
 -- the typed code (batched by the app, about twice a second while typing), the line the teacher is at and the
 -- highlighted lines. Saved every time; sent to the class only while the lesson is live.
-create or replace function public.live_push(p_item_id uuid, p_code text, p_at_line integer default null, p_highlight integer[] default null)
+-- p_patch (optional) = the same change as one edit against the version the database has: {b: base rev, f: from, t: to,
+-- i: inserted text} (offsets in characters). When it applies cleanly to the saved code and gives exactly p_code, the
+-- class gets only the edit (a few bytes instead of the whole code); otherwise, or when the edit is not smaller, the
+-- whole code is sent. A student who does not hold version b reads the state again.
+create or replace function public.live_push(p_item_id uuid, p_code text, p_at_line integer default null, p_highlight integer[] default null,
+                                            p_patch jsonb default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   i public.live_lesson_items := private.live_lock_item(p_item_id);
   v public.live_lessons;
   v_hl integer[] := coalesce(p_highlight, i.highlight);
+  v_old text := i.code;
+  v_old_rev integer := i.rev;
   v_seq bigint;
+  v_f integer; v_t integer; v_ins text;
+  v_msg jsonb;
 begin
   if p_code is null or length(p_code) > 60000 then return jsonb_build_object('ok', false, 'reason', 'too_long'); end if;
   if cardinality(v_hl) > 200 or exists (select 1 from unnest(v_hl) x where x is null or x not between 1 and 10000) then
@@ -474,8 +486,22 @@ begin
     update public.live_lesson_items
        set is_public = true, public_code = code, public_rev = rev, public_at_line = at_line, public_highlight = highlight
      where id = i.id;
-    v_seq := private.live_emit(v.id, jsonb_build_object('t', 'code', 'i', i.id, 'r', i.rev, 'c', i.code,
-      'at', i.at_line, 'hl', to_jsonb(i.highlight)));
+    v_msg := jsonb_build_object('t', 'code', 'i', i.id, 'r', i.rev, 'at', i.at_line, 'hl', to_jsonb(i.highlight));
+    begin
+      v_f := (p_patch->>'f')::integer; v_t := (p_patch->>'t')::integer; v_ins := coalesce(p_patch->>'i', '');
+    exception when others then v_f := null;
+    end;
+    if i.rev = v_old_rev then
+      v_msg := v_msg || jsonb_build_object('d', jsonb_build_array(0, 0, ''), 'b', v_old_rev);       -- code unchanged: line/highlights only
+    elsif p_patch is not null and (p_patch->>'b')::integer is not distinct from v_old_rev and v_f is not null and v_t is not null
+       and v_f between 0 and length(v_old) and v_t between v_f and length(v_old)
+       and length(v_ins) + 40 < length(p_code)
+       and left(v_old, v_f) || v_ins || substr(v_old, v_t + 1) = p_code then
+      v_msg := v_msg || jsonb_build_object('d', jsonb_build_array(v_f, v_t, v_ins), 'b', v_old_rev);
+    else
+      v_msg := v_msg || jsonb_build_object('c', i.code);
+    end if;
+    v_seq := private.live_emit(v.id, v_msg);
   end if;
   return jsonb_build_object('ok', true, 'rev', i.rev, 'seq', v_seq);
 end;
@@ -535,24 +561,21 @@ revoke all on function public.live_state(uuid), public.live_list(uuid),
   public.live_create(uuid, text, text, text, text, uuid, text), public.live_set_status(uuid, text),
   public.live_set_title(uuid, text), public.live_add_item(uuid, text, text, text), public.live_duplicate_item(uuid, text),
   public.live_update_item(uuid, text, text), public.live_reorder_items(uuid, uuid[]), public.live_delete_item(uuid),
-  public.live_set_active(uuid, uuid), public.live_push(uuid, text, integer, integer[]), public.live_push_run(uuid, jsonb),
+  public.live_set_active(uuid, uuid), public.live_push(uuid, text, integer, integer[], jsonb), public.live_push_run(uuid, jsonb),
   public.live_set_base(uuid, text), public.live_delete_draft(uuid)
   from public, anon;
 grant execute on function public.live_state(uuid), public.live_list(uuid),
   public.live_create(uuid, text, text, text, text, uuid, text), public.live_set_status(uuid, text),
   public.live_set_title(uuid, text), public.live_add_item(uuid, text, text, text), public.live_duplicate_item(uuid, text),
   public.live_update_item(uuid, text, text), public.live_reorder_items(uuid, uuid[]), public.live_delete_item(uuid),
-  public.live_set_active(uuid, uuid), public.live_push(uuid, text, integer, integer[]), public.live_push_run(uuid, jsonb),
+  public.live_set_active(uuid, uuid), public.live_push(uuid, text, integer, integer[], jsonb), public.live_push_run(uuid, jsonb),
   public.live_set_base(uuid, text), public.live_delete_draft(uuid)
   to authenticated;
 
--- ---------- 6. realtime: who may listen on 'l:<class>' and track presence there ----------
+-- ---------- 6. realtime: who may listen on 'l:<class>' (nobody may send there from a browser) ----------
 create policy hevanti_live_listen on realtime.messages
   for select to authenticated
-  using (extension in ('broadcast', 'presence') and (select private.live_topic_ok((select realtime.topic()))));
-create policy hevanti_live_presence on realtime.messages
-  for insert to authenticated
-  with check (extension = 'presence' and (select private.live_topic_ok((select realtime.topic()))));
+  using (extension = 'broadcast' and (select private.live_topic_ok((select realtime.topic()))));
 
 insert into private.applied_migrations (version, name) values ('20261231000100', 'live_lessons');
 

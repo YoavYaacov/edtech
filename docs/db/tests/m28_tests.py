@@ -51,7 +51,7 @@ def main():
     t('L6 garbage topic', S1, 'authenticated', "select private.live_topic_ok('l:x')::text", 'val=false')
     t('L7 c: topic is not this policy', T1, 'authenticated', f"select private.live_topic_ok('c:{K1}')::text", 'val=false')
     PRES = lambda ext, c=K1: f"select set_config('realtime.topic', 'l:{c}', true); insert into realtime.messages (topic, extension, payload) values ('l:{c}', '{ext}', '{{}}')"
-    t('L8 student may track presence', S1, 'authenticated', PRES('presence'), 'rows=1')
+    t('L8 student may not track presence either', S1, 'authenticated', PRES('presence'), 'err=42501:')
     t('L9 student may NOT send broadcast', S1, 'authenticated', PRES('broadcast'), 'err=42501:')
     t('L10 teacher may NOT send broadcast from a browser either', T1, 'authenticated', PRES('broadcast'), 'err=42501:')
     t('L11 outsider may not track presence', S2, 'authenticated', PRES('presence'), 'err=42501:')
@@ -84,6 +84,21 @@ def main():
     t('P8 highlight saved and public', None, 'postgres', [S(T1, PUSH('A', hl="'{2,3}'")), PG(ITEM('public_highlight'))], 'val={2,3}')
     t('P9 bad highlight refused', T1, 'authenticated', PUSH('A', hl="'{0}'"), 'json={"ok": false, "reason": "invalid_input"}')
     t('P10 too long refused', T1, 'authenticated', f"select public.live_push({I1}, repeat('x', 60001))", 'json={"ok": false, "reason": "too_long"}')
+    PATCHED = lambda code, f, t2, ins, b='1': f"select public.live_push({I1}, $${code}$$, null, null, '{{\"b\": {b}, \"f\": {f}, \"t\": {t2}, \"i\": \"{ins}\"}}'::jsonb)"
+    MSG = "select coalesce(payload->>'c', 'none') || '|' || coalesce(payload->>'d', 'none') || '|' || coalesce(payload->>'b', 'none') from realtime.messages where event = 'live'"
+    LONG = 'A' + 'x' * 100
+    t('Q1 a valid edit is sent as the edit only', None, 'postgres', [PG(f"update public.live_lesson_items set code = '{LONG}' where id = {I1}"), CLEAR,
+        S(T1, PATCHED(LONG + 'Z', 101, 101, 'Z')), PG(MSG)], 'val=none|[101, 101, "Z"]|1')
+    t('Q2 the saved code is the whole code', None, 'postgres', [PG(f"update public.live_lesson_items set code = '{LONG}' where id = {I1}"),
+        S(T1, PATCHED(LONG + 'Z', 101, 101, 'Z')), PG(ITEM("length(code) || '/' || length(public_code)"))], 'val=102/102')
+    t('Q3 an edit against an old version sends the whole code', None, 'postgres', [PG(f"update public.live_lesson_items set code = '{LONG}' where id = {I1}"), CLEAR,
+        S(T1, PATCHED(LONG + 'Z', 101, 101, 'Z', b='0')), PG(f"select (payload ? 'c')::text from realtime.messages where event = 'live'")], 'val=true')
+    t('Q4 an edit that does not give the code sends the whole code', None, 'postgres', [PG(f"update public.live_lesson_items set code = '{LONG}' where id = {I1}"), CLEAR,
+        S(T1, PATCHED(LONG + 'Z', 0, 0, 'Q')), PG(f"select (payload ? 'c')::text from realtime.messages where event = 'live'")], 'val=true')
+    t('Q5 a short code is always sent whole', None, 'postgres', [CLEAR, S(T1, PATCHED('AB', 1, 1, 'B')), PG(MSG)], 'val=AB|none|none')
+    t('Q6 cursor move only: empty edit, no code', None, 'postgres', [CLEAR, S(T1, PUSH('A', at='2')), PG(MSG)], 'val=none|[0, 0, ""]|1')
+    t('Q7 teacher state has the class size', T1, 'authenticated', f"select (public.live_state({LL})->'lesson'->>'members')", 'val=1')
+    t('Q8 student state has no class size', S1, 'authenticated', f"select coalesce(public.live_state({LL})->'lesson'->>'members', 'null')", 'val=null')
     # pause / resume
     t('S1 pause sends meta and pings the class', None, 'postgres', [CLEAR, S(T1, f"select public.live_set_status({LL}, 'paused')"), PG(f"select ({SENT}) || ' ' || ({PINGS})")],
       f'val=l:{K1}>meta#1 c:{K1}>live')
