@@ -48,7 +48,7 @@
 
   /* Type — rem, so the font-size setting scales everything */
   --font-ui: "Rubik", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
-  --font-code: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, "Courier New", monospace;
+  --font-code: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
   --fs-xs: 0.8125rem;
   --fs-sm: 0.9rem;
   --fs-md: 1rem;
