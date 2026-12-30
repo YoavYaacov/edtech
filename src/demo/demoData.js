@@ -149,24 +149,25 @@ export function makeDb() {
   ];
 
   let made = 0; // lessons are made in teaching order (the library lists a topic's lessons oldest first)
-  const lesson = (id, title, course, o) => ({ id, title, lesson_key: id, course_id: course, published_version_id: null, is_archived: false, updated_at: NOW, created_at: day(-40 + made++), topicIds: ['p1t1'], ...o });
+  // lesson_number (M27): most lessons carry one, a few do not (they come after the numbered ones in their topic)
+  const lesson = (id, title, course, o) => ({ id, title, lesson_key: id, lesson_number: null, course_id: course, published_version_id: null, is_archived: false, updated_at: NOW, created_at: day(-40 + made++), topicIds: ['p1t1'], ...o });
   const lessons = [
-    lesson('l1', 'פונקציות ריבועיות', 'c1', { published_version_id: 'v1b' }),
-    lesson('l2', 'משפט פיתגורס', 'c1', { published_version_id: 'v2a', topicIds: ['p2t1'] }),
-    lesson('l3', 'סדרות חשבוניות', 'c1', { topicIds: ['p1t3'] }),
+    lesson('l1', 'פונקציות ריבועיות', 'c1', { lesson_number: '1.1', published_version_id: 'v1b' }),
+    lesson('l2', 'משפט פיתגורס', 'c1', { lesson_number: '3.2', published_version_id: 'v2a', topicIds: ['p2t1'] }),
+    lesson('l3', 'סדרות חשבוניות', 'c1', { lesson_number: '2.2', topicIds: ['p1t3'] }),
     lesson('l4', 'הסתברות בסיסית', 'c1', { topicIds: [] }),
-    lesson('l5', 'לולאות for', 'c2', { published_version_id: 'v5a', topicIds: ['q1t1'] }),
+    lesson('l5', 'לולאות for', 'c2', { lesson_number: '3.2', published_version_id: 'v5a', topicIds: ['q1t1'] }),
     lesson('l6', 'חקירת פונקציה (ישן)', 'c1', { is_archived: true }),
     // the library in the topic tree (18.12): one lesson on a whole unit, lessons on two topics (shown under both)
-    lesson('l7', 'אי־שוויונות ריבועיים', 'c1', { published_version_id: 'v7a', topicIds: ['p1', 'p1t1', 'p1t2'] }),
-    lesson('l8', 'מה זו סדרה?', 'c1', { published_version_id: 'v8a', topicIds: ['p1t3', 'p1t4'] }),
-    lesson('l9', 'למה לומדים גאומטריה?', 'c1', { published_version_id: 'v9a', topicIds: ['p2'] }),
-    lesson('l10', 'משולשים דומים', 'c1', { published_version_id: 'v10a', topicIds: ['p2t2'] }),
+    lesson('l7', 'אי־שוויונות ריבועיים', 'c1', { lesson_number: '1.2', published_version_id: 'v7a', topicIds: ['p1', 'p1t1', 'p1t2'] }),
+    lesson('l8', 'מה זו סדרה?', 'c1', { lesson_number: '2.1', published_version_id: 'v8a', topicIds: ['p1t3', 'p1t4'] }),
+    lesson('l9', 'למה לומדים גאומטריה?', 'c1', { lesson_number: '3.1', published_version_id: 'v9a', topicIds: ['p2'] }),
+    lesson('l10', 'משולשים דומים', 'c1', { lesson_number: '3.3', published_version_id: 'v10a', topicIds: ['p2t2'] }),
     lesson('l11', 'פיתגורס במעגל', 'c1', { published_version_id: 'v11a', topicIds: ['p2t1', 'p2t3'] }),
     lesson('l12', 'נגזרת: הרעיון', 'c1', { published_version_id: 'v12a', topicIds: ['p4t1'] }),
     lesson('l13', 'חקירת פונקציה צעד אחר צעד', 'c1', { published_version_id: 'v13a', topicIds: ['p4t2'] }),
     lesson('l14', 'הסתברות מותנית בטבלה', 'c1', { published_version_id: 'v14a', topicIds: ['p3t2'] }),
-    lesson('l15', 'סכום סדרה חשבונית', 'c1', { topicIds: ['p1t3'] }),
+    lesson('l15', 'סכום סדרה חשבונית', 'c1', { lesson_number: '2.10', topicIds: ['p1t3'] }),
   ];
   const mk = (id, lesson_id, version_no, published) => ({ id, lesson_id, version_no, title: 'x', size_bytes: 18000 + version_no * 2300, origin: 'upload', restored_from: null, created_at: day(-10 + version_no), published_at: published ? NOW : null });
   const lesson_versions = [mk('v1a', 'l1', 1, false), mk('v1b', 'l1', 2, true), mk('v2a', 'l2', 1, true), mk('v3a', 'l3', 1, false), mk('v4a', 'l4', 1, false), mk('v5a', 'l5', 1, true), mk('v6a', 'l6', 1, false),

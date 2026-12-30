@@ -1,9 +1,10 @@
 // Turns an uploaded lesson (single .html or .zip) into ONE self-contained, sanitised HTML document.
 // Everything runs in the teacher's browser; nothing is executed here (DOMParser is inert).
-// Result: { ok, errors:[{code,detail?}], warnings:[{code,detail?}], manifest, title, lessonKey, html, hash, size, fileCount }
+// Result: { ok, errors:[{code,detail?}], warnings:[{code,detail?}], manifest, title, lessonKey, lessonNumber, html, hash, size, fileCount }
 // The student never receives the original package, only this bundle; it has no external references at all.
 import JSZip from 'jszip';
 import { MANIFEST_FILE, MANIFEST_SCRIPT_ID, slugKey, validateManifest } from './lessonFormat';
+import { stripNumberPrefix, uploadNumber } from './lessonNumber';
 
 export const LIMITS = {
   fileBytes: 10 * 1024 * 1024,      // single .html
@@ -256,7 +257,7 @@ export function bundleHtml(entryPath, files, errors, warnings) {
 }
 const CSS_ESC = (a) => a.replace(':', '\\:');
 
-function readManifest(files, entryPath, errors) {
+function readManifest(files, entryPath, errors, warnings = []) {
   let raw = null; let source = null;
   if (files.has(MANIFEST_FILE)) {
     try { raw = JSON.parse(String(files.get(MANIFEST_FILE))); source = 'file'; } catch { errors.push({ code: 'manifest_invalid' }); }
@@ -265,25 +266,31 @@ function readManifest(files, entryPath, errors) {
     const s = doc.getElementById(MANIFEST_SCRIPT_ID);
     if (s) { try { raw = JSON.parse(s.textContent); source = 'script'; } catch { errors.push({ code: 'manifest_invalid' }); } }
   }
-  const { manifest, problems } = validateManifest(raw);
+  const { manifest, problems, notes } = validateManifest(raw);
   for (const p of problems) errors.push({ code: p });
+  for (const n of notes) warnings.push({ code: n });
   return { manifest, source };
 }
 
 // ---- one lesson from a file map ----
 async function buildLesson(name, files, entry, errors, warnings) {
-  const { manifest } = readManifest(files, entry, errors);
+  const read = readManifest(files, entry, errors, warnings);
   const bundled = bundleHtml(entry, files, errors, warnings);
   const size = new TextEncoder().encode(bundled.html).length;
   if (size > LIMITS.bundleBytes) errors.push({ code: 'bundle_too_large', detail: String(size) });
-  if (errors.length) return { name, ok: false, errors, warnings, manifest, html: null };
+  if (errors.length) return { name, ok: false, errors, warnings, manifest: read.manifest, html: null };
 
-  const title = manifest?.title || bundled.title || name.split('/').pop().replace(/\.[^.]+$/, '');
-  const lessonKey = manifest?.lessonId || slugKey(title);
+  const rawTitle = read.manifest?.title || bundled.title || name.split('/').pop().replace(/\.[^.]+$/, '');
+  // the lesson number (M27): manifest lessonNumber, else the file / folder name ("1.1 …"), else the title's start.
+  // It travels in the stored manifest (meta.lessonNumber); a title that starts with the same number loses that copy.
+  const { number: lessonNumber } = uploadNumber({ manifest: read.manifest, names: [name, entry], title: rawTitle });
+  const title = stripNumberPrefix(rawTitle, lessonNumber);
+  const manifest = lessonNumber ? { ...(read.manifest ?? {}), lessonNumber } : read.manifest;
+  const lessonKey = manifest?.lessonId || slugKey(rawTitle);   // the full title, as before M27, so a re-upload keeps its key
   if (!manifest?.lessonId) warnings.push({ code: lessonKey ? 'no_lesson_id' : 'no_lesson_id_unusable' });
   if (!lessonKey) { errors.push({ code: 'no_lesson_key' }); return { name, ok: false, errors, warnings, manifest, html: null }; }
   const hash = await sha256Hex(bundled.html);
-  return { name, ok: true, errors, warnings, manifest, title, lessonKey, html: bundled.html, hash, size, fileCount: files.size };
+  return { name, ok: true, errors, warnings, manifest, title, lessonKey, lessonNumber, html: bundled.html, hash, size, fileCount: files.size };
 }
 
 const isHtml = (p) => /\.html?$/i.test(p);

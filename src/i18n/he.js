@@ -1914,6 +1914,18 @@ export const lessonWarnings = {
   network_api: 'הקוד משתמש ברשת. הגישה חסומה בתוך השיעורון.',
   storage_api: 'הקוד משתמש באחסון דפדפן. השתמשו ב-Hevanti.progress לשמירת התקדמות.',
   no_lesson_id: 'אין lessonId במניפסט, לכן המזהה נגזר מהכותרת. העלאה חוזרת עם כותרת שונה תיצור שיעורון נפרד.',
+  manifest_lesson_number: 'מספר השיעורון במניפסט (lessonNumber) לא תקין ולא נשמר. אפשר לקבוע מספר בהגדרות השיעורון.',
+};
+// Lesson numbers 1.1, 1.2 … (M27, 30.12)
+export const lessonNumbers = {
+  label: 'מספר שיעורון',
+  hint: 'המספר קובע את הסדר ברשימה. למשל 1.1 או 3.10. ריק = בלי מספר',
+  save: 'שמירת המספר',
+  saved: 'המספר נשמר',
+  removed: 'המספר הוסר',
+  bad: 'מספר לא תקין. כותבים מספרים ונקודות, למשל 1.1 או 3.10',
+  upload: (n) => `מספר ${n}`,
+  uploadChange: (from, to) => `המספר ישתנה מ־${from} ל־${to}`,
 };
 // Question bank: how many questions each subject holds (18.12)
 export const bankCounts = {

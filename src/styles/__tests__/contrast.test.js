@@ -71,4 +71,18 @@ describe('display modes: text contrast (WCAG AA, 4.5:1)', () => {
       expect(ratio(resolve(theme, '--focus'), resolve(theme, '--surface'))).toBeGreaterThanOrEqual(3);
     }
   });
+  it('code text (syntax colours and brace colours) reads on the code surface and on every nesting band in dark modes', () => {
+    const fgs = ['--code-keyword', '--code-atom', '--code-literal', '--code-string', '--code-special', '--code-def', '--code-local',
+      '--code-type', '--code-class', '--code-macro', '--code-prop-def', '--code-comment', '--code-meta', '--code-invalid',
+      '--text', ...[1, 2, 3, 4, 5, 6].map((i) => `--code-brace-${i}`)];
+    const bgs = ['--surface', '--surface-sunken', ...[1, 2, 3, 4, 5, 6].map((i) => `--code-block-${i}`)];
+    const failures = [];
+    for (const theme of ['dark', 'soft-dark']) {
+      for (const fg of fgs) for (const bg of bgs) {
+        const r = ratio(resolve(theme, fg), resolve(theme, bg));
+        if (r < 4.5) failures.push(`${theme} ${fg} on ${bg}: ${r.toFixed(2)}`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
 });
