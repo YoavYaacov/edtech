@@ -24,5 +24,6 @@ export function freshOpenTarget(path, home) {
   if (path === home || path === '/login' || path === '/set-password') return null;
   if (isSharedLink(path)) return null;
   if (/^\/join\//.test(path)) return null; // class join links open as they are
+  if (/^\/(teacher|student)\/chat\/[0-9a-f-]{36}$/.test(path)) return null; // a tap on a chat notification (M22) opens that conversation
   return home;
 }

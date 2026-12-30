@@ -17,6 +17,7 @@ import { MAX_BODY, canSend, mergeMessages, messageRows, sinceFor } from './chatM
 import { getConv, setConv } from './chatCache';
 import ChatHeader, { useChatChrome } from './ChatHeader';
 import { useLiveRefresh, useLiveStatus } from '../../lib/live';
+import { notifyChatMessage } from '../../lib/push';
 import styles from './chat.module.css';
 
 // One open conversation. A live ping for this conversation (M20) makes it ask at once for what changed (new, deleted,
@@ -154,6 +155,7 @@ export default function Conversation({ threadId, role, base, onActivity, cacheKe
         if (reason === 'muted' || reason === 'blocked') poll();
         return;
       }
+      notifyChatMessage(data.id); // phone notifications for the other side (M22); never waits, never fails the send
       setText('');
       nearBottom.current = true;
       await poll();

@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
   dismissReports: vi.fn(), setRetention: vi.fn(),
 }));
 vi.mock('../chatApi', () => api);
+const push = vi.hoisted(() => ({ notifyChatMessage: vi.fn() }));
+vi.mock('../../../lib/push', () => push);
 vi.mock('../../../components/markdown/Markdown', () => ({ default: ({ children }) => <p>{children}</p> }));
 
 import Conversation from '../Conversation';
@@ -56,6 +58,7 @@ describe('Conversation', () => {
     fireEvent.change(box, { target: { value: '  היי  ' } });
     await act(async () => { fireEvent.submit(box.closest('form')); });
     expect(api.sendMessage).toHaveBeenCalledWith('t1', 'היי');
+    expect(push.notifyChatMessage).toHaveBeenCalledWith('x'); // phone notification for the other side (M22)
     expect(box.value).toBe('');
   });
 

@@ -4,6 +4,7 @@ import { ArrowRight, MessagesSquare, UsersRound } from 'lucide-react';
 import HueAvatar, { hueFor } from '../../components/ui/HueAvatar';
 import { chat as t } from '../../i18n/he';
 import CloseChat from './CloseChat';
+import { PushBell } from './PushControls';
 import styles from './chat.module.css';
 
 // The chat's one header. It stays in place while the screens under it change (the list, a conversation), so moving
@@ -31,6 +32,7 @@ export default function ChatHeader({ head, base, onClose, slotRef = null, childr
       </div>
       {children}
       {slotRef && <div ref={slotRef} className={styles.headSlot} />}
+      {!conv && slotRef && <PushBell />}
       <CloseChat onClose={onClose} />
     </header>
   );

@@ -6,6 +6,7 @@ import { AuthProvider } from './features/auth/AuthProvider';
 import RequireRole from './features/auth/RequireRole';
 import RootRedirect from './features/auth/RootRedirect';
 import FreshOpenRedirect from './features/auth/FreshOpenRedirect';
+import PushBridge from './features/chat/PushBridge';
 import LoginPage from './features/auth/LoginPage';
 import SetPasswordPage from './features/auth/SetPasswordPage';
 import TeacherLayout from './layouts/TeacherLayout';
@@ -58,6 +59,7 @@ export default function App() {
         <NavHistory />
         <AppUpdate />
         <FreshOpenRedirect />
+        <PushBridge />
         <Suspense fallback={<LoadingState fullPage />}>
         <Routes>
           <Route path="/" element={<RootRedirect />} />

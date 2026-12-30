@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { clearActiveCourse } from '../../lib/activeCourse';
+import { disablePushBeforeSignOut } from '../../lib/push';
 
 const AuthContext = createContext(null);
 
@@ -70,7 +71,8 @@ export function AuthProvider({ children }) {
       // nothing sent from the browser can create a teacher or admin.
       signUp: (email, password, redirectTo) =>
         supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } }),
-      signOut: () => { clearActiveCourse(); return supabase.auth.signOut(); },
+      // this device stops getting the user's phone notifications first (M22), so the next user starts with them off
+      signOut: async () => { clearActiveCourse(); await disablePushBeforeSignOut(); return supabase.auth.signOut(); },
       sendPasswordReset: (email) =>
         supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/set-password`,

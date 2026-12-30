@@ -208,3 +208,23 @@
 .skelBubble { height: 38px; max-width: 70%; border-radius: var(--radius-lg); border-start-start-radius: 4px; background: var(--surface); border: 1px solid var(--hue-200, var(--border)); align-self: flex-start; animation: skelPulse 1.2s var(--ease) infinite alternate both; }
 .skelMine { align-self: flex-end; background: var(--lavender-100); border-color: var(--lavender-200); border-start-start-radius: var(--radius-lg); border-start-end-radius: 4px; }
 @keyframes skelPulse { from { opacity: 0.55; } to { opacity: 1; } }
+
+/* ---------- phone notifications (M22) ---------- */
+/* the bell in the chat's header (list view): quiet when off, the list's own colour when on */
+.pushBell { flex: none; color: var(--text-muted); }
+.pushBellOn { color: var(--hue-700); }
+.pushBellOn svg { animation: bellRing 900ms var(--ease-out) 1; transform-origin: 50% 10%; }
+@keyframes bellRing { 0%, 100% { transform: none; } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } }
+/* the one-line invitation at the top of the conversations list, until turned on or dismissed */
+.pushInvite {
+  display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); padding-inline-start: var(--space-3);
+  border: 1px dashed var(--hue-200); border-radius: var(--radius-md, 12px); color: var(--hue-700); background: var(--surface);
+  animation: headSwap var(--dur) var(--ease-out);
+}
+.pushInvite > svg { flex: none; }
+.pushInviteText { flex: 1; min-width: 0; font-size: var(--fs-sm); line-height: 1.35; }
+.pushInviteOn { flex: none; min-height: 36px; padding-block: 0; }
+.pushInviteClose { flex: none; }
+@media (prefers-reduced-motion: reduce) { .pushBellOn svg, .pushInvite { animation: none !important; } }
+:global([data-motion='reduce']) :is(.pushBellOn svg, .pushInvite) { animation: none !important; }
