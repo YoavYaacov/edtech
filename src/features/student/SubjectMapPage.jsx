@@ -12,6 +12,7 @@ import StatusBadge from './StatusBadge';
 import Reveal from '../../components/ui/Reveal';
 import { studentMap as m } from '../../i18n/he';
 import styles from './student.module.css';
+import { useLiveRefresh } from '../../lib/live';
 
 // Informational only: units open to show main topics. No sub-topics, no links (master spec §3).
 export function UnitCard({ unit, defaultOpen }) {
@@ -55,6 +56,7 @@ export default function SubjectMapPage() {
   const { courseId } = useParams();
   useAdoptCourse(courseId);
   const q = useAsync(() => fetchSubjectMap(courseId), [courseId]);
+  useLiveRefresh(['topics', 'lessons'], q.reload); // live updates (M20): a topic the teacher opens shows at once
   const units = q.status === 'ready' && q.data ? buildLearningMap(q.data.topics, q.data.statuses) : [];
   return (
     <>

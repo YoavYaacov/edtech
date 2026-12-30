@@ -19,6 +19,7 @@ import { fetchMyAssignments } from '../workspace/workspaceApi';
 import { fetchSubjectMap } from '../student/studentApi';
 import { chat as chatT, classEnv as t, errors } from '../../i18n/he';
 import page from './classPage.module.css';
+import { forClass, useLiveRefresh } from '../../lib/live';
 
 // The student's class page: the same cards as the teacher's, in the order the teacher set for the class (C4, D26;
 // default ✅ Yoav 14.12, 1ב + 2ג), showing the student's own view. No classmates card. "Progress in the material" opens the subject's topic map.
@@ -28,6 +29,7 @@ const BASE = '/student/board';
 
 export default function StudentBoardPage() {
   const mine = useAsync(() => fetchMyClasses(), []);
+  useLiveRefresh(['classes'], mine.reload); // live updates (M20)
   const { active } = useActiveCourse();
   const [params] = useSearchParams();
   useAdoptCourse(params.get('course')); // a board notification opens the class of its own course
@@ -51,6 +53,14 @@ function ClassPage({ cls }) {
   const layout = useAsync(() => (part ? Promise.resolve({ data: null, error: null }) : fetchClassLayout(cls.class_id)), [cls.class_id, part]);
   const map = useAsync(() => (part ? Promise.resolve({ data: null, error: null }) : fetchSubjectMap(courseId)), [courseId, part]);
   const [seen] = useState(() => readSeen(cls.class_id)); // read once; the board itself marks the visit
+  // live updates (M20): each card is read again when its part changes (the part pages refresh themselves)
+  const mineOnly = forClass(cls.class_id);
+  useLiveRefresh(['board'], posts.reload, { filter: mineOnly, enabled: !part });
+  useLiveRefresh(['asg'], asg.reload);
+  useLiveRefresh(['links'], linkList.reload, { filter: mineOnly, enabled: !part });
+  useLiveRefresh(['files'], fileList.reload, { filter: mineOnly, enabled: !part });
+  useLiveRefresh(['layout'], layout.reload, { filter: mineOnly, enabled: !part });
+  useLiveRefresh(['topics', 'lessons'], map.reload, { enabled: !part });
 
   if (rawPart && !part) return <Navigate to={BASE} replace />;
   // a private student's personal page (M12) is titled for the student, not with the class's name (which is the student's own)

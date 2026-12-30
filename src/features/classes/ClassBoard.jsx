@@ -21,6 +21,7 @@ import {
 import { isNewPost, markSeen, readSeen } from './classOverview';
 import { board as t, errors, formatDate } from '../../i18n/he';
 import styles from '../content/content.module.css';
+import { forClass, useLiveRefresh } from '../../lib/live';
 
 const MODES = ['off', 'open', 'locked'];
 const MODE_ICON = { off: MessageCircleOff, open: MessageCircle, locked: Lock };
@@ -119,6 +120,7 @@ function PostForm({ initial = EMPTY, linkables, submitLabel, busy, error, onSubm
 
 function Comments({ post, isTeacher, onCount }) {
   const list = useAsync(() => listComments(post.id), [post.id]);
+  useLiveRefresh(['board'], list.reload); // live updates (M20): open comments follow new ones
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -272,6 +274,7 @@ function PostCard({ post, isNew, isTeacher, linkables, lessonHref, assignmentHre
 // Students get a "new" marker on posts published since their last visit to this board (kept in this browser).
 export default function ClassBoard({ classId, isTeacher = false, linkables = null, lessonHref, assignmentHref, startCreating = false }) {
   const posts = useAsync(() => listPosts(classId), [classId]);
+  useLiveRefresh(['board'], posts.reload, { filter: forClass(classId) }); // live updates (M20)
   const [creating, setCreating] = useState(startCreating);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

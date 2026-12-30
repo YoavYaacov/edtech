@@ -8,11 +8,13 @@ import { parseRosterText, rowsToText } from './rosterText';
 import { readRosterFile } from './fileRows';
 import { errors, roster as t } from '../../i18n/he';
 import styles from './joinPanel.module.css';
+import { forClass, useLiveRefresh } from '../../lib/live';
 
 // The class roster (teacher): who is expected to join through the link. IDs are only typed in here; afterwards the
 // teacher sees them masked, and students never see them.
 export default function RosterPanel({ classId }) {
   const list = useAsync(() => rosterList(classId), [classId]);
+  useLiveRefresh(['roster'], list.reload, { filter: forClass(classId) }); // live updates (M20): who joined shows at once
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [msgs, setMsgs] = useState([]); // [{kind:'ok'|'error', text}]

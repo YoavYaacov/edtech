@@ -6,6 +6,7 @@ import { useAsync } from '../../lib/useAsync';
 import { assignments as t, errors, review as rv } from '../../i18n/he';
 import styles from './assignments.module.css';
 import ProgressGrid from './ProgressGrid';
+import { useLiveRefresh } from '../../lib/live';
 
 function FlagGroup({ title, Icon, kind, items }) {
   if (items.length === 0) return null;
@@ -31,6 +32,8 @@ export default function ProgressPanel({ questions, students, assignmentId, assig
   const mode = panelMode(assignment);
   const aqIds = questions.map((q) => q.id);
   const q = useAsync(() => fetchProgress(aqIds), [aqIds.join(',')]);
+  // live updates (M20): a student's mark or submission shows at once
+  useLiveRefresh(['progress', 'notify'], q.reload, { filter: (e) => !e.a || e.a === assignmentId, delay: 500 });
 
   if (q.status === 'loading') return <section className={styles.panel}><LoadingState /></section>;
   if (q.status === 'error') return <section className={styles.panel}><ErrorState message={errors.generic} onRetry={q.reload} /></section>;

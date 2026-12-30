@@ -11,6 +11,7 @@ import LessonTreeView, { LessonName } from '../lessons/LessonTreeView';
 import { buildLessonTree } from '../lessons/lessonTree';
 import { lessonLibrary as lib, studentMap as m } from '../../i18n/he';
 import tree from '../lessons/lessonTree.module.css';
+import { useLiveRefresh } from '../../lib/live';
 
 // The library is the topic tree of the subject: each unit is a coloured card, each topic a tile with its lessons.
 // A lesson linked to several topics shows once, under their common topic, with the topics as tags. Only lessons open to the student are listed (RLS).
@@ -19,6 +20,9 @@ export default function LibraryPage() {
   const { active } = useActiveCourse();
   const q = useAsync(() => fetchLibrary(user.id), [user.id]);
   const lq = useAsync(fetchStudentLessons, []);
+  // live updates (M20): a lesson or topic the teacher opens shows at once
+  useLiveRefresh(['topics', 'lessons', 'asg'], q.reload);
+  useLiveRefresh(['topics', 'lessons'], lq.reload);
   const lessons = (lq.data ?? []).filter((l) => !active || l.course?.id === active.id)
     .map((l) => ({ ...l, topicIds: l.topics.map((x) => x.topic_id) }));
   const subjects = q.status === 'ready'

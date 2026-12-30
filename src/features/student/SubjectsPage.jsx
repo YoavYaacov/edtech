@@ -8,11 +8,13 @@ import { useAsync } from '../../lib/useAsync';
 import { fetchMySubjects } from './studentApi';
 import { studentHome as h, studentMap as m } from '../../i18n/he';
 import styles from './student.module.css';
+import { useLiveRefresh } from '../../lib/live';
 
 export default function SubjectsPage() {
   const { user } = useAuth();
   const { active } = useActiveCourse();
   const q = useAsync(() => fetchMySubjects(user.id), [user.id]);
+  useLiveRefresh(['classes'], q.reload); // live updates (M20)
   if (active) return <Navigate to={`/student/subjects/${active.id}`} replace />; // the course IS the environment
   return (
     <>

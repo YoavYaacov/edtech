@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAsync } from '../../lib/useAsync';
 import { fetchNotificationCenter, markNotificationsRead } from './notificationsApi';
+import { useLiveRefresh } from '../../lib/live';
 
 // Refresh policy approved for Phase 5 step 2: no Realtime, no fixed-interval
 // polling. Re-fetches on mount (useAsync's own effect), on tab/window focus,
@@ -18,6 +19,7 @@ export function useNotificationCenter(role) {
   const location = useLocation();
   const q = useAsync(() => fetchNotificationCenter(role), [role]);
   const mountedAt = useRef(location.key);
+  useLiveRefresh(['notify', 'board'], q.reload, { delay: 400 }); // live updates (M20): a new notification shows at once
 
   useEffect(() => {
     if (location.key === mountedAt.current) return; // mount is already covered by useAsync itself
