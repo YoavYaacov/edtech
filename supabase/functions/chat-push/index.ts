@@ -1,9 +1,11 @@
 // Edge Function: chat-push (M23). Phone notifications for a new chat message, with standard Web Push (VAPID).
 // Body: { "message_id": "<uuid>" }, sent by the message's author right after send_chat_message succeeded.
-// Secrets (Dashboard -> Edge Functions -> Secrets): VAPID_KEYS (JSON {publicKey, privateKey} as JWK, private, never in
-// the repo), ALLOWED_ORIGINS (shared). Optional: VAPID_SUBJECT (defaults to the production address).
+// Body { "op": "key" }: returns the VAPID public key the browser subscribes with.
+// The VAPID key pair is created here on first use and kept in Vault (public.push_vapid_keys, migration 20261230000400):
+// the private key never passes through a person, a chat or the repo.
+// Secrets: ALLOWED_ORIGINS (shared). Optional: VAPID_SUBJECT (defaults to the production address).
 // Provided automatically by Supabase: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
-// Requires migration 20261230000300 (push_subscriptions, chat_push_targets).
+// Requires migrations 20261230000300 (push_subscriptions, chat_push_targets) and 20261230000400 (push_vapid_keys).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
 import { handleRequest, type PushResult, type PushTarget, type Store, type Targets } from "./handler.ts";
@@ -13,21 +15,45 @@ const allowedOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((o
 const allowedOriginPattern = /^https:\/\/edtech-[a-z0-9-]+-yoavyaacov\.vercel\.app$/;
 const subject = Deno.env.get("VAPID_SUBJECT") ?? "https://edtech-one-rho.vercel.app";
 
+const URL_ = Deno.env.get("SUPABASE_URL");
+const ANON = Deno.env.get("SUPABASE_ANON_KEY");
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const admin = URL_ && SERVICE ? createClient(URL_, SERVICE, { auth: { persistSession: false } }) : null;
+
+interface StoredKeys { publicKey: JsonWebKey; privateKey: JsonWebKey; applicationServerKey: string }
+let stored: Promise<StoredKeys> | null = null;
+// the stored key pair, or a new one saved first (first saved wins, so parallel cold starts agree)
+function vapidKeys() {
+  if (!stored) {
+    stored = (async () => {
+      if (!admin) throw new Error("no admin client");
+      const { data, error } = await admin.rpc("push_vapid_keys", {});
+      if (error) throw error;
+      if (data) return data as StoredKeys;
+      const fresh = await webpush.generateVapidKeys({ extractable: true });
+      const candidate = { ...(await webpush.exportVapidKeys(fresh)), applicationServerKey: await webpush.exportApplicationServerKey(fresh) };
+      const saved = await admin.rpc("push_vapid_keys", { p_candidate: candidate });
+      if (saved.error || !saved.data) throw saved.error ?? new Error("not saved");
+      return saved.data as StoredKeys;
+    })();
+    stored.catch(() => { stored = null; });
+  }
+  return stored;
+}
 let server: Promise<webpush.ApplicationServer> | null = null;
 function appServer() {
   if (!server) {
-    const raw = Deno.env.get("VAPID_KEYS");
-    if (!raw) return null;
-    server = webpush.importVapidKeys(JSON.parse(raw)).then((vapidKeys) =>
-      webpush.ApplicationServer.new({ contactInformation: subject, vapidKeys }));
+    server = vapidKeys()
+      .then((k) => webpush.importVapidKeys({ publicKey: k.publicKey, privateKey: k.privateKey }))
+      .then((keys) => webpush.ApplicationServer.new({ contactInformation: subject, vapidKeys: keys }));
     server.catch(() => { server = null; });
   }
   return server;
 }
 
 async function push(target: PushTarget, payload: string, topic: string): Promise<PushResult> {
-  const as = await appServer();
-  if (!as) return "error";
+  let as: webpush.ApplicationServer;
+  try { as = await appServer(); } catch { console.log(JSON.stringify({ event: "chat_push", stage: "keys_failed" })); return "error"; }
   try {
     const sub = as.subscribe({ endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } });
     await sub.pushTextMessage(payload, { ttl: 86400, urgency: webpush.Urgency.High, topic });
@@ -46,16 +72,12 @@ async function push(target: PushTarget, payload: string, topic: string): Promise
 }
 
 Deno.serve((req) => {
-  const url = Deno.env.get("SUPABASE_URL");
-  const anon = Deno.env.get("SUPABASE_ANON_KEY");
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   let store: Store | null = null;
-  if (url && anon && service) {
-    const userClient = createClient(url, anon, {
+  if (URL_ && ANON && admin) {
+    const userClient = createClient(URL_, ANON, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
       auth: { persistSession: false },
     });
-    const admin = createClient(url, service, { auth: { persistSession: false } });
     store = {
       authenticate: async () => {
         const { data, error } = await userClient.auth.getUser();
@@ -72,5 +94,8 @@ Deno.serve((req) => {
       },
     };
   }
-  return handleRequest(req, { allowedOrigins, allowedOriginPattern, store, push: Deno.env.get("VAPID_KEYS") ? push : null });
+  return handleRequest(req, {
+    allowedOrigins, allowedOriginPattern, store, push,
+    publicKey: async () => (await vapidKeys()).applicationServerKey,
+  });
 });

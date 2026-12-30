@@ -4,8 +4,9 @@ const sb = vi.hoisted(() => ({ rpc: vi.fn(), invoke: vi.fn() }));
 vi.mock('../supabaseClient', () => ({ supabase: { rpc: sb.rpc, functions: { invoke: sb.invoke } } }));
 vi.mock('../../demo/demoMode', () => ({ isDemoActive: () => false }));
 
-import { VAPID_PUBLIC_KEY, disablePush, enablePush, notifyChatMessage, pushState, syncPush } from '../push';
+import { disablePush, enablePush, notifyChatMessage, pushState, syncPush } from '../push';
 
+const KEY = 'BDzTX61Js5A2LHTcS1Rt2oXwQ4_wR0VmEu8BKh0Od5IA_yGfMiAPHVj1NTJtCSLgdY9O99VjWo_pKHDJBD5sSEk';
 const SUB = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'P'.repeat(87), auth: 'A'.repeat(22) } }), unsubscribe: vi.fn(async () => true) };
 let current; let reg;
 function browser({ permission = 'default', ask = 'granted', ua = 'Mozilla/5.0 (Linux; Android 14) Chrome/131' } = {}) {
@@ -21,7 +22,7 @@ function browser({ permission = 'default', ask = 'granted', ua = 'Mozilla/5.0 (L
   } });
   Object.defineProperty(navigator, 'userAgent', { configurable: true, value: ua });
 }
-beforeEach(() => { vi.clearAllMocks(); sb.rpc.mockResolvedValue({ data: { ok: true }, error: null }); sb.invoke.mockResolvedValue({ data: {}, error: null }); });
+beforeEach(() => { vi.clearAllMocks(); sb.rpc.mockResolvedValue({ data: { ok: true }, error: null }); sb.invoke.mockResolvedValue({ data: { public_key: KEY }, error: null }); });
 afterEach(() => { vi.unstubAllGlobals(); delete navigator.serviceWorker; });
 
 describe('phone notifications (M23)', () => {
@@ -34,7 +35,7 @@ describe('phone notifications (M23)', () => {
     expect(opts.userVisibleOnly).toBe(true);
     expect(opts.applicationServerKey).toBeInstanceOf(Uint8Array);
     expect(opts.applicationServerKey.length).toBe(65); // an uncompressed P-256 public key
-    expect(VAPID_PUBLIC_KEY.length).toBe(87);
+    expect(sb.invoke).toHaveBeenCalledWith('chat-push', { body: { op: 'key' } }); // the public key comes from the server
     expect(sb.rpc).toHaveBeenCalledWith('save_push_subscription', expect.objectContaining({ p_endpoint: SUB.endpoint, p_p256dh: 'P'.repeat(87), p_auth: 'A'.repeat(22) }));
     expect(await pushState()).toBe('on');
   });
@@ -86,6 +87,6 @@ describe('phone notifications (M23)', () => {
     sb.invoke.mockRejectedValue(new Error('offline'));
     expect(() => notifyChatMessage('m2')).not.toThrow();
     notifyChatMessage(null);
-    expect(sb.invoke).toHaveBeenCalledTimes(2);
+    expect(sb.invoke.mock.calls.filter((c) => c[1].body.message_id).length).toBe(2);
   });
 });

@@ -695,6 +695,12 @@ var vapidKeysAlgo = {
   name: "ECDSA",
   namedCurve: "P-256"
 };
+async function generateVapidKeys({ extractable = false, crypto: crypto2 = globalThis.crypto.subtle } = {}) {
+  return await crypto2.generateKey(vapidKeysAlgo, extractable, [
+    "sign",
+    "verify"
+  ]);
+}
 async function importVapidKeys(exportedKeys, { crypto: crypto2 = globalThis.crypto.subtle, extractable = false } = {}) {
   return {
     publicKey: await crypto2.importKey("jwk", exportedKeys.publicKey, vapidKeysAlgo, true, [
@@ -704,6 +710,16 @@ async function importVapidKeys(exportedKeys, { crypto: crypto2 = globalThis.cryp
       "sign"
     ])
   };
+}
+async function exportVapidKeys(keys, { crypto: crypto2 = globalThis.crypto.subtle } = {}) {
+  return {
+    publicKey: await crypto2.exportKey("jwk", keys.publicKey),
+    privateKey: await crypto2.exportKey("jwk", keys.privateKey)
+  };
+}
+async function exportApplicationServerKey(keys, { crypto: crypto2 = globalThis.crypto.subtle } = {}) {
+  const k = await crypto2.exportKey("raw", keys.publicKey);
+  return encodeBase64Url(k);
 }
 
 // deno:https://jsr.io/@negrel/webpush/0.5.0/crypto_utils.ts
@@ -895,13 +911,13 @@ var ApplicationServer = class _ApplicationServer {
   contactInformation;
   vapidKeys;
   publicVapidKeyRaw = null;
-  constructor({ crypto: crypto2 = globalThis.crypto.subtle, keys, contactInformation, vapidKeys }) {
+  constructor({ crypto: crypto2 = globalThis.crypto.subtle, keys, contactInformation, vapidKeys: vapidKeys2 }) {
     this.crypto = crypto2;
     this.contactInformation = contactInformation;
     this.keys = keys;
-    this.vapidKeys = vapidKeys;
+    this.vapidKeys = vapidKeys2;
   }
-  static async new({ crypto: crypto2 = globalThis.crypto.subtle, contactInformation, vapidKeys }) {
+  static async new({ crypto: crypto2 = globalThis.crypto.subtle, contactInformation, vapidKeys: vapidKeys2 }) {
     const keys = await crypto2.generateKey({
       name: "ECDH",
       namedCurve: "P-256"
@@ -912,7 +928,7 @@ var ApplicationServer = class _ApplicationServer {
       crypto: crypto2,
       keys,
       contactInformation,
-      vapidKeys
+      vapidKeys: vapidKeys2
     });
   }
   async getPublicKeyRaw() {
@@ -982,10 +998,28 @@ async function handleRequest(req, deps) {
     error: "unauthorized"
   }, 401);
   let messageId = "";
+  let op = "";
   try {
     const body = await req.json();
-    messageId = body && typeof body === "object" && !Array.isArray(body) && typeof body.message_id === "string" ? body.message_id : "";
+    const ok = body && typeof body === "object" && !Array.isArray(body);
+    messageId = ok && typeof body.message_id === "string" ? body.message_id : "";
+    op = ok && typeof body.op === "string" ? body.op : "";
   } catch {
+  }
+  if (op === "key") {
+    const key = await (deps.publicKey ?? (async () => null))().catch(() => null);
+    if (!key) {
+      log({
+        event: "chat_push",
+        stage: "key_failed"
+      });
+      return send({
+        error: "failed"
+      }, 500);
+    }
+    return send({
+      public_key: key
+    }, 200);
   }
   if (!UUID_RE.test(messageId)) return send({
     error: "bad_request"
@@ -1032,14 +1066,50 @@ async function handleRequest(req, deps) {
 var allowedOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((o) => o.trim()).filter(Boolean);
 var allowedOriginPattern = /^https:\/\/edtech-[a-z0-9-]+-yoavyaacov\.vercel\.app$/;
 var subject = Deno.env.get("VAPID_SUBJECT") ?? "https://edtech-one-rho.vercel.app";
+var URL_ = Deno.env.get("SUPABASE_URL");
+var ANON = Deno.env.get("SUPABASE_ANON_KEY");
+var SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+var admin = URL_ && SERVICE ? createClient(URL_, SERVICE, {
+  auth: {
+    persistSession: false
+  }
+}) : null;
+var stored = null;
+function vapidKeys() {
+  if (!stored) {
+    stored = (async () => {
+      if (!admin) throw new Error("no admin client");
+      const { data, error } = await admin.rpc("push_vapid_keys", {});
+      if (error) throw error;
+      if (data) return data;
+      const fresh = await generateVapidKeys({
+        extractable: true
+      });
+      const candidate = {
+        ...await exportVapidKeys(fresh),
+        applicationServerKey: await exportApplicationServerKey(fresh)
+      };
+      const saved = await admin.rpc("push_vapid_keys", {
+        p_candidate: candidate
+      });
+      if (saved.error || !saved.data) throw saved.error ?? new Error("not saved");
+      return saved.data;
+    })();
+    stored.catch(() => {
+      stored = null;
+    });
+  }
+  return stored;
+}
 var server = null;
 function appServer() {
   if (!server) {
-    const raw = Deno.env.get("VAPID_KEYS");
-    if (!raw) return null;
-    server = importVapidKeys(JSON.parse(raw)).then((vapidKeys) => ApplicationServer.new({
+    server = vapidKeys().then((k) => importVapidKeys({
+      publicKey: k.publicKey,
+      privateKey: k.privateKey
+    })).then((keys) => ApplicationServer.new({
       contactInformation: subject,
-      vapidKeys
+      vapidKeys: keys
     }));
     server.catch(() => {
       server = null;
@@ -1048,8 +1118,16 @@ function appServer() {
   return server;
 }
 async function push(target, payload, topic) {
-  const as = await appServer();
-  if (!as) return "error";
+  let as;
+  try {
+    as = await appServer();
+  } catch {
+    console.log(JSON.stringify({
+      event: "chat_push",
+      stage: "keys_failed"
+    }));
+    return "error";
+  }
   try {
     const sub = as.subscribe({
       endpoint: target.endpoint,
@@ -1086,22 +1164,14 @@ async function push(target, payload, topic) {
   }
 }
 Deno.serve((req) => {
-  const url = Deno.env.get("SUPABASE_URL");
-  const anon = Deno.env.get("SUPABASE_ANON_KEY");
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   let store = null;
-  if (url && anon && service) {
-    const userClient = createClient(url, anon, {
+  if (URL_ && ANON && admin) {
+    const userClient = createClient(URL_, ANON, {
       global: {
         headers: {
           Authorization: req.headers.get("Authorization") ?? ""
         }
       },
-      auth: {
-        persistSession: false
-      }
-    });
-    const admin = createClient(url, service, {
       auth: {
         persistSession: false
       }
@@ -1131,6 +1201,7 @@ Deno.serve((req) => {
     allowedOrigins,
     allowedOriginPattern,
     store,
-    push: Deno.env.get("VAPID_KEYS") ? push : null
+    push,
+    publicKey: async () => (await vapidKeys()).applicationServerKey
   });
 });

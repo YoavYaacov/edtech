@@ -9,7 +9,7 @@ const THREAD = "00000000-0000-4000-8000-0000000000f1";
 const sub = (n: string, role: "teacher" | "student" = "student"): PushTarget => ({ endpoint: `https://push.example/${n}`, p256dh: "k", auth: "a", role });
 const TARGETS: Targets = { thread_id: THREAD, kind: "direct", author_name: "יואב יעקב", class_title: null, subs: [sub("s1")] };
 
-interface Opts { user?: { id: string } | null; targets?: Targets | null; targetsThrow?: boolean; results?: Record<string, PushResult>; noPush?: boolean }
+interface Opts { user?: { id: string } | null; targets?: Targets | null; targetsThrow?: boolean; results?: Record<string, PushResult>; noPush?: boolean; key?: string | null }
 function harness(o: Opts = {}) {
   const calls: string[] = []; const pushed: { endpoint: string; payload: unknown; topic: string }[] = []; const removed: string[][] = [];
   const store: Store = {
@@ -21,7 +21,7 @@ function harness(o: Opts = {}) {
     pushed.push({ endpoint: t.endpoint, payload: JSON.parse(payload), topic });
     const r = o.results?.[t.endpoint.split("/").pop()!] ?? "ok"; if (r === ("throw" as PushResult)) throw new Error("boom"); return r;
   };
-  const deps: HandlerDeps = { allowedOrigins: ["https://app.example"], allowedOriginPattern: /^https:\/\/edtech-[a-z0-9-]+-yoavyaacov\.vercel\.app$/, store, push: o.noPush ? null : push, log: () => {} };
+  const deps: HandlerDeps = { allowedOrigins: ["https://app.example"], allowedOriginPattern: /^https:\/\/edtech-[a-z0-9-]+-yoavyaacov\.vercel\.app$/, store, push: o.noPush ? null : push, publicKey: async () => (o.key === undefined ? "PUBKEY" : o.key), log: () => {} };
   return { deps, calls, pushed, removed };
 }
 const post = (body: unknown, origin = "https://app.example") => new Request("https://fn.example/chat-push", { method: "POST", headers: { "Content-Type": "application/json", Origin: origin }, body: typeof body === "string" ? body : JSON.stringify(body) });
@@ -93,4 +93,12 @@ test("CORS: listed origins and this project's previews only", async () => {
   assert.equal(no2.headers.get("Access-Control-Allow-Origin"), "");
   const pre = await handleRequest(new Request("https://fn.example/chat-push", { method: "OPTIONS", headers: { Origin: "https://app.example" } }), harness().deps);
   assert.equal(pre.status, 200); assert.equal(pre.headers.get("Access-Control-Allow-Origin"), "https://app.example");
+});
+
+test("op key: signed-in users get the public key; nothing is sent", async () => {
+  const h = harness(); const r = await handleRequest(post({ op: "key" }), h.deps);
+  assert.equal(r.status, 200); assert.deepEqual(await r.json(), { public_key: "PUBKEY" }); assert.equal(h.pushed.length, 0);
+  assert.ok(!h.calls.some((c) => c.startsWith("targets")));
+  const anon = harness({ user: null }); assert.equal((await handleRequest(post({ op: "key" }), anon.deps)).status, 401);
+  const none = harness({ key: null }); assert.equal((await handleRequest(post({ op: "key" }), none.deps)).status, 500);
 });

@@ -7,9 +7,15 @@ import { isDemoActive } from '../demo/demoMode';
 // device, so whoever signs in next starts with them off.
 // iPhone / iPad: only in הבנתי opened from its Home Screen icon (iOS 16.4 and later). In Safari's tab: not available.
 
-// The VAPID public key (public by design: every browser that subscribes receives it). The private half is only in the
-// Edge Function's secrets.
-export const VAPID_PUBLIC_KEY = 'BDzTX61Js5A2LHTcS1Rt2oXwQ4_wR0VmEu8BKh0Od5IA_yGfMiAPHVj1NTJtCSLgdY9O99VjWo_pKHDJBD5sSEk';
+// The VAPID public key comes from chat-push (public by design; the private half never leaves Supabase's Vault).
+let publicKey = null;
+async function vapidPublicKey() {
+  if (publicKey) return publicKey;
+  const { data, error } = await supabase.functions.invoke('chat-push', { body: { op: 'key' } });
+  if (error || typeof data?.public_key !== 'string') throw new Error('no_key');
+  publicKey = data.public_key;
+  return publicKey;
+}
 const SW_URL = '/sw.js';
 const DEMO_KEY = 'hevanti.demo.push';
 
@@ -73,7 +79,7 @@ export async function enablePush() {
   if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'off';
   const reg = await registration();
   let sub = await reg.pushManager.getSubscription();
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) });
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(await vapidPublicKey()) });
   await save(sub);
   return 'on';
 }

@@ -23,6 +23,8 @@ export interface HandlerDeps {
   allowedOriginPattern?: RegExp | null;
   store: Store | null;
   push: ((target: PushTarget, payload: string, topic: string) => Promise<PushResult>) | null;
+  // the VAPID public key the browser subscribes with (created on first use, kept in Vault)
+  publicKey?: (() => Promise<string | null>) | null;
   log?: (entry: Record<string, unknown>) => void;
 }
 
@@ -64,10 +66,18 @@ export async function handleRequest(req: Request, deps: HandlerDeps): Promise<Re
   if (!user) return send({ error: "unauthorized" }, 401);
 
   let messageId = "";
+  let op = "";
   try {
     const body = await req.json();
-    messageId = body && typeof body === "object" && !Array.isArray(body) && typeof body.message_id === "string" ? body.message_id : "";
+    const ok = body && typeof body === "object" && !Array.isArray(body);
+    messageId = ok && typeof body.message_id === "string" ? body.message_id : "";
+    op = ok && typeof body.op === "string" ? body.op : "";
   } catch { /* handled below */ }
+  if (op === "key") {
+    const key = await (deps.publicKey ?? (async () => null))().catch(() => null);
+    if (!key) { log({ event: "chat_push", stage: "key_failed" }); return send({ error: "failed" }, 500); }
+    return send({ public_key: key }, 200);
+  }
   if (!UUID_RE.test(messageId)) return send({ error: "bad_request" }, 400);
 
   let targets: Targets | null;
