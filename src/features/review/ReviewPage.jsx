@@ -452,7 +452,7 @@ function SubmissionPanel({ aq, answer, subs, reveals, activity, signal, snapshot
           // nothing submitted yet: the teacher still sees what the student wrote so far (Yoav 30.12, "לראות מה הוא ענה")
           answer?.content?.trim() ? (
             <>
-              <p className={styles.info}>{t.draftNotSubmitted(answer.draft_saved_at ? formatDateTime(answer.draft_saved_at) : '')}</p>
+              <p className={styles.muted}>{t.draftNotSubmitted(answer.draft_saved_at ? formatDateTime(answer.draft_saved_at) : '')}</p>
               {aq.question_type === 'code'
                 ? <CodeEditor value={answer.content} readOnly minHeight="140px" language={aq.programming_language || 'java'} label={t.answer} />
                 : <div className={styles.textAnswer}><Markdown>{answer.content}</Markdown></div>}
