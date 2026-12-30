@@ -17,3 +17,26 @@ describe('AnswerEditor renders for every editor configuration', () => {
   it('code question → code editor', () => { render1({ ...base, question_type: 'code', programming_language: 'java' }, { programming_language: 'java' }); expect(screen.getByRole('heading', { level: 3 })).toBeTruthy(); });
   it('works with no course loaded', () => { render1(base, undefined); expect(screen.getByRole('heading', { level: 3 })).toBeTruthy(); });
 });
+
+// M20: the Java run button appears only when the teacher allowed running, and only for a Java code question.
+describe('AnswerEditor run button', () => {
+  const renderRun = (aq, allowRun) => render(
+    <MemoryRouter><AnswerEditor aq={aq} course={{ programming_language: 'java' }} answer={undefined} closed={false} review={undefined}
+      onChange={() => {}} onSaved={() => {}} registerFlush={() => {}} allowRun={allowRun} /></MemoryRouter>);
+  const code = { ...base, question_type: 'code', programming_language: 'java', starter_code: 'public class Main {}' };
+  it('shows Run for a Java code question when allowed', async () => {
+    renderRun(code, true);
+    expect(await screen.findByTestId('run-code')).toBeTruthy();
+  });
+  it('hides Run when the teacher did not allow it', async () => {
+    renderRun(code, false);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByTestId('run-code')).toBeNull();
+  });
+  it('hides Run for C# and for text questions', async () => {
+    renderRun({ ...code, programming_language: 'csharp' }, true);
+    renderRun(base, true);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByTestId('run-code')).toBeNull();
+  });
+});

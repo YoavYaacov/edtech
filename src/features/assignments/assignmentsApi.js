@@ -33,10 +33,13 @@ export async function createNewModelAssignment(ownerId, { courseId, title, instr
   return { data, error: null };
 }
 
-export function fetchAssignment(id) {
-  return supabase.from('assignments')
-    .select('id, title, instructions_md, status, due_at, published_at, closed_at, course_id, programming_language, course:courses(id, title, programming_language, course_languages(programming_language))')
-    .eq('id', id).maybeSingle();
+const ASG_COLS = 'id, title, instructions_md, status, due_at, published_at, closed_at, course_id, programming_language, course:courses(id, title, programming_language, course_languages(programming_language))';
+// allow_code_run exists only after M20; before it the same query without the column (the switch is then hidden).
+export async function fetchAssignment(id) {
+  const sel = (cols) => supabase.from('assignments').select(cols).eq('id', id).maybeSingle();
+  const r = await sel(`${ASG_COLS}, allow_code_run`);
+  if (r.error && (r.error.code === '42703' || /allow_code_run/i.test(r.error.message ?? ''))) return sel(ASG_COLS);
+  return r;
 }
 
 export function updateAssignment(id, patch) {

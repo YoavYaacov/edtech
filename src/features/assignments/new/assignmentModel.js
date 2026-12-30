@@ -19,7 +19,8 @@ const DEFAULTS = {
 };
 export const DUE_REQUIRED = { submission: true, guided: false, free: false };
 export const emptyDates = { due_at: '', answer_reveal_at: '', solution_reveal_at: '' };
-export const settingsFor = (kind) => ({ kind, ...DEFAULTS[kind], ...emptyDates });
+// allow_code_run (M20): the Java run button for students, off by default for every kind.
+export const settingsFor = (kind) => ({ kind, ...DEFAULTS[kind], allow_code_run: false, ...emptyDates });
 
 // Switching the kind in a form that was already edited: apply the new defaults ONLY to fields the teacher has not touched.
 export function applyKind(current, kind, touched = new Set()) {
@@ -55,6 +56,8 @@ export function toColumns(s) {
     answer_visibility: s.answer_visibility, answer_reveal_at: iso(s.answer_reveal_at),
     solution_visibility: s.solution_visibility, solution_reveal_at: iso(s.solution_reveal_at), tracking_level: s.tracking_level,
     due_at: iso(s.due_at), allow_late_submission: s.due_at ? !!s.allow_late_submission : true,
+    // sent only when on: before M20 the column does not exist, and an assignment without the switch must still save
+    ...(s.allow_code_run ? { allow_code_run: true } : {}),
   };
 }
 
