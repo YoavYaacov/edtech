@@ -1,5 +1,5 @@
 -- =====================================================================
--- Migration: 20261231000300_live_boards   (M29, "לוח חי": a whiteboard page in a live lesson + a question beside it)
+-- Migration: 20261231000300_live_boards   (M30, "לוח חי": a whiteboard page in a live lesson + a question beside it)
 -- Asked for: Yoav 31.12.2026 13:49 UTC (a clean board like IDROO for maths: pens, colours, shapes, formulas, images)
 --            and 13:50 UTC (show a question from the bank beside the board / the code, in maths and in CS).
 --

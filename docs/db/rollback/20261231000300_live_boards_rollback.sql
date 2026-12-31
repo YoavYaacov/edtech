@@ -1,4 +1,4 @@
--- Rollback for 20261231000300_live_boards (M29, live boards + the question beside the board).
+-- Rollback for 20261231000300_live_boards (M30, live boards + the question beside the board).
 -- Takes the board pages away (every board page and its drawing is LOST: export them first if they matter), drops the
 -- new table, columns, functions and policies, restores the five M28 functions exactly as M28 made them, and removes the
 -- ledger row. The 'live-board' bucket is removed only when empty (Supabase does not delete stored files from SQL:

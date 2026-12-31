@@ -1,4 +1,4 @@
-"""Local tests for M29 (live boards + the question beside the board). Runs against the LOCAL replica only.
+"""Local tests for M30 (live boards + the question beside the board). Runs against the LOCAL replica only.
 Build first:  STOP_BEFORE=20261230000100 PGDIR=/tmp/pgdry PGPORT=5499 bash docs/db/replica/build.sh
 Run:  python3 -I docs/db/tests/m29_tests.py
 Builds on m28_tests (M21 + M28 + fixtures: lesson LL live on K1 with code items I1, I2; draft LD on K1)."""
