@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, renderHook, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useMyClassInCourse, useMyClassKind } from '../useMyClassInCourse';
-import StudentBoardPage from '../StudentBoardPage';
+import StudentBoardPage, { StudentClassHome } from '../StudentBoardPage';
 
 let classes = [];
 let posts = [];
@@ -23,7 +23,8 @@ vi.mock('../../student/studentApi', () => ({ fetchSubjectMap: () => Promise.reso
   statuses: new Map([['t1', 'learned']]),
 }, error: null }) }));
 vi.mock('../ClassBoard', () => ({ default: () => <p data-testid="board">board</p> }));
-vi.mock('../../student/ActiveCourse', () => ({ useActiveCourse: () => ({ active: { id: 'c1' } }), useAdoptCourse: () => {} }));
+vi.mock('../../live/liveApi', () => ({ fetchLiveList: (id) => Promise.resolve({ data: id === 'k3' ? [{ id: 'lv9', title: 'שיעור במקצוע השני', status: 'live' }] : [], error: null }) }));
+vi.mock('../../student/ActiveCourse', () => ({ useActiveCourse: () => ({ active: { id: 'c1', title: 'מתמטיקה' } }), useAdoptCourse: () => {} }));
 
 describe('class board access', () => {
   it('hook: false without a class in the course (private student), true with one', async () => {
@@ -37,13 +38,14 @@ describe('class board access', () => {
     const c = renderHook(() => useMyClassInCourse('c1'));
     await waitFor(() => expect(c.result.current).toBe(true));
   });
-  it('board page: a student with no class here is sent home instead of an empty board', async () => {
+  it('the old class address opens the home, which is the class page now', async () => {
     classes = [];
     render(<MemoryRouter initialEntries={['/student/board']}><Routes><Route path="/student" element={<p data-testid="home">home</p>} /><Route path="/student/board" element={<StudentBoardPage />} /></Routes></MemoryRouter>);
     expect(await screen.findByTestId('home')).toBeTruthy();
   });
   const routes = (path) => (
     <MemoryRouter initialEntries={[path]}><Routes>
+      <Route path="/student" element={<StudentClassHome />} />
       <Route path="/student/board" element={<StudentBoardPage />} />
       <Route path="/student/board/:part" element={<StudentBoardPage />} />
     </Routes></MemoryRouter>
@@ -51,7 +53,7 @@ describe('class board access', () => {
   it('class page: a student in a class sees the cards of their own class, no classmates card', async () => {
     classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }];
     posts = [{ id: 'p1', body: 'שלום **כיתה**', pinned: false, created_at: '2026-12-01T10:00:00Z' }];
-    render(routes('/student/board'));
+    render(routes('/student'));
     expect(await screen.findByRole('heading', { level: 1, name: 'י1' })).toBeTruthy();
     expect(await screen.findByText('מטלה פתוחה')).toBeTruthy();
     expect(screen.queryByText('מטלה של קורס אחר')).toBeNull();
@@ -61,7 +63,7 @@ describe('class board access', () => {
   });
   it('private student (M12): the personal page is titled for the student, not with the student\'s own name', async () => {
     classes = [{ class_id: 'kp1', course_id: 'c1', course_title: 'מ', class_title: 'נועה כהן', kind: 'personal' }];
-    render(routes('/student/board'));
+    render(routes('/student'));
     expect(await screen.findByRole('heading', { level: 1, name: 'הדף האישי שלי' })).toBeTruthy();
     expect(screen.queryByText('נועה כהן')).toBeNull();
     const k = renderHook(() => useMyClassKind('c1'));
@@ -76,7 +78,7 @@ describe('class board access', () => {
   it('class page: the student sees the cards in the order the teacher set; a teacher-only card is skipped', async () => {
     classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }];
     layout = ['students', 'files', 'board'];
-    render(routes('/student/board'));
+    render(routes('/student'));
     await screen.findByRole('heading', { level: 1, name: 'י1' });
     await waitFor(() => expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent))
       .toEqual(['קבצים', 'לוח', 'מטלות', 'התקדמות בחומר', 'קישורים']));
@@ -92,5 +94,18 @@ describe('class board access', () => {
     classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }];
     render(routes('/student/board/board'));
     expect(await screen.findByTestId('board')).toBeTruthy();
+  });
+  it('home with no class in the course: the same page with the student\'s assignments and progress only', async () => {
+    classes = [{ class_id: 'k3', course_id: 'c2', course_title: 'מדמ', class_title: 'תכנות' }];
+    render(routes('/student'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'מתמטיקה' })).toBeTruthy();
+    expect(await screen.findByText('מטלה פתוחה')).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['מטלות', 'התקדמות בחומר']));
+    expect(screen.queryByRole('heading', { name: 'לוח' })).toBeNull();
+  });
+  it('home: a live lesson in a class of another course shows too', async () => {
+    classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }, { class_id: 'k3', course_id: 'c2', course_title: 'מדמ', class_title: 'תכנות' }];
+    render(routes('/student'));
+    expect(await screen.findByText(/שיעור במקצוע השני/)).toBeTruthy();
   });
 });
