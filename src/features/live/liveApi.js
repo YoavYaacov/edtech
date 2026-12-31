@@ -24,6 +24,7 @@ export const pushLiveCode = (itemId, code, atLine, highlight, patch = null) =>
 export const pushLiveRun = (itemId, run) => supabase.rpc('live_push_run', { p_item_id: itemId, p_run: run });
 export const setLiveBase = (itemId, code) => supabase.rpc('live_set_base', { p_item_id: itemId, p_code: code });
 export const deleteLiveDraft = (lessonId) => supabase.rpc('live_delete_draft', { p_lesson_id: lessonId });
+export const deleteLive = (lessonId) => supabase.rpc('live_delete', { p_lesson_id: lessonId });
 
 // ---- the whiteboard (M29) ----
 export const fetchBoard = (itemId) => supabase.rpc('live_board', { p_item_id: itemId });

@@ -174,6 +174,12 @@ export function makeLiveDemo({ isStudent, db = null }) {
         bump(l);
         return { ok: true };
       }
+      case 'live_delete': {
+        const l = lessonOf(a.p_lesson_id);
+        if (!l) return { ok: false, reason: 'not_found' };
+        lessons.splice(lessons.indexOf(l), 1);
+        return { ok: true };
+      }
       case 'live_delete_draft': {
         const l = lessonOf(a.p_lesson_id);
         if (!l || l.status !== 'draft') return { ok: false, reason: 'not_draft' };

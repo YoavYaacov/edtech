@@ -28,6 +28,7 @@ STROKE = '{"o":"put","id":"s1","z":1,"v":{"k":"s","c":"#123","w":4,"p":[1,2,3,4]
 
 def build(r):
     m28.build(r)
+    r.apply(os.path.join(D, '20261231000200_live_delete.sql'))   # M29 (delete a lesson), already in production
     r.apply(MIG)
     r.fixtures(f"""
     insert into public.live_lesson_items (id, lesson_id, position, kind, title, rev, is_public, public_rev)
@@ -152,6 +153,7 @@ def main():
     # the old M28 behaviour still holds
     t('O1 code push still works', T1, 'authenticated', "select public.live_push(" + I1 + ", 'X')", 'json={"ok": true, "rev": 2}')
     t('O2 live_state still answers', S1, 'authenticated', f"select public.live_state({LL})", 'json={"ok": true, "can_manage": false}')
+    t('O4 deleting a lesson deletes its drawing (M29 + M30)', None, 'postgres', [S(T1, PUSH(f'[{STROKE}]')), S(T1, f"select public.live_delete({LL})"), PG("select count(*)::text from public.live_board_objects")], 'val=0')
     t('O3 ledger row', None, 'postgres', "select name from private.applied_migrations where version = '20261231000300'", 'val=live_boards')
     r.run(T)
     # rollback leaves M28 as it was
