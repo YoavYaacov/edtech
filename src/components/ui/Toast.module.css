@@ -10,3 +10,5 @@
 .close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); cursor: pointer; }
 .close:hover { background: var(--surface-sunken); color: var(--text); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.action { flex: none; border: 0; background: var(--lavender-50); color: var(--lavender-700); font: inherit; font-weight: 600; border-radius: var(--radius-sm); padding: 4px 10px; cursor: pointer; }
+.action:hover { background: var(--lavender-100); }

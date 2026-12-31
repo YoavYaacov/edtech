@@ -52,6 +52,8 @@
   --code-class: #116677;    --code-macro: #225566;  --code-prop-def: #0000CC; --code-comment: #994400;
   --code-meta: #404740;     --code-invalid: #FF0000;
   --code-active-line: rgba(91, 83, 201, 0.05);
+  --code-live-hl: rgba(255, 221, 51, 0.42);
+  --code-live-hl-bar: #e0a800;
 
   /* Type — rem, so the font-size setting scales everything */
   --font-ui: "Rubik", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
@@ -117,6 +119,8 @@
   --code-class: #8CCFE3;    --code-macro: #A6C6D9;  --code-prop-def: #9FB4FF; --code-comment: #B5A58C;
   --code-meta: #AEB5AE;     --code-invalid: #FF8FAA;
   --code-active-line: rgba(169, 164, 255, 0.08);
+  --code-live-hl: rgba(255, 214, 51, 0.22);
+  --code-live-hl-bar: #f5c451;
   --danger: #E8607F;
   --danger-hover: #F07C97;
   --on-danger: #1F0A12;

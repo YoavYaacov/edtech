@@ -20,10 +20,12 @@ import { fetchSubjectMap } from '../student/studentApi';
 import { chat as chatT, classEnv as t, errors } from '../../i18n/he';
 import page from './classPage.module.css';
 import { forClass, useLiveRefresh } from '../../lib/live';
+import { ClassLiveNow, StudentLiveHistory } from '../live/LiveNow';
+import { live as liveT } from '../../i18n/he';
 
 // The student's class page: the same cards as the teacher's, in the order the teacher set for the class (C4, D26;
 // default ✅ Yoav 14.12, 1ב + 2ג), showing the student's own view. No classmates card. "Progress in the material" opens the subject's topic map.
-const PARTS = ['assignments', 'board', 'links', 'files'];
+const PARTS = ['assignments', 'board', 'links', 'files', 'live'];
 const CARDS = ['assignments', 'board', 'progress', 'links', 'files'];
 const BASE = '/student/board';
 
@@ -70,7 +72,7 @@ function ClassPage({ cls }) {
   if (part) {
     return (
       <>
-        <PageHeader title={t.cards[part]} subtitle={cls.course_title} back={{ to: BASE, label: pageTitle }} />
+        <PageHeader title={part === 'live' ? liveT.previous : t.cards[part]} subtitle={cls.course_title} back={{ to: BASE, label: pageTitle }} />
         <div>
           {part === 'assignments' && (asg.status === 'loading' ? <LoadingState />
             : asg.status === 'error' ? <ErrorState message={errors.generic} onRetry={asg.reload} />
@@ -81,6 +83,7 @@ function ClassPage({ cls }) {
           )}
           {part === 'links' && <ClassLinks classId={cls.class_id} />}
           {part === 'files' && <ClassFiles classId={cls.class_id} />}
+          {part === 'live' && <StudentLiveHistory classId={cls.class_id} />}
         </div>
       </>
     );
@@ -92,6 +95,7 @@ function ClassPage({ cls }) {
       <PageHeader title={pageTitle} subtitle={cls.course_title}
         actions={<IconButton icon={MessageCircle} label={cls.kind === 'personal' ? chatT.withTeacher : chatT.classChat}
           to={cls.kind === 'personal' ? '/student/chat' : `/student/chat?class=${cls.class_id}`} />} />
+      <ClassLiveNow classId={cls.class_id} role="student" />
       <div className={page.grid}>
         {orderCards(layout.data?.layout, CARDS).map((key) => {
           switch (key) {

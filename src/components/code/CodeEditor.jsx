@@ -8,6 +8,8 @@ import { EditorView } from '@codemirror/view';
 import { blockColors } from './blockColors';
 import { issueMarks } from './issueMarks';
 import { smartIndent } from './smartIndent';
+import { lineHighlights } from './lineHighlights';
+import { codeCompletion } from './javaCompletion';
 import { useResolvedTheme } from '../../lib/useResolvedTheme';
 import styles from './CodeEditor.module.css';
 
@@ -58,11 +60,19 @@ const indentRules = smartIndent(4);
 
 // issues: places to point at ([{ line, ch, text }], from codeChecks.js); focus: { line, n } moves the cursor to the end of
 // that line and scrolls it into view (n changes on every request, so the same line can be asked for twice).
-export default function CodeEditor({ value, onChange, language = 'java', readOnly = false, minHeight = '180px', label, issues = null, focus = null }) {
+// Live lesson only (all optional, off by default): fontSize (px), highlights (1-based lines), completion (word list),
+// fill (the editor takes its parent's height and scrolls inside), onView(view) gives the editor view once it exists,
+// onUpdate(viewUpdate) reports every update (cursor moves included).
+export default function CodeEditor({ value, onChange, language = 'java', readOnly = false, minHeight = '180px', label, issues = null, focus = null,
+  fontSize = null, highlights = null, completion = false, fill = false, onView = null, onUpdate = null }) {
   const cm = useRef(null);
   const marks = useMemo(() => (issues?.length ? issueMarks(issues) : []), [issues]);
+  const hlKey = (highlights ?? []).join(',');
+  const hl = useMemo(() => lineHighlights(highlights), [hlKey]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const complete = useMemo(() => (completion ? [codeCompletion(language)] : []), [completion, language]);
   const mode = useResolvedTheme();
-  const extensions = [highlight, indentUnit.of('    '), blockColors(), indentRules, marks, ...(languageExtensions[language] ?? [])];
+  const extensions = [highlight, indentUnit.of('    '), blockColors(), indentRules, marks, hl, ...complete, ...(languageExtensions[language] ?? [])];
+  useEffect(() => { if (onView && cm.current?.view) onView(cm.current.view); });   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!focus?.line) return undefined;
     const timer = setTimeout(() => {
@@ -74,18 +84,21 @@ export default function CodeEditor({ value, onChange, language = 'java', readOnl
     return () => clearTimeout(timer);
   }, [focus?.line, focus?.n]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={`${styles.wrap} ${readOnly ? styles.readOnly : ''}`} dir="ltr">
+    <div className={`${styles.wrap} ${readOnly ? styles.readOnly : ''} ${fill ? styles.fill : ''}`} dir="ltr"
+      style={fontSize ? { '--code-editor-fs': `${fontSize}px` } : undefined}>
       <CodeMirror
         ref={cm}
         value={value}
         onChange={onChange}
         readOnly={readOnly}
         editable={!readOnly}
-        minHeight={minHeight}
+        minHeight={fill ? undefined : minHeight}
+        height={fill ? '100%' : undefined}
         extensions={extensions}
+        onUpdate={onUpdate ?? undefined}
         theme={editorThemes[mode]}
         aria-label={label}
-        basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: !readOnly, autocompletion: false, tabSize: 4 }}
+        basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: !readOnly, autocompletion: completion, tabSize: 4 }}
       />
     </div>
   );

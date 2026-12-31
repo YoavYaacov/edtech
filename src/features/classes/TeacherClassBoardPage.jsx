@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowUpDown, ClipboardPlus, Link2, MessageCircle, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
+import { ArrowUpDown, ClipboardPlus, Link2, MessageCircle, Radio, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -27,6 +27,8 @@ import { chat as chatT, classEnv as t, classes as ct, errors, nav, privateStuden
 import styles from './classEnv.module.css';
 import page from './classPage.module.css';
 import { forClass, useLiveRefresh, useLiveTopics } from '../../lib/live';
+import { ClassLiveNow } from '../live/LiveNow';
+import { live as liveT } from '../../i18n/he';
 
 // Default order (✅ Yoav 14.12, 2ג): assignments, board, progress, links, files, students. The teacher can change it
 // per class (C4, D26); the class's students see the same order.
@@ -143,6 +145,7 @@ export default function TeacherClassBoardPage() {
         actions={(
           <>
             {personalId && <IconButton icon={ClipboardPlus} label={pt.newAssignment} to={`/teacher/assignments/new?course=${courseId}&student=${personalId}`} />}
+            <IconButton icon={Radio} label={liveT.open} to={`${base}/live`} data-testid="class-live" />
             <IconButton icon={MessageCircle} label={personalId ? chatT.personalWith(c.title) : chatT.classChat}
               to={personalId ? `/teacher/chat?person=${personalId}` : `/teacher/chat?class=${classId}`} />
             <IconButton icon={ArrowUpDown} label={t.arrange} onClick={() => toggle('arrange')} aria-pressed={panel === 'arrange'} />
@@ -166,6 +169,7 @@ export default function TeacherClassBoardPage() {
         </ul>
       )}
 
+      {!part && <ClassLiveNow classId={classId} role="teacher" />}
       {!part && panel && (
         <div className={`${styles.panel} ${panel === 'arrange' ? page.panelNarrow : ''}`}>
           <div className={styles.panelHead}>

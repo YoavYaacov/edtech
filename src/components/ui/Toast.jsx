@@ -12,9 +12,10 @@ let timer = null;
 const listeners = new Set();
 const emit = () => listeners.forEach((l) => l());
 
-export function showToast(text, { kind = 'success', durationMs = kind === 'error' ? 8000 : 4000 } = {}) {
+// action (optional): { label, onClick } — one button on the toast, e.g. "undo"; pressing it closes the toast.
+export function showToast(text, { kind = 'success', durationMs = kind === 'error' ? 8000 : 4000, action = null } = {}) {
   clearTimeout(timer);
-  current = { id: ++seq, text, kind };
+  current = { id: ++seq, text, kind, action };
   emit();
   timer = setTimeout(dismissToast, durationMs ?? (kind === 'error' ? 8000 : 4000));
   return current.id;
@@ -34,6 +35,7 @@ export function ToastHost() {
         <div key={t.id} className={`${styles.toast} ${t.kind === 'error' ? styles.error : styles.success}`} role={t.kind === 'error' ? 'alert' : 'status'}>
           {t.kind === 'error' ? <AlertCircle size={18} aria-hidden="true" className={styles.icon} /> : <CheckCircle2 size={18} aria-hidden="true" className={styles.icon} />}
           <span className={styles.text}>{t.text}</span>
+          {t.action && <button type="button" className={styles.action} onClick={() => { dismissToast(); t.action.onClick(); }}>{t.action.label}</button>}
           <button type="button" className={styles.close} onClick={dismissToast} aria-label={common.close ?? 'סגירה'}><X size={16} aria-hidden="true" /></button>
         </div>
       )}

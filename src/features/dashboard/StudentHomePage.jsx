@@ -18,6 +18,7 @@ import Badge from '../../components/ui/Badge';
 import { common, formatDateTime, studentHome as t, workspace as w } from '../../i18n/he';
 import styles from './dashboard.module.css';
 import { useLiveRefresh } from '../../lib/live';
+import { MyLiveNow } from '../live/LiveNow';
 
 export default function StudentHomePage() {
   const { user, profile } = useAuth();
@@ -46,6 +47,7 @@ export default function StudentHomePage() {
         title={common.hello(profile.full_name)}
         subtitle={teacherNames.length > 0 ? `${t.yourTeacher}: ${teacherNames.join(', ')}` : undefined}
       />
+      <MyLiveNow />
       <div className={studentStyles.shortcuts}>
         <Link to={active ? `/student/subjects/${active.id}` : '/student/subjects'} className={studentStyles.shortcut}><BookOpen size={18} aria-hidden="true" />{t.toSubjects}</Link>
         <Link to="/student/library" className={studentStyles.shortcut}><Library size={18} aria-hidden="true" />{t.toLibrary}</Link>
