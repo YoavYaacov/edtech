@@ -1,0 +1,23 @@
+/* fixed to the viewport, centred at the bottom, above the mobile bottom nav (same place as the app toast) */
+.host { position: fixed; inset-inline: 0; bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); z-index: 1001; display: flex; justify-content: center; padding-inline: var(--space-4); pointer-events: none; }
+@media (max-width: 800px) { .host { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
+
+.bar { pointer-events: auto; display: flex; align-items: center; gap: var(--space-3); max-width: 480px; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: 999px; background: var(--lavender-50); color: var(--text); border: 1px solid var(--lavender-200); box-shadow: var(--shadow-pop);
+  font-size: var(--fs-sm); font-weight: 500; animation: undo-in 220ms var(--ease-spring, ease-out) both; }
+@keyframes undo-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+.clock { position: relative; flex: none; width: 32px; height: 32px; display: grid; place-items: center; }
+.ring { position: absolute; inset: 0; transform: rotate(-90deg); }
+.track { fill: none; stroke: var(--lavender-200); stroke-width: 3; }
+.fill { fill: none; stroke: var(--lavender-700); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 200ms linear; }
+.clock[data-paused] .fill { stroke: var(--sky-700); }
+.secs { position: relative; font-size: 12px; font-weight: 700; color: var(--lavender-700); font-variant-numeric: tabular-nums; }
+
+.text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.undo { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--space-3); border: 0; border-radius: 999px;
+  background: var(--lavender-700); color: var(--surface, #fff); font: inherit; font-weight: 600; cursor: pointer; transition: transform var(--dur-fast, 120ms) var(--ease, ease); }
+.undo:hover:not(:disabled) { transform: translateY(-1px); }
+.undo:focus-visible { outline: 2px solid var(--lavender-700); outline-offset: 2px; }
+.undo:disabled { opacity: 0.6; cursor: default; }

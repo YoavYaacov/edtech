@@ -68,6 +68,13 @@ export function addAssignmentQuestion(assignmentId, questionId, position) {
   return supabase.from('assignment_questions').insert({ assignment_id: assignmentId, question_id: questionId, position });
 }
 
+// Undo of a removal (Yoav 31.12): the same question back with the same hint and solution settings. Returns the new row's id.
+export function restoreAssignmentQuestion(assignmentId, { questionId, position, hintPolicy, solutionPolicy }) {
+  return supabase.from('assignment_questions')
+    .insert({ assignment_id: assignmentId, question_id: questionId, position, hint_policy: hintPolicy, solution_policy: solutionPolicy })
+    .select('id').single();
+}
+
 export function removeAssignmentQuestion(id) {
   return supabase.from('assignment_questions').delete().eq('id', id);
 }

@@ -168,6 +168,7 @@ export const common = {
   back: 'חזרה',
   showPassword: 'הצגת הסיסמה',
   hidePassword: 'הסתרת הסיסמה',
+  undo: 'ביטול',
 };
 
 export const assignmentLanguage = {
@@ -879,6 +880,9 @@ export const assignments = {
   pickerEmpty: 'אין עוד שאלות זמינות בקורס הזה.',
   add: 'הוספה',
   remove: 'הסרה מהמטלה',
+  removedOne: 'השאלה הוסרה מהמטלה',
+  removedMany: (n) => `${n} שאלות הוסרו מהמטלה`,
+  restoreFailed: 'לא הצלחנו להחזיר את השאלה. אפשר להוסיף אותה שוב מהמאגר.',
   noQuestions: 'עדיין אין שאלות במטלה.',
   hints: 'רמזים',
   solution: 'פתרון',

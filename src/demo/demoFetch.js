@@ -96,7 +96,7 @@ const tables = {
     reopened_at: db.reopenedAt?.[`${r.assignment_id}:${r.student_id}`] ?? null, submitted_by: db.submittedBy?.[`${r.assignment_id}:${r.student_id}`] ?? null, assignment: db.assignments.find((a) => a.id === r.assignment_id), student: db.students.find((s) => s.id === r.student_id) ?? null })),
   // teacher: self-reports follow the assignment's tracking level (minimal → nothing, as row-level security will do)
   assignment_progress: () => db.progress.filter((x) => asgOf(x.aq)?.tracking_level !== 'minimal').map((x) => ({ assignment_question_id: x.aq, student_id: x.student_id, state: x.state })),
-  assignment_questions: () => db.assignment_questions.map((q) => ({ ...q, question: { id: q.id, title: q.title, body_md: q.body_md, status: 'ready', updated_at: NOW(), question_type: q.question_type, question_hints: [{ count: 2 }],
+  assignment_questions: () => db.assignment_questions.map((q) => ({ ...q, question: { id: q.question_id ?? q.id, title: q.title, body_md: q.body_md, status: q.bank_status ?? 'ready', updated_at: NOW(), question_type: q.question_type, question_hints: [{ count: 2 }],
     question_parts: db.assignment_questions.filter((p) => p.parent_id === q.id).map((p) => ({ label: p.part_label ?? '', body_md: p.body_md, position: p.position })) } })),
   topic_study_status: () => db.topic_study_status,
   lessons: () => db.lessons.map((l) => ({ ...l, course: { id: l.course_id, title: courseTitle(l.course_id) }, topics: l.topicIds.map((topic_id) => ({ topic_id })),
@@ -537,6 +537,35 @@ function demoAiReview(submissionId) {
   } };
 }
 
+// demo: the questions of an assignment are edited for this tab (remove, undo, reorder, hint/solution settings). A removed
+// row is kept aside, so the undo can bring back the same question with its text.
+const removedAq = new Map(); // question_id → row
+function aqWrite(method, params, body, wantObject) {
+  const hit = (r) => [...params.entries()].every(([k, v]) => RESERVED.has(k) || matchRow(r, k, v));
+  if (method === 'DELETE') {
+    const gone = db.assignment_questions.filter(hit);
+    for (const r of gone) if (r.question_id) removedAq.set(r.question_id, r);
+    db.assignment_questions = db.assignment_questions.filter((r) => !hit(r));
+    return J(gone);
+  }
+  if (method === 'PATCH') {
+    const rows = db.assignment_questions.filter(hit);
+    for (const r of rows) Object.assign(r, body ?? {});
+    return J(rows);
+  }
+  if (method === 'POST') {
+    const added = [].concat(body ?? []).map((f) => {
+      const bank = (db.questions ?? []).find((q) => q.id === f.question_id);
+      const base = removedAq.get(f.question_id) ?? { title: bank?.title ?? '', body_md: bank?.body_md ?? '', question_type: bank?.question_type ?? 'text', hint_count: 0, has_solution: false };
+      const row = { ...base, ...f, id: uid('aq'), parent_id: null, snapshot_at: null };
+      db.assignment_questions.push(row);
+      return row;
+    });
+    return wantObject ? J(added[0] ?? {}, 201) : J(added, 201);
+  }
+  return J([]);
+}
+
 export async function demoFetch(input, init = {}) {
   const req = input instanceof Request ? input : null;
   const url = new URL(req ? req.url : String(input));
@@ -584,6 +613,7 @@ export async function demoFetch(input, init = {}) {
     for (const r of [].concat(body ?? [])) if (!db.assignment_students.some((x) => x.assignment_id === r.assignment_id && x.student_id === r.student_id)) db.assignment_students.push({ assignment_id: r.assignment_id, student_id: r.student_id });
     return J([], 201);
   }
+  if (table === 'assignment_questions' && method !== 'GET' && method !== 'HEAD') return aqWrite(method, url.searchParams, body, wantObject);
   if (method !== 'GET' && method !== 'HEAD') return J([], method === 'POST' ? 201 : 200); // plain table writes: acknowledged, not stored
   const source = (isStudent() && studentTables[table]) || tables[table] || (() => []);
   let rows = applyQuery(source(), url.searchParams);
