@@ -160,7 +160,8 @@ function Text({ id, v, onMeasure }) {
 function Formula({ id, v, onMeasure }) {
   const ref = useMeasure(id, onMeasure);
   const html = useMemo(() => {
-    try { return katex.renderToString(v.tex ?? '', { throwOnError: false, strict: 'ignore', displayMode: false }); } catch { return ''; }
+    // full-size fractions and limits, as typed in the formula editor (MathLive shows them that way)
+    try { return katex.renderToString(`\\displaystyle ${v.tex ?? ''}`, { throwOnError: false, strict: 'ignore', displayMode: false }); } catch { return ''; }
   }, [v.tex]);
   return <div ref={ref} className={styles.formula} dir="ltr" style={{ left: v.x, top: v.y, fontSize: v.s ?? 30, color: v.c }} dangerouslySetInnerHTML={{ __html: html }} />;
 }

@@ -752,7 +752,7 @@ function Swatch({ color, label, on, empty = false, ...rest }) {
 
 // a width shown at its real size on the screen (large marker widths are drawn smaller, to fit the button)
 function WidthButton({ n, on, color, alpha = 1, onClick }) {
-  const d = Math.min(30, Math.max(3, n));
+  const d = Math.min(30, n + 3);
   return (
     <button type="button" className={styles.tool} aria-pressed={on} aria-label={t.width(n)} title={t.width(n)} onClick={onClick}>
       <span className={styles.widthDot} style={{ width: d, height: d, color, opacity: alpha }} />

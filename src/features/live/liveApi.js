@@ -129,17 +129,23 @@ export async function fetchClassAssignments(classId) {
   return { data: list.sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))), error: null };
 }
 
-// The questions of one assignment, in its order (a question with parts once)
+// The questions of one assignment, in its order (a question with parts once), as the bank has them now: the panel beside
+// the board shows the bank's question (live_set_side), so the list shows the same words.
 export async function fetchAssignmentQuestionList(assignmentId) {
-  const sel = (extra) => supabase.from('assignment_questions').select(`id, question_id, position, title, body_md${extra}, question:questions(title, body_md)`)
+  const sel = (extra) => supabase.from('assignment_questions').select(`id, question_id, position, title, body_md${extra}`)
     .eq('assignment_id', assignmentId).order('position', { ascending: true });
   let r = await sel(', parent_id');
   if (r.error && /parent_id/i.test(r.error.message ?? '')) r = await sel('');
   if (r.error) return { data: null, error: r.error };
+  const rows = (r.data ?? []).filter((x) => !x.parent_id && x.question_id);
+  const ids = [...new Set(rows.map((x) => x.question_id))];
+  const { data: bank } = ids.length ? await supabase.from('questions').select('id, title, body_md').in('id', ids) : { data: [] };
+  const byId = new Map((bank ?? []).map((q) => [q.id, q]));
   return {
-    data: (r.data ?? []).filter((x) => !x.parent_id && x.question_id).map((x) => ({
-      id: x.question_id, title: x.title ?? x.question?.title ?? '', body_md: x.body_md ?? x.question?.body_md ?? '',
-    })),
+    data: rows.filter((x) => byId.has(x.question_id)).map((x) => {
+      const q = byId.get(x.question_id);
+      return { id: q.id, title: q.title ?? x.title ?? '', body_md: q.body_md ?? x.body_md ?? '' };
+    }).filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i),
     error: null,
   };
 }
