@@ -12,7 +12,7 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import { showToast } from '../../components/ui/Toast';
 import { useJavaRun } from '../coderun/useJavaRun';
 import {
-  addLiveItem, createLive, deleteLiveItem, duplicateLiveItem, fetchQuestionStarter, pushLiveCode, pushLiveRun, reorderLiveItems,
+  addLiveItem, createLive, deleteLive, deleteLiveItem, duplicateLiveItem, fetchQuestionStarter, pushLiveCode, pushLiveRun, reorderLiveItems,
   setLiveActive, setLiveBase, setLiveStatus, setLiveTitle, updateLiveItem,
 } from './liveApi';
 import { TEMPLATES, compileErrorLines, createSender, diffOne, runSnapshot, snapshotLines, spacingFor } from './liveSync';
@@ -63,6 +63,7 @@ function Workspace({ live }) {
   const [arranging, setArranging] = useState(false);
   const [askEnd, setAskEnd] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
+  const [askDeleteLesson, setAskDeleteLesson] = useState(false);
   const [pickQuestion, setPickQuestion] = useState(false);
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState(lesson.title ?? '');
@@ -280,6 +281,16 @@ function Workspace({ live }) {
     if (res.data?.ok) navigate(`/teacher/live/${res.data.lesson_id}`, { replace: true });
     else showToast(t.save.error, { kind: 'error' });
   }
+  async function removeLesson() {
+    setAskDeleteLesson(false);
+    setBusy(true);
+    const res = await deleteLive(lessonId);
+    setBusy(false);
+    if (res.error || !res.data?.ok) { showToast(t.save.error, { kind: 'error' }); return; }
+    try { localStorage.removeItem(PENDING_KEY(lessonId)); } catch { /* storage off */ }
+    showToast(t.deletedToast);
+    navigate(`/teacher/classes/${lesson.class_id}/live`, { replace: true });
+  }
   const leave = async () => {
     await sender.flush();
     navigate(`/teacher/classes/${lesson.class_id}/live`);
@@ -334,8 +345,8 @@ function Workspace({ live }) {
     ...(items.length > 1 ? [{ label: t.deleteExample, icon: Trash2, danger: true, onSelect: () => setAskDelete(true) }] : []),
   ];
   const addMenu = [
-    { label: t.from.template, icon: FilePlus2, onSelect: () => addExample('template') },
-    { label: t.from.empty, icon: FileCode2, onSelect: () => addExample('empty') },
+    { label: t.from.template, icon: FileCode2, onSelect: () => addExample('template') },
+    { label: t.from.empty, icon: FilePlus2, onSelect: () => addExample('empty') },
     { label: t.from.question, icon: BookMarked, onSelect: () => setPickQuestion(true) },
   ];
 
@@ -357,6 +368,7 @@ function Workspace({ live }) {
           {status === 'live' && <IconButton icon={Pause} label={t.pause} disabled={busy} onClick={() => changeStatus('paused')} />}
           {status === 'paused' && <IconButton icon={Radio} variant="primary" label={t.resume} loading={busy} onClick={() => changeStatus('live')} />}
           {ended && <IconButton icon={ListRestart} variant="primary" label={t.newFromThis} loading={busy} onClick={newFromThis} />}
+          {(ended || status === 'draft') && <IconButton icon={Trash2} label={status === 'draft' ? t.deleteDraft : t.deleteLesson} disabled={busy} onClick={() => setAskDeleteLesson(true)} />}
           <span className={styles.hideTiny}><IconButton icon={ZoomOut} label={t.fontDown} onClick={() => changeFont(-1)} /></span>
           <span className={styles.hideTiny}><IconButton icon={ZoomIn} label={t.fontUp} onClick={() => changeFont(1)} /></span>
           <IconButton icon={Presentation} label={project ? t.projectOff : t.project} aria-pressed={project} onClick={() => setProject((p) => !p)} />
@@ -402,6 +414,9 @@ function Workspace({ live }) {
         </div>
       </div>
 
+      <ConfirmDialog open={askDeleteLesson} danger title={status === 'draft' ? t.deleteDraftTitle : t.deleteLessonTitle}
+        body={status === 'draft' ? t.deleteDraftBody : t.deleteLessonBody} confirmLabel={status === 'draft' ? t.deleteDraft : t.deleteLesson}
+        busy={busy} onCancel={() => setAskDeleteLesson(false)} onConfirm={removeLesson} />
       <ConfirmDialog open={askEnd} title={t.endTitle} body={t.endBody} confirmLabel={t.endConfirm} busy={busy}
         onCancel={() => setAskEnd(false)} onConfirm={() => { setAskEnd(false); changeStatus('ended'); }} />
       <ConfirmDialog open={askDelete} danger title={t.deleteExampleTitle(active.title || t.exampleN(items.indexOf(active) + 1))}

@@ -105,6 +105,12 @@ export function makeLiveDemo({ isStudent }) {
       }
       case 'live_push_run': { const i = items.find((x) => x.id === a.p_item_id); i.last_run = a.p_run; return { ok: true }; }
       case 'live_set_base': { const i = items.find((x) => x.id === a.p_item_id); i.base_code = a.p_code; return { ok: true }; }
+      case 'live_delete': {
+        const l = lessonOf(a.p_lesson_id);
+        if (!l) return { ok: false, reason: 'not_found' };
+        lessons.splice(lessons.indexOf(l), 1);
+        return { ok: true };
+      }
       case 'live_delete_draft': {
         const l = lessonOf(a.p_lesson_id);
         if (!l || l.status !== 'draft') return { ok: false, reason: 'not_draft' };
