@@ -75,7 +75,7 @@ function Workspace({ live }) {
   const shellRef = useRef(null);
   const boardFlush = useRef(null);         // the open board page's sender (M29)
   const [boardSave, setBoardSave] = useState('saved');
-  const [sideOpen, setSideOpen] = useState(true);
+  const [sideOpen, setSideOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 760);
   const [pickSide, setPickSide] = useState(false);
 
 
