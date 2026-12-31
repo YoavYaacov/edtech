@@ -111,12 +111,11 @@ function Viewer({ live }) {
         <IconButton icon={ArrowRight} label={t.close} onClick={() => navigate('/student/board')} />
         <div className={styles.titleBox}>
           <span className={`${styles.title} ${styles.titleStatic}`}>{t.title(lesson.title)}</span>
-          <span className={styles.sub}>{lesson.class_title} · {t.watching}</span>
+          <span className={styles.sub}><LangChip language={item.language} /> {lesson.class_title} · {t.watching}</span>
         </div>
         <StatusPill status={status} conn={live.conn} />
         <span className={styles.spacer} />
         <div className={styles.barGroup}>
-          <LangChip language={item.language} />
           <IconButton icon={ZoomOut} label={t.fontDown} onClick={() => changeFont(-1)} />
           <IconButton icon={ZoomIn} label={t.fontUp} onClick={() => changeFont(1)} />
           <IconButton icon={Copy} label={t.copy} onClick={copy} />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronsDown, ChevronsUp, CloudOff, Flag, Minimize, Minus, Pause, X } from 'lucide-react';
+import { ChevronsDown, ChevronsUp, CloudOff, Flag, Minus, NotebookPen, Pause, X } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import { DragHandle, arrayMove, useDragSort } from '../../components/ui/DragSort';
 import { live as t } from '../../i18n/he';
@@ -60,10 +60,14 @@ export function TermSizeButtons({ size }) {
 
 // font size per device and per mode (normal / projection), in px
 export function useFontSize(key, initial) {
-  const [size, setSize] = useState(() => read(`live.font.${key}`, initial));
-  useEffect(() => { write(`live.font.${key}`, size); }, [key, size]);
-  useEffect(() => { setSize(read(`live.font.${key}`, initial)); }, [key, initial]);
-  return [size, (d) => setSize((s) => Math.max(11, Math.min(40, s + d)))];
+  const [sizes, setSizes] = useState({});
+  const size = sizes[key] ?? read(`live.font.${key}`, initial);
+  const change = (d) => {
+    const next = Math.max(11, Math.min(40, size + d));
+    write(`live.font.${key}`, next);
+    setSizes((m) => ({ ...m, [key]: next }));
+  };
+  return [size, change];
 }
 
 export function LangChip({ language }) {
@@ -137,7 +141,7 @@ export function StatusPill({ status, conn }) {
   return (
     <span className={styles.pill} data-st={st} title={st === 'offline' ? t.conn.offline : t.broadcast[status]} role="status">
       {st === 'live' ? <span className={styles.liveDot} aria-hidden="true" /> : st === 'paused' ? <Pause size={14} aria-hidden="true" />
-        : st === 'offline' ? <CloudOff size={14} aria-hidden="true" /> : st === 'ended' ? <Flag size={14} aria-hidden="true" /> : <Minimize size={14} aria-hidden="true" />}
+        : st === 'offline' ? <CloudOff size={14} aria-hidden="true" /> : st === 'ended' ? <Flag size={14} aria-hidden="true" /> : <NotebookPen size={14} aria-hidden="true" />}
       <span className={styles.pillText}>{text}</span>
     </span>
   );

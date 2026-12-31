@@ -7,8 +7,9 @@ import { LangChip } from './workspaceParts';
 import { live as t } from '../../i18n/he';
 import styles from './live.module.css';
 
-const dateFmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-export const whenOf = (l) => dateFmt.format(new Date(l.started_at ?? l.created_at));
+const dayFmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric' });
+const timeFmt = new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit' });
+export const whenOf = (l) => { const d = new Date(l.started_at ?? l.created_at); return `${dayFmt.format(d)} · ${timeFmt.format(d)}`; };
 
 // A code question of the course (its starter code only is loaded later, never its solution).
 export function QuestionPick({ courseId, value, onPick }) {

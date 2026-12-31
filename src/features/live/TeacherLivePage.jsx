@@ -58,7 +58,7 @@ function Workspace({ live }) {
   const [project, setProject] = useState(false);
   const [full, setFull] = useState(false);
   const [fontSize, changeFont] = useFontSize(project ? 'teacher.project' : 'teacher', project ? 22 : 15);
-  const size = useTerminalSize(project ? 'teacher.project' : 'teacher', { initial: project ? 260 : 220 });
+  const size = useTerminalSize('teacher', { initial: 220 });
   const [renaming, setRenaming] = useState(null);
   const [arranging, setArranging] = useState(false);
   const [askEnd, setAskEnd] = useState(false);
