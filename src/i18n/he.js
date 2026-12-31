@@ -2657,6 +2657,10 @@ export const live = {
   deleteDraft: 'מחיקת ההכנה',
   deleteDraftTitle: 'למחוק את השיעור המוכן?',
   deleteDraftBody: 'הוא עוד לא שודר, כך שאף תלמיד לא ראה אותו.',
+  deleteLesson: 'מחיקת השיעור',
+  deleteLessonTitle: 'למחוק את השיעור?',
+  deleteLessonBody: 'הדוגמאות, הקוד והפלט יימחקו, גם מההיסטוריה של התלמידים. אי אפשר לשחזר.',
+  deletedToast: 'השיעור נמחק.',
   alreadyLive: 'כבר יש שיעור חי פתוח בכיתה הזו.',
   untitled: 'שיעור חי',
   // workspace (teacher)

@@ -11,7 +11,7 @@ import { showToast } from '../../components/ui/Toast';
 import { useAsync } from '../../lib/useAsync';
 import { forClass, useLiveRefresh } from '../../lib/live';
 import { fetchClassInfo } from '../classes/classesApi';
-import { createLive, deleteLiveDraft, fetchLiveList, fetchQuestionStarter } from './liveApi';
+import { createLive, deleteLive, fetchLiveList, fetchQuestionStarter } from './liveApi';
 import { TEMPLATES } from './liveSync';
 import { LessonPick, QuestionPick, whenOf } from './LivePickers';
 import { LiveNowBar } from './LiveNow';
@@ -66,13 +66,15 @@ export default function LiveClassPage() {
     showToast(res.data?.reason === 'already_live' ? t.alreadyLive : errors.generic, { kind: 'error' });
     if (res.data?.reason === 'already_live') list.reload();
   }
-  async function removeDraft() {
-    const id = askDelete;
+  async function remove() {
+    const id = askDelete?.id;
     setAskDelete(null);
-    const res = await deleteLiveDraft(id);
+    const res = await deleteLive(id);
     if (res.error || !res.data?.ok) showToast(errors.generic, { kind: 'error' });
+    else showToast(t.deletedToast);
     list.reload();
   }
+  const draftAsked = askDelete?.status === 'draft';
 
   return (
     <>
@@ -113,15 +115,16 @@ export default function LiveClassPage() {
                     <span className={styles.hTitle}>{t.title(l.title)}</span>
                     <span className={styles.hSub}>{whenOf(l)} · {t.examples(l.items)} · {t.status[l.status]}</span>
                   </Link>
-                  {l.status === 'draft' && <IconButton icon={Trash2} label={t.deleteDraft} onClick={() => setAskDelete(l.id)} />}
+                  <IconButton icon={Trash2} label={l.status === 'draft' ? t.deleteDraft : t.deleteLesson} onClick={() => setAskDelete(l)} />
                 </li>
               ))}
             </ul>
           )}
         </section>
       </div>
-      <ConfirmDialog open={Boolean(askDelete)} danger title={t.deleteDraftTitle} body={t.deleteDraftBody} confirmLabel={t.deleteDraft}
-        onCancel={() => setAskDelete(null)} onConfirm={removeDraft} />
+      <ConfirmDialog open={Boolean(askDelete)} danger title={draftAsked ? t.deleteDraftTitle : t.deleteLessonTitle}
+        body={draftAsked ? t.deleteDraftBody : t.deleteLessonBody} confirmLabel={draftAsked ? t.deleteDraft : t.deleteLesson}
+        onCancel={() => setAskDelete(null)} onConfirm={remove} />
     </>
   );
 }
