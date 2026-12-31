@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { isDemoActive } from '../../demo/demoMode';
-import { fetchLiveState } from './liveApi';
+import { fetchBoard, fetchLiveState } from './liveApi';
+import { fromList } from './board/boardModel';
 import { applyMessage, mergeFetched } from './liveSync';
 
 // One live lesson, kept up to date: the state is read once (live_state), then every message on the class's private
@@ -40,6 +41,25 @@ export function useLiveLesson(lessonId, { applyMessages = true } = {}) {
     })().finally(() => { reading.current = null; });
   }, [lessonId]);
 
+  // one board page (M29): read when it is shown and its rev is newer than what is held, or when a message cannot be applied
+  const boardReads = useRef(new Map()); // item id -> promise
+  const loadBoard = useCallback((itemId) => {
+    if (!itemId || boardReads.current.has(itemId)) return boardReads.current.get(itemId);
+    const p = fetchBoard(itemId).then(({ data, error: err }) => {
+      if (err || !data?.ok) return;
+      setState((cur) => {
+        if (!cur?.ok) return cur;
+        const held = cur.boards?.[itemId];
+        if (held && held.rev > data.rev) return cur;
+        const next = { ...cur, boards: { ...(cur.boards ?? {}), [itemId]: { rev: data.rev, objs: fromList(data.objects) } } };
+        stateRef.current = next;
+        return next;
+      });
+    }).finally(() => { boardReads.current.delete(itemId); });
+    boardReads.current.set(itemId, p);
+    return p;
+  }, []);
+
   const soon = useCallback((ms = 150) => {
     clearTimeout(refetchTimer.current);
     refetchTimer.current = setTimeout(read, ms);
@@ -68,9 +88,10 @@ export function useLiveLesson(lessonId, { applyMessages = true } = {}) {
         if (!applyMessages) return;
         const cur = stateRef.current;
         if (!cur?.ok) { soon(); return; }
-        const { state: next, refetch } = applyMessage(cur, p);
+        const { state: next, refetch, refetchBoard } = applyMessage(cur, p);
         if (next !== cur) { stateRef.current = next; setState(next); }
         if (refetch) soon();
+        if (refetchBoard) loadBoard(refetchBoard);
       });
       ch.subscribe((status) => {
         if (!alive) return;
@@ -84,7 +105,7 @@ export function useLiveLesson(lessonId, { applyMessages = true } = {}) {
       });
     })();
     return () => { alive = false; if (ch) { try { supabase.removeChannel(ch); } catch { /* gone */ } } };
-  }, [classId, applyMessages, soon]);
+  }, [classId, applyMessages, soon, loadBoard]);
 
   // safety net + tab back + network back
   useEffect(() => {
@@ -99,5 +120,5 @@ export function useLiveLesson(lessonId, { applyMessages = true } = {}) {
     return () => { clearInterval(tick); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); };
   }, [lessonId, conn, read, soon]);
 
-  return { state, setState, error, conn, reload: read, latency };
+  return { state, setState, error, conn, reload: read, latency, loadBoard };
 }

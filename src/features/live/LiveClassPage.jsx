@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BookMarked, FileCode2, FilePlus2, History, NotebookPen, Radio, Trash2 } from 'lucide-react';
+import { BookMarked, FileCode2, FilePlus2, History, NotebookPen, PenLine, Radio, Trash2 } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
@@ -15,12 +15,13 @@ import { createLive, deleteLiveDraft, fetchLiveList, fetchQuestionStarter } from
 import { TEMPLATES } from './liveSync';
 import { LessonPick, QuestionPick, whenOf } from './LivePickers';
 import { LiveNowBar } from './LiveNow';
-import { live as t, errors } from '../../i18n/he';
+import { live as t, liveBoard as tb, errors } from '../../i18n/he';
 import styles from './live.module.css';
 
 // The class's live lessons (teacher): start a new one (or prepare it without broadcasting), go back to the open one,
 // and the history of lessons that took place, each of which can be opened again or used as the base of a new one.
 const SOURCES = [
+  { key: 'board', icon: PenLine },
   { key: 'template', icon: FilePlus2 },
   { key: 'empty', icon: FileCode2 },
   { key: 'question', icon: BookMarked },
@@ -35,7 +36,7 @@ export default function LiveClassPage() {
   useLiveRefresh(['live'], list.reload, { filter: forClass(classId) });
   const [title, setTitle] = useState('');
   const [language, setLanguage] = useState(null);
-  const [source, setSource] = useState('template');
+  const [sourcePick, setSource] = useState(null);
   const [question, setQuestion] = useState(null);
   const [fromLesson, setFromLesson] = useState(null);
   const [busy, setBusy] = useState(null);
@@ -45,6 +46,8 @@ export default function LiveClassPage() {
   if (cls.status === 'error' || !cls.data) return <ErrorState message={errors.generic} onRetry={cls.reload} />;
   const c = cls.data;
   const lang = language ?? (c.course?.programming_language === 'csharp' ? 'csharp' : 'java');
+  // a course without a programming language (maths) starts on the board; a programming course on the basic program
+  const source = sourcePick ?? (c.course?.programming_language ? 'template' : 'board');
   const lessons = list.data ?? [];
   const open = lessons.find((l) => l.status === 'live' || l.status === 'paused');
   const past = lessons.filter((l) => l !== open);
@@ -60,7 +63,7 @@ export default function LiveClassPage() {
       if (error || !data) { setBusy(null); showToast(errors.generic, { kind: 'error' }); return; }
       code = data.code; itemTitle = (data.title ?? '').slice(0, 80); language2 = data.language === 'csharp' ? 'csharp' : 'java';
     }
-    const res = await createLive({ classId, title, language: language2, code, status, from: source === 'lesson' ? fromLesson?.id : null, itemTitle });
+    const res = await createLive({ classId, title, language: language2, code: source === 'board' ? '' : code, status, from: source === 'lesson' ? fromLesson?.id : null, itemTitle, kind: source === 'board' ? 'board' : 'code' });
     setBusy(null);
     if (res.data?.ok) { navigate(`/teacher/live/${res.data.lesson_id}`); return; }
     showToast(res.data?.reason === 'already_live' ? t.alreadyLive : errors.generic, { kind: 'error' });
@@ -83,15 +86,17 @@ export default function LiveClassPage() {
           <section className={styles.card} aria-labelledby="live-new">
             <h2 className={styles.cardHead} id="live-new"><span className={styles.cardIcon}><Radio size={18} aria-hidden="true" /></span>{t.newLesson}</h2>
             <input className={styles.field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t.titlePh} maxLength={120} aria-label={t.titlePh} />
-            <SegmentedControl label={t.language} value={lang} onChange={setLanguage}
-              options={[{ value: 'java', label: 'Java' }, { value: 'csharp', label: 'C#' }]} />
+            {source !== 'board' && source !== 'lesson' && (
+              <SegmentedControl label={t.language} value={lang} onChange={setLanguage}
+                options={[{ value: 'java', label: 'Java' }, { value: 'csharp', label: 'C#' }]} />
+            )}
             <p className={styles.label}>{t.startFrom}</p>
             <div className={styles.sources}>
               {SOURCES.map(({ key, icon: Icon }) => (
                 <button key={key} type="button" className={styles.source} aria-pressed={source === key} onClick={() => setSource(key)}>
                   <Icon size={18} aria-hidden="true" />
-                  <span className={styles.sourceName}>{t.from[key]}</span>
-                  <span className={styles.sourceHint}>{t.fromHint[key]}</span>
+                  <span className={styles.sourceName}>{key === 'board' ? tb.fromBoard : t.from[key]}</span>
+                  <span className={styles.sourceHint}>{key === 'board' ? tb.fromBoardHint : t.fromHint[key]}</span>
                 </button>
               ))}
             </div>

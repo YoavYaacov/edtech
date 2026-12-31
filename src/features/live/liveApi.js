@@ -1,15 +1,18 @@
 import { supabase } from '../../lib/supabaseClient';
+import { isDemoActive } from '../../demo/demoMode';
 
 // Live lesson (M28). Every read and write is a SECURITY DEFINER function: the class's teacher manages, the class's
 // students read only what is broadcast (never a draft lesson, never a starting point, never what was typed while paused).
 export const fetchLiveState = (lessonId) => supabase.rpc('live_state', { p_lesson_id: lessonId });
 export const fetchLiveList = (classId) => supabase.rpc('live_list', { p_class_id: classId });
-export const createLive = ({ classId, title, language, code, status = 'live', from = null, itemTitle = null }) =>
-  supabase.rpc('live_create', { p_class_id: classId, p_title: title ?? '', p_language: language, p_code: code ?? '', p_status: status, p_from: from, p_item_title: itemTitle });
+// kind 'board' (M29) is sent only for a board, so code lessons keep working on a database without M29
+export const createLive = ({ classId, title, language, code, status = 'live', from = null, itemTitle = null, kind = 'code' }) =>
+  supabase.rpc('live_create', { p_class_id: classId, p_title: title ?? '', p_language: language, p_code: code ?? '', p_status: status, p_from: from,
+    p_item_title: itemTitle, ...(kind === 'board' ? { p_kind: 'board' } : {}) });
 export const setLiveStatus = (lessonId, status) => supabase.rpc('live_set_status', { p_lesson_id: lessonId, p_status: status });
 export const setLiveTitle = (lessonId, title) => supabase.rpc('live_set_title', { p_lesson_id: lessonId, p_title: title });
-export const addLiveItem = (lessonId, { title, language, code }) =>
-  supabase.rpc('live_add_item', { p_lesson_id: lessonId, p_title: title ?? '', p_language: language, p_code: code ?? '' });
+export const addLiveItem = (lessonId, { title, language, code, kind = 'code' }) =>
+  supabase.rpc('live_add_item', { p_lesson_id: lessonId, p_title: title ?? '', p_language: language, p_code: code ?? '', ...(kind === 'board' ? { p_kind: 'board' } : {}) });
 export const duplicateLiveItem = (itemId, title) => supabase.rpc('live_duplicate_item', { p_item_id: itemId, p_title: title });
 export const updateLiveItem = (itemId, { title = null, language = null }) =>
   supabase.rpc('live_update_item', { p_item_id: itemId, p_title: title, p_language: language });
@@ -21,6 +24,82 @@ export const pushLiveCode = (itemId, code, atLine, highlight, patch = null) =>
 export const pushLiveRun = (itemId, run) => supabase.rpc('live_push_run', { p_item_id: itemId, p_run: run });
 export const setLiveBase = (itemId, code) => supabase.rpc('live_set_base', { p_item_id: itemId, p_code: code });
 export const deleteLiveDraft = (lessonId) => supabase.rpc('live_delete_draft', { p_lesson_id: lessonId });
+
+// ---- the whiteboard (M29) ----
+export const fetchBoard = (itemId) => supabase.rpc('live_board', { p_item_id: itemId });
+export const pushBoard = (itemId, ops) => supabase.rpc('live_board_push', { p_item_id: itemId, p_ops: ops });
+export const setLiveSide = (lessonId, questionId) => supabase.rpc('live_set_side', { p_lesson_id: lessonId, p_question_id: questionId });
+
+// Images on the board: private bucket 'live-board', '<class>/<lesson>/<uuid>.<ext>'. The teacher's device makes them
+// small first (makeBoardImage). Students get short-lived signed links.
+export const BOARD_BUCKET = 'live-board';
+const uuid = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID()
+  : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (Math.random() * 16 >> (c / 4))).toString(16)));
+export async function uploadBoardImage(classId, lessonId, blob) {
+  const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/jpeg' ? 'jpg' : 'webp';
+  const path = `${classId}/${lessonId}/${uuid()}.${ext}`;
+  if (isDemoActive()) {
+    demoImages.set(path, URL.createObjectURL(blob));
+    return { data: { path }, error: null };
+  }
+  const file = new File([blob], `${uuid()}.${ext}`, { type: blob.type });
+  const { error } = await supabase.storage.from(BOARD_BUCKET).upload(path, file, { contentType: blob.type, upsert: false });
+  return error ? { data: null, error } : { data: { path }, error: null };
+}
+const demoImages = new Map();
+const signed = new Map(); // path -> { url, exp }
+export async function signBoardImages(paths, bucket = BOARD_BUCKET) {
+  const now = Date.now();
+  const need = paths.filter((p) => !(signed.get(`${bucket}:${p}`)?.exp > now));
+  if (need.length) {
+    if (isDemoActive()) {
+      need.forEach((p) => signed.set(`${bucket}:${p}`, { url: demoImages.get(p) ?? demoBoardImage(p), exp: now + 3_000_000 }));
+    } else {
+      const { data, error } = await supabase.storage.from(bucket).createSignedUrls(need, 3600);
+      if (error) return { data: null, error };
+      (data ?? []).forEach((d) => { if (d.signedUrl) signed.set(`${bucket}:${d.path}`, { url: d.signedUrl, exp: now + 3_300_000 }); });
+    }
+  }
+  return { data: Object.fromEntries(paths.map((p) => [p, signed.get(`${bucket}:${p}`)?.url ?? null])), error: null };
+}
+// demo: a soft drawn picture instead of a stored file
+function demoBoardImage(path) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='480' height='300'><rect width='480' height='300' rx='18' fill='#eef4ff'/><circle cx='120' cy='120' r='60' fill='#c7d2fe'/><path d='M40 260 L180 150 L270 220 L340 170 L440 260 Z' fill='#a5b4fc'/><text x='240' y='290' font-size='16' text-anchor='middle' fill='#64748b'>${path.endsWith('q.png') ? 'שרטוט השאלה' : 'תמונה'}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+// A picked or pasted image, at most 1600 px on its longer side, as WebP (or JPEG where WebP is not made) at ~0.85.
+export async function makeBoardImage(file, max = 1600) {
+  const bmp = await loadBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * k)); const h = Math.max(1, Math.round(bmp.height * k));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); // transparent parts on white, like the board
+  ctx.drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
+  const blob = await new Promise((r) => { canvas.toBlob(r, 'image/webp', 0.85); });
+  const out = blob && blob.type === 'image/webp' ? blob : await new Promise((r) => { canvas.toBlob(r, 'image/jpeg', 0.85); });
+  if (!out) throw new Error('image');
+  return { blob: out, w, h };
+}
+async function loadBitmap(file) {
+  if (typeof createImageBitmap === 'function') { try { return await createImageBitmap(file); } catch { /* fall back */ } }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+
+// Every question of the course except archived ones (for the question beside the board).
+export async function fetchCourseQuestions(courseId) {
+  return supabase.from('questions').select('id, title, programming_language, question_type, updated_at')
+    .eq('course_id', courseId).neq('status', 'archived').order('updated_at', { ascending: false }).limit(400);
+}
 
 // Starter code from the question bank: ONLY starter_code (never a solution, explanation or hint), from the variant in
 // the lesson's language when there is one. Teachers read their own questions (RLS: owner).

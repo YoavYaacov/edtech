@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EditorView } from '@codemirror/view';
-import { ArrowRight, Copy, Crosshair, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowRight, BookOpen, Copy, Crosshair, ZoomIn, ZoomOut } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import CodeEditor from '../../components/code/CodeEditor';
 import { ErrorState, LoadingState } from '../../components/ui/States';
@@ -10,7 +10,10 @@ import { useLiveLesson } from './useLiveLesson';
 import { compileErrorLines, snapshotLines } from './liveSync';
 import LiveTerminal from './LiveTerminal';
 import { ExampleTabs, LangChip, Splitter, StatusPill, TermSizeButtons, useFontSize, useTerminalSize } from './workspaceParts';
-import { live as t } from '../../i18n/he';
+import StudentBoard from './board/StudentBoard';
+import QuestionSide from './board/QuestionSide';
+import sideStyles from './board/side.module.css';
+import { live as t, liveBoard as tb } from '../../i18n/he';
 import styles from './live.module.css';
 
 // The student's view of a live lesson (M28): watch only. The code, the highlighted lines and the terminal follow the
@@ -35,6 +38,8 @@ function Viewer({ live }) {
   const [following, setFollowing] = useState(true);
   const [picked, setPicked] = useState(null);
   const viewId = following ? teacherId : picked ?? teacherId;
+  const side = lesson.side ?? null;
+  const [sideOpen, setSideOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 760);
   const item = items.find((x) => x.id === viewId) ?? items[0];
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
   const [fontSize, changeFont] = useFontSize('student', narrow ? 13 : 15);
@@ -101,6 +106,7 @@ function Viewer({ live }) {
   useEffect(() => { if (running && size.mode === 'min' && !opened.current) { opened.current = true; size.setMode('normal'); } }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!item) return <ErrorState message={t.notFound} />;
+  const isBoard = item.kind === 'board';
   const banner = live.conn === 'offline' && status !== 'ended' ? { tone: 'offline', text: t.conn.offline }
     : status === 'paused' ? { tone: 'paused', text: t.pausedNote }
       : status === 'ended' ? { tone: 'ended', text: t.endedNote } : null;
@@ -111,14 +117,15 @@ function Viewer({ live }) {
         <IconButton icon={ArrowRight} label={t.close} onClick={() => navigate('/student/board')} />
         <div className={styles.titleBox}>
           <span className={`${styles.title} ${styles.titleStatic}`}>{t.title(lesson.title)}</span>
-          <span className={styles.sub}><LangChip language={item.language} /> {lesson.class_title} · {t.watching}</span>
+          <span className={styles.sub}>{!isBoard && <LangChip language={item.language} />} {lesson.class_title} · {t.watching}</span>
         </div>
         <StatusPill status={status} conn={live.conn} />
         <span className={styles.spacer} />
         <div className={styles.barGroup}>
-          <IconButton icon={ZoomOut} label={t.fontDown} onClick={() => changeFont(-1)} />
-          <IconButton icon={ZoomIn} label={t.fontUp} onClick={() => changeFont(1)} />
-          <IconButton icon={Copy} label={t.copy} onClick={copy} />
+          {side && <IconButton icon={BookOpen} label={sideOpen ? tb.sideClose : tb.sideOpen} aria-pressed={sideOpen} onClick={() => setSideOpen((o) => !o)} />}
+          {!isBoard && <IconButton icon={ZoomOut} label={t.fontDown} onClick={() => changeFont(-1)} />}
+          {!isBoard && <IconButton icon={ZoomIn} label={t.fontUp} onClick={() => changeFont(1)} />}
+          {!isBoard && <IconButton icon={Copy} label={t.copy} onClick={copy} />}
         </div>
       </header>
       {banner && <div className={styles.banner} data-tone={banner.tone} role="status">{banner.text}</div>}
@@ -127,6 +134,11 @@ function Viewer({ live }) {
           <ExampleTabs items={items} activeId={item.id} onSelect={select} teacherId={status === 'ended' ? null : teacherId} />
         </div>
       )}
+      <div className={sideStyles.split}>
+      <div className={sideStyles.main}>
+      {isBoard ? (
+        <StudentBoard item={item} board={live.state.boards?.[item.id]} loadBoard={live.loadBoard} classId={lesson.class_id} ended={status === 'ended'} />
+      ) : (
       <div className={styles.work} ref={size.box}>
         <div className={styles.editorBox}>
           <CodeEditor value={code} language={item.language} readOnly label={item.title || t.name} fill fontSize={fontSize}
@@ -144,6 +156,10 @@ function Viewer({ live }) {
             <TermSizeButtons size={size} />
           </LiveTerminal>
         </div>
+      </div>
+      )}
+      </div>
+      {side && sideOpen && <QuestionSide side={side} onClose={() => setSideOpen(false)} />}
       </div>
     </div>
   );

@@ -1,0 +1,94 @@
+/* Live whiteboard (M29). The paper stays light in dark mode too, like a real whiteboard, so ink colours read the same. */
+.viewport {
+  position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; touch-action: none; user-select: none;
+  -webkit-user-select: none; background: #fcfcfd; border-radius: var(--radius-md, 12px); border: 1px solid var(--border);
+  color-scheme: light;
+}
+.viewport[data-tool='pen'], .viewport[data-tool='marker'], .viewport[data-tool='line'], .viewport[data-tool='arrow'],
+.viewport[data-tool='rect'], .viewport[data-tool='ellipse'], .viewport[data-tool='triangle'], .viewport[data-tool='axes'] { cursor: crosshair; }
+.viewport[data-tool='hand'] { cursor: grab; }
+.viewport[data-panning] { cursor: grabbing; }
+.viewport[data-tool='eraser'] { cursor: cell; }
+.viewport[data-tool='text'], .viewport[data-tool='formula'] { cursor: text; }
+.paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gridLine { fill: none; stroke: #e6e8ef; stroke-width: 1; }
+.dot { fill: #c9cdd8; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.world[data-smooth] { transition: transform 320ms cubic-bezier(.2, .8, .2, 1); }
+:global(:root[data-motion='reduce']) .world[data-smooth] { transition: none; }
+.svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.svg[data-marker] { mix-blend-mode: multiply; }
+.axisLabel { font-style: normal; font-size: 18px; font-family: KaTeX_Main, 'Times New Roman', serif; }
+.text { position: absolute; line-height: 1.45; pointer-events: none; overflow-wrap: anywhere; }
+.text :global(p) { margin: 0 0 0.25em; }
+.text :global(p:last-child) { margin-bottom: 0; }
+.formula { position: absolute; white-space: nowrap; pointer-events: none; line-height: 1.2; }
+.image { position: absolute; pointer-events: none; border-radius: 4px; overflow: hidden; }
+.image img { width: 100%; height: 100%; object-fit: contain; display: block; animation: fadeIn 260ms ease-out; }
+.imageWait { display: grid; place-items: center; width: 100%; height: 100%; background: #eef1f7; color: #8d99ae; border-radius: 6px; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* selection (teacher) */
+.selBox { fill: none; stroke: #6d5bd0; stroke-dasharray: 6 5; }
+.marquee { fill: color-mix(in srgb, #8b7fe0 10%, transparent); stroke: #8b7fe0; stroke-dasharray: 4 4; }
+.handle { fill: #fff; stroke: #6d5bd0; }
+
+/* ---------- the teacher's board screen ---------- */
+.stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px var(--space-2) var(--space-2); gap: 6px; }
+.toolbar {
+  position: absolute; z-index: 3; top: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2px; padding: 4px 6px; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 6px 24px rgb(20 24 40 / 10%);
+  animation: barIn 240ms cubic-bezier(.2, .8, .2, 1);
+}
+.toolbar::-webkit-scrollbar { display: none; }
+@keyframes barIn { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.sep { width: 1px; height: 24px; background: var(--border); margin-inline: 4px; flex: none; }
+.tool {
+  flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 12px; background: transparent;
+  color: var(--text-muted); cursor: pointer; transition: background-color 160ms, color 160ms, transform 160ms;
+}
+.tool:hover { background: var(--surface-hover); color: var(--text); }
+.tool:active { transform: scale(.94); }
+.tool[aria-pressed='true'] { background: var(--lavender-100, #ece8fb); color: var(--lavender-700); }
+.tool:disabled { opacity: .35; cursor: default; }
+.swatch {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer; margin: 0 2px; transition: transform 160ms, box-shadow 160ms; display: inline-grid; place-items: center; padding: 0;
+}
+.swatch[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--lavender-700); transform: scale(1.08); }
+.swatch svg { color: #fff; }
+.widthDot { background: currentColor; border-radius: 50%; display: block; }
+.pop {
+  position: absolute; z-index: 4; top: 64px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; max-width: min(92%, 440px);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 28px rgb(20 24 40 / 12%);
+  animation: popIn 180ms ease-out;
+}
+@keyframes popIn { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+.popLabel { width: 100%; font-size: var(--fs-xs); color: var(--text-muted); }
+.corner { position: absolute; z-index: 3; inset-block-end: 14px; display: flex; gap: 2px; padding: 4px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 4px 16px rgb(20 24 40 / 8%); align-items: center; }
+.cornerStart { inset-inline-start: 14px; }
+.cornerEnd { inset-inline-end: 14px; }
+.zoomText { min-width: 48px; text-align: center; font-size: var(--fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; border: 0; background: transparent; cursor: pointer; border-radius: 8px; height: 32px; }
+.zoomText:hover { background: var(--surface-hover); }
+.selBar { position: absolute; z-index: 3; display: flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: 0 4px 16px rgb(20 24 40 / 10%); transform: translate(-50%, -100%); animation: popIn 160ms ease-out; }
+
+/* editing a text or a formula on the board */
+.editor {
+  position: absolute; z-index: 5; width: min(520px, calc(100% - 24px)); left: 50%; transform: translateX(-50%);
+  top: 64px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px;
+  box-shadow: 0 12px 36px rgb(20 24 40 / 16%); animation: popIn 180ms ease-out; max-height: calc(100% - 80px); overflow: auto;
+}
+.editorActions { display: flex; justify-content: flex-start; gap: 6px; margin-top: 8px; }
+
+/* students */
+.follow {
+  position: absolute; z-index: 3; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--lavender-200);
+  background: var(--lavender-50); color: var(--lavender-700); font: inherit; font-weight: 600; cursor: pointer;
+  box-shadow: 0 4px 16px rgb(20 24 40 / 10%); animation: popIn 200ms ease-out;
+}
+.empty { position: absolute; inset: 0; display: grid; place-items: center; color: #8d99ae; pointer-events: none; font-size: var(--fs-sm); }

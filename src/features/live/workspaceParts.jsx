@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronsDown, ChevronsUp, CloudOff, Flag, Minus, NotebookPen, Pause, X } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import { DragHandle, arrayMove, useDragSort } from '../../components/ui/DragSort';
-import { live as t } from '../../i18n/he';
+import { live as t, liveBoard as tb } from '../../i18n/he';
 import styles from './live.module.css';
 
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
@@ -84,7 +84,7 @@ export function ExampleTabs({ items, activeId, onSelect, teacherId = null, renam
   return (
     <div className={styles.tabs} role="tablist" ref={listRef} aria-label={t.name}>
       {items.map((it, i) => {
-        const name = it.title || t.exampleN(i + 1);
+        const name = it.title || (it.kind === 'board' ? tb.boardN(items.slice(0, i + 1).filter((x) => x.kind === 'board').length) : t.exampleN(i + 1));
         const on = it.id === activeId;
         return (
           <button key={it.id} type="button" role="tab" aria-selected={on} className={styles.tab} title={name}
@@ -122,7 +122,7 @@ export function ArrangeExamples({ items, onMove, onClose }) {
       <ol className={styles.arrangeList}>
         {items.map((it, i) => {
           const s = sort.item('', i);
-          const name = it.title || t.exampleN(i + 1);
+          const name = it.title || (it.kind === 'board' ? tb.boardN(items.slice(0, i + 1).filter((x) => x.kind === 'board').length) : t.exampleN(i + 1));
           return (
             <li key={it.id} ref={s.ref} data-sort={s['data-sort']} style={s.style} className={styles.arrangeRow}>
               <DragHandle sort={sort} index={i} count={items.length} label={name} />
