@@ -18,23 +18,38 @@ export const BG_ID = '_bg';
 // Ink on a light board. Clear, distinct hues (no red beside green), each also named for the tooltip.
 export const INKS = [
   { c: '#1f2937', name: 'שחור' },
+  { c: '#64748b', name: 'אפור' },
+  { c: '#1e3a8a', name: 'כחול כהה' },
   { c: '#2563eb', name: 'כחול' },
-  { c: '#7c3aed', name: 'סגול' },
+  { c: '#0ea5e9', name: 'תכלת' },
   { c: '#0e9aa7', name: 'טורקיז' },
-  { c: '#e8590c', name: 'כתום' },
+  { c: '#7c3aed', name: 'סגול' },
+  { c: '#c026d3', name: 'סגלגל' },
   { c: '#d6336c', name: 'ורוד' },
+  { c: '#e8590c', name: 'כתום' },
   { c: '#b08800', name: 'חרדל' },
-  { c: '#8d99ae', name: 'אפור' },
+  { c: '#8b5a2b', name: 'חום' },
 ];
+// a marker is see-through (half), so its colours are light
 export const MARKERS = [
   { c: '#fde047', name: 'צהוב' },
-  { c: '#93c5fd', name: 'תכלת' },
+  { c: '#fdba74', name: 'כתום' },
   { c: '#f9a8d4', name: 'ורוד' },
   { c: '#c4b5fd', name: 'סגול' },
+  { c: '#93c5fd', name: 'תכלת' },
+  { c: '#5eead4', name: 'טורקיז' },
+  { c: '#cbd5e1', name: 'אפור' },
 ];
+export const MARKER_ALPHA = 0.5;
 export const FILLS = [null, '#dbeafe', '#fef3c7', '#fce7f3', '#ede9fe', '#ccfbf1'];
-export const WIDTHS = [2, 4, 7, 12];
+// Widths and sizes are in SCREEN pixels: what the teacher picks is what is seen at the current zoom. A stroke is stored in
+// board units (width / zoom), so after zooming in the same pen writes finer on the board (Yoav, 31.12).
+export const WIDTHS = [1.5, 2.5, 4, 6, 9, 14];
+export const MARKER_WIDTHS = [10, 16, 24, 34, 48];
+export const ERASER_SIZES = [10, 20, 34, 54, 80];
 export const TEXT_SIZES = [18, 26, 38, 56];
+// screen size -> board units at zoom z (kept short: 2 decimals)
+export const toBoard = (n, z) => Math.max(0.01, Math.round((n / (z || 1)) * 100) / 100);
 
 export const newId = () => {
   const r = globalThis.crypto?.getRandomValues ? globalThis.crypto.getRandomValues(new Uint32Array(3)) : [Math.random() * 2 ** 32, Math.random() * 2 ** 32, Math.random() * 2 ** 32];
@@ -199,8 +214,8 @@ export function rescale(v, from, to) {
   switch (v.k) {
     case 's': return { ...v, p: (v.p ?? []).map((n, i) => (i % 2 ? Y(n) : X(n))) };
     case 'l': return { ...v, a: [X(v.a[0]), Y(v.a[1]), X(v.a[2]), Y(v.a[3])] };
-    case 'f': return { ...v, x: X(v.x), y: Y(v.y), s: Math.max(8, Math.round((v.s ?? 30) * k)) };
-    case 'm': return { ...v, b: [X(v.b[0]), Y(v.b[1]), Math.max(40, Math.round(v.b[2] * sx)), v.b[3] ? Math.round(v.b[3] * sy) : v.b[3]], s: Math.max(8, Math.round((v.s ?? 26) * k)) };
+    case 'f': return { ...v, x: X(v.x), y: Y(v.y), s: Math.max(0.5, Math.round((v.s ?? 30) * k * 100) / 100) };
+    case 'm': return { ...v, b: [X(v.b[0]), Y(v.b[1]), Math.max(4, Math.round(v.b[2] * sx * 10) / 10), v.b[3] ? Math.round(v.b[3] * sy) : v.b[3]], s: Math.max(0.5, Math.round((v.s ?? 26) * k * 100) / 100) };
     default: return v.b ? { ...v, b: [X(v.b[0]), Y(v.b[1]), Math.max(4, Math.round(v.b[2] * sx)), Math.max(4, Math.round(v.b[3] * sy))] } : v;
   }
 }
@@ -247,6 +262,62 @@ export function addPoint(points, x, y, min) {
   points.push(r1(x), r1(y));
   return true;
 }
+
+// ---------- the partial eraser ----------
+// What is left of a stroke (or a plain line, which then becomes a stroke) after a round eraser at (cx, cy) with radius r
+// passed over it: null = not touched; [] = all gone; otherwise the pieces, each a stroke like the original.
+// Segments that cross the eraser are split into short steps first, so a long fast line is cut exactly where it was touched.
+export function eraseStroke(v, cx, cy, r) {
+  let p;
+  if (v?.k === 's') p = v.p ?? [];
+  else if (v?.k === 'l' && !v.ar) p = v.a;
+  else return null;
+  const reach = r + (v.w ?? 4) / 2;
+  const b = bboxOf(v);
+  if (!b || cx < b.x - r || cx > b.x + b.w + r || cy < b.y - r || cy > b.y + b.h + r) return null;
+  const n = Math.floor(p.length / 2);
+  const inside = (x, y) => Math.hypot(x - cx, y - cy) <= reach;
+  if (n === 1) return inside(p[0], p[1]) ? [] : null;
+  // dense copy of the points, finer only near the eraser
+  const pts = [p[0], p[1]];
+  let touched = inside(p[0], p[1]);
+  const step = Math.max(reach / 3, 0.05);
+  for (let i = 1; i < n; i += 1) {
+    const x0 = p[2 * i - 2]; const y0 = p[2 * i - 1]; const x1 = p[2 * i]; const y1 = p[2 * i + 1];
+    if (distSeg(cx, cy, x0, y0, x1, y1) <= reach) {
+      touched = true;
+      const k = Math.min(400, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step));
+      for (let j = 1; j < k; j += 1) pts.push(r1(x0 + ((x1 - x0) * j) / k), r1(y0 + ((y1 - y0) * j) / k));
+    }
+    pts.push(x1, y1);
+  }
+  if (!touched) return null;
+  const pieces = [];
+  let cur = [];
+  for (let i = 0; i + 1 < pts.length; i += 2) {
+    if (inside(pts[i], pts[i + 1])) { if (cur.length >= 4) pieces.push(cur); cur = []; } else cur.push(pts[i], pts[i + 1]);
+  }
+  if (cur.length >= 4) pieces.push(cur);
+  const base = { k: 's', c: v.c, w: v.w, ...(v.h ? { h: 1 } : {}) };
+  return pieces.map((q) => ({ ...base, p: q }));
+}
+
+// the eraser's path between two pointer positions, as centres no further apart than half its radius
+export function eraserPath(a, b, r) {
+  if (!a) return [b];
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  const k = Math.max(1, Math.min(200, Math.ceil(d / Math.max(r / 2, 0.01))));
+  const out = [];
+  for (let j = 1; j <= k; j += 1) out.push({ x: a.x + ((b.x - a.x) * j) / k, y: a.y + ((b.y - a.y) * j) / k });
+  return out;
+}
+
+// Does a text start in a left-to-right language? (a new English text box starts at the click; Hebrew ends there)
+export const startsLtr = (s) => /^[^\u0590-\u05FF\u0600-\u06FFA-Za-z]*[A-Za-z]/.test(s ?? '');
+
+// A mouse wheel moves in whole notches (lines, or steps of about 100 pixels, straight up or down); a touchpad scrolls in
+// small, smooth amounts, often sideways too. The mouse wheel zooms; the touchpad moves the board.
+export const isMouseWheel = (e) => e.deltaMode === 1 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
 
 // ---------- the camera ----------
 // camera { x, y, z }: world point (x, y) is at the screen's top-left, z = zoom.

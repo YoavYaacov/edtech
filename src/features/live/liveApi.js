@@ -98,8 +98,50 @@ async function loadBitmap(file) {
 
 // Every question of the course except archived ones (for the question beside the board).
 export async function fetchCourseQuestions(courseId) {
-  return supabase.from('questions').select('id, title, programming_language, question_type, updated_at')
+  return supabase.from('questions').select('id, title, body_md, programming_language, question_type, updated_at')
     .eq('course_id', courseId).neq('status', 'archived').order('updated_at', { ascending: false }).limit(400);
+}
+
+// One question as the panel beside the board shows it (title, wording, parts, pictures; never a solution, hint or note),
+// for the teacher's preview before choosing it. The teacher reads only their own questions (RLS).
+export async function fetchQuestionPreview(questionId) {
+  const img = (im) => ({ path: im.path, w: im.width, h: im.height, alt: im.alt_text, position: im.position ?? 0 });
+  const byPos = (a, b) => (a.position ?? 0) - (b.position ?? 0);
+  const [{ data: q, error }, { data: parts }, { data: imgs }, { data: partImgs }] = await Promise.all([
+    supabase.from('questions').select('id, title, body_md').eq('id', questionId).maybeSingle(),
+    supabase.from('question_parts').select('id, label, body_md, position').eq('question_id', questionId),
+    supabase.from('question_images').select('path, width, height, alt_text, position').eq('question_id', questionId),
+    supabase.from('question_part_images').select('part_id, path, width, height, alt_text, position').eq('question_id', questionId),
+  ]);
+  if (error || !q) return { data: null, error: error ?? new Error('not_found') };
+  const images = (imgs ?? []).map(img).sort(byPos);
+  const ps = [...(parts ?? [])].sort(byPos).map((p) => ({
+    label: p.label ?? '', body: p.body_md ?? '', images: (partImgs ?? []).filter((x) => x.part_id === p.id).map(img).sort(byPos),
+  }));
+  return { data: { q: q.id, title: q.title ?? '', body: q.body_md ?? '', images, parts: ps, paths: [...images, ...ps.flatMap((p) => p.images)].map((x) => x.path) }, error: null };
+}
+
+// The assignments of a class (newest first), to pick a question from the practice the teacher is working on now
+export async function fetchClassAssignments(classId) {
+  const { data, error } = await supabase.from('assignment_classes').select('assignment:assignments(id, title, status, created_at)').eq('class_id', classId);
+  if (error) return { data: null, error };
+  const list = (data ?? []).map((r) => r.assignment).filter(Boolean).filter((a, i, all) => all.findIndex((x) => x.id === a.id) === i);
+  return { data: list.sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))), error: null };
+}
+
+// The questions of one assignment, in its order (a question with parts once)
+export async function fetchAssignmentQuestionList(assignmentId) {
+  const sel = (extra) => supabase.from('assignment_questions').select(`id, question_id, position, title, body_md${extra}, question:questions(title, body_md)`)
+    .eq('assignment_id', assignmentId).order('position', { ascending: true });
+  let r = await sel(', parent_id');
+  if (r.error && /parent_id/i.test(r.error.message ?? '')) r = await sel('');
+  if (r.error) return { data: null, error: r.error };
+  return {
+    data: (r.data ?? []).filter((x) => !x.parent_id && x.question_id).map((x) => ({
+      id: x.question_id, title: x.title ?? x.question?.title ?? '', body_md: x.body_md ?? x.question?.body_md ?? '',
+    })),
+    error: null,
+  };
 }
 
 // Starter code from the question bank: ONLY starter_code (never a solution, explanation or hint), from the variant in

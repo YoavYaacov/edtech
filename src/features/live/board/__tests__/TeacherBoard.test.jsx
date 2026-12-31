@@ -66,4 +66,94 @@ describe('TeacherBoard', () => {
     ptr(board, 'pointerUp', 50, 50);
     await waitFor(() => expect(pushed).toHaveLength(0));
   });
+
+  const mount = async (id) => {
+    pushed.length = 0;
+    const flushRef = { current: null };
+    render(<TeacherBoard item={{ id, kind: 'board', rev: 0 }} lessonId="L" classId="k1" ended={false} limiter={{ next: 0, spacing: 0 }} onSave={() => {}} flushRef={flushRef} />);
+    const board = await screen.findByRole('application');
+    return { board, flush: () => act(async () => { await flushRef.current(); }) };
+  };
+
+  it('the pen opens its own palette; the width is kept on the screen, so after zooming in it writes finer', async () => {
+    const { board, flush } = await mount('b4');
+    fireEvent.click(screen.getByRole('button', { name: 'טוש (P)' }));      // already the tool: opens its palette
+    fireEvent.click(screen.getByRole('button', { name: 'כחול' }));
+    fireEvent.click(screen.getByRole('button', { name: 'עובי 6' }));
+    fireEvent.click(screen.getByRole('button', { name: 'הגדלה' }));        // zoom 125%
+    ptr(board, 'pointerDown', 10, 10);
+    ptr(board, 'pointerMove', 40, 10);
+    ptr(board, 'pointerUp', 40, 10);
+    await flush();
+    const put = pushed.flat().find((o) => o.o === 'put' && o.v.k === 's');
+    expect(put.v.c).toBe('#2563eb');
+    expect(put.v.w).toBe(4.8);
+  });
+
+  it('the marker is half see-through, with its own colours and widths', async () => {
+    const { board, flush } = await mount('b5');
+    fireEvent.click(screen.getByRole('button', { name: 'מרקר (M)' }));
+    expect(screen.getByRole('button', { name: 'עובי 48' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'ורוד' }));
+    ptr(board, 'pointerDown', 10, 10);
+    ptr(board, 'pointerMove', 40, 10);
+    ptr(board, 'pointerUp', 40, 10);
+    await flush();
+    const put = pushed.flat().find((o) => o.o === 'put' && o.v.k === 's');
+    expect(put.v).toMatchObject({ h: 1, c: '#f9a8d4', w: 16 });
+  });
+
+  it('the partial eraser cuts a stroke in two; undo brings it back whole', async () => {
+    const { board, flush } = await mount('b6');
+    ptr(board, 'pointerDown', 0, 50);
+    ptr(board, 'pointerMove', 100, 50);
+    ptr(board, 'pointerUp', 100, 50);
+    await flush();
+    const stroke = pushed.flat().find((o) => o.o === 'put' && o.v.k === 's');
+    pushed.length = 0;
+    fireEvent.click(screen.getByRole('button', { name: 'מחק (E)' }));
+    ptr(board, 'pointerDown', 50, 50);
+    ptr(board, 'pointerUp', 50, 50);
+    await flush();
+    const ops = pushed.flat();
+    expect(ops.some((o) => o.o === 'del' && o.id === stroke.id)).toBe(true);
+    expect(ops.filter((o) => o.o === 'put' && o.v.k === 's')).toHaveLength(2);
+    pushed.length = 0;
+    fireEvent.click(screen.getByRole('button', { name: /ביטול \(Ctrl\+Z\)/ }));
+    await flush();
+    const back = pushed.flat();
+    expect(back.find((o) => o.o === 'put' && o.id === stroke.id)).toBeTruthy();
+    expect(back.filter((o) => o.o === 'del')).toHaveLength(2);
+  });
+
+  it('the whole-object eraser removes the stroke it touches', async () => {
+    const { board, flush } = await mount('b7');
+    ptr(board, 'pointerDown', 0, 50);
+    ptr(board, 'pointerMove', 100, 50);
+    ptr(board, 'pointerUp', 100, 50);
+    await flush();
+    const stroke = pushed.flat().find((o) => o.o === 'put' && o.v.k === 's');
+    pushed.length = 0;
+    fireEvent.click(screen.getByRole('button', { name: 'מחק (E)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'מחיקת אובייקט שלם' }));
+    ptr(board, 'pointerDown', 80, 52);
+    ptr(board, 'pointerUp', 80, 52);
+    await flush();
+    expect(pushed.flat()).toEqual([{ o: 'del', id: stroke.id }]);
+  });
+
+  it('text is typed straight on the board, in a box at the click, and stays when the box is left', async () => {
+    const { board, flush } = await mount('b8');
+    fireEvent.click(screen.getByRole('button', { name: 'טקסט (T)' }));
+    ptr(board, 'pointerDown', 300, 100);
+    ptr(board, 'pointerUp', 300, 100);
+    const box = await screen.findByRole('textbox', { name: 'טקסט (T)' });
+    fireEvent.change(box, { target: { value: 'נתונה הפונקציה $f(x)=x^2$' } });
+    fireEvent.keyDown(box, { key: 'Escape' });
+    await flush();
+    const put = pushed.flat().filter((o) => o.o === 'put' && o.v.k === 'm').at(-1);
+    expect(put.v.md).toBe('נתונה הפונקציה $f(x)=x^2$');
+    expect(put.v.b[0] + put.v.b[2]).toBe(300);            // Hebrew ends where the teacher clicked
+    expect(screen.queryByRole('textbox', { name: 'טקסט (T)' })).toBeNull();
+  });
 });

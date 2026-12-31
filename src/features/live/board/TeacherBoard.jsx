@@ -1,11 +1,12 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BringToFront, Circle, CopyPlus, Eraser, Grid3x3, Grip, Hand, Highlighter, ImagePlus, Minus, MousePointer2, MoveUpRight, PenLine,
-  Pencil, Redo2, Scan, Sigma, Square, SquareDashed, Trash2, Triangle, Type, Undo2, ZoomIn, ZoomOut, Axis3d, Check, X,
+  Pencil, Redo2, Scan, Shapes, Sigma, Square, SquareDashed, Trash2, Triangle, Type, Undo2, ZoomIn, ZoomOut, Axis3d, X,
 } from 'lucide-react';
 import IconButton from '../../../components/ui/IconButton';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
-import MarkdownField from '../../../components/markdown/MarkdownField';
+import katex from 'katex';
+import { hasEmptySlot, sanitizeLatex } from '../../../components/markdown/math/mathLatex';
 import { LoadingState } from '../../../components/ui/States';
 import { showToast } from '../../../components/ui/Toast';
 import { useTooltip } from '../../../components/ui/Tooltip';
@@ -13,14 +14,14 @@ import { fetchBoard, makeBoardImage, pushBoard, signBoardImages, uploadBoardImag
 import { boardIntervalFor, createSender } from '../liveSync';
 import BoardView from './BoardView';
 import {
-  BG_ID, FILLS, INKS, MARKERS, TEXT_SIZES, VIEW_ID, WIDTHS, addPoint, applyOps, bboxOf, boxFrom, chunkOps, clampZoom, drawable, fitRect,
-  fromList, imagePathOk, inBox, mergeOps, newId, pick, placeImage, rescale, sameView, snapLine, toWorld, topZ, translate, unionBox,
-  viewOf, visibleRect, zoomAt,
+  BG_ID, ERASER_SIZES, FILLS, INKS, MARKERS, MARKER_ALPHA, MARKER_WIDTHS, TEXT_SIZES, VIEW_ID, WIDTHS, addPoint, applyOps, bboxOf, boxFrom,
+  chunkOps, clampZoom, drawable, eraseStroke, eraserPath, fitRect, fromList, imagePathOk, inBox, mergeOps, newId, pick, placeImage, rescale,
+  isMouseWheel, sameView, snapLine, startsLtr, toBoard, toWorld, topZ, translate, unionBox, viewOf, visibleRect, zoomAt,
 } from './boardModel';
 import { liveBoard as t } from '../../../i18n/he';
 import styles from './board.module.css';
 
-const MathPanel = lazy(() => import('../../../components/markdown/math/MathPanel'));
+const BoardFormulaInput = lazy(() => import('./BoardFormulaInput'));
 
 const SHAPES = [
   { key: 'line', icon: Minus }, { key: 'arrow', icon: MoveUpRight }, { key: 'rect', icon: Square },
@@ -48,14 +49,21 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   const [shape, setShape] = useState('rect');
   const [ink, setInk] = useState(INKS[0].c);
   const [marker, setMarker] = useState(MARKERS[0].c);
-  const [width, setWidth] = useState(WIDTHS[1]);
+  const [width, setWidth] = useState(WIDTHS[2]);           // screen pixels (see toBoard)
+  const [markerWidth, setMarkerWidth] = useState(MARKER_WIDTHS[1]);
+  const [eraserSize, setEraserSize] = useState(ERASER_SIZES[1]);
+  const [eraserMode, setEraserMode] = useState('part');   // 'part' (only what it touches) | 'object' (the whole object)
   const [fill, setFill] = useState(null);
   const [textSize, setTextSize] = useState(TEXT_SIZES[1]);
-  const [pop, setPop] = useState(null);          // 'style' | 'shapes' | null
+  const [pop, setPop] = useState(null);          // 'pen' | 'marker' | 'eraser' | 'style' | 'shapes' | null
   const [sel, setSel] = useState(() => new Set());
   const [draft, setDraft] = useState(null);      // [{ id, v }] being drawn (shapes), not sent yet
   const [marquee, setMarquee] = useState(null);
-  const [editor, setEditor] = useState(null);    // { kind: 'text'|'formula', id, at, value }
+  const [editor, setEditorState] = useState(null); // { kind: 'text'|'formula', id, at, orig, c, s, w, value } typed on the board
+  const editorRef = useRef(null);
+  const setEditor = useCallback((e) => { const next = typeof e === 'function' ? e(editorRef.current) : e; editorRef.current = next; setEditorState(next); }, []);
+  const ringRef = useRef(null);
+  const lastErase = useRef(null);
   const [askClear, setAskClear] = useState(false);
   const [urls, setUrls] = useState(() => new Map());
   const [, bump] = useState(0);
@@ -69,7 +77,9 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   const [panning, setPanning] = useState(false);
   const fileRef = useRef(null);
   const localUrls = useRef(new Map());
-  const setTool = (k) => { setToolState(k); setPop(null); if (k !== 'select') setSel(new Set()); if (SHAPE_KEYS.has(k)) setShape(k); };
+  const setTool = (k) => { finishEditor(); setToolState(k); setPop(null); if (k !== 'select') setSel(new Set()); if (SHAPE_KEYS.has(k)) setShape(k); };
+  // pen, marker and eraser: the first click picks the tool and opens its own palette; another click closes it
+  const toolWithPop = (k) => { if (tool === k) { setPop((x) => (x === k ? null : k)); return; } setTool(k); setPop(k); };
 
   // ---------- loading ----------
   const load = useCallback(async () => {
@@ -148,7 +158,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     if (box) setCam(fitRect(box, size, 40) ?? camRef.current);
   };
 
-  // wheel: pan; Ctrl/⌘ + wheel (and a trackpad pinch): zoom at the pointer
+  // a mouse wheel zooms at the pointer; a touchpad's two-finger scroll moves the board and its pinch zooms (Ctrl+wheel)
   useEffect(() => {
     const el = vp.current;
     if (!el) return undefined;
@@ -156,7 +166,10 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
       e.preventDefault();
       const r = el.getBoundingClientRect();
       const c = camRef.current;
-      if (e.ctrlKey || e.metaKey) setCam(zoomAt(c, e.clientX - r.left, e.clientY - r.top, c.z * Math.exp(-e.deltaY * 0.0022)));
+      const sx = e.clientX - r.left; const sy = e.clientY - r.top;
+      if (e.ctrlKey || e.metaKey) setCam(zoomAt(c, sx, sy, c.z * Math.exp(-e.deltaY * 0.0022)));
+      else if (isMouseWheel(e) && !e.shiftKey) setCam(zoomAt(c, sx, sy, c.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      else if (e.shiftKey && !e.deltaX) setCam({ ...c, x: c.x + e.deltaY / c.z });
       else setCam({ ...c, x: c.x + e.deltaX / c.z, y: c.y + e.deltaY / c.z });
     };
     el.addEventListener('wheel', onWheel, { passive: false });
@@ -228,43 +241,88 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     commit([{ o: 'put', id: BG_ID, z: -2, v: { k: 'bg', v } }], { undo: [old ? { o: 'put', id: BG_ID, z: -2, v: old.v } : { o: 'put', id: BG_ID, z: -2, v: { k: 'bg', v: 'grid' } }], redo: [{ o: 'put', id: BG_ID, z: -2, v: { k: 'bg', v } }] });
   };
 
-  // ---------- text and formulas ----------
+  // ---------- text and formulas, typed straight onto the board ----------
+  // A click opens a dashed box at that spot; what is typed shows there at the board's size and colour, and the class sees
+  // it appear as it is typed. A click elsewhere, Escape (or Enter in a formula) finishes it.
   const openEditor = (kind, at, o = null) => {
-    setEditor({ kind, id: o?.id ?? null, at, value: o ? (kind === 'text' ? o.v.md ?? '' : o.v.tex ?? '') : '', orig: o });
+    finishEditor();
+    const z0 = camRef.current.z;
+    const v = o?.v;
+    const s0 = v?.s ?? (kind === 'formula' ? toBoard(textSize * 1.15, z0) : toBoard(textSize, z0));
+    const w0 = v?.b?.[2] ?? toBoard(Math.max(240, Math.min(640, size.w * 0.45)), z0);
+    setEditor({
+      kind, id: o?.id ?? newId(), orig: o, at, c: v?.c ?? ink, s: s0, w: w0,
+      y: kind === 'text' ? (v?.b?.[1] ?? Math.round((at.y - s0 * 0.7) * 10) / 10) : (v?.y ?? Math.round((at.y - s0 * 0.7) * 10) / 10),
+      value: o ? (kind === 'text' ? v.md ?? '' : v.tex ?? '') : '', sent: false,
+    });
   };
-  // a new text box ends where the teacher clicked (Hebrew is written from the right); its words hug that side
-  const textBox = (at) => {
-    const w = Math.round(Math.max(240, Math.min(640, (size.w * 0.45) / camRef.current.z)));
-    return [Math.round(at.x - w), Math.round(at.y - textSize * 0.7), w];
+  // where a text box starts: an existing box keeps its place; a new one ends at the click for Hebrew, starts there for English
+  const textX = (e, value) => (e.orig ? e.orig.v.b[0] : Math.round((startsLtr(value) ? e.at.x : e.at.x - e.w) * 10) / 10);
+  const formulaTex = (latex) => {
+    const out = sanitizeLatex(latex ?? '').trim();
+    if (!out) return '';
+    const tex = hasEmptySlot(latex) ? out.replace(/\\placeholder(?:\[[^\]]*\])?\{\s*\}/g, '\\square') : out;
+    try { katex.renderToString(tex, { throwOnError: true, strict: 'ignore' }); return tex; } catch { return null; }
   };
-  const saveEditor = (value) => {
-    const e = editor;
-    setEditor(null);
+  const editorObject = (e, value) => {
+    if (e.kind === 'text') {
+      if (!value.trim()) return null;
+      return { k: 'm', c: e.c, s: e.s, b: [textX(e, value), e.y, e.w], md: value };
+    }
+    const tex = formulaTex(value);
+    if (!tex) return null;
+    return { k: 'f', c: e.c, s: e.s, x: e.orig?.v.x ?? Math.round(e.at.x * 10) / 10, y: e.y, tex };
+  };
+  // the class sees the text while it is typed (a short pause between sends)
+  useEffect(() => {
+    const e = editorRef.current;
+    if (!e) return undefined;
+    const timer = setTimeout(() => {
+      const cur = editorRef.current;
+      if (!cur || cur.id !== e.id) return;
+      const v = editorObject(cur, cur.value);
+      if (v) { commit([{ o: 'put', id: cur.id, z: cur.orig?.z ?? nextZ(), v }]); editorRef.current = { ...cur, sent: true, z: cur.orig?.z ?? objsRef.current?.get(cur.id)?.z }; }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [editor?.value, editor?.c, editor?.s]); // eslint-disable-line react-hooks/exhaustive-deps
+  function finishEditor() {
+    const e = editorRef.current;
     if (!e) return;
-    const text = (value ?? '').trim();
-    if (!text) {
-      if (e.orig) commit([{ o: 'del', id: e.id }], { undo: [{ o: 'put', id: e.id, z: e.orig.z, v: e.orig.v }], redo: [{ o: 'del', id: e.id }] });
+    setEditor(null);
+    const v = editorObject(e, e.value);
+    const id = e.id;
+    const z = e.orig?.z ?? objsRef.current?.get(id)?.z ?? nextZ();
+    const before = e.orig ? [{ o: 'put', id, z: e.orig.z, v: e.orig.v }] : [{ o: 'del', id }];
+    if (!v) {
+      if (e.kind === 'formula' && e.value.trim() && formulaTex(e.value) === null) showToast(t.formulaBad, { kind: 'error' });
+      if (e.orig && e.kind === 'formula' && e.value.trim()) { commit(before); return; }           // a broken formula: keep the old one
+      if (e.orig) commit([{ o: 'del', id }], { undo: before, redo: [{ o: 'del', id }] });          // emptied: removed (undo brings it back)
+      else if (e.sent) commit([{ o: 'del', id }]);
       return;
     }
-    const base = e.orig?.v;
-    const v = e.kind === 'text'
-      ? { k: 'm', c: base?.c ?? ink, s: base?.s ?? textSize, b: base?.b ?? textBox(e.at), md: value }
-      : { k: 'f', c: base?.c ?? ink, s: base?.s ?? Math.round(textSize * 1.15), x: base?.x ?? Math.round(e.at.x), y: base?.y ?? Math.round(e.at.y), tex: text };
-    const id = e.id ?? newId();
-    const op = { o: 'put', id, z: e.orig?.z ?? nextZ(), v };
-    commit([op], { undo: [e.orig ? { o: 'put', id, z: e.orig.z, v: e.orig.v } : { o: 'del', id }], redo: [op] });
-  };
+    if (e.orig && JSON.stringify(e.orig.v) === JSON.stringify(v)) return;
+    const op = { o: 'put', id, z, v };
+    commit([op], { undo: before, redo: [op] });
+  }
 
-  // a new colour / size applies to what is selected too
+  // a new colour / size applies to what is selected too, and to the text or formula being typed
   const restyle = (patch) => {
+    const z0 = camRef.current.z;
+    if (editorRef.current) {
+      const e = editorRef.current;
+      if (patch.c) setEditor({ ...e, c: patch.c });
+      if (patch.s) setEditor({ ...editorRef.current, s: toBoard(e.kind === 'formula' ? patch.s * 1.15 : patch.s, z0) });
+      return;
+    }
     if (!selected.length) return;
     const ops = selected.map((o) => {
       let v = { ...o.v };
       if (patch.c && v.k !== 'i' && !(v.k === 's' && v.h)) v.c = patch.c;
       if (patch.mc && v.k === 's' && v.h) v.c = patch.mc;
-      if (patch.w && ['s', 'l', 'r', 'e', 't', 'x'].includes(v.k) && !v.h) v.w = patch.w;
+      if (patch.w && ['s', 'l', 'r', 'e', 't', 'x'].includes(v.k) && !v.h) v.w = toBoard(patch.w, z0);
+      if (patch.mw && v.k === 's' && v.h) v.w = toBoard(patch.mw, z0);
       if ('f' in patch && ['r', 'e', 't'].includes(v.k)) { v = { ...v, f: patch.f ?? undefined }; if (!patch.f) delete v.f; }
-      if (patch.s && (v.k === 'm' || v.k === 'f')) v.s = v.k === 'f' ? Math.round(patch.s * 1.15) : patch.s;
+      if (patch.s && (v.k === 'm' || v.k === 'f')) v.s = toBoard(v.k === 'f' ? patch.s * 1.15 : patch.s, z0);
       return { o: 'put', id: o.id, z: o.z, v };
     });
     commit(ops, { undo: selected.map((o) => ({ o: 'put', id: o.id, z: o.z, v: o.v })), redo: ops });
@@ -285,7 +343,9 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   }
 
   function onPointerDown(e) {
-    if (!objs || editor) return;
+    if (!objs) return;
+    const wasEditing = Boolean(editorRef.current);
+    if (wasEditing) finishEditor();
     if (e.pointerType === 'pen') penSeen.current = true;
     const p = local(e);
     pointers.current.set(e.pointerId, p);
@@ -302,15 +362,18 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
       const id = newId();
       const pts = [];
       addPoint(pts, w.x, w.y, 0);
-      const v = tool === 'pen' ? { k: 's', c: ink, w: width, p: [...pts] } : { k: 's', c: marker, w: width * 3 + 10, p: [...pts], h: 1 };
+      const z0 = camRef.current.z;
+      const v = tool === 'pen' ? { k: 's', c: ink, w: toBoard(width, z0), p: [...pts] } : { k: 's', c: marker, w: toBoard(markerWidth, z0), p: [...pts], h: 1 };
       commit([{ o: 'put', id, z: nextZ(), v }]);
       gesture.current = { mode: 'draw', id, pts };
     } else if (tool === 'eraser') {
-      gesture.current = { mode: 'erase', gone: new Map() };
+      gesture.current = { mode: 'erase', gone: new Map(), made: new Set() };
+      lastErase.current = null;
       eraseAt(w);
     } else if (SHAPE_KEYS.has(tool)) {
       gesture.current = { mode: 'shape', start: w, shift: e.shiftKey };
     } else if (tool === 'text' || tool === 'formula') {
+      if (wasEditing && e.pointerType !== 'mouse') return; // a tap elsewhere only finishes the box being typed
       const hit = pick(list, w.x, w.y, tol(), measure);
       if (hit && ((tool === 'text' && hit.v.k === 'm') || (tool === 'formula' && hit.v.k === 'f'))) openEditor(tool, w, hit);
       else openEditor(tool, w);
@@ -335,15 +398,44 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     }
   }
 
+  // The eraser keeps its size on the screen: zoomed in, it covers less of the board (Yoav, 31.12).
+  // 'object': whatever it touches goes whole. 'part': only the ink it passes over (pen, marker, plain lines).
   function eraseAt(w) {
     const g = gesture.current;
-    const hit = pick(drawable(objsRef.current), w.x, w.y, Math.max(tol(), 10 / camRef.current.z), measure);
-    if (!hit || g.gone.has(hit.id)) return;
-    g.gone.set(hit.id, hit);
-    commit([{ o: 'del', id: hit.id }]);
+    const r = eraserSize / 2 / camRef.current.z;
+    const centres = eraserPath(lastErase.current, w, r);
+    lastErase.current = w;
+    const ops = [];
+    let cur = objsRef.current;
+    for (const c of centres) {
+      if (eraserMode === 'object') {
+        const hit = pick(drawable(cur), c.x, c.y, r, measure);
+        if (!hit || g.gone.has(hit.id)) continue;
+        g.gone.set(hit.id, hit);
+        const op = { o: 'del', id: hit.id };
+        ops.push(op); cur = applyOps(cur, [op]);
+        continue;
+      }
+      for (const o of drawable(cur)) {
+        const rest = eraseStroke(o.v, c.x, c.y, r);
+        if (!rest) continue;
+        const step = [{ o: 'del', id: o.id }];
+        if (g.made.has(o.id)) g.made.delete(o.id); else g.gone.set(o.id, o);
+        for (const v of rest) { const id = newId(); g.made.add(id); step.push({ o: 'put', id, z: o.z, v }); }
+        ops.push(...step); cur = applyOps(cur, step);
+      }
+    }
+    if (ops.length) commit(ops);
   }
+  const moveRing = (p, show = true) => {
+    const el = ringRef.current;
+    if (!el) return;
+    el.style.display = show ? 'block' : 'none';
+    if (show) el.style.transform = `translate(${p.sx - eraserSize / 2}px, ${p.sy - eraserSize / 2}px)`;
+  };
 
   function onPointerMove(e) {
+    if (tool === 'eraser' && !ended && vp.current) moveRing(local(e));
     if (!pointers.current.has(e.pointerId)) return;
     const p = local(e);
     pointers.current.set(e.pointerId, p);
@@ -392,7 +484,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   }
 
   function shapeOf(a, b, square) {
-    const common = { c: ink, w: width };
+    const common = { c: ink, w: toBoard(width, camRef.current.z) };
     if (shape === 'line' || shape === 'arrow') {
       return { k: 'l', ...common, a: snapLine(Math.round(a.x), Math.round(a.y), b.x, b.y, square), ...(shape === 'arrow' ? { ar: 1 } : {}) };
     }
@@ -414,8 +506,16 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
       if (o) undoStack.current.push({ undo: [{ o: 'del', id: g.id }], redo: [{ o: 'put', id: g.id, z: o.z, v: o.v }] });
       redoStack.current = []; bump((n) => n + 1);
     } else if (g.mode === 'erase') {
+      lastErase.current = null;
       const gone = [...g.gone.values()];
-      if (gone.length) { undoStack.current.push({ undo: gone.map((o) => ({ o: 'put', id: o.id, z: o.z, v: o.v })), redo: gone.map((o) => ({ o: 'del', id: o.id })) }); redoStack.current = []; bump((n) => n + 1); }
+      const made = [...g.made].map((id) => objsRef.current.get(id)).filter(Boolean);
+      if (gone.length || made.length) {
+        undoStack.current.push({
+          undo: [...made.map((o) => ({ o: 'del', id: o.id })), ...gone.map((o) => ({ o: 'put', id: o.id, z: o.z, v: o.v }))],
+          redo: [...gone.map((o) => ({ o: 'del', id: o.id })), ...made.map((o) => ({ o: 'put', id: o.id, z: o.z, v: o.v }))],
+        });
+        redoStack.current = []; bump((n) => n + 1);
+      }
     } else if (g.mode === 'shape') {
       setDraft(null);
       let v = shapeOf(g.start, w, e.shiftKey);
@@ -494,31 +594,54 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   );
   const ShapeIcon = SHAPES.find((s) => s.key === shape)?.icon ?? Square;
   const BgIcon = BG_ICON[bg] ?? Grid3x3;
-  const shownInk = tool === 'marker' ? marker : ink;
   const textual = selected.length === 1 && (selected[0].v.k === 'm' || selected[0].v.k === 'f');
+  // the palette that the swatch button opens follows the tool
+  const swatchPop = ['pen', 'marker', 'eraser'].includes(tool) ? tool : 'style';
+  const swatchColor = tool === 'marker' ? marker : ink;
+  const ed = editor;
+  const edLeft = ed ? ((ed.kind === 'text' ? textX(ed, ed.value) : ed.orig?.v.x ?? ed.at.x) - cam.x) * z : 0;
+  const edTop = ed ? (ed.y - cam.y) * z : 0;
 
   return (
     <div className={styles.stage}>
       <BoardView objs={list} draft={draft} cam={cam} bg={bg} imageUrl={imageUrl} onMeasure={onMeasure} overlay={overlay}
         hidden={editor?.id ?? null} viewportRef={vp} data-tool={tool} data-panning={panning || undefined}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+        onPointerLeave={() => moveRing(null, false)}
+        onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onAuxClick={(e) => e.preventDefault()}
         onDoubleClick={onDoubleClick} onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); const f = [...(e.dataTransfer?.files ?? [])].find((x) => x.type.startsWith('image/')); if (f) addImage(f); }}
         aria-label={t.name} role="application">
+        {ed && (
+          <div className={styles.inlineEdit} data-kind={ed.kind} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
+            style={{ left: edLeft, top: edTop, width: ed.kind === 'text' ? ed.w * z : undefined }}>
+            {ed.kind === 'text'
+              ? <BoardTextInput value={ed.value} fontSize={ed.s * z} color={ed.c} onChange={(value) => setEditor({ ...editorRef.current, value })} onDone={finishEditor} />
+              : (
+                <Suspense fallback={<span className={styles.mfWait}>…</span>}>
+                  <BoardFormulaInput initialLatex={ed.value} fontSize={ed.s * z} color={ed.c}
+                    onChange={(value) => setEditor({ ...editorRef.current, value })} onDone={finishEditor} />
+                </Suspense>
+              )}
+          </div>
+        )}
+        {tool === 'eraser' && !ended && <div ref={ringRef} className={styles.eraserRing} style={{ width: eraserSize, height: eraserSize }} aria-hidden="true" />}
         {!ended && (
           <div className={styles.toolbar} role="toolbar" aria-label={t.name} onPointerDown={(e) => e.stopPropagation()}>
             <Tool icon={MousePointer2} label={t.tools.select} on={tool === 'select'} onClick={() => setTool('select')} />
             <Tool icon={Hand} label={t.tools.hand} on={tool === 'hand'} onClick={() => setTool('hand')} />
             <span className={styles.sep} />
-            <Tool icon={PenLine} label={t.tools.pen} on={tool === 'pen'} onClick={() => setTool('pen')} />
-            <Tool icon={Highlighter} label={t.tools.marker} on={tool === 'marker'} onClick={() => setTool('marker')} />
-            <Tool icon={Eraser} label={t.tools.eraser} on={tool === 'eraser'} onClick={() => setTool('eraser')} />
+            <Tool icon={PenLine} label={t.tools.pen} on={tool === 'pen'} dot={ink} onClick={() => toolWithPop('pen')} />
+            <Tool icon={Highlighter} label={t.tools.marker} on={tool === 'marker'} dot={marker} dotAlpha={MARKER_ALPHA * 1.6} onClick={() => toolWithPop('marker')} />
+            <Tool icon={Eraser} label={t.tools.eraser} on={tool === 'eraser'} onClick={() => toolWithPop('eraser')} />
             <Tool icon={ShapeIcon} label={t.tools.shapes} on={SHAPE_KEYS.has(tool)} onClick={() => { if (!SHAPE_KEYS.has(tool)) setTool(shape); setPop((x) => (x === 'shapes' ? null : 'shapes')); }} />
             <Tool icon={Type} label={t.tools.text} on={tool === 'text'} onClick={() => setTool('text')} />
             <Tool icon={Sigma} label={t.tools.formula} on={tool === 'formula'} onClick={() => setTool('formula')} />
             <Tool icon={ImagePlus} label={t.tools.image} onClick={() => fileRef.current?.click()} />
             <span className={styles.sep} />
-            <Swatch color={shownInk} label={t.color} on={pop === 'style'} onClick={() => setPop((x) => (x === 'style' ? null : 'style'))} />
+            {swatchPop === 'eraser'
+              ? <Tool icon={eraserMode === 'part' ? Eraser : Shapes} label={t.eraserMode} on={pop === 'eraser'} onClick={() => setPop((x) => (x === 'eraser' ? null : 'eraser'))} />
+              : <Swatch color={swatchColor} label={t.color} on={pop === swatchPop} onClick={() => setPop((x) => (x === swatchPop ? null : swatchPop))} />}
             <span className={styles.sep} />
             <Tool icon={Undo2} label={t.undo} disabled={!undoStack.current.length} onClick={undo} />
             <Tool icon={Redo2} label={t.redo} disabled={!redoStack.current.length} onClick={redo} />
@@ -532,22 +655,43 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
             {SHAPES.map((s) => <Tool key={s.key} icon={s.icon} label={t.tools[s.key]} on={tool === s.key} onClick={() => setTool(s.key)} />)}
           </div>
         )}
-        {pop === 'style' && (
-          <div className={styles.pop} onPointerDown={(e) => e.stopPropagation()}>
+        {pop === 'pen' && (
+          <div className={styles.pop} aria-label={t.tools.pen} onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.preventDefault()}>
             <span className={styles.popLabel}>{t.colors}</span>
-            {(tool === 'marker' ? MARKERS : INKS).map((x) => (
-              <Swatch key={x.c} color={x.c} label={x.name} on={(tool === 'marker' ? marker : ink) === x.c}
-                onClick={() => { if (tool === 'marker') { setMarker(x.c); restyle({ mc: x.c }); } else { setInk(x.c); restyle({ c: x.c }); } }} />
-            ))}
+            {INKS.map((x) => <Swatch key={x.c} color={x.c} label={x.name} on={ink === x.c} onClick={() => { setInk(x.c); restyle({ c: x.c }); }} />)}
             <span className={styles.popLabel}>{t.widths}</span>
-            {WIDTHS.map((n) => (
-              <button key={n} type="button" className={styles.tool} aria-pressed={width === n} aria-label={t.width(n)} title={t.width(n)}
-                onClick={() => { setWidth(n); restyle({ w: n }); }}>
-                <span className={styles.widthDot} style={{ width: n + 3, height: n + 3, color: shownInk }} />
+            {WIDTHS.map((n) => <WidthButton key={n} n={n} on={width === n} color={ink} onClick={() => { setWidth(n); restyle({ w: n }); }} />)}
+          </div>
+        )}
+        {pop === 'marker' && (
+          <div className={styles.pop} aria-label={t.tools.marker} onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.preventDefault()}>
+            <span className={styles.popLabel}>{t.colors}</span>
+            {MARKERS.map((x) => <Swatch key={x.c} color={x.c} label={x.name} on={marker === x.c} onClick={() => { setMarker(x.c); restyle({ mc: x.c }); }} />)}
+            <span className={styles.popLabel}>{t.widths}</span>
+            {MARKER_WIDTHS.map((n) => <WidthButton key={n} n={n} on={markerWidth === n} color={marker} alpha={MARKER_ALPHA} onClick={() => { setMarkerWidth(n); restyle({ mw: n }); }} />)}
+          </div>
+        )}
+        {pop === 'eraser' && (
+          <div className={styles.pop} aria-label={t.tools.eraser} onPointerDown={(e) => e.stopPropagation()}>
+            <span className={styles.popLabel}>{t.eraserMode}</span>
+            <Tool icon={Eraser} label={t.erasePart} on={eraserMode === 'part'} onClick={() => setEraserMode('part')} />
+            <Tool icon={Shapes} label={t.eraseObject} on={eraserMode === 'object'} onClick={() => setEraserMode('object')} />
+            <span className={styles.popLabel}>{t.eraserSizes}</span>
+            {ERASER_SIZES.map((n, i) => (
+              <button key={n} type="button" className={styles.tool} aria-pressed={eraserSize === n} aria-label={t.eraserSize(i + 1)} title={t.eraserSize(i + 1)} onClick={() => setEraserSize(n)}>
+                <span className={styles.eraserDot} style={{ width: Math.min(32, 6 + n * 0.36), height: Math.min(32, 6 + n * 0.36) }} />
               </button>
             ))}
+          </div>
+        )}
+        {pop === 'style' && (
+          <div className={styles.pop} onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.preventDefault()}>
+            <span className={styles.popLabel}>{t.colors}</span>
+            {INKS.map((x) => <Swatch key={x.c} color={x.c} label={x.name} on={(ed?.c ?? ink) === x.c} onClick={() => { setInk(x.c); restyle({ c: x.c }); }} />)}
             {(SHAPE_KEYS.has(tool) || tool === 'select') && (
               <>
+                <span className={styles.popLabel}>{t.widths}</span>
+                {WIDTHS.map((n) => <WidthButton key={n} n={n} on={width === n} color={ink} onClick={() => { setWidth(n); restyle({ w: n }); }} />)}
                 <span className={styles.popLabel}>{t.fill}</span>
                 {FILLS.map((f) => <Swatch key={f ?? 'none'} color={f ?? '#ffffff'} empty={!f} label={f ? t.fill : t.noFill} on={fill === f} onClick={() => { setFill(f); restyle({ f }); }} />)}
               </>
@@ -564,7 +708,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
             )}
           </div>
         )}
-        {selBox && tool === 'select' && !ended && !gesture.current && (
+        {selBox && tool === 'select' && !ended && !gesture.current && !ed && (
           <div className={styles.selBar} style={{ left: (selBox.x + selBox.w / 2 - cam.x) * z, top: Math.max(56, (selBox.y - cam.y) * z - 10) }}
             onPointerDown={(e) => e.stopPropagation()}>
             {textual && <IconButton icon={Pencil} label={t.edit} onClick={() => openEditor(selected[0].v.k === 'm' ? 'text' : 'formula', { x: 0, y: 0 }, selected[0])} />}
@@ -579,28 +723,18 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
           <IconButton icon={ZoomIn} label={t.zoomIn} onClick={() => zoomBy(1.25)} />
           <IconButton icon={Scan} label={t.fitAll} disabled={!list.length} onClick={fitAll} />
         </div>
-        {editor && (
-          <div className={styles.editor} onPointerDown={(e) => e.stopPropagation()}>
-            {editor.kind === 'text'
-              ? <TextEditor initial={editor.value} onSave={saveEditor} onCancel={() => setEditor(null)} />
-              : (
-                <Suspense fallback={<LoadingState />}>
-                  <MathPanel initialLatex={editor.value} isEdit={Boolean(editor.id)} insertLabel={t.toBoard} noKind onApply={(latex) => saveEditor(latex)} onCancel={() => setEditor(null)} />
-                </Suspense>
-              )}
-          </div>
-        )}
       </BoardView>
       <ConfirmDialog open={askClear} danger title={t.clearTitle} body={t.clearBody} confirmLabel={t.clear} onCancel={() => setAskClear(false)} onConfirm={clearAll} />
     </div>
   );
 }
 
-function Tool({ icon: Icon, label, on = false, ...rest }) {
+function Tool({ icon: Icon, label, on = false, dot = null, dotAlpha = 1, ...rest }) {
   const tip = useTooltip(label, { disabled: rest.disabled, rest });
   return (
     <button type="button" className={styles.tool} aria-label={label} aria-pressed={on} {...rest} {...tip.triggerProps}>
       <Icon size={20} aria-hidden="true" />
+      {dot && <span className={styles.toolDot} style={{ background: dot, opacity: Math.min(1, dotAlpha) }} aria-hidden="true" />}
       {tip.node}
     </button>
   );
@@ -616,16 +750,31 @@ function Swatch({ color, label, on, empty = false, ...rest }) {
   );
 }
 
-function TextEditor({ initial, onSave, onCancel }) {
-  const [value, setValue] = useState(initial ?? '');
+// a width shown at its real size on the screen (large marker widths are drawn smaller, to fit the button)
+function WidthButton({ n, on, color, alpha = 1, onClick }) {
+  const d = Math.min(30, Math.max(3, n));
   return (
-    <>
-      <MarkdownField label={t.tools.text} value={value} onChange={(e) => setValue(e.target.value)} rows={3} autoGrow maxRows={10}
-        placeholder={t.textPh} autoFocus variant="compact" />
-      <div className={styles.editorActions}>
-        <IconButton icon={Check} variant="primary" label={t.save} onClick={() => onSave(value)} />
-        <IconButton icon={X} label={t.cancel} onClick={onCancel} />
-      </div>
-    </>
+    <button type="button" className={styles.tool} aria-pressed={on} aria-label={t.width(n)} title={t.width(n)} onClick={onClick}>
+      <span className={styles.widthDot} style={{ width: d, height: d, color, opacity: alpha }} />
+    </button>
+  );
+}
+
+// Text typed straight onto the board: the words show at the board's size and colour as they are typed.
+// Escape or Ctrl+Enter finishes (so does a click elsewhere on the board).
+function BoardTextInput({ value, fontSize, color, onChange, onDone }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus(); }, []);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = '0px';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value, fontSize]);
+  return (
+    <textarea ref={ref} className={styles.textInput} value={value} dir="auto" rows={1} placeholder={t.textHere} aria-label={t.tools.text}
+      style={{ fontSize, color, textAlign: startsLtr(value) ? 'left' : 'right' }}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); onDone(); } }} />
   );
 }

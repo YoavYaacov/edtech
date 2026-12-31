@@ -4,7 +4,7 @@ import { ImageIcon } from 'lucide-react';
 import Markdown from '../../../components/markdown/Markdown';
 import 'katex/dist/katex.min.css';
 import '../../../components/markdown/mathUpright.css';
-import { strokePath, triangle } from './boardModel';
+import { MARKER_ALPHA, strokePath, triangle } from './boardModel';
 import styles from './board.module.css';
 
 // Draws the board: an infinite plane seen through a camera { x, y, z }. Every object is its own element, in drawing
@@ -71,7 +71,7 @@ function Stroke({ v, reveal }) {
   return (
     <svg className={styles.svg} width="1" height="1" aria-hidden="true" data-marker={v.h ? '' : undefined}>
       <path d={strokePath(p)} stroke={v.c} strokeWidth={v.w ?? 4} fill="none" strokeLinecap="round" strokeLinejoin="round"
-        strokeOpacity={v.h ? 0.45 : 1} />
+        strokeOpacity={v.h ? MARKER_ALPHA : 1} />
     </svg>
   );
 }

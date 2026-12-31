@@ -15,7 +15,7 @@ import styles from './MathPanel.module.css';
 // MathLive is loaded lazily the first time the panel opens, so pages that never open a formula do not pay for it.
 
 let mathLivePromise = null;
-function loadMathLive() {
+export function loadMathLive() {
   if (!mathLivePromise) {
     mathLivePromise = import('mathlive').then((m) => {
       // fonts: KaTeX's own font-faces are already on the page (katex.min.css via <Markdown>), MathLive reuses the same family names
@@ -29,7 +29,7 @@ function loadMathLive() {
 }
 
 // Palette buttons. `cmd:` = a MathLive command, otherwise an insert template (#? = empty slot, #0 = selection).
-const PALETTE = [
+export const PALETTE = [
   { label: '▫/▫', title: 'שבר', frac: true }, { label: 'x²', title: 'חזקה', cmd: 'moveToSuperscript' }, { label: 'x₁', title: 'אינדקס', cmd: 'moveToSubscript' },
   { label: '√', title: 'שורש', tpl: '\\sqrt{#0}' }, { label: 'ⁿ√', title: 'שורש מסדר n', tpl: '\\sqrt[#?]{#0}' }, { label: '( )', title: 'סוגריים', tpl: '(#0)' },
   { label: '(ⁿₖ)', title: 'מקדם בינומי (\\bin)', tpl: '\\binom{#?}{#?}' }, null,
@@ -41,7 +41,7 @@ const PALETTE = [
 ];
 
 // a phone has no arrow keys: these leave an index / fraction / root and move the caret
-const ARROWS = [{ label: '◀', title: 'שמאלה', cmd: 'moveToPreviousChar' }, { label: '▶', title: 'ימינה', cmd: 'moveToNextChar' }, null];
+export const ARROWS = [{ label: '◀', title: 'שמאלה', cmd: 'moveToPreviousChar' }, { label: '▶', title: 'ימינה', cmd: 'moveToNextChar' }, null];
 
 const renderKatex = (latex, displayMode = false) => katex.renderToString(latex, { throwOnError: true, strict: 'ignore', displayMode });
 

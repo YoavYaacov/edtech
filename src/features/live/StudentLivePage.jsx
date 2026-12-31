@@ -135,6 +135,7 @@ function Viewer({ live }) {
         </div>
       )}
       <div className={sideStyles.split}>
+      {side && sideOpen && <QuestionSide side={side} onClose={() => setSideOpen(false)} />}
       <div className={sideStyles.main}>
       {isBoard ? (
         <StudentBoard item={item} board={live.state.boards?.[item.id]} loadBoard={live.loadBoard} classId={lesson.class_id} ended={status === 'ended'} />
@@ -159,7 +160,6 @@ function Viewer({ live }) {
       </div>
       )}
       </div>
-      {side && sideOpen && <QuestionSide side={side} onClose={() => setSideOpen(false)} />}
       </div>
     </div>
   );

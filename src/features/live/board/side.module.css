@@ -1,14 +1,15 @@
-/* The question beside the board / the code (M29). Wide screens: a column at the side of the work area.
+/* The question beside the board / the code (M30). Wide screens: a fixed column at the right of the work area (Yoav, 31.12):
+   it never moves with the board.
    Narrow screens: a sheet over the work area that the student or teacher opens and closes. */
 .split { flex: 1; min-height: 0; display: flex; gap: 0; position: relative; }
 .main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .side {
   flex: none; width: clamp(280px, 32%, 460px); min-height: 0; display: flex; flex-direction: column;
-  margin: 6px var(--space-2) var(--space-2) 0; margin-inline-start: 0; margin-inline-end: var(--space-2);
+  margin: 6px 0 var(--space-2); margin-inline-start: var(--space-2);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md, 12px);
   animation: sideIn 240ms cubic-bezier(.2, .8, .2, 1);
 }
-@keyframes sideIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@keyframes sideIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 :global(:root[data-motion='reduce']) .side { animation: none; }
 .head { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 4px; padding-inline-start: 14px; border-bottom: 1px solid var(--border); }
 .title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-md); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowUpDown, Cloud, CloudOff, Copy, CopyPlus, Expand, FileCode2, FilePlus2, Highlighter, ListRestart, Pause, Pencil,
   Play, Plus, Presentation, Radio, RotateCcw, Shrink, Square, Trash2, X, ZoomIn, ZoomOut, Eraser, Flag, BookMarked, ArrowRight,
-  PenLine, BookOpen, EyeOff,
+  PenLine, BookOpen, EyeOff, Replace,
 } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -17,6 +17,7 @@ import {
   setLiveActive, setLiveBase, setLiveSide, setLiveStatus, setLiveTitle, updateLiveItem,
 } from './liveApi';
 import TeacherBoard from './board/TeacherBoard';
+import QuestionPicker from './board/QuestionPicker';
 import QuestionSide from './board/QuestionSide';
 import sideStyles from './board/side.module.css';
 import { TEMPLATES, compileErrorLines, createSender, diffOne, runSnapshot, snapshotLines, spacingFor } from './liveSync';
@@ -420,6 +421,14 @@ function Workspace({ live }) {
       </div>
 
       <div className={sideStyles.split}>
+      {side && sideOpen && (
+        <QuestionSide side={side} onClose={() => setSideOpen(false)} actions={!ended && (
+          <>
+            <IconButton icon={Replace} label={tb.sideChange} onClick={() => setPickSide(true)} />
+            <IconButton icon={EyeOff} label={tb.sideHide} onClick={() => showSide(null)} />
+          </>
+        )} />
+      )}
       <div className={sideStyles.main}>
       {isBoard ? (
         <>
@@ -456,7 +465,6 @@ function Workspace({ live }) {
       </div>
       )}
       </div>
-      {side && sideOpen && <QuestionSide side={side} onClose={() => setSideOpen(false)} />}
       </div>
 
       <ConfirmDialog open={askDeleteLesson} danger title={status === 'draft' ? t.deleteDraftTitle : t.deleteLessonTitle}
@@ -466,9 +474,8 @@ function Workspace({ live }) {
         onCancel={() => setAskEnd(false)} onConfirm={() => { setAskEnd(false); changeStatus('ended'); }} />
       <ConfirmDialog open={askDelete} danger title={t.deleteExampleTitle(exampleName(active))}
         body={t.deleteExampleBody} confirmLabel={t.deleteExample} onCancel={() => setAskDelete(false)} onConfirm={removeExample} />
-      <ConfirmDialog open={pickSide} title={tb.sideShow} body={tb.sideNote} confirmLabel={null} onCancel={() => setPickSide(false)}>
-        {pickSide && shown.course_id && <QuestionPick courseId={shown.course_id} all value={side?.q} onPick={showSide} />}
-      </ConfirmDialog>
+      <QuestionPicker open={pickSide} classId={lesson.class_id} courseId={shown.course_id} current={side?.q ?? null} isBoard={isBoard}
+        onPick={(id) => showSide({ id })} onClose={() => setPickSide(false)} />
       <ConfirmDialog open={pickQuestion} title={t.from.question} confirmLabel={null} onCancel={() => setPickQuestion(false)}>
         {pickQuestion && shown.course_id && <QuestionPick courseId={shown.course_id} onPick={pickFromQuestion} />}
       </ConfirmDialog>

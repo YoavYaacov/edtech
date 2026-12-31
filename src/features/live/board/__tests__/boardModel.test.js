@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addPoint, applyOps, bboxOf, boxFrom, chunkOps, drawable, fitRect, fromList, hits, imagePathOk, inBox, mergeOps, pick, placeImage,
+  addPoint, applyOps, bboxOf, eraseStroke, eraserPath, isMouseWheel, startsLtr, toBoard, boxFrom, chunkOps, drawable, fitRect, fromList, hits, imagePathOk, inBox, mergeOps, pick, placeImage,
   rescale, sameView, snapLine, strokePath, toWorld, translate, viewOf, zoomAt,
 } from '../boardModel';
 import { applyMessage, createSender, mergeFetched } from '../../liveSync';
@@ -199,5 +199,61 @@ describe('boardIntervalFor (monthly message quota)', async () => {
     expect(boardIntervalFor(3)).toBe(150);
     expect(boardIntervalFor(39)).toBe(1000);
     expect(boardIntervalFor(200)).toBe(1200);
+  });
+});
+
+describe('screen-sized tools (Yoav, 31.12)', () => {
+  it('a width picked on the screen is stored in board units, finer when zoomed in', () => {
+    expect(toBoard(4, 1)).toBe(4);
+    expect(toBoard(4, 2)).toBe(2);
+    expect(toBoard(6, 8)).toBe(0.75);
+    expect(toBoard(1.5, 0.5)).toBe(3);
+  });
+});
+
+describe('the partial eraser', () => {
+  const line = { k: 's', c: '#000', w: 2, p: [0, 0, 100, 0] };
+  it('cuts a stroke where it was touched, even between two far points', () => {
+    const rest = eraseStroke(line, 50, 0, 5);
+    expect(rest).toHaveLength(2);
+    expect(rest[0].p[0]).toBe(0);
+    expect(Math.max(...rest[0].p.filter((_, i) => i % 2 === 0))).toBeLessThan(50 - 5);
+    expect(Math.min(...rest[1].p.filter((_, i) => i % 2 === 0))).toBeGreaterThan(50 + 5);
+    expect(rest[1].p.slice(-2)).toEqual([100, 0]);
+    expect(rest.every((v) => v.k === 's' && v.c === '#000' && v.w === 2)).toBe(true);
+  });
+  it('leaves what it did not touch, and removes a stroke covered whole', () => {
+    expect(eraseStroke(line, 50, 30, 5)).toBeNull();
+    expect(eraseStroke({ ...line, p: [0, 0, 4, 0] }, 2, 0, 10)).toEqual([]);
+  });
+  it('keeps a marker a marker, turns a plain line into a stroke, and never cuts shapes, text or arrows', () => {
+    expect(eraseStroke({ ...line, h: 1 }, 50, 0, 5)[0].h).toBe(1);
+    const fromLine = eraseStroke({ k: 'l', c: '#111', w: 3, a: [0, 0, 100, 0] }, 0, 0, 5);
+    expect(fromLine).toHaveLength(1);
+    expect(fromLine[0]).toMatchObject({ k: 's', c: '#111', w: 3 });
+    expect(eraseStroke({ k: 'l', c: '#111', w: 3, a: [0, 0, 100, 0], ar: 1 }, 50, 0, 5)).toBeNull();
+    expect(eraseStroke({ k: 'r', c: '#111', w: 3, b: [0, 0, 100, 100] }, 0, 50, 5)).toBeNull();
+    expect(eraseStroke({ k: 'm', s: 20, b: [0, 0, 100], md: 'x' }, 10, 10, 5)).toBeNull();
+  });
+  it('follows the pointer path in short steps', () => {
+    expect(eraserPath(null, { x: 1, y: 1 }, 4)).toEqual([{ x: 1, y: 1 }]);
+    const path = eraserPath({ x: 0, y: 0 }, { x: 20, y: 0 }, 4);
+    expect(path.at(-1)).toEqual({ x: 20, y: 0 });
+    expect(path.length).toBe(10);
+  });
+});
+
+describe('text direction and the mouse wheel', () => {
+  it('knows English from Hebrew by the first letter', () => {
+    expect(startsLtr('f(x) = 2')).toBe(true);
+    expect(startsLtr('12 apples')).toBe(true);
+    expect(startsLtr('נתונה הפונקציה f')).toBe(false);
+    expect(startsLtr('')).toBe(false);
+  });
+  it('tells a mouse wheel notch from a touchpad scroll', () => {
+    expect(isMouseWheel({ deltaMode: 0, deltaX: 0, deltaY: 100 })).toBe(true);
+    expect(isMouseWheel({ deltaMode: 1, deltaX: 0, deltaY: 3 })).toBe(true);
+    expect(isMouseWheel({ deltaMode: 0, deltaX: 0, deltaY: 4.5 })).toBe(false);
+    expect(isMouseWheel({ deltaMode: 0, deltaX: 12, deltaY: 100 })).toBe(false);
   });
 });
