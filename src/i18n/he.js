@@ -2766,6 +2766,7 @@ export const liveBoard = {
   edit: 'עריכה',
   save: 'שמירה',
   cancel: 'ביטול',
+  toBoard: 'הוספה ללוח',
   textPh: 'טקסט. Σ או Ctrl+M לנוסחה',
   uploading: 'מעלה את התמונה…',
   imageError: 'לא הצלחתי להעלות את התמונה.',

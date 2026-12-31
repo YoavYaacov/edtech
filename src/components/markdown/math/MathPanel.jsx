@@ -45,7 +45,8 @@ const ARROWS = [{ label: '◀', title: 'שמאלה', cmd: 'moveToPreviousChar' }
 
 const renderKatex = (latex, displayMode = false) => katex.renderToString(latex, { throwOnError: true, strict: 'ignore', displayMode });
 
-export default function MathPanel({ initialLatex = '', initialDisplay = false, isEdit = false, onApply, onCancel }) {
+// insertLabel / noKind (optional): another surface (the live board) names its own button and has no inline/display choice.
+export default function MathPanel({ initialLatex = '', initialDisplay = false, isEdit = false, onApply, onCancel, insertLabel = null, noKind = false }) {
   const mfRef = useRef(null);
   const popRef = useRef(null);
   const layerRef = useRef(null);
@@ -138,10 +139,10 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     <div className={styles.panel} role="group" aria-label={isEdit ? t.titleEdit : t.title}>
       <div className={styles.head}>
         <strong>{isEdit ? t.titleEdit : t.title}</strong>
-        <div className={styles.kind} role="radiogroup" aria-label={t.title}>
+        {!noKind && <div className={styles.kind} role="radiogroup" aria-label={t.title}>
           <label><input type="radio" name="mathkind" checked={!display} onChange={() => { setDisplay(false); setTimeout(() => (phone ? phoneRef.current : mfRef.current)?.focus(), 0); }} />{t.inline}</label>
           <label><input type="radio" name="mathkind" checked={display} onChange={() => { setDisplay(true); setTimeout(() => (phone ? phoneRef.current : mfRef.current)?.focus(), 0); }} />{t.display}</label>
-        </div>
+        </div>}
       </div>
 
       {status === 'loading' && <p className={styles.muted}>{t.loading}</p>}
@@ -186,7 +187,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
       )}
 
       <div className={styles.actions}>
-        <button type="button" className={styles.primary} disabled={!canApply} onClick={confirm}>{isEdit ? t.update : t.insert}</button>
+        <button type="button" className={styles.primary} disabled={!canApply} onClick={confirm}>{isEdit ? t.update : insertLabel ?? t.insert}</button>
         <button type="button" className={styles.secondary} onClick={() => cancel.current()}>{t.cancel}</button>
       </div>
     </div>

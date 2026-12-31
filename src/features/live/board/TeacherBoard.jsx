@@ -585,7 +585,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
               ? <TextEditor initial={editor.value} onSave={saveEditor} onCancel={() => setEditor(null)} />
               : (
                 <Suspense fallback={<LoadingState />}>
-                  <MathPanel initialLatex={editor.value} isEdit={Boolean(editor.id)} onApply={(latex) => saveEditor(latex)} onCancel={() => setEditor(null)} />
+                  <MathPanel initialLatex={editor.value} isEdit={Boolean(editor.id)} insertLabel={t.toBoard} noKind onApply={(latex) => saveEditor(latex)} onCancel={() => setEditor(null)} />
                 </Suspense>
               )}
           </div>
