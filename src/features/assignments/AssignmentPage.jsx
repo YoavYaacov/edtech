@@ -424,7 +424,8 @@ function QuestionsPanel({ assignment, items, onChanged }) {
   );
 }
 
-// "Remove from the assignment": a minus-in-a-circle icon (not a bare X, and not lines that look like the drag handle, which read as closing the label beside it), with the
+// "Remove from the assignment": a minus in a circle (a bare X read as closing the label beside it; lines would look like
+// the drag handle), with the
 // tooltip saying exactly what it does. Quiet until hovered; the hover is a clear pastel, not red alone (Yoav 29.12).
 function RemoveQuestionButton({ title, disabled, onClick }) {
   const tip = useTooltip(t.remove, { disabled, rest: { onClick } });
