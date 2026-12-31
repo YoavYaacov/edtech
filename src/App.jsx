@@ -12,7 +12,7 @@ import SetPasswordPage from './features/auth/SetPasswordPage';
 import TeacherLayout from './layouts/TeacherLayout';
 import StudentLayout from './layouts/StudentLayout';
 import TeacherHomePage from './features/dashboard/TeacherHomePage';
-import StudentHomePage from './features/dashboard/StudentHomePage';
+import StudentBoardPage, { StudentClassHome } from './features/classes/StudentBoardPage';
 import SubjectsPage from './features/student/SubjectsPage';
 import SubjectMapPage from './features/student/SubjectMapPage';
 import LibraryPage from './features/student/LibraryPage';
@@ -44,7 +44,6 @@ const StudentLessonPage = lazy(pages.StudentLessonPage);
 const TeacherClassBoardPage = lazy(pages.TeacherClassBoardPage);
 const PrivateStudentPage = lazy(pages.PrivateStudentPage);
 const TeacherClassesPage = lazy(pages.TeacherClassesPage);
-const StudentBoardPage = lazy(pages.StudentBoardPage);
 const WorkspacePage = lazy(pages.WorkspacePage);
 const ReviewPage = lazy(pages.ReviewPage);
 const ReviewQueuePage = lazy(pages.ReviewQueuePage);
@@ -101,7 +100,7 @@ export default function App() {
           </Route>
 
           <Route path="/student" element={<RequireRole role="student"><StudentLayout /></RequireRole>}>
-            <Route index element={<StudentHomePage />} />
+            <Route index element={<StudentClassHome />} />
             <Route path="subjects" element={<SubjectsPage />} />
             <Route path="subjects/:courseId" element={<SubjectMapPage />} />
             <Route path="library" element={<LibraryPage />} />
