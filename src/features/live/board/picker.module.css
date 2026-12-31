@@ -19,7 +19,7 @@
   border-radius: 12px; color: var(--text-muted); background: var(--surface); transition: border-color 160ms; }
 .search:focus-within { border-color: var(--lavender-400, #8b7fe0); }
 .search input { flex: 1; border: 0; outline: none; background: transparent; font: inherit; color: var(--text); min-width: 0; }
-.list { list-style: none; margin: 0; padding: 0 12px 12px; overflow-y: auto; display: grid; gap: 8px; align-content: start; }
+.list { list-style: none; margin: 0; padding: 0 12px 12px; overflow-y: auto; flex: 1; min-height: 0; display: grid; gap: 8px; align-content: start; }
 .card {
   width: 100%; text-align: start; display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px;
   background: var(--surface); color: var(--text); cursor: pointer; font: inherit;
