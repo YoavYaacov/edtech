@@ -345,8 +345,8 @@ function Workspace({ live }) {
     ...(items.length > 1 ? [{ label: t.deleteExample, icon: Trash2, danger: true, onSelect: () => setAskDelete(true) }] : []),
   ];
   const addMenu = [
-    { label: t.from.template, icon: FilePlus2, onSelect: () => addExample('template') },
-    { label: t.from.empty, icon: FileCode2, onSelect: () => addExample('empty') },
+    { label: t.from.template, icon: FileCode2, onSelect: () => addExample('template') },
+    { label: t.from.empty, icon: FilePlus2, onSelect: () => addExample('empty') },
     { label: t.from.question, icon: BookMarked, onSelect: () => setPickQuestion(true) },
   ];
 

@@ -21,8 +21,8 @@ import styles from './live.module.css';
 // The class's live lessons (teacher): start a new one (or prepare it without broadcasting), go back to the open one,
 // and the history of lessons that took place, each of which can be opened again or used as the base of a new one.
 const SOURCES = [
-  { key: 'template', icon: FilePlus2 },
-  { key: 'empty', icon: FileCode2 },
+  { key: 'template', icon: FileCode2 },
+  { key: 'empty', icon: FilePlus2 },
   { key: 'question', icon: BookMarked },
   { key: 'lesson', icon: History },
 ];
