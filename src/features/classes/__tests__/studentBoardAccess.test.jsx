@@ -106,6 +106,6 @@ describe('class board access', () => {
   it('home: a live lesson in a class of another course shows too', async () => {
     classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }, { class_id: 'k3', course_id: 'c2', course_title: 'מדמ', class_title: 'תכנות' }];
     render(routes('/student'));
-    expect(await screen.findByText(/שיעור במקצוע השני/)).toBeTruthy();
+    expect(await screen.findByText('שיעור במקצוע השני · מדמ')).toBeTruthy();
   });
 });

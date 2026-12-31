@@ -144,7 +144,9 @@ function OtherLiveNow({ courseId }) {
     if (error) return { data: [], error: null };
     const others = (data ?? []).filter((c) => c.course_id !== courseId);
     const lists = await Promise.all(others.map((c) => fetchLiveList(c.class_id)
-      .then((r) => (r.data ?? []).filter((l) => l.status === 'live' || l.status === 'paused'))));
+      .then((r) => (r.data ?? []).filter((l) => l.status === 'live' || l.status === 'paused')
+        // the subject's name goes with the title, so the student knows which tab the lesson belongs to
+        .map((l) => ({ ...l, title: `${liveT.title(l.title)} · ${c.course_title}` })))));
     return { data: lists.flat(), error: null };
   }, [courseId]);
   useLiveRefresh(['live', 'classes'], q.reload);
