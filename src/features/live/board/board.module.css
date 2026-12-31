@@ -20,6 +20,8 @@
 .svg[data-marker] { mix-blend-mode: multiply; }
 .axisLabel { font-style: normal; font-size: 18px; font-family: KaTeX_Main, 'Times New Roman', serif; }
 .text { position: absolute; line-height: 1.45; pointer-events: none; overflow-wrap: anywhere; }
+.text { text-align: start; }
+.textInner { display: inline-block; max-width: 100%; vertical-align: top; }
 .text :global(p) { margin: 0 0 0.25em; }
 .text :global(p:last-child) { margin-bottom: 0; }
 .formula { position: absolute; white-space: nowrap; pointer-events: none; line-height: 1.2; }

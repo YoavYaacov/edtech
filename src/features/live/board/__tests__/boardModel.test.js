@@ -192,3 +192,12 @@ describe('createSender with merge (nothing drawn is lost)', () => {
     expect(calls[1]).toBe('a,b');
   });
 });
+
+describe('boardIntervalFor (monthly message quota)', async () => {
+  const { boardIntervalFor } = await import('../../liveSync');
+  it('small groups are fast, a class of 40 sends once a second', () => {
+    expect(boardIntervalFor(3)).toBe(150);
+    expect(boardIntervalFor(39)).toBe(1000);
+    expect(boardIntervalFor(200)).toBe(1200);
+  });
+});

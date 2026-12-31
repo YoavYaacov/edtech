@@ -10,7 +10,7 @@ import { LoadingState } from '../../../components/ui/States';
 import { showToast } from '../../../components/ui/Toast';
 import { useTooltip } from '../../../components/ui/Tooltip';
 import { fetchBoard, makeBoardImage, pushBoard, signBoardImages, uploadBoardImage } from '../liveApi';
-import { createSender } from '../liveSync';
+import { boardIntervalFor, createSender } from '../liveSync';
 import BoardView from './BoardView';
 import {
   BG_ID, FILLS, INKS, MARKERS, TEXT_SIZES, VIEW_ID, WIDTHS, addPoint, applyOps, bboxOf, boxFrom, chunkOps, clampZoom, drawable, fitRect,
@@ -35,7 +35,7 @@ const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|M
 // The teacher's whiteboard page (M29). The drawing is kept here (objs) and sent in small batches (live_board_push);
 // a stroke goes out while it is being drawn, so the class sees it written. The camera is free (infinite board); the area
 // the teacher looks at is sent too ('_view'), and students follow it.
-export default function TeacherBoard({ item, lessonId, classId, ended, limiter, onSave, flushRef }) {
+export default function TeacherBoard({ item, lessonId, classId, ended, limiter, members = 0, onSave, flushRef }) {
   const [objs, setObjsState] = useState(null);
   const objsRef = useRef(null);
   const setObjs = useCallback((next) => { objsRef.current = next; setObjsState(next); }, []);
@@ -89,9 +89,9 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     }
     return { data: { ok: true }, error: null };
   }, {
-    interval: 150, limiter, merge: mergeOps, onState: onSave,
+    interval: boardIntervalFor(members), limiter, merge: mergeOps, onState: onSave,
     onRefused: (_k, _v, r) => { showToast(r?.reason === 'too_many' ? t.tooMany : t.refused, { kind: 'error' }); load(); },
-  }), [limiter, onSave, load]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [limiter, members, onSave, load]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (flushRef) flushRef.current = () => sender.flush();
     return () => { sender.flush(); if (flushRef) flushRef.current = null; };
@@ -232,6 +232,11 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   const openEditor = (kind, at, o = null) => {
     setEditor({ kind, id: o?.id ?? null, at, value: o ? (kind === 'text' ? o.v.md ?? '' : o.v.tex ?? '') : '', orig: o });
   };
+  // a new text box ends where the teacher clicked (Hebrew is written from the right); its words hug that side
+  const textBox = (at) => {
+    const w = Math.round(Math.max(240, Math.min(640, (size.w * 0.45) / camRef.current.z)));
+    return [Math.round(at.x - w), Math.round(at.y - textSize * 0.7), w];
+  };
   const saveEditor = (value) => {
     const e = editor;
     setEditor(null);
@@ -243,7 +248,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     }
     const base = e.orig?.v;
     const v = e.kind === 'text'
-      ? { k: 'm', c: base?.c ?? ink, s: base?.s ?? textSize, b: base?.b ?? [Math.round(e.at.x), Math.round(e.at.y), Math.round(Math.max(240, Math.min(640, size.w * 0.45 / camRef.current.z)))], md: value }
+      ? { k: 'm', c: base?.c ?? ink, s: base?.s ?? textSize, b: base?.b ?? textBox(e.at), md: value }
       : { k: 'f', c: base?.c ?? ink, s: base?.s ?? Math.round(textSize * 1.15), x: base?.x ?? Math.round(e.at.x), y: base?.y ?? Math.round(e.at.y), tex: text };
     const id = e.id ?? newId();
     const op = { o: 'put', id, z: e.orig?.z ?? nextZ(), v };

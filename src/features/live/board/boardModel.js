@@ -118,7 +118,8 @@ export function bboxOf(v, measured) {
     }
     case 'm': {
       const [x, y, w] = v.b ?? [0, 0, 300];
-      return { x, y, w, h: measured?.h ?? v.b?.[3] ?? (v.s ?? 26) * 1.6 };
+      if (measured?.w != null) return { x: x + (measured.dx ?? 0), y, w: measured.w, h: measured.h };
+      return { x, y, w, h: v.b?.[3] ?? (v.s ?? 26) * 1.6 };
     }
     case 'f': return { x: v.x ?? 0, y: v.y ?? 0, w: measured?.w ?? (v.s ?? 30) * 3, h: measured?.h ?? (v.s ?? 30) * 1.6 };
     default: return null;

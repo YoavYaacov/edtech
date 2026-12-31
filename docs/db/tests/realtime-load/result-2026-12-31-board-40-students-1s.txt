@@ -1,0 +1,57 @@
+joined 40/40; outsider: CHANNEL_ERROR
+s39 drops
+s39 back
+late student joins (reads the page first)
+{
+ "students": 40,
+ "pushes": 60,
+ "push_interval_ms": 1000,
+ "duration_s": 60,
+ "objects_on_page": 30,
+ "page_bytes": 23434,
+ "teacher_rpc_ms": {
+  "p50": 5,
+  "p95": 7,
+  "max": 8
+ },
+ "end_to_end_ms": {
+  "p50": 7,
+  "p95": 9,
+  "p99": 10,
+  "max": 10
+ },
+ "db_to_student_ms": {
+  "p50": 3,
+  "p95": 4,
+  "max": 5
+ },
+ "messages_sent_by_db": 60,
+ "per_student_received": {
+  "min": 60,
+  "max": 60
+ },
+ "out_of_order": 0,
+ "all_connected_have_teacher_page": true,
+ "students_who_had_to_read_again": 0,
+ "messages_per_second_all_students": 39,
+ "avg_payload_bytes": 715,
+ "kbytes_per_second_all_students": 27,
+ "dropped_student": {
+  "received": 51,
+  "after_read_same": true
+ },
+ "late_student": {
+  "status": "SUBSCRIBED",
+  "received": 23,
+  "live_same": true,
+  "after_read_same": true
+ },
+ "outsider": {
+  "channel": "CHANNEL_ERROR",
+  "received": 0,
+  "board": {
+   "ok": false,
+   "reason": "not_found"
+  }
+ }
+}

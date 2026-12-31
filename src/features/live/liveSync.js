@@ -132,6 +132,11 @@ export function createSender(send, { interval = 400, limiter = null, merge = nul
 // 80/s: with the teacher and n students, one message every (n + 1) / 80 s at most (9 students: no extra wait).
 export const spacingFor = (members) => Math.ceil(((Number(members) || 0) + 1) * 1000 / 80);
 
+// The board's batches (M29) also watch the monthly quota (free plan: 2 million Realtime messages a month; each batch is
+// one message per student). A small group gets a batch every 150 ms; a class of 40 one a second, which students see as
+// smooth handwriting because each batch's points are drawn gradually (useReveal).
+export const boardIntervalFor = (members) => Math.max(150, Math.min(1200, ((Number(members) || 0) + 1) * 25));
+
 // One edit that turns `before` into `after` (common start and end kept): { f, t, i } in UTF-16 units, like String.slice.
 export function diffOne(before, after) {
   const a = before ?? ''; const b = after ?? '';

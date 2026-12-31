@@ -412,7 +412,7 @@ function Workspace({ live }) {
       {isBoard ? (
         <>
           {arranging && <ArrangeExamples items={items} onMove={reorder} onClose={() => setArranging(false)} />}
-          <TeacherBoard key={active.id} item={active} lessonId={lessonId} classId={lesson.class_id} ended={ended} limiter={limiter}
+          <TeacherBoard key={active.id} item={active} lessonId={lessonId} classId={lesson.class_id} ended={ended} limiter={limiter} members={lesson.members}
             onSave={setBoardSave} flushRef={boardFlush} />
         </>
       ) : (

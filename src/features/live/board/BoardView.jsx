@@ -130,27 +130,29 @@ function Axes({ v }) {
   );
 }
 
-function useMeasure(id, onMeasure) {
+function useMeasure(id, onMeasure, inner = false) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !onMeasure) return undefined;
-    const report = () => onMeasure(id, { w: el.offsetWidth, h: el.offsetHeight });
+    const report = () => onMeasure(id, inner ? { dx: el.offsetLeft, w: el.offsetWidth, h: el.offsetHeight } : { w: el.offsetWidth, h: el.offsetHeight });
     report();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(report);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [id, onMeasure]);
+  }, [id, onMeasure, inner]);
   return ref;
 }
 
+// A text box is `w` wide; its words hug the start side (right for Hebrew), and the measured box is the words' own box
+// (dx = where they start inside it), so selecting and erasing follow what is seen.
 function Text({ id, v, onMeasure }) {
-  const ref = useMeasure(id, onMeasure);
+  const ref = useMeasure(id, onMeasure, true);
   const [x, y, w] = v.b;
   return (
-    <div ref={ref} className={styles.text} style={{ left: x, top: y, width: w, fontSize: v.s ?? 26, color: v.c }}>
-      <Markdown>{v.md ?? ''}</Markdown>
+    <div className={styles.text} style={{ left: x, top: y, width: w, fontSize: v.s ?? 26, color: v.c }}>
+      <div ref={ref} className={styles.textInner}><Markdown>{v.md ?? ''}</Markdown></div>
     </div>
   );
 }
@@ -173,11 +175,12 @@ function Picture({ v, imageUrl }) {
   );
 }
 
-// The points of strokes that arrive in a batch are drawn gradually over `ms`, so a student sees the teacher's hand
-// write instead of chunks appearing. Returns a Map id -> points shown so far (only for strokes still being revealed).
-export function useReveal(objs, ms = 420) {
-  const known = useRef(new Map());    // id -> points known
-  const moving = useRef(new Map());   // id -> { from, to, at }
+// The points of strokes that arrive in a batch are drawn gradually until the next batch is due (the time since the
+// stroke's previous batch, 150 ms to 1.2 s), so a student sees the teacher's hand write instead of chunks appearing.
+// Returns a Map id -> points shown so far (only for strokes still being revealed).
+export function useReveal(objs) {
+  const known = useRef(new Map());    // id -> { n: points known, at: when they arrived }
+  const moving = useRef(new Map());   // id -> { from, to, at, ms }
   const raf = useRef(0);
   const [shown, setShown] = useState(() => new Map());
 
@@ -188,25 +191,26 @@ export function useReveal(objs, ms = 420) {
       if (o.v.k !== 's') continue;
       const n = o.v.p?.length ?? 0;
       const prev = known.current.get(o.id);
-      known.current.set(o.id, n);
-      if (prev == null || n <= prev) continue;            // first sight (loaded page) or shorter: shown at once
+      if (prev && prev.n === n) continue;
+      known.current.set(o.id, { n, at: now });
+      if (prev == null || n < prev.n) continue;           // first sight (loaded page) or shorter: shown at once
       const cur = moving.current.get(o.id);
-      const from = cur ? Math.round(cur.from + (cur.to - cur.from) * Math.min(1, (now - cur.at) / ms)) : prev;
-      moving.current.set(o.id, { from, to: n, at: now });
+      const from = cur ? Math.round(cur.from + (cur.to - cur.from) * Math.min(1, (now - cur.at) / cur.ms)) : prev.n;
+      moving.current.set(o.id, { from, to: n, at: now, ms: Math.max(150, Math.min(1200, now - prev.at)) });
       changed = true;
     }
     if (!changed || raf.current) return;
     const step = (t) => {
       const next = new Map();
       for (const [id, m] of moving.current) {
-        const k = Math.min(1, (t - m.at) / ms);
+        const k = Math.min(1, (t - m.at) / m.ms);
         if (k >= 1) moving.current.delete(id); else next.set(id, Math.round(m.from + (m.to - m.from) * k));
       }
       setShown(next);
       raf.current = moving.current.size ? requestAnimationFrame(step) : 0;
     };
     raf.current = requestAnimationFrame(step);
-  }, [objs, ms]);
+  }, [objs]);
   useEffect(() => () => { if (raf.current) cancelAnimationFrame(raf.current); }, []);
   return shown;
 }
