@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { Check, ChevronDown, Copy, Lightbulb, LightbulbOff, ListMinus, Lock, LockOpen, Plus, RotateCcw, Send, Trash2, XCircle } from 'lucide-react';
+import { Check, ChevronDown, Copy, Lightbulb, LightbulbOff, CircleMinus, Lock, LockOpen, Plus, RotateCcw, Send, Trash2, XCircle } from 'lucide-react';
 import { DragHandle, arrayMove, useDragSort, usePendingOrder } from '../../components/ui/DragSort';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
@@ -424,13 +424,13 @@ function QuestionsPanel({ assignment, items, onChanged }) {
   );
 }
 
-// "Remove from the assignment": a list-minus icon (not a bare X, which read as closing the label beside it), with the
+// "Remove from the assignment": a minus-in-a-circle icon (not a bare X, and not lines that look like the drag handle, which read as closing the label beside it), with the
 // tooltip saying exactly what it does. Quiet until hovered; the hover is a clear pastel, not red alone (Yoav 29.12).
 function RemoveQuestionButton({ title, disabled, onClick }) {
   const tip = useTooltip(t.remove, { disabled, rest: { onClick } });
   return (
     <button type="button" className={`${styles.iconBtn} ${styles.removeQ}`} disabled={disabled} aria-label={`${t.remove}: ${title}`} {...tip.triggerProps}>
-      <ListMinus size={18} aria-hidden="true" />
+      <CircleMinus size={18} aria-hidden="true" />
       {tip.node}
     </button>
   );
