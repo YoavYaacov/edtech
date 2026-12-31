@@ -31,6 +31,9 @@ import { live as liveT } from '../../i18n/he';
 const PARTS = ['assignments', 'board', 'links', 'files', 'live'];
 const CARDS = ['assignments', 'board', 'progress', 'links', 'files'];
 const NO_CLASS_CARDS = ['assignments', 'progress'];
+// The student's page always opens with the board, whatever order the teacher set; the live lesson's join bar sits above
+// everything (Yoav 31.12: "תמיד לוח לפני השאר. תמיד הצטרפות לשיעור החי לפני הכל"). The rest keeps the teacher's order.
+export const boardFirst = (keys) => (keys.includes('board') ? ['board', ...keys.filter((k) => k !== 'board')] : keys);
 const BASE = '/student/board';
 const HOME = '/student';
 
@@ -118,7 +121,7 @@ function ClassPage({ cls }) {
       {!noClass && <ClassLiveNow classId={cls.class_id} role="student" />}
       <OtherLiveNow courseId={courseId} />
       <div className={page.grid}>
-        {(noClass ? NO_CLASS_CARDS : orderCards(layout.data?.layout, CARDS)).map((key) => {
+        {(noClass ? NO_CLASS_CARDS : boardFirst(orderCards(layout.data?.layout, CARDS))).map((key) => {
           switch (key) {
             case 'assignments': return <MyAssignmentsCard key={key} base={BASE} rows={rows} loading={asg.status === 'loading'} />;
             case 'board': return <MyBoardCard key={key} base={BASE} posts={boardPreview(posts.data ?? [])} seen={seen} loading={posts.status === 'loading'} />;

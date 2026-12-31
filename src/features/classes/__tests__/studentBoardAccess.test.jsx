@@ -75,13 +75,13 @@ describe('class board access', () => {
     const n = renderHook(() => useMyClassKind('c1'));
     await new Promise((res) => setTimeout(res, 20)); expect(n.result.current).toBe(null);
   });
-  it('class page: the student sees the cards in the order the teacher set; a teacher-only card is skipped', async () => {
+  it('class page: the board comes first, the rest in the order the teacher set; a teacher-only card is skipped', async () => {
     classes = [{ class_id: 'k1', course_id: 'c1', course_title: 'מ', class_title: 'י1' }];
     layout = ['students', 'files', 'board'];
     render(routes('/student'));
     await screen.findByRole('heading', { level: 1, name: 'י1' });
     await waitFor(() => expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent))
-      .toEqual(['קבצים', 'לוח', 'מטלות', 'התקדמות בחומר', 'קישורים']));
+      .toEqual(['לוח', 'קבצים', 'מטלות', 'התקדמות בחומר', 'קישורים']));
     layout = null;
   });
   it('a board notification link opens the class of its own course, even before that course is the active one', async () => {
