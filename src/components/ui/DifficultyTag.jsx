@@ -9,7 +9,7 @@ export default function DifficultyTag({ value }) {
   const known = Boolean(questionLabels.difficulty[value]);
   return (
     <Badge tone="butter">
-      {known && <span className={styles.mark}><DifficultyMark value={value} size={12} /> </span>}
+      {known && <span className={styles.mark}><DifficultyMark value={value} size={14} /></span>}
       {questionLabels.difficulty[value] ?? '—'}
     </Badge>
   );
