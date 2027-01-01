@@ -9,13 +9,41 @@ const COUNT = 'import java.util.Scanner;\n\npublic class Main\n{\n    public sta
 const NESTED = 'public class Main\n{\n    public static void main(String[] args)\n    {\n        for (int row = 1; row <= 4; row++)\n        {\n            for (int col = 1; col <= row; col++)\n            {\n                System.out.print("* ");\n            }\n            System.out.println();\n        }\n    }\n}\n';
 const run = (rev, lines, status = 'OK') => ({ id: 'r1', rev, st: 'done', status, lines, ms: 412 });
 
-export function makeLiveDemo({ isStudent }) {
+// a parabola-ish sketch for the demo board (y = x³ − 3x² drawn on axes centred at 340, 340, 80 px per unit)
+function curve() {
+  const p = [];
+  for (let x = -0.9; x <= 3.15; x += 0.05) { p.push(Math.round((340 + x * 80) * 10) / 10, Math.round((340 - (x ** 3 - 3 * x * x) * 40) * 10) / 10); }
+  return p;
+}
+const IMG = 'k1/00000000-0000-4000-8000-000000000004/00000000-0000-4000-8000-0000000000a1.webp';
+function demoBoard() {
+  let z = 0;
+  const o = (id, v) => ({ id, z: ++z, v });
+  return [
+    { id: '_bg', z: -2, v: { k: 'bg', v: 'grid' } },
+    { id: '_view', z: -1, v: { k: 'view', b: [-40, -30, 1240, 640] } },
+    o('t1', { k: 'm', c: '#1f2937', s: 30, b: [0, -10, 640], md: '**חקירת פונקציה:** $f(x) = x^3 - 3x^2$' }),
+    o('ax', { k: 'x', c: '#8d99ae', w: 3, b: [80, 110, 520, 460] }),
+    o('mk', { k: 's', c: '#fde047', w: 22, h: 1, p: [690, 236, 760, 238, 860, 236, 960, 237] }),
+    o('cv', { k: 's', c: '#2563eb', w: 5, p: curve() }),
+    o('f1', { k: 'f', c: '#7c3aed', s: 34, x: 680, y: 130, tex: "f'(x) = 3x^2 - 6x" }),
+    o('f2', { k: 'f', c: '#1f2937', s: 34, x: 680, y: 200, tex: "f'(x) = 0 \\Rightarrow x = 0,\\ x = 2" }),
+    o('el', { k: 'e', c: '#e8590c', w: 4, b: [310, 312, 60, 56] }),
+    o('ar', { k: 'l', c: '#0e9aa7', w: 4, a: [765, 430, 512, 494], ar: 1 }),
+    o('t2', { k: 'm', c: '#0e9aa7', s: 26, b: [700, 395, 300], md: 'מינימום ב־$(2, -4)$' }),
+    o('t3', { k: 'm', c: '#e8590c', s: 26, b: [120, 290, 190], md: 'מקסימום' }),
+    o('im', { k: 'i', b: [1010, 440, 220, 138], src: IMG }),
+  ];
+}
+
+export function makeLiveDemo({ isStudent, db = null }) {
   const item = (id, lesson_id, position, title, code, o = {}) => ({ id, lesson_id, position, kind: 'code', title, language: 'java', data: {},
     code, base_code: o.base ?? code, rev: 3, at_line: o.at ?? null, highlight: o.hl ?? [], last_run: o.run ?? null, is_public: true, created_at: NOW() });
   const lessons = [
     { id: 'lv3', class_id: 'k1', title: 'לולאות: מונה וסכום', status: 'live', active_item_id: 'li32', seq: 12, started_at: ago(18), ended_at: null, created_at: ago(20) },
     { id: 'lv1', class_id: 'k3', title: 'לולאות for', status: 'ended', active_item_id: 'li11', seq: 40, started_at: ago(60 * 26), ended_at: ago(60 * 25), created_at: ago(60 * 26) },
     { id: 'lv2', class_id: 'k3', title: 'מערכים: הכנה', status: 'draft', active_item_id: 'li21', seq: 0, started_at: null, ended_at: null, created_at: ago(90) },
+    { id: 'lv4', class_id: 'k1', title: 'חקירת פונקציה', status: 'live', active_item_id: 'li41', seq: 4, started_at: ago(9), ended_at: null, created_at: ago(10), side: null },
   ];
   const items = [
     item('li31', 'lv3', 0, 'לולאה פשוטה', LOOP, { run: run(3, [{ k: 'out', t: 'שורה 1\nשורה 2\nשורה 3\nשורה 4\nשורה 5\n' }]) }),
@@ -25,7 +53,20 @@ export function makeLiveDemo({ isStudent }) {
     item('li11', 'lv1', 0, 'הדפסה בלולאה', LOOP, { run: run(3, [{ k: 'out', t: 'שורה 1\nשורה 2\nשורה 3\nשורה 4\nשורה 5\n' }]) }),
     item('li12', 'lv1', 1, 'משולש כוכביות', NESTED, { run: run(3, [{ k: 'out', t: '* \n* * \n* * * \n* * * * \n' }]) }),
     item('li21', 'lv2', 0, '', 'public class Main\n{\n    public static void main(String[] args)\n    {\n        int[] arr = new int[5];\n        // your code here\n    }\n}\n', { }),
+    { ...item('li41', 'lv4', 0, 'נגזרת וקיצון', '', {}), kind: 'board', rev: 1 },
+    { ...item('li42', 'lv4', 1, '', '', {}), kind: 'board', rev: 0 },
   ];
+  const boards = new Map([['li41', demoBoard()], ['li42', [{ id: '_bg', z: -2, v: { k: 'bg', v: 'dots' } }]]]);
+  // the question beside the board: title, text, parts and image paths only (the real copy is made by live_set_side)
+  const sideOf = (qid) => {
+    const q = db?.questions?.find((x) => x.id === qid);
+    if (!q) return null;
+    const parts = (db.qparts ?? []).filter((x) => x.question_id === qid).sort((a, b) => a.position - b.position)
+      .map((x) => ({ label: x.label, body: x.body_md, images: (x.question_part_images ?? []).map((im) => ({ path: im.path, w: im.width, h: im.height, alt: im.alt_text })) }));
+    const images = (db.qimages ?? []).filter((x) => x.question_id === qid).map((im) => ({ path: im.path, w: im.width, h: im.height, alt: im.alt_text }));
+    return { q: qid, title: q.title, body: q.body_md, type: q.question_type, images, parts, paths: [...images, ...parts.flatMap((x) => x.images)].map((x) => x.path) };
+  };
+  lessons.find((l) => l.id === 'lv4').side = sideOf('dq11');
   const lessonOf = (id) => lessons.find((l) => l.id === id);
   const itemsOf = (id) => items.filter((i) => i.lesson_id === id).sort((a, b) => a.position - b.position);
   const json = (i, manage) => ({ id: i.id, position: i.position, kind: i.kind, title: i.title, language: i.language, data: i.data, code: i.code,
@@ -41,7 +82,7 @@ export function makeLiveDemo({ isStudent }) {
       case 'live_state': {
         const l = lessonOf(a.p_lesson_id);
         if (!l || (!manage && l.status === 'draft') || (!manage && l.class_id !== 'k1')) return { ok: false, reason: 'not_found' };
-        return { ok: true, can_manage: manage, lesson: { ...l, mode: 'teach', class_title: classTitle[l.class_id] ?? 'כיתה', course_id: course[l.class_id] ?? 'c2' },
+        return { ok: true, can_manage: manage, lesson: { ...l, mode: 'teach', class_title: classTitle[l.class_id] ?? 'כיתה', course_id: course[l.class_id] ?? 'c2', members: 30, side: l.side ?? null },
           items: itemsOf(l.id).map((i) => json(i, manage)) };
       }
       case 'live_list': return lessons.filter((l) => l.class_id === a.p_class_id && (manage || l.status !== 'draft'))
@@ -53,7 +94,7 @@ export function makeLiveDemo({ isStudent }) {
         lessons.push({ id, class_id: a.p_class_id, title: a.p_title ?? '', status: a.p_status, active_item_id: null, seq: 0, started_at: a.p_status === 'live' ? NOW() : null, ended_at: null, created_at: NOW() });
         const from = a.p_from ? itemsOf(a.p_from) : [];
         if (from.length) from.forEach((i, n) => items.push({ ...i, id: uid('li'), lesson_id: id, position: n, rev: 0, last_run: null, highlight: [] }));
-        else items.push(item(uid('li'), id, 0, a.p_item_title ?? '', a.p_code ?? '', {}));
+        else items.push({ ...item(uid('li'), id, 0, a.p_item_title ?? '', a.p_code ?? '', {}), kind: a.p_kind === 'board' ? 'board' : 'code' });
         lessonOf(id).active_item_id = itemsOf(id)[0].id;
         return { ok: true, lesson_id: id };
       }
@@ -68,7 +109,7 @@ export function makeLiveDemo({ isStudent }) {
       case 'live_add_item': {
         const l = lessonOf(a.p_lesson_id);
         const id = uid('li');
-        items.push(item(id, l.id, itemsOf(l.id).length, a.p_title ?? '', a.p_code ?? '', {}));
+        items.push({ ...item(id, l.id, itemsOf(l.id).length, a.p_title ?? '', a.p_code ?? '', {}), kind: a.p_kind === 'board' ? 'board' : 'code' });
         items.find((i) => i.id === id).language = a.p_language ?? 'java';
         l.active_item_id = id; bump(l);
         return { ok: true, item_id: id };
@@ -78,6 +119,7 @@ export function makeLiveDemo({ isStudent }) {
         const id = uid('li');
         itemsOf(src.lesson_id).forEach((i) => { if (i.position > src.position) i.position += 1; });
         items.push({ ...src, id, position: src.position + 1, title: a.p_title ?? src.title });
+        if (boards.has(src.id)) boards.set(id, boards.get(src.id).map((o) => ({ ...o })));
         lessonOf(src.lesson_id).active_item_id = id;
         return { ok: true, item_id: id };
       }
@@ -105,6 +147,33 @@ export function makeLiveDemo({ isStudent }) {
       }
       case 'live_push_run': { const i = items.find((x) => x.id === a.p_item_id); i.last_run = a.p_run; return { ok: true }; }
       case 'live_set_base': { const i = items.find((x) => x.id === a.p_item_id); i.base_code = a.p_code; return { ok: true }; }
+      case 'live_board': {
+        const i = items.find((x) => x.id === a.p_item_id);
+        if (!i) return { ok: false, reason: 'not_found' };
+        return { ok: true, rev: i.rev, objects: (boards.get(i.id) ?? []).slice().sort((x, y) => x.z - y.z) };
+      }
+      case 'live_board_push': {
+        const i = items.find((x) => x.id === a.p_item_id);
+        if (!i || i.kind !== 'board') return { ok: false, reason: 'invalid_input' };
+        if (lessonOf(i.lesson_id).status === 'ended') return { ok: false, reason: 'ended' };
+        const m = new Map((boards.get(i.id) ?? []).map((o) => [o.id, o]));
+        for (const op of a.p_ops ?? []) {
+          if (op.o === 'put') m.set(op.id, { id: op.id, z: op.z ?? 0, v: op.v });
+          else if (op.o === 'pts') { const o = m.get(op.id); if (o?.v?.k === 's') m.set(op.id, { ...o, v: { ...o.v, p: [...(o.v.p ?? []), ...op.p] } }); }
+          else if (op.o === 'del') m.delete(op.id);
+          else if (op.o === 'clr') m.clear();
+        }
+        boards.set(i.id, [...m.values()]);
+        i.rev += 1;
+        return { ok: true, rev: i.rev };
+      }
+      case 'live_set_side': {
+        const l = lessonOf(a.p_lesson_id);
+        l.side = a.p_question_id ? sideOf(a.p_question_id) : null;
+        if (a.p_question_id && !l.side) return { ok: false, reason: 'not_found' };
+        bump(l);
+        return { ok: true };
+      }
       case 'live_delete': {
         const l = lessonOf(a.p_lesson_id);
         if (!l) return { ok: false, reason: 'not_found' };

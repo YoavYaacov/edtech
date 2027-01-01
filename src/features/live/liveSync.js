@@ -1,10 +1,14 @@
 // Pure logic of the live lesson's sync (no React, no network): tested in __tests__/liveSync.test.js.
+import { applyOps } from './board/boardModel';
 //
 // Messages on 'l:<class id>' (event 'live', sent by the database, M28): { t, l: lesson id, s: seq, ... }
 //   code: { i: item, r: rev, at: teacher's line, hl: highlighted lines } plus either c: the whole code, or
 //         d: [from, to, inserted] + b: the version it applies to (applied only when the student holds version b)
 //   run:  { i: item, run: terminal snapshot }
 //   meta: { st: status, a: active item } — something structural changed: read the state again
+//   board: { i: item, r: new rev, b: the rev it applies to, ops? } (M29). The page's objects live in state.boards
+//         (id -> { rev, objs: Map }), read separately (live_board). Ops are applied when the student holds rev b;
+//         otherwise (or when a big batch came without its ops) the page is read again: { refetchBoard: item }.
 // seq grows by one per message. A message at or below the known seq is old and dropped; a jump means one was lost
 // (or the student just reconnected), so the whole state is read again. Code and run messages are complete in
 // themselves, so they are applied at once even when a read is also needed.
@@ -35,6 +39,19 @@ export function applyMessage(state, msg) {
     }
     return { state: { ...state, lesson, items }, refetch: gap };
   }
+  if (msg.t === 'board') {
+    const idx = state.items.findIndex((it) => it.id === msg.i);
+    if (idx < 0) return { state: { ...state, lesson }, refetch: true };
+    const items = state.items.slice();
+    items[idx] = { ...items[idx], rev: msg.r ?? items[idx].rev };
+    const board = state.boards?.[msg.i];
+    if (!board) return { state: { ...state, lesson, items }, refetch: gap }; // not opened yet: read when it is shown
+    if (!Array.isArray(msg.ops) || Number(msg.b) !== Number(board.rev)) {
+      return { state: { ...state, lesson, items }, refetch: gap, refetchBoard: msg.i };
+    }
+    const boards = { ...state.boards, [msg.i]: { rev: msg.r, objs: applyOps(board.objs, msg.ops) } };
+    return { state: { ...state, lesson, items, boards }, refetch: gap };
+  }
   if (msg.t === 'meta') {
     const known = msg.a && state.items.some((it) => it.id === msg.a);
     return { state: { ...state, lesson: { ...lesson, status: msg.st ?? lesson.status, active_item_id: known ? msg.a : lesson.active_item_id } }, refetch: true };
@@ -46,7 +63,7 @@ export function applyMessage(state, msg) {
 export function mergeFetched(current, fetched) {
   if (!fetched?.lesson) return current;
   if (current?.lesson && current.lesson.id === fetched.lesson.id && (current.lesson.seq ?? 0) > (fetched.lesson.seq ?? 0)) return current;
-  return fetched;
+  return current?.boards && current.lesson?.id === fetched.lesson.id ? { ...fetched, boards: current.boards } : fetched;
 }
 
 // Sends the latest value per key, at most once per `interval` ms, one request at a time (so the database sees the
@@ -54,7 +71,9 @@ export function mergeFetched(current, fetched) {
 // replaced it. onState('saving' | 'saved' | 'error').
 // limiter (optional, shared by several senders): { next, spacing } — the class's whole message budget, so code and
 // terminal updates together stay under the Realtime limit (every student's copy of a message counts).
-export function createSender(send, { interval = 400, limiter = null, onState = () => {}, onRefused = () => {}, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+// merge (optional): (older, newer) => value. Without it a newer value replaces the waiting one (code: the latest code
+// wins); with it they are combined (board ops: nothing drawn is ever dropped, also when a send fails).
+export function createSender(send, { interval = 400, limiter = null, merge = null, onState = () => {}, onRefused = () => {}, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
   const pending = new Map();
   let inflight = false;
   let last = 0;
@@ -86,6 +105,7 @@ export function createSender(send, { interval = 400, limiter = null, onState = (
     if (refused) onRefused(key, value, refused);
     if (!ok) {
       if (!pending.has(key)) pending.set(key, value);
+      else if (merge) pending.set(key, merge(value, pending.get(key)));
       failures += 1; onState('error');
       schedule(Math.min(15000, 2000 * failures));
       return;
@@ -94,7 +114,7 @@ export function createSender(send, { interval = 400, limiter = null, onState = (
     if (pending.size) pump(); else { onState('saved'); settle(); }
   }
   return {
-    push(key, value) { pending.set(key, value); pump(); },
+    push(key, value) { pending.set(key, merge && pending.has(key) ? merge(pending.get(key), value) : value); pump(); },
     // send what is waiting now (switching example, running, leaving): resolves when nothing is waiting or in flight,
     // or after maxMs at the latest (offline: the work goes on, the sender keeps trying in the background)
     flush(maxMs = 2500) {
@@ -111,6 +131,11 @@ export function createSender(send, { interval = 400, limiter = null, onState = (
 // Realtime free plan: 100 messages/s for the whole project, and every student's copy counts. The lesson keeps to about
 // 80/s: with the teacher and n students, one message every (n + 1) / 80 s at most (9 students: no extra wait).
 export const spacingFor = (members) => Math.ceil(((Number(members) || 0) + 1) * 1000 / 80);
+
+// The board's batches (M29) also watch the monthly quota (free plan: 2 million Realtime messages a month; each batch is
+// one message per student). A small group gets a batch every 150 ms; a class of 40 one a second, which students see as
+// smooth handwriting because each batch's points are drawn gradually (useReveal).
+export const boardIntervalFor = (members) => Math.max(150, Math.min(1200, ((Number(members) || 0) + 1) * 25));
 
 // One edit that turns `before` into `after` (common start and end kept): { f, t, i } in UTF-16 units, like String.slice.
 export function diffOne(before, after) {
