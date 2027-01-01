@@ -2640,6 +2640,35 @@ export const codeRun = {
 };
 
 // שיעור חי (M28): המורה כותב ומריץ קוד, והתלמידים רואים בזמן אמת
+// a student writes the code from their own screen (M32, Yoav 1.1)
+export const liveControl = {
+  button: 'שליטה בקוד לתלמיד',
+  buttonHands: (n) => `שליטה בקוד לתלמיד · ${n === 1 ? 'בקשה אחת' : `${n} בקשות`}`,
+  title: 'מי כותב בקוד',
+  student: 'תלמיד',
+  takeBack: 'החזרה אליי',
+  asked: 'ביקשו לכתוב',
+  all: 'כל התלמידים',
+  give: 'מתן שליטה בקוד',
+  giveOne: (n) => `מתן שליטה בקוד: ${n}`,
+  lower: 'הורדת היד',
+  none: 'אין עדיין תלמידים בכיתה.',
+  search: 'חיפוש תלמיד',
+  writer: (n) => `הקוד בשליטת ${n}`,
+  handToast: (n) => `יד מורמת: ${n}`,
+  gaveToast: (n) => `הקוד בשליטת ${n}`,
+  backToast: 'השליטה בקוד חזרה אליך',
+  // the student
+  ask: 'בקשה לכתוב בקוד',
+  cancelAsk: 'ביטול הבקשה',
+  asked1: 'הבקשה נשלחה למורה',
+  youWrite: 'הקוד בשליטתך. כולם רואים מה שנכתב כאן.',
+  giveBack: 'החזרה למורה',
+  gotControl: 'אפשר לכתוב עכשיו',
+  lostControl: 'השליטה בקוד חזרה למורה',
+  other: 'הקוד בשליטת תלמיד מהכיתה',
+};
+
 export const live = {
   name: 'שיעור חי',
   open: 'שיעור חי',

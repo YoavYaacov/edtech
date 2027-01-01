@@ -224,3 +224,44 @@
 .chosenQTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); }
 @keyframes chosenIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .chosenQ { animation: none; } }
+
+/* ---------- a student writes the code (M32) ---------- */
+.ctlWrap { position: relative; display: inline-flex; }
+.ctlBadge {
+  position: absolute; top: 4px; inset-inline-end: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: var(--peach-200); color: var(--peach-700); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+  pointer-events: none; animation: ctlPop 200ms var(--ease, ease-out);
+}
+@keyframes ctlPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.ctlPanel {
+  position: absolute; z-index: 30; top: calc(100% + 6px); inset-inline-end: 0; width: min(320px, calc(100vw - 24px)); max-height: min(70vh, 520px);
+  overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 8px;
+  box-shadow: var(--shadow-pop, 0 12px 32px rgba(20, 24, 40, .16)); animation: popDown 180ms var(--ease, ease-out);
+}
+.ctlHead { font-weight: 600; padding: 4px 8px 8px; }
+.ctlNow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--sky-50); color: var(--sky-700); margin-bottom: 6px; }
+.ctlSection { display: flex; align-items: center; gap: 6px; padding: 8px 8px 4px; font-size: var(--fs-sm); color: var(--text-muted); }
+.ctlList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ctlRow { display: flex; align-items: center; gap: 2px; border-radius: 10px; }
+.ctlRow[data-hand] { background: var(--peach-50); }
+.ctlPick {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px;
+  background: transparent; font: inherit; color: var(--text); text-align: start; cursor: pointer;
+}
+.ctlPick:hover { background: var(--surface-hover); }
+.ctlHandIcon { color: var(--peach-700); flex: none; }
+.ctlPenIcon { color: var(--text-muted); flex: none; }
+.ctlName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctlSearch { display: flex; align-items: center; gap: 6px; margin: 2px 4px 6px; padding: 0 10px; height: 38px; border: 1px solid var(--border); border-radius: 10px; color: var(--text-muted); }
+.ctlSearch input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--text); }
+.ctlBack {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid currentColor;
+  background: var(--surface); color: inherit; font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+.writerBar {
+  flex: none; display: flex; align-items: center; gap: 8px; margin: 6px var(--space-2) 0; padding: 4px 6px 4px 12px; padding-inline-start: 12px;
+  border-radius: 12px; background: var(--sky-50); color: var(--sky-700); border: 1px solid var(--sky-200); font-size: var(--fs-sm);
+  animation: popDown 200ms var(--ease, ease-out);
+}
+.writerBar[data-mine] { background: var(--mint-50); color: var(--mint-700); border-color: var(--mint-200); }
+.writerText { flex: 1; min-width: 0; }

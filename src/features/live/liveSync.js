@@ -6,6 +6,8 @@ import { applyOps } from './board/boardModel';
 //         d: [from, to, inserted] + b: the version it applies to (applied only when the student holds version b)
 //   run:  { i: item, run: terminal snapshot }
 //   meta: { st: status, a: active item } — something structural changed: read the state again
+//   ctl:  who writes the code changed (M32): read the state again (the message carries no name or id)
+//   hand: a student raised or lowered a hand (M32): only the teacher's screen reads the state again; students skip it
 //   board: { i: item, r: new rev, b: the rev it applies to, ops? } (M29). The page's objects live in state.boards
 //         (id -> { rev, objs: Map }), read separately (live_board). Ops are applied when the student holds rev b;
 //         otherwise (or when a big batch came without its ops) the page is read again: { refetchBoard: item }.
@@ -52,11 +54,21 @@ export function applyMessage(state, msg) {
     const boards = { ...state.boards, [msg.i]: { rev: msg.r, objs: applyOps(board.objs, msg.ops) } };
     return { state: { ...state, lesson, items, boards }, refetch: gap };
   }
+  if (msg.t === 'ctl') return { state: { ...state, lesson }, refetch: true };
   if (msg.t === 'meta') {
     const known = msg.a && state.items.some((it) => it.id === msg.a);
     return { state: { ...state, lesson: { ...lesson, status: msg.st ?? lesson.status, active_item_id: known ? msg.a : lesson.active_item_id } }, refetch: true };
   }
   return { state: { ...state, lesson }, refetch: gap };
+}
+
+// The teacher's screen (M32): it is the source of its own typing, so it reads back only what others change:
+// 'hand' and 'ctl' read the state again; a code or terminal message is applied while a student writes the code.
+export function teacherMessageMode(msg, state) {
+  if (!msg) return 'ignore';
+  if (msg.t === 'hand' || msg.t === 'ctl') return 'refetch';
+  if ((msg.t === 'code' || msg.t === 'run') && state?.lesson?.control?.u) return 'apply';
+  return 'ignore';
 }
 
 // A fresh read replaces the state unless messages that arrived meanwhile are newer.

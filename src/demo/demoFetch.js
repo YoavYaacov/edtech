@@ -199,7 +199,7 @@ const studentTables = {
 // chat (M11): its own small module
 const chatDemo = makeChatDemo({ db, isStudent, me: ME, teacherId: DEMO_USER_ID, teacherName: TEACHER.full_name, courseTitle });
 
-const liveDemo = makeLiveDemo({ isStudent, db });
+const liveDemo = makeLiveDemo({ isStudent, db, studentId: () => DEMO_STUDENT_ID });
 
 function rpc(name, a) {
   const imp = importRpc(db, name, a); if (imp !== undefined) return imp;

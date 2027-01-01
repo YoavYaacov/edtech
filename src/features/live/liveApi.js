@@ -26,6 +26,14 @@ export const setLiveBase = (itemId, code) => supabase.rpc('live_set_base', { p_i
 export const deleteLiveDraft = (lessonId) => supabase.rpc('live_delete_draft', { p_lesson_id: lessonId });
 export const deleteLive = (lessonId) => supabase.rpc('live_delete', { p_lesson_id: lessonId });
 
+// ---- a student writes the code from their own screen (M32): one student at a time ----
+// the student raises or lowers their own hand; the teacher lowers a student's hand (up false + student)
+export const handLive = (lessonId, up, student = null) => supabase.rpc('live_hand', { p_lesson_id: lessonId, p_up: up, p_student: student });
+// the teacher gives the writing to one student of the class, or takes it back (null)
+export const controlLive = (lessonId, student) => supabase.rpc('live_control', { p_lesson_id: lessonId, p_student: student });
+// the student who writes gives it back
+export const releaseLive = (lessonId) => supabase.rpc('live_release', { p_lesson_id: lessonId });
+
 // ---- the whiteboard (M29) ----
 export const fetchBoard = (itemId) => supabase.rpc('live_board', { p_item_id: itemId });
 export const pushBoard = (itemId, ops) => supabase.rpc('live_board_push', { p_item_id: itemId, p_ops: ops });

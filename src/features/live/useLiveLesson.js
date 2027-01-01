@@ -14,6 +14,8 @@ import { applyMessage, mergeFetched } from './liveSync';
 const SAFETY_LIVE_MS = 45_000;
 const SAFETY_OFF_MS = 4_000;
 
+// applyMessages: true (a student's screen: apply every message), false (apply none), or a function
+// (message, state) => 'apply' | 'refetch' | 'ignore' (the teacher's screen, M32: teacherMessageMode).
 export function useLiveLesson(lessonId, { applyMessages = true } = {}) {
   const [state, setState] = useState(null);           // { ok, can_manage, lesson, items } | { ok: false } | null while loading
   const [error, setError] = useState(false);
@@ -85,9 +87,10 @@ export function useLiveLesson(lessonId, { applyMessages = true } = {}) {
         if (!p) return;
         lastMsgAt.current = Date.now();
         if (p.ts) { latency.current.push(Date.now() - p.ts); if (latency.current.length > 50) latency.current.shift(); }
-        if (!applyMessages) return;
         const cur = stateRef.current;
-        if (!cur?.ok) { soon(); return; }
+        const mode = typeof applyMessages === 'function' ? applyMessages(p, cur) : applyMessages ? 'apply' : 'ignore';
+        if (mode === 'ignore') return;
+        if (mode === 'refetch' || !cur?.ok) { soon(); return; }
         const { state: next, refetch, refetchBoard } = applyMessage(cur, p);
         if (next !== cur) { stateRef.current = next; setState(next); }
         if (refetch) soon();
