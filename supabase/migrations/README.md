@@ -70,6 +70,7 @@ select version, name, applied_at from private.applied_migrations order by versio
 Rows 12-15 are applied in Production (per owner report). Row 16 is new. Rows 12-15 must be run in this order, one file per SQL Editor query. Each checks the previous version and refuses to run out of order.
 Edge Functions `invite-student` (changed) and `delete-student` (new) must be deployed by hand after row 12-13 (the new invite flow calls
 `admin_provision_student` and `admin_find_auth_user`).
+| 56 | `20270101000100_bagrut_exam_difficulty.sql` | M30b: a fifth question level "בגרות" (Yoav 1.1.2027 07:46). `questions_difficulty_check` also allows `bagrut_exam`; `bagrut` stays "רמת בגרות". The 10 questions of bagrut 572 summer 2026 (מועד א+ב, the only `source_type = 'bagrut'` rows) move to `bagrut_exam`, by id, guarded (stops unless all 10 are exactly as checked). Run after the app code with the caps is live. Local test: before bagrut=11, after bagrut=1 + bagrut_exam=10; rerun refused; rollback restores; a changed row stops the whole file. Rollback: `docs/db/rollback/20270101000100_bagrut_exam_difficulty_rollback.sql`. | NO - awaiting Yoav |
 
 After running a migration, update this table and the project doc in the same commit.
 

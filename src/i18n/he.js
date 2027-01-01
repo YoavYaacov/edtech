@@ -581,7 +581,7 @@ export const enrollment = {
 };
 
 export const questionLabels = {
-  difficulty: { basic: 'בסיסי', intermediate: 'בינוני', advanced: 'מתקדם', bagrut: 'רמת בגרות' },
+  difficulty: { basic: 'בסיסי', intermediate: 'בינוני', advanced: 'מתקדם', bagrut: 'רמת בגרות', bagrut_exam: 'בגרות' },
   sourceType: { original: 'שאלה מקורית', homework: 'תרגיל בית', bagrut: 'בגרות', exam: 'מבחן', practice: 'תרגול' },
   questionType: { code: 'כתיבת קוד', text: 'תשובה מילולית', tracing: 'מעקב אחר קוד' },
   status: { draft: 'טיוטה', ready: 'מוכנה', archived: 'בארכיון' },
