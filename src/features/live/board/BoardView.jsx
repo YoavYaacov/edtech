@@ -156,9 +156,10 @@ function useMeasure(id, onMeasure, inner = false) {
 function Text({ id, v, onMeasure }) {
   const ref = useMeasure(id, onMeasure, true);
   const [x, y, w] = v.b;
+  const ltr = startsLtr(v.md); // the box sits and aligns like the typing box did; each line reads in its own direction, as it did there
   return (
-    <div className={styles.text} dir={startsLtr(v.md) ? 'ltr' : 'rtl'} style={{ left: x, top: y, width: w, fontSize: v.s ?? 26, color: v.c }}>
-      <div ref={ref} className={styles.textInner}><Markdown breaks>{v.md ?? ''}</Markdown></div>
+    <div className={styles.text} dir={ltr ? 'ltr' : 'rtl'} style={{ left: x, top: y, width: w, fontSize: v.s ?? 26, color: v.c, textAlign: ltr ? 'left' : 'right' }}>
+      <div ref={ref} className={styles.textInner}><Markdown>{v.md ?? ''}</Markdown></div>
     </div>
   );
 }
