@@ -1,4 +1,4 @@
-import { Library, Play } from 'lucide-react';
+import { Library } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useActiveCourse } from './ActiveCourse';
 import PageHeader from '../../components/ui/PageHeader';
@@ -7,7 +7,8 @@ import { useAuth } from '../auth/AuthProvider';
 import { useAsync } from '../../lib/useAsync';
 import { fetchLibrary } from './studentApi';
 import { fetchStudentLessons } from '../lessons/lessonsApi';
-import LessonTreeView, { LessonName } from '../lessons/LessonTreeView';
+import LessonTreeView, { LessonMark, LessonName } from '../lessons/LessonTreeView';
+import { fetchMyLessonViews, freshState } from '../lessons/lessonViews';
 import { buildLessonTree } from '../lessons/lessonTree';
 import { lessonLibrary as lib, studentMap as m } from '../../i18n/he';
 import tree from '../lessons/lessonTree.module.css';
@@ -20,6 +21,7 @@ export default function LibraryPage() {
   const { active } = useActiveCourse();
   const q = useAsync(() => fetchLibrary(user.id), [user.id]);
   const lq = useAsync(fetchStudentLessons, []);
+  const vq = useAsync(() => fetchMyLessonViews(user.id), [user.id]); // never fails: no data = every lesson not seen yet
   // live updates (M20): a lesson or topic the teacher opens shows at once
   useLiveRefresh(['topics', 'lessons', 'asg'], q.reload);
   useLiveRefresh(['topics', 'lessons'], lq.reload);
@@ -29,15 +31,19 @@ export default function LibraryPage() {
     ? q.data.subjects.filter((s) => !active || s.id === active.id)
       .map((s) => ({ s, ls: lessons.filter((l) => l.course?.id === s.id) })).filter((g) => g.ls.length > 0)
     : [];
-  const renderLesson = (l) => (
-    <li key={l.id} className={tree.item}>
-      <Link className={tree.link} to={`/student/lessons/${l.id}`} aria-label={lib.open(l.title)}>
-        <span className={tree.play} aria-hidden="true"><Play size={14} /></span>
-        <LessonName lesson={l} />
-      </Link>
-    </li>
-  );
-  const loading = q.status === 'loading' || lq.status === 'loading';
+  // the mark of each lesson (M31): not seen yet / opened / completed; a mark this tab just changed animates once
+  const renderLesson = (l) => {
+    const state = vq.data?.get(l.id) ?? 'new';
+    return (
+      <li key={l.id} className={tree.item}>
+        <Link className={tree.link} to={`/student/lessons/${l.id}`} aria-label={lib.open(l.title, lib.view[state])}>
+          <LessonMark state={state} label={lib.view[state]} fresh={freshState(user.id, l.id) === state} />
+          <LessonName lesson={l} />
+        </Link>
+      </li>
+    );
+  };
+  const loading = q.status === 'loading' || lq.status === 'loading' || vq.status === 'loading'; // marks arrive with the list, no flicker
   return (
     <>
       <PageHeader title={m.libraryTitle} subtitle={m.librarySubtitle} />

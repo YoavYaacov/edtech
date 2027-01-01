@@ -1947,8 +1947,10 @@ export const lessonLibrary = {
   count: (n) => (n === 1 ? 'שיעורון אחד' : `${n} שיעורונים`),
   looseTeacher: 'בלי נושא',
   looseStudent: 'עוד שיעורונים',
-  open: (title) => `פתיחת השיעורון: ${title}`,
+  open: (title, state) => (state ? `פתיחת השיעורון: ${title} (${state})` : `פתיחת השיעורון: ${title}`),
   coversTopics: 'נושאים: ',
+  // the student's mark beside each lesson (M31)
+  view: { new: 'טרם נצפה', opened: 'נפתח', done: 'הושלם' },
 };
 
 export const studentLessons = {

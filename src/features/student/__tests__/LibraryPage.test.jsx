@@ -17,6 +17,10 @@ vi.mock('../../lessons/lessonsApi', () => ({
     { id: 'l3', title: 'אחר', created_at: '3', course: { id: 'c2' }, topics: [] },
   ]),
 }));
+vi.mock('../../lessons/lessonViews', () => ({
+  fetchMyLessonViews: () => ok(new Map([['l2', 'done']])),
+  freshState: () => null,
+}));
 import LibraryPage from '../LibraryPage';
 
 describe('Student library in the topic tree', () => {
@@ -28,15 +32,26 @@ describe('Student library in the topic tree', () => {
     expect(screen.queryByRole('link', { name: /מונים/ })).toBeNull();
     fireEvent.click(unit);
     expect(unit.getAttribute('aria-expanded')).toBe('true');
-    const counters = screen.getAllByRole('link', { name: 'פתיחת השיעורון: מונים' });
+    const counters = screen.getAllByRole('link', { name: 'פתיחת השיעורון: מונים (הושלם)' });
     expect(counters).toHaveLength(1);
     expect(counters[0].getAttribute('href')).toBe('/student/lessons/l2');
     expect(within(counters[0]).queryByText('לולאת for')).toBeNull(); // one list per unit (30.12): no topic tags
     expect(screen.queryByRole('region', { name: 'לולאת for' })).toBeNull(); // and no sub-topic tiles
-    expect(screen.getByRole('link', { name: 'פתיחת השיעורון: למה צריך לולאות?' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'פתיחת השיעורון: למה צריך לולאות? (טרם נצפה)' })).toBeTruthy();
     expect(screen.queryByText('מערכים')).toBeNull(); // no lessons → not shown
     expect(screen.queryByText('אחר')).toBeNull();
     fireEvent.click(unit);
     expect(screen.queryByRole('link', { name: /מונים/ })).toBeNull();
+  });
+
+  it('shows each lesson\'s mark: not seen yet (play), completed (check) — M31', async () => {
+    window.sessionStorage.clear();
+    const { container } = render(<MemoryRouter><LibraryPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /לולאות/ }));
+    const done = screen.getByRole('link', { name: /מונים/ }).querySelector('[data-view]');
+    const fresh = screen.getByRole('link', { name: /למה צריך לולאות/ }).querySelector('[data-view]');
+    expect(done.getAttribute('data-view')).toBe('done');
+    expect(fresh.getAttribute('data-view')).toBe('new');
+    expect(container.querySelectorAll('.motion-done')).toHaveLength(0); // nothing changed in this tab: no animation
   });
 });
