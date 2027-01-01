@@ -2740,6 +2740,7 @@ export const liveBoard = {
   fromBoardQ: 'לוח ושאלה',
   fromBoardQHint: 'שאלה מהמטלה או מהמאגר, בצד ימין של הלוח',
   pickQuestion: 'בחירת שאלה',
+  addMath: 'הוספה',
   pickThis: 'בחירת השאלה',
   tools: {
     select: 'בחירה והזזה (V)', hand: 'הזזת הלוח (H). גם גרירה עם הגלגלת או עם רווח', pen: 'טוש (P)', marker: 'מרקר (M)', eraser: 'מחק (E)',

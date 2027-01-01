@@ -425,7 +425,7 @@ function Workspace({ live }) {
         <ExampleTabs items={items} activeId={active.id} onSelect={select} renaming={renaming} onRename={rename} />
         {!ended && (
           <div className={styles.tools}>
-            <ActionMenu label={t.addExample} icon={Plus} items={addMenu} />
+            <ActionMenu label={codeCourse === false ? tb.addMath : t.addExample} icon={Plus} items={addMenu} />
             <ActionMenu label={tb.side} icon={BookOpen} items={sideMenu} />
             <ActionMenu label={t.languageOf} items={examplesMenu} />
           </div>
