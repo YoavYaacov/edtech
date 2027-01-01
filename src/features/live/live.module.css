@@ -216,3 +216,11 @@
 .arrangeHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-weight: 600; font-size: var(--fs-sm); padding: 0 0 var(--space-1) var(--space-1); }
 .pastLink { display: inline-flex; align-items: center; gap: 6px; margin-block-end: var(--space-3); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: var(--fs-sm); text-decoration: none; }
 .pastLink:hover { color: var(--primary); border-color: var(--lavender-200); }
+
+/* a maths lesson that starts with a question beside the board: the chosen question */
+.chosenQ { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--lavender-50); color: var(--lavender-700);
+  animation: chosenIn 0.22s ease-out; }
+.chosenQTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); }
+@keyframes chosenIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .chosenQ { animation: none; } }
