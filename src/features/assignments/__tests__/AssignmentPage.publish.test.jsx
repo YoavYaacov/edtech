@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 const api = vi.hoisted(() => ({
   addAssignmentQuestion: vi.fn(), addRecipient: vi.fn(), deleteAssignment: vi.fn(), fetchAssignment: vi.fn(), fetchAssignmentQuestions: vi.fn(),
-  fetchRecipients: vi.fn(), fetchAssignmentLanguageStatus: vi.fn(), publishAssignment: vi.fn(), removeAssignmentQuestion: vi.fn(),
+  fetchRecipients: vi.fn(), fetchAssignmentLanguageStatus: vi.fn(), publishAssignment: vi.fn(), removeAssignmentQuestion: vi.fn(), restoreAssignmentQuestion: vi.fn(),
   removeRecipient: vi.fn(), reorderAssignmentQuestions: vi.fn(), setAssignmentClosed: vi.fn(), unpublishAssignment: vi.fn(),
   updateAssignment: vi.fn(), updateAssignmentQuestion: vi.fn(), createAssignment: vi.fn(), fetchAssignments: vi.fn(),
   assignmentClonePreflight: vi.fn(), cloneAssignmentToLanguage: vi.fn(), fetchProgress: vi.fn(),

@@ -49,12 +49,16 @@
 .qItem { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border); }
 .qTop { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .qNum { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--lavender-50); color: var(--lavender-700); font-weight: 700; }
-.qTitle { flex: 1; font-weight: 500; min-width: 140px; }
-.qActions { display: flex; gap: 2px; }
+.qHead { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2) var(--space-3); flex-wrap: wrap; }
+.qTitle { flex: 0 1 auto; font-weight: 500; min-width: 140px; }
+/* the remove action stands apart from the title's labels: at the row's end, after a thin divider */
+.qActions { display: flex; gap: 2px; margin-inline-start: auto; padding-inline-start: var(--space-2); border-inline-start: 1px solid var(--border); }
 .iconBtn { display: grid; place-items: center; width: 34px; height: 34px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); cursor: pointer; }
 .iconBtn:hover:not(:disabled) { background: var(--surface); color: var(--primary); }
 .iconBtn:disabled { opacity: 0.35; cursor: default; }
 .iconDanger:hover:not(:disabled) { color: var(--danger); background: var(--danger-tint); }
+/* after .iconBtn so its warm pastel hover wins */
+.removeQ:hover:not(:disabled), .removeQ:focus-visible { color: var(--peach-700); background: var(--peach-50); }
 
 .picker { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); border: 1.5px dashed var(--lavender-200); }
 .pickerHead { display: flex; align-items: flex-end; gap: var(--space-3); }

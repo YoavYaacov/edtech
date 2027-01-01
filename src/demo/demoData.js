@@ -83,6 +83,13 @@ export function makeDb() {
   const A9_QUESTIONS = mkNew('a9', 3, { type: 'code', titles: ['הגדול מבין שני מספרים', 'לוח הכפל של 7', 'ציון במילים'],
     bodies: ['קלטו שני מספרים שלמים והדפיסו את הגדול מביניהם.\n\nכשהתוכנית מחכה לקלט, כתבו מספר ולחצו Enter.', 'הדפיסו את 10 המכפלות הראשונות של 7, כל אחת בשורה נפרדת.', 'קלטו ציון (0 עד 100) והדפיסו: 90 ומעלה "excellent", 70 עד 89 "good", 55 עד 69 "pass", ומתחת ל־55 "fail".'] })
     .map((q, i) => ({ ...q, starter_code: A9_STARTERS[i] }));
+  // the draft a3: questions still linked to the bank (question_id), one of them marked as a draft there, so the editor's
+  // remove + undo can be tried in the demo (Yoav 31.12)
+  const A3_TITLES = ['הסתברות מותנית: שתי קוביות', 'עץ הסתברויות: שליפה בלי החזרה', 'טבלה דו־ממדית: מגמה ומין', 'בדיקת אי־תלות של מאורעות'];
+  const A3_QUESTIONS = mkNew('a3', 4, { titles: A3_TITLES,
+    bodies: ['מטילים שתי קוביות. ידוע שסכום התוצאות הוא 8. מה ההסתברות שבאחת הקוביות יצא 3?', 'בכד 5 כדורים אדומים ו־3 כחולים. שולפים שני כדורים בלי החזרה. מה ההסתברות ששניהם באותו צבע?',
+      'בשכבה 60% בנות. 30% מהבנות ו־20% מהבנים לומדים מדעי המחשב. בוחרים תלמיד שלומד מדעי המחשב: מה ההסתברות שזו בת?', 'נתון P(A) = 0.4, P(B) = 0.5, P(A∩B) = 0.2. האם המאורעות בלתי תלויים? נמקו.'] })
+    .map((q, i) => ({ ...q, question_id: `bq-a3-${i + 1}`, bank_status: i === 1 ? 'draft' : 'ready', hint_count: 0, has_solution: false, snapshot_at: null }));
   const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5),
     ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'], bodies: A7_BODIES }), ...mkNew('a8', 6), ...A9_QUESTIONS];
   // multi-part question (M8): a6q3 holds only the shared stem; each part is its own row (parent_id), with its own hints and answers
@@ -95,6 +102,7 @@ export function makeDb() {
   Object.assign(stem, { title: 'חקירת פונקציה', body_md: 'נתונה הפונקציה $f(x) = x^3 - 3x^2$.', hint_count: 0, has_solution: false, has_final_answer: false });
   PARTS.forEach((pt, i) => assignment_questions.push({ ...stem, id: `a6q3p${i + 1}`, parent_id: 'a6q3', part_id: `dp${i + 1}`, position: i,
     part_label: pt.label, points: pt.points, body_md: pt.body_md, hint_count: 2, has_solution: true, has_final_answer: true }));
+  assignment_questions.push(...A3_QUESTIONS); // last, so the other rows keep their places (the demo maps bank questions by index)
   const isStem = (q) => q.id === 'a6q3';
   // class-wide self-reports for the teacher view: questions 4 and 7 are clearly harder; some students tried fewer
   const demoProgress = () => {
