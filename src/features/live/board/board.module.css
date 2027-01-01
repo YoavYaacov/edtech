@@ -153,3 +153,9 @@
 .empty { position: absolute; inset: 0; display: grid; place-items: center; color: #8d99ae; pointer-events: none; font-size: var(--fs-sm); }
 /* a narrow screen: the palettes open below the two rows of tools (kept last, so it wins over .pop above) */
 @media (max-width: 720px) { .pop { top: 96px; } }
+/* the laser pointer: a red dot with a short tail, in screen pixels over the board; the teacher's own cursor is hidden */
+.viewport[data-tool='laser'] { cursor: none; }
+.laser { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
+.laserTail { fill: none; stroke: #ff4d4d; stroke-opacity: 0.35; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.laserHalo { fill: #ff4d4d; fill-opacity: 0.22; }
+.laserDot { fill: #ff2e2e; stroke: #fff; stroke-width: 1.5; }

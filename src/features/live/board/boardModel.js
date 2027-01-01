@@ -15,6 +15,9 @@
 
 export const VIEW_ID = '_view';
 export const BG_ID = '_bg';
+// the laser pointer: one object that is never drawn as such. { k: 'L', on, e: teacher's clock at the newest point,
+// d: how often the teacher's batches go out (ms), p: [[x, y, t], ...] where t is ms before e (0 or less) }
+export const LASER_ID = '_laser';
 
 // Ink on a light board. Clear, distinct hues (no red beside green), each also named for the tooltip.
 export const INKS = [
@@ -77,7 +80,7 @@ export const fromList = (list) => new Map((list ?? []).filter((o) => o?.id && o.
 
 // drawing order (the special objects are not drawn)
 export function drawable(objs) {
-  return [...objs.values()].filter((o) => o.id !== VIEW_ID && o.id !== BG_ID).sort((a, b) => a.z - b.z || (a.id < b.id ? -1 : 1));
+  return [...objs.values()].filter((o) => o.id !== VIEW_ID && o.id !== BG_ID && o.id !== LASER_ID).sort((a, b) => a.z - b.z || (a.id < b.id ? -1 : 1));
 }
 export const topZ = (objs) => [...objs.values()].reduce((m, o) => Math.max(m, o.z || 0), 0);
 
@@ -417,3 +420,46 @@ export function placeImage(iw, ih, view) {
 // a storage path may be shown only when it belongs to this lesson's class (never a path from somewhere else)
 export const imagePathOk = (path, classId) => typeof path === 'string' && Boolean(classId)
   && new RegExp(`^${classId}/[0-9a-f-]{36}/[0-9a-f-]{36}\\.(png|jpg|webp)$`).test(path);
+
+// ---------- the laser pointer ----------
+// The teacher keeps the last LASER_KEEP ms of the pointer's path ([x, y, clock ms]); every batch carries that window, so a
+// batch that replaces an older one still waiting loses no point.
+export const LASER_KEEP = 2000;
+export function laserValue(buf, interval) {
+  if (!buf?.length) return { k: 'L', on: true, e: 0, d: interval, p: [] };
+  const e = buf[buf.length - 1][2];
+  return { k: 'L', on: true, e, d: interval, p: buf.map(([x, y, t]) => [r1(x), r1(y), Math.round(t - e)]) };
+}
+export const LASER_OFF = { k: 'L', on: false };
+
+// A student plays the path it receives a little later than the teacher drew it (one batch's time), at the same pace, so
+// the dot moves smoothly between batches. Points it already played are skipped; play times never go backwards.
+// Returns { pts: [{ x, y, at }], lastAbs, lastAt, hide } (at on the student's own clock; hide: the teacher turned it off).
+export function laserSchedule(v, now, lastAbs = -Infinity, lastAt = -Infinity) {
+  if (!v || v.k !== 'L' || !v.on) return { pts: [], lastAbs, lastAt, hide: true };
+  const d = Math.max(0, Math.min(1500, Number(v.d) || 300)) + 80;
+  const end = now + d;
+  const e = Number(v.e) || 0;
+  const pts = [];
+  let la = lastAbs; let lt = lastAt;
+  for (const q of Array.isArray(v.p) ? v.p : []) {
+    if (!Array.isArray(q) || q.length < 3) continue;
+    const abs = e + Number(q[2]);
+    if (!(abs > la)) continue;
+    const at = Math.max(end + Number(q[2]), lt + 1);
+    pts.push({ x: Number(q[0]), y: Number(q[1]), at });
+    la = abs; lt = at;
+  }
+  return { pts, lastAbs: la, lastAt: lt, hide: false };
+}
+
+// where the dot is at time `now` on a path of { x, y, at } (null before the first point)
+export function laserAt(pts, now) {
+  if (!pts.length || now < pts[0].at) return null;
+  let i = pts.length - 1;
+  while (i > 0 && pts[i].at > now) i -= 1;
+  const a = pts[i]; const b = pts[i + 1];
+  if (!b) return { x: a.x, y: a.y };
+  const k = (now - a.at) / Math.max(1, b.at - a.at);
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+}

@@ -4,6 +4,7 @@ import IconButton from '../../../components/ui/IconButton';
 import { LoadingState } from '../../../components/ui/States';
 import { signBoardImages } from '../liveApi';
 import BoardView, { useReveal } from './BoardView';
+import { StudentLaser } from './Laser';
 import { BG_ID, VIEW_ID, bboxOf, clampZoom, drawable, fitRect, imagePathOk, toWorld, unionBox, zoomAt } from './boardModel';
 import { liveBoard as t } from '../../../i18n/he';
 import styles from './board.module.css';
@@ -131,6 +132,7 @@ function Watch({ objs, classId, ended }) {
         viewportRef={vp} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
         aria-label={t.name} role="img">
         {!list.length && <p className={styles.empty}>{t.emptyStudent}</p>}
+        {!ended && <StudentLaser objs={objs} cam={cam} />}
         <div className={`${styles.corner} ${styles.cornerEnd}`} onPointerDown={(e) => e.stopPropagation()}>
           <IconButton icon={ZoomOut} label={t.zoomOut} onClick={() => zoomBy(1 / 1.25)} />
           <IconButton icon={ZoomIn} label={t.zoomIn} onClick={() => zoomBy(1.25)} />

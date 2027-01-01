@@ -218,4 +218,35 @@ describe('TeacherBoard', () => {
     await flush();
     expect(pushed.flat().filter((o) => o.o === 'put' && o.id === made.id).at(-1).v.q).toEqual(made.v.q);
   });
+
+  it('laser: a right-click turns it on and sends the path as "_laser" (not an object, not in undo); another right-click goes back to the pen and turns it off', async () => {
+    const { board, flush } = await mount('b11');
+    fireEvent.contextMenu(board, { clientX: 40, clientY: 40 });
+    expect(screen.getByRole('button', { name: 'לייזר (קליק ימני)' }).getAttribute('aria-pressed')).toBe('true');
+    ptr(board, 'pointerMove', 60, 50);
+    await new Promise((r) => { setTimeout(r, 20); });
+    ptr(board, 'pointerMove', 90, 70);
+    ptr(board, 'pointerDown', 90, 70);            // a left click while pointing draws nothing
+    ptr(board, 'pointerUp', 90, 70);
+    await flush();
+    const ops = pushed.flat();
+    expect(ops.some((o) => o.v?.k === 's')).toBe(false);
+    const laser = ops.filter((o) => o.id === '_laser').at(-1);
+    expect(laser.v.on).toBe(true);
+    expect(laser.v.p.at(-1).slice(0, 2)).toEqual([90, 70]);
+    expect(laser.v.p.at(-1)[2]).toBe(0);
+    expect(screen.getByRole('button', { name: /ביטול \(Ctrl\+Z\)/ }).disabled).toBe(true);
+    fireEvent.contextMenu(board, { clientX: 90, clientY: 70 });
+    expect(screen.getByRole('button', { name: 'טוש (P)' }).getAttribute('aria-pressed')).toBe('true');
+    await flush();
+    expect(pushed.flat().filter((o) => o.id === '_laser').at(-1).v).toEqual({ k: 'L', on: false });
+  });
+
+  it('laser: Esc goes back to the tool used before it', async () => {
+    const { board } = await mount('b12');
+    fireEvent.click(screen.getByRole('button', { name: 'בחירה והזזה (V)' }));
+    fireEvent.contextMenu(board, { clientX: 40, clientY: 40 });
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+    expect(screen.getByRole('button', { name: 'בחירה והזזה (V)' }).getAttribute('aria-pressed')).toBe('true');
+  });
 });

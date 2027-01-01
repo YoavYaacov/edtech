@@ -293,3 +293,24 @@ describe('shapes with corners that can be dragged (Yoav, 1.1)', () => {
     expect(rescale(g, { x: 0, y: 0, w: 100, h: 100 }, { x: 0, y: 0, w: 200, h: 50 }).q).toEqual([0, 0, 200, 0, 200, 50, 0, 50]);
   });
 });
+
+describe('laser pointer', () => {
+  it('a batch carries the recent path, times counted back from its newest point; it is never drawn', async () => {
+    const { laserValue, drawable, LASER_ID } = await import('../boardModel');
+    const v = laserValue([[10.04, 20, 1000], [30, 40.26, 1100]], 300);
+    expect(v).toEqual({ k: 'L', on: true, e: 1100, d: 300, p: [[10, 20, -100], [30, 40.3, 0]] });
+    const objs = new Map([[LASER_ID, { id: LASER_ID, z: -1, v }], ['a', { id: 'a', z: 1, v: { k: 's', p: [] } }]]);
+    expect(drawable(objs).map((o) => o.id)).toEqual(['a']);
+  });
+
+  it('a student plays the path one batch later at the same pace, skips what it already played, and never goes back in time', async () => {
+    const { laserSchedule, laserAt } = await import('../boardModel');
+    const a = laserSchedule({ k: 'L', on: true, e: 5000, d: 300, p: [[0, 0, -200], [10, 0, -100], [20, 0, 0]] }, 1000);
+    expect(a.pts.map((q) => q.at)).toEqual([1180, 1280, 1380]);
+    const b = laserSchedule({ k: 'L', on: true, e: 5100, d: 300, p: [[10, 0, -200], [20, 0, -100], [30, 0, 0]] }, 1050, a.lastAbs, a.lastAt);
+    expect(b.pts).toEqual([{ x: 30, y: 0, at: 1430 }]);
+    expect(laserAt([...a.pts, ...b.pts], 1330)).toEqual({ x: 15, y: 0 });
+    expect(laserAt(a.pts, 1000)).toBeNull();
+    expect(laserSchedule({ k: 'L', on: false }, 2000).hide).toBe(true);
+  });
+});
