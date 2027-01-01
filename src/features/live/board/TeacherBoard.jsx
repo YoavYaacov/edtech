@@ -31,6 +31,8 @@ const SHAPE_KEYS = new Set(SHAPES.map((s) => s.key));
 const KEYS = { v: 'select', h: 'hand', p: 'pen', m: 'marker', e: 'eraser', l: 'line', a: 'arrow', r: 'rect', o: 'ellipse', t: 'text', f: 'formula' };
 const BGS = ['grid', 'dots', 'plain'];
 const BG_ICON = { grid: Grid3x3, dots: Grip, plain: SquareDashed };
+// the four corners of a box, as [0 = left / 1 = right, 0 = top / 1 = bottom]
+const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 1]];
 const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|MATH-FIELD)$/.test(el.tagName));
 
 // The teacher's whiteboard page (M29). The drawing is kept here (objs) and sent in small batches (live_board_push);
@@ -285,6 +287,9 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     }, 450);
     return () => clearTimeout(timer);
   }, [editor?.value, editor?.c, editor?.s]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A change that arrives after the box was closed (a last "input" from the field as Enter closes it) is dropped:
+  // it used to turn the closed editor into a half one and crash the screen (Yoav, 1.1).
+  const editValue = (id, value) => { const cur = editorRef.current; if (cur && cur.id === id) setEditor({ ...cur, value }); };
   function finishEditor() {
     const e = editorRef.current;
     if (!e) return;
@@ -373,15 +378,19 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     } else if (SHAPE_KEYS.has(tool)) {
       gesture.current = { mode: 'shape', start: w, shift: e.shiftKey };
     } else if (tool === 'text' || tool === 'formula') {
-      if (wasEditing && e.pointerType !== 'mouse') return; // a tap elsewhere only finishes the box being typed
       const hit = pick(list, w.x, w.y, tol(), measure);
-      if (hit && ((tool === 'text' && hit.v.k === 'm') || (tool === 'formula' && hit.v.k === 'f'))) openEditor(tool, w, hit);
+      const hitKind = hit?.v.k === 'f' ? 'formula' : hit?.v.k === 'm' ? 'text' : null;
+      if (wasEditing && e.pointerType !== 'mouse' && !hitKind) return; // a tap on empty board only finishes the box being typed
+      e.preventDefault(); // keeps the browser from moving the focus away from the box that opens now
+      if (hitKind) openEditor(hitKind, w, hit);
       else openEditor(tool, w);
     } else if (tool === 'select') {
       if (selBox) {
-        const hx = (selBox.x + selBox.w - camRef.current.x) * camRef.current.z; const hy = (selBox.y + selBox.h - camRef.current.y) * camRef.current.z;
-        if (Math.hypot(p.sx - hx, p.sy - hy) < 16) {
-          gesture.current = { mode: 'resize', box: selBox, origs: new Map(selected.map((o) => [o.id, o])), start: w };
+        // a handle on each of the four corners resizes from the opposite corner (Yoav, 1.1)
+        const c = camRef.current;
+        const corner = CORNERS.find(([cx, cy]) => Math.hypot(p.sx - (selBox.x + cx * selBox.w - c.x) * c.z, p.sy - (selBox.y + cy * selBox.h - c.y) * c.z) < 16);
+        if (corner) {
+          gesture.current = { mode: 'resize', box: selBox, corner, origs: new Map(selected.map((o) => [o.id, o])), start: w };
           return;
         }
       }
@@ -390,7 +399,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
         let ids = sel;
         if (!sel.has(hit.id)) { ids = e.shiftKey ? new Set([...sel, hit.id]) : new Set([hit.id]); setSel(ids); }
         const origs = new Map(list.filter((o) => ids.has(o.id)).map((o) => [o.id, o]));
-        gesture.current = { mode: 'move', start: w, origs, moved: false };
+        gesture.current = { mode: 'move', start: w, origs, moved: false, open: !e.shiftKey && (hit.v.k === 'f' || hit.v.k === 'm') ? hit : null };
       } else {
         if (!e.shiftKey) setSel(new Set());
         gesture.current = { mode: 'marquee', start: w };
@@ -436,6 +445,14 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
 
   function onPointerMove(e) {
     if (tool === 'eraser' && !ended && vp.current) moveRing(local(e));
+    if (tool === 'select' && vp.current && !gesture.current) {
+      // over a corner handle, the pointer shows the resize arrow
+      const q = local(e); const c = camRef.current;
+      const corner = selBox && !editorRef.current && !ended
+        ? CORNERS.find(([cx, cy]) => Math.hypot(q.sx - (selBox.x + cx * selBox.w - c.x) * c.z, q.sy - (selBox.y + cy * selBox.h - c.y) * c.z) < 16) : null;
+      const want = corner ? (corner[0] === corner[1] ? 'nwse' : 'nesw') : '';
+      if ((vp.current.dataset.corner ?? '') !== want) { if (want) vp.current.dataset.corner = want; else delete vp.current.dataset.corner; }
+    }
     if (!pointers.current.has(e.pointerId)) return;
     const p = local(e);
     pointers.current.set(e.pointerId, p);
@@ -472,10 +489,13 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
       g.moved = true;
       commit([...g.origs.values()].map((o) => ({ o: 'put', id: o.id, z: o.z, v: translate(o.v, dx, dy) })));
     } else if (g.mode === 'resize') {
-      const nw = Math.max(12 / camRef.current.z, g.box.w + (w.x - g.start.x));
+      const [cx, cy] = g.corner ?? [1, 1];
+      const dirX = cx ? 1 : -1; const dirY = cy ? 1 : -1;
+      const min = 12 / camRef.current.z;
+      const nw = Math.max(min, g.box.w + dirX * (w.x - g.start.x));
       const keep = e.shiftKey || [...g.origs.values()].some((o) => o.v.k === 'i' || o.v.k === 'f' || o.v.k === 'm');
-      const nh = keep ? g.box.h * (nw / g.box.w) : Math.max(12 / camRef.current.z, g.box.h + (w.y - g.start.y));
-      const to = { x: g.box.x, y: g.box.y, w: nw, h: nh };
+      const nh = keep ? g.box.h * (nw / g.box.w) : Math.max(min, g.box.h + dirY * (w.y - g.start.y));
+      const to = { x: cx ? g.box.x : g.box.x + g.box.w - nw, y: cy ? g.box.y : g.box.y + g.box.h - nh, w: nw, h: nh };
       g.moved = true;
       commit([...g.origs.values()].map((o) => ({ o: 'put', id: o.id, z: o.z, v: rescale(o.v, g.box, to) })));
     } else if (g.mode === 'marquee') {
@@ -526,7 +546,11 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
       const op = { o: 'put', id, z: nextZ(), v };
       commit([op], { undo: [{ o: 'del', id }], redo: [op] });
     } else if (g.mode === 'move' || g.mode === 'resize') {
-      if (!g.moved) return;
+      if (!g.moved) {
+        // one click on a formula or a text, without dragging it, opens it for editing (Yoav, 1.1: "בכל מצב")
+        if (g.mode === 'move' && g.open) { const o = objsRef.current.get(g.open.id); if (o) openEditor(o.v.k === 'f' ? 'formula' : 'text', w, o); }
+        return;
+      }
       const now = [...g.origs.keys()].map((id) => objsRef.current.get(id)).filter(Boolean);
       undoStack.current.push({ undo: [...g.origs.values()].map((o) => ({ o: 'put', id: o.id, z: o.z, v: o.v })), redo: now.map((o) => ({ o: 'put', id: o.id, z: o.z, v: o.v })) });
       redoStack.current = []; bump((n) => n + 1);
@@ -583,10 +607,13 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   const z = cam.z;
   const overlay = (
     <>
-      {selBox && tool === 'select' && (
+      {selBox && tool === 'select' && !editor && (
         <>
           <rect x={selBox.x - 4 / z} y={selBox.y - 4 / z} width={selBox.w + 8 / z} height={selBox.h + 8 / z} className={styles.selBox} vectorEffect="non-scaling-stroke" strokeWidth={1.5} />
-          {!ended && <circle cx={selBox.x + selBox.w} cy={selBox.y + selBox.h} r={7 / z} className={styles.handle} vectorEffect="non-scaling-stroke" strokeWidth={2} />}
+          {!ended && CORNERS.map(([cx, cy]) => (
+            <circle key={`${cx}${cy}`} cx={selBox.x - 4 / z + cx * (selBox.w + 8 / z)} cy={selBox.y - 4 / z + cy * (selBox.h + 8 / z)} r={6 / z}
+              className={styles.handle} data-corner={cx === cy ? 'nwse' : 'nesw'} vectorEffect="non-scaling-stroke" strokeWidth={2} />
+          ))}
         </>
       )}
       {marquee && <rect x={marquee.x} y={marquee.y} width={marquee.w} height={marquee.h} className={styles.marquee} vectorEffect="non-scaling-stroke" strokeWidth={1} />}
@@ -616,11 +643,11 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
           <div className={styles.inlineEdit} data-kind={ed.kind} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
             style={{ left: edLeft, top: edTop, width: ed.kind === 'text' ? ed.w * z : undefined }}>
             {ed.kind === 'text'
-              ? <BoardTextInput value={ed.value} fontSize={ed.s * z} color={ed.c} onChange={(value) => setEditor({ ...editorRef.current, value })} onDone={finishEditor} />
+              ? <BoardTextInput key={ed.id} value={ed.value} fontSize={ed.s * z} color={ed.c} onChange={(value) => editValue(ed.id, value)} onDone={finishEditor} />
               : (
                 <Suspense fallback={<span className={styles.mfWait}>…</span>}>
-                  <BoardFormulaInput initialLatex={ed.value} fontSize={ed.s * z} color={ed.c}
-                    onChange={(value) => setEditor({ ...editorRef.current, value })} onDone={finishEditor} />
+                  <BoardFormulaInput key={ed.id} initialLatex={ed.value} fontSize={ed.s * z} color={ed.c}
+                    onChange={(value) => editValue(ed.id, value)} onDone={finishEditor} />
                 </Suspense>
               )}
           </div>
@@ -764,7 +791,12 @@ function WidthButton({ n, on, color, alpha = 1, onClick }) {
 // Escape or Ctrl+Enter finishes (so does a click elsewhere on the board).
 function BoardTextInput({ value, fontSize, color, onChange, onDone }) {
   const ref = useRef(null);
-  useEffect(() => { ref.current?.focus(); }, []);
+  useEffect(() => {
+    const focus = () => { const el = ref.current; if (el && document.activeElement !== el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+    focus();
+    const raf = requestAnimationFrame(focus); // the opening click can move the focus after the box opens
+    return () => cancelAnimationFrame(raf);
+  }, []);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;

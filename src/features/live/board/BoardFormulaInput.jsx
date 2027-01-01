@@ -36,18 +36,23 @@ export default function BoardFormulaInput({ initialLatex = '', fontSize, color, 
     mf.smartFence = false;
     mf.mathVirtualKeyboardPolicy = 'manual';
     mf.setValue(initialLatex);
-    const sync = () => change.current?.(mf.getValue('latex'));
+    let closed = false; // after Enter / Escape nothing more is reported: the box is already gone on the board
+    const sync = () => { if (!closed) change.current?.(mf.getValue('latex')); };
+    const finish = () => { if (closed) return; closed = true; done.current?.(); };
     mf.addEventListener('input', sync);
     const layer = attachBackslashLayer(mf, popRef.current, { onChange: sync });
     const onKey = (e) => {
       if (layer.isOpen()) return;
-      if ((e.key === 'Enter' && !e.shiftKey && !e.isComposing) || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done.current?.(); }
+      if ((e.key === 'Enter' && !e.shiftKey && !e.isComposing) || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish(); }
     };
     mf.addEventListener('keydown', onKey, true);
     let detachPhone = () => {};
-    if (phone && phoneRef.current) { mf.dataset.phone = '1'; detachPhone = attachPhoneInput(mf, phoneRef.current, { onChange: sync }); phoneRef.current.focus(); }
-    else mf.focus();
-    return () => { detachPhone(); detachNative(); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
+    const focusNow = () => { if (closed) return; if (phone && phoneRef.current) phoneRef.current.focus(); else mf.focus(); };
+    if (phone && phoneRef.current) { mf.dataset.phone = '1'; detachPhone = attachPhoneInput(mf, phoneRef.current, { onChange: sync }); }
+    focusNow();
+    // the click that opened the box can still move the focus after it opens; take it back once the click is over
+    const raf = requestAnimationFrame(focusNow);
+    return () => { closed = true; cancelAnimationFrame(raf); detachPhone(); detachNative(); mf.removeEventListener('input', sync); mf.removeEventListener('keydown', onKey, true); layer.detach(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 

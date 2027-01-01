@@ -10,6 +10,15 @@ vi.mock('../../liveApi', () => ({
   makeBoardImage: vi.fn(),
 }));
 
+// The real formula field is MathLive; this stand-in finishes on Enter the way it does, and then reports one more change,
+// as the field can while it closes (that late change crashed the screen, 1.1).
+vi.mock('../BoardFormulaInput', () => ({
+  default: ({ initialLatex, onChange, onDone }) => (
+    <input aria-label="נוסחה (F)" defaultValue={initialLatex} onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => { if (e.key === 'Enter') { onDone(); onChange(`${e.target.value}+1`); } }} />
+  ),
+}));
+
 import TeacherBoard from '../TeacherBoard';
 
 beforeAll(() => {
@@ -155,5 +164,20 @@ describe('TeacherBoard', () => {
     expect(put.v.md).toBe('נתונה הפונקציה $f(x)=x^2$');
     expect(put.v.b[0] + put.v.b[2]).toBe(300);            // Hebrew ends where the teacher clicked
     expect(screen.queryByRole('textbox', { name: 'טקסט (T)' })).toBeNull();
+  });
+
+  it('Enter finishes a formula, and a change that arrives after it closed neither crashes nor reopens it', async () => {
+    const { board, flush } = await mount('b9');
+    fireEvent.click(screen.getByRole('button', { name: 'נוסחה (F)' }));
+    ptr(board, 'pointerDown', 200, 200);
+    ptr(board, 'pointerUp', 200, 200);
+    const field = await screen.findByRole('textbox', { name: 'נוסחה (F)' });
+    fireEvent.change(field, { target: { value: 'x^2' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await flush();
+    expect(screen.queryByRole('textbox', { name: 'נוסחה (F)' })).toBeNull();
+    expect(screen.getByRole('application')).toBeTruthy();
+    const put = pushed.flat().filter((o) => o.o === 'put' && o.v.k === 'f').at(-1);
+    expect(put.v.tex).toBe('x^2');
   });
 });
