@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BookMarked, BookOpen, FileCode2, FilePlus2, History, NotebookPen, PenLine, Radio, Replace, Trash2 } from 'lucide-react';
+import { BookOpen, FileCode2, FilePlus2, History, NotebookPen, PenLine, Radio, Trash2 } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
@@ -14,7 +14,7 @@ import { fetchClassInfo } from '../classes/classesApi';
 import { createLive, deleteLive, fetchLiveList, fetchQuestionStarter, setLiveSide } from './liveApi';
 import QuestionPicker from './board/QuestionPicker';
 import { TEMPLATES } from './liveSync';
-import { LessonPick, QuestionPick, whenOf } from './LivePickers';
+import { LessonPick, whenOf } from './LivePickers';
 import { LiveNowBar } from './LiveNow';
 import { live as t, liveBoard as tb, errors } from '../../i18n/he';
 import styles from './live.module.css';
@@ -26,7 +26,7 @@ const SOURCES = [
   { key: 'board', icon: PenLine },
   { key: 'template', icon: FileCode2 },
   { key: 'empty', icon: FilePlus2 },
-  { key: 'question', icon: BookMarked },
+  { key: 'question', icon: BookOpen },
   { key: 'lesson', icon: History },
 ];
 // a maths course has no code: a clean board, a board with a question beside it, or an earlier lesson (Yoav, 1.1)
@@ -73,11 +73,13 @@ export default function LiveClassPage() {
     if (source === 'question' && question && isCode) {
       const { data, error } = await fetchQuestionStarter(question.id, lang);
       if (error || !data) { setBusy(null); showToast(errors.generic, { kind: 'error' }); return; }
-      code = data.code; itemTitle = (data.title ?? '').slice(0, 80); language2 = data.language === 'csharp' ? 'csharp' : 'java';
+      language2 = data.language === 'csharp' ? 'csharp' : 'java';
+      code = data.code?.trim() ? data.code : TEMPLATES[language2]; itemTitle = (data.title ?? '').slice(0, 80);
     }
     const asBoard = source === 'board' || boardQuestion;
     const res = await createLive({ classId, title, language: language2, code: asBoard ? '' : code, status, from: source === 'lesson' ? fromLesson?.id : null, itemTitle, kind: asBoard ? 'board' : 'code' });
-    if (res.data?.ok && boardQuestion) {
+    // the chosen question opens beside the board or the starter code at once (Yoav, 1.1)
+    if (res.data?.ok && source === 'question' && question) {
       const side = await setLiveSide(res.data.lesson_id, question.id);
       if (side.error || !side.data?.ok) showToast(errors.generic, { kind: 'error' });
     }
@@ -115,7 +117,7 @@ export default function LiveClassPage() {
                 const bq = !isCode && key === 'question';
                 return (
                   <button key={key} type="button" className={styles.source} aria-pressed={source === key}
-                    onClick={() => { setSource(key); if (bq && !question) setPickerOpen(true); }}>
+                    onClick={() => { setSource(key); if (key === 'question' && !question) setPickerOpen(true); }}>
                     <Icon size={18} aria-hidden="true" />
                     <span className={styles.sourceName}>{key === 'board' ? tb.fromBoard : bq ? tb.fromBoardQ : t.from[key]}</span>
                     <span className={styles.sourceHint}>{key === 'board' ? tb.fromBoardHint : bq ? tb.fromBoardQHint : t.fromHint[key]}</span>
@@ -123,12 +125,11 @@ export default function LiveClassPage() {
                 );
               })}
             </div>
-            {source === 'question' && isCode && <QuestionPick courseId={c.course_id} value={question?.id} onPick={setQuestion} />}
-            {boardQuestion && (question ? (
+            {source === 'question' && (question ? (
               <div className={styles.chosenQ}>
                 <BookOpen size={18} aria-hidden="true" />
                 <span className={styles.chosenQTitle} dir={textDir(question.title || tb.untitledQ)}>{question.title || tb.untitledQ}</span>
-                <IconButton icon={Replace} label={tb.sideChange} onClick={() => setPickerOpen(true)} />
+                <IconButton icon={BookOpen} label={tb.sideChange} onClick={() => setPickerOpen(true)} />
               </div>
             ) : (
               <Button icon={BookOpen} variant="secondary" onClick={() => setPickerOpen(true)}>{tb.pickQuestion}</Button>

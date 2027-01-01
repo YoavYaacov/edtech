@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowUpDown, Cloud, CloudOff, Copy, CopyPlus, Expand, FileCode2, FilePlus2, Highlighter, ListRestart, Pause, Pencil,
   Play, Plus, Presentation, Radio, RotateCcw, Shrink, Square, Trash2, X, ZoomIn, ZoomOut, Eraser, Flag, BookMarked, ArrowRight,
-  PenLine, BookOpen, EyeOff, Replace,
+  PenLine, BookOpen, Eye, EyeOff,
 } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -23,7 +23,6 @@ import sideStyles from './board/side.module.css';
 import { TEMPLATES, compileErrorLines, createSender, diffOne, runSnapshot, snapshotLines, spacingFor } from './liveSync';
 import { useLiveLesson } from './useLiveLesson';
 import LiveTerminal from './LiveTerminal';
-import { QuestionPick } from './LivePickers';
 import { fetchClassInfo } from '../classes/classesApi';
 import { ArrangeExamples, ExampleTabs, LangChip, Splitter, StatusPill, TermSizeButtons, useFontSize, useTerminalSize } from './workspaceParts';
 import { live as t, liveBoard as tb } from '../../i18n/he';
@@ -45,6 +44,10 @@ export default function TeacherLivePage() {
 
 const PENDING_KEY = (id) => `live.pending.${id}`;
 const readPending = (id) => { try { return JSON.parse(localStorage.getItem(PENDING_KEY(id))) ?? {}; } catch { return {}; } };
+// which example each question opened (so the book goes back to it instead of adding the same starter code twice)
+const QEX_KEY = (id) => `live.qex.${id}`;
+const readQuestionExamples = (id) => { try { return JSON.parse(localStorage.getItem(QEX_KEY(id))) ?? {}; } catch { return {}; } };
+const writeQuestionExamples = (id, v) => { try { localStorage.setItem(QEX_KEY(id), JSON.stringify(v)); } catch { /* private mode */ } };
 const writePending = (id, v) => { try { if (Object.keys(v).length) localStorage.setItem(PENDING_KEY(id), JSON.stringify(v)); else localStorage.removeItem(PENDING_KEY(id)); } catch { /* private mode */ } };
 
 function Workspace({ live }) {
@@ -70,7 +73,6 @@ function Workspace({ live }) {
   const [askEnd, setAskEnd] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
   const [askDeleteLesson, setAskDeleteLesson] = useState(false);
-  const [pickQuestion, setPickQuestion] = useState(false);
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState(lesson.title ?? '');
   const view = useRef(null);
@@ -209,7 +211,7 @@ function Workspace({ live }) {
     const code = kind === 'template' ? TEMPLATES[language] : kind === 'question' ? extra.code : '';
     const res = await addLiveItem(lessonId, { title: extra.title ?? '', language, code, kind: kind === 'board' ? 'board' : 'code' });
     setBusy(false);
-    await afterChange(res, { select: res.data?.item_id });
+    return (await afterChange(res, { select: res.data?.item_id })) ? res.data?.item_id ?? null : null;
   }
   async function duplicate() {
     if (!active) return;
@@ -238,13 +240,6 @@ function Workspace({ live }) {
   async function reorder(next) {
     await afterChange(await reorderLiveItems(lessonId, next.map((x) => x.id)));
   }
-  async function pickFromQuestion(q) {
-    setPickQuestion(false);
-    const { data, error } = await fetchQuestionStarter(q.id, active?.language ?? 'java');
-    if (error || !data) { showToast(t.save.error, { kind: 'error' }); return; }
-    addExample('question', { code: data.code, title: data.title?.slice(0, 80) ?? '', language: data.language === 'csharp' ? 'csharp' : 'java' });
-  }
-
   // ---------- starting point / highlights / copy ----------
   function restore() {
     if (!active) return;
@@ -356,13 +351,26 @@ function Workspace({ live }) {
     return found.length ? found.map((x) => ({ line: x.line, ch: '!', text: x.text })) : null;
   }, [run, stale]);
 
-  // the question beside the board / the code (M29)
-  async function showSide(q) {
+  // the question beside the board / the code (M29). One book picks it (Yoav, 1.1): it opens in the panel at once, and in a
+  // programming course, on a code example, a code question also opens its starter code as a new example (once per
+  // question: picking it again goes back to that example). The eye opens and closes the panel on this screen.
+  const sideQ = live.state.lesson.side?.q ?? null;
+  const lastSideQ = useRef(sideQ);
+  useEffect(() => { if (sideQ && sideQ !== lastSideQ.current) setSideOpen(true); lastSideQ.current = sideQ; }, [sideQ]);
+  async function pickQuestion(id, preview) {
     setPickSide(false);
-    const res = await setLiveSide(lessonId, q?.id ?? null);
+    const res = await setLiveSide(lessonId, id);
     if (res.error || res.data?.ok === false) { showToast(t.save.error, { kind: 'error' }); return; }
     setSideOpen(true);
-    await live.reload();
+    const starter = codeCourse !== false && active?.kind !== 'board' && preview?.type === 'code';
+    if (!starter) { await live.reload(); return; }
+    const made = readQuestionExamples(lessonId)[id];
+    if (made && items.some((x) => x.id === made)) { await live.reload(); select(made); return; }
+    const { data, error } = await fetchQuestionStarter(id, active?.language ?? 'java');
+    if (error || !data) { await live.reload(); showToast(t.save.error, { kind: 'error' }); return; }
+    const language = data.language === 'csharp' ? 'csharp' : 'java';
+    const itemId = await addExample('question', { code: data.code?.trim() ? data.code : TEMPLATES[language], title: data.title?.slice(0, 80) ?? '', language });
+    if (itemId) writeQuestionExamples(lessonId, { ...readQuestionExamples(lessonId), [id]: itemId });
   }
 
   if (!active) return <ErrorState message={t.notFound} />;
@@ -382,19 +390,15 @@ function Workspace({ live }) {
     ...(items.length > 1 ? [{ label: t.arrange, icon: ArrowUpDown, onSelect: () => setArranging(true) }] : []),
     ...(items.length > 1 ? [{ label: t.deleteExample, icon: Trash2, danger: true, onSelect: () => setAskDelete(true) }] : []),
   ];
-  const addMenu = codeCourse === false ? [
-    { label: tb.addBoard, icon: PenLine, onSelect: () => addExample('board') },
-    { label: side ? tb.sideChange : tb.sideShow, icon: BookOpen, onSelect: () => setPickSide(true) },
-  ] : [
+  const addMenu = [
     { label: t.from.template, icon: FileCode2, onSelect: () => addExample('template') },
     { label: t.from.empty, icon: FilePlus2, onSelect: () => addExample('empty') },
-    { label: t.from.question, icon: BookMarked, onSelect: () => setPickQuestion(true) },
     { label: tb.addBoard, icon: PenLine, onSelect: () => addExample('board') },
   ];
-  const sideMenu = [
-    { label: side ? tb.sideChange : tb.sideShow, icon: BookOpen, onSelect: () => setPickSide(true) },
-    ...(side ? [{ label: tb.sideHide, icon: EyeOff, onSelect: () => showSide(null) }] : []),
-  ];
+  const eye = side && (
+    <IconButton icon={sideOpen ? Eye : EyeOff} label={sideOpen ? tb.sideHide : tb.sideReveal} aria-pressed={sideOpen}
+      onClick={() => setSideOpen((o) => !o)} data-testid="live-side-eye" />
+  );
 
   return (
     <div className={styles.shell} ref={shellRef} data-project={project || undefined} dir="rtl">
@@ -417,7 +421,6 @@ function Workspace({ live }) {
           {(ended || status === 'draft') && <IconButton icon={Trash2} label={status === 'draft' ? t.deleteDraft : t.deleteLesson} disabled={busy} onClick={() => setAskDeleteLesson(true)} />}
           {!isBoard && <span className={styles.hideTiny}><IconButton icon={ZoomOut} label={t.fontDown} onClick={() => changeFont(-1)} /></span>}
           {!isBoard && <span className={styles.hideTiny}><IconButton icon={ZoomIn} label={t.fontUp} onClick={() => changeFont(1)} /></span>}
-          {side && !sideOpen && <IconButton icon={BookOpen} label={tb.sideOpen} onClick={() => setSideOpen(true)} />}
           {!isBoard && <IconButton icon={Presentation} label={project ? t.projectOff : t.project} aria-pressed={project} onClick={() => setProject((p) => !p)} />}
           <span className={styles.hideNarrow}><IconButton icon={full ? Shrink : Expand} label={full ? t.fullscreenOff : t.fullscreen} onClick={toggleFull} /></span>
           {!ended && <IconButton icon={Flag} label={t.end} className={styles.endBtn} disabled={busy} onClick={() => setAskEnd(true)} />}
@@ -426,23 +429,19 @@ function Workspace({ live }) {
 
       <div className={styles.tabsRow}>
         <ExampleTabs items={items} activeId={active.id} onSelect={select} renaming={renaming} onRename={rename} />
-        {!ended && (
-          <div className={styles.tools}>
-            <ActionMenu label={codeCourse === false ? tb.addMath : t.addExample} icon={Plus} items={addMenu} />
-            <ActionMenu label={isBoard ? tb.side : tb.sideShowCode} icon={BookOpen} items={sideMenu} />
-            <ActionMenu label={t.languageOf} items={examplesMenu} />
-          </div>
-        )}
+        <div className={styles.tools}>
+          {!ended && (codeCourse === false
+            ? <IconButton icon={Plus} label={tb.addBoard} onClick={() => addExample('board')} disabled={busy} />
+            : <ActionMenu label={t.addExample} icon={Plus} items={addMenu} />)}
+          {!ended && <IconButton icon={BookOpen} label={tb.pickQuestion} onClick={() => setPickSide(true)} data-testid="live-pick-question" />}
+          {eye}
+          {!ended && <ActionMenu label={t.languageOf} items={examplesMenu} />}
+        </div>
       </div>
 
       <div className={sideStyles.split}>
       {side && sideOpen && (
-        <QuestionSide side={side} onClose={() => setSideOpen(false)} actions={!ended && (
-          <>
-            <IconButton icon={Replace} label={tb.sideChange} onClick={() => setPickSide(true)} />
-            <IconButton icon={EyeOff} label={tb.sideHide} onClick={() => showSide(null)} />
-          </>
-        )} />
+        <QuestionSide side={side} />
       )}
       <div className={sideStyles.main}>
       {isBoard ? (
@@ -490,10 +489,8 @@ function Workspace({ live }) {
       <ConfirmDialog open={askDelete} danger title={t.deleteExampleTitle(exampleName(active))}
         body={t.deleteExampleBody} confirmLabel={t.deleteExample} onCancel={() => setAskDelete(false)} onConfirm={removeExample} />
       <QuestionPicker open={pickSide} classId={lesson.class_id} courseId={shown.course_id} current={side?.q ?? null} isBoard={isBoard}
-        onPick={(id) => showSide({ id })} onClose={() => setPickSide(false)} />
-      <ConfirmDialog open={pickQuestion} title={t.from.question} confirmLabel={null} onCancel={() => setPickQuestion(false)}>
-        {pickQuestion && shown.course_id && <QuestionPick courseId={shown.course_id} onPick={pickFromQuestion} />}
-      </ConfirmDialog>
+        starterLabel={codeCourse !== false && !isBoard ? tb.toSideStarter : null}
+        onPick={pickQuestion} onClose={() => setPickSide(false)} />
     </div>
   );
 }
