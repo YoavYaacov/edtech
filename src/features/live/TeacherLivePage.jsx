@@ -253,7 +253,8 @@ function Workspace({ live }) {
     if (writerId) resetToServer(items.find((x) => x.id === id)); // control follows the active example
     setActiveId(id);
     setRenaming(null);
-    if (!ended) setLiveActive(lessonId, id);
+    // every board / example keeps its own question (Yoav 1.1, M33): the database switches the panel with it
+    if (!ended) { await setLiveActive(lessonId, id); live.reload(); }
   }, [active, running, runner, sender, ended, lessonId, writerId, resetToServer, items]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const afterChange = async (res, { select: pick } = {}) => {
@@ -261,6 +262,8 @@ function Workspace({ live }) {
       showToast(res.data?.reason === 'last_item' ? t.lastExample : t.save.error, { kind: 'error' });
       return false;
     }
+    // a new or copied example becomes the active one: its own question (or none) goes beside it (M33)
+    if (pick && !ended) await setLiveActive(lessonId, pick);
     await live.reload();
     if (pick) setActiveId(pick);
     return true;
@@ -296,7 +299,7 @@ function Workspace({ live }) {
     setAskDelete(false);
     if (!active) return;
     const res = await deleteLiveItem(active.id);
-    if (await afterChange(res)) setActiveId(res.data?.active_item_id);
+    if (await afterChange(res, { select: res.data?.active_item_id })) setActiveId(res.data?.active_item_id);
   }
   async function reorder(next) {
     await afterChange(await reorderLiveItems(lessonId, next.map((x) => x.id)));
@@ -420,19 +423,23 @@ function Workspace({ live }) {
   useEffect(() => { if (sideQ && sideQ !== lastSideQ.current) setSideOpen(true); lastSideQ.current = sideQ; }, [sideQ]);
   async function pickQuestion(id, preview) {
     setPickSide(false);
+    const starter = codeCourse !== false && active?.kind !== 'board' && preview?.type === 'code';
+    const made = starter ? readQuestionExamples(lessonId)[id] : null;
+    if (made && items.some((x) => x.id === made)) { await select(made); setSideOpen(true); return; } // it keeps its question
+    if (starter) { // the starter code opens as a new example first, and the question goes beside that example
+      const { data, error } = await fetchQuestionStarter(id, active?.language ?? 'java');
+      if (error || !data) { showToast(t.save.error, { kind: 'error' }); return; }
+      const language = data.language === 'csharp' ? 'csharp' : 'java';
+      const itemId = await addExample('question', { code: data.code?.trim() ? data.code : TEMPLATES[language], title: data.title?.slice(0, 80) ?? '', language });
+      if (!itemId) return;
+      writeQuestionExamples(lessonId, { ...readQuestionExamples(lessonId), [id]: itemId });
+    }
     const res = await setLiveSide(lessonId, id);
     if (res.error || res.data?.ok === false) { showToast(t.save.error, { kind: 'error' }); return; }
     setSideOpen(true);
-    const starter = codeCourse !== false && active?.kind !== 'board' && preview?.type === 'code';
-    if (!starter) { await live.reload(); return; }
-    const made = readQuestionExamples(lessonId)[id];
-    if (made && items.some((x) => x.id === made)) { await live.reload(); select(made); return; }
-    const { data, error } = await fetchQuestionStarter(id, active?.language ?? 'java');
-    if (error || !data) { await live.reload(); showToast(t.save.error, { kind: 'error' }); return; }
-    const language = data.language === 'csharp' ? 'csharp' : 'java';
-    const itemId = await addExample('question', { code: data.code?.trim() ? data.code : TEMPLATES[language], title: data.title?.slice(0, 80) ?? '', language });
-    if (itemId) writeQuestionExamples(lessonId, { ...readQuestionExamples(lessonId), [id]: itemId });
+    await live.reload();
   }
+
 
   if (!active) return <ErrorState message={t.notFound} />;
   const isBoard = active.kind === 'board';

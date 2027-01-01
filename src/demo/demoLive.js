@@ -67,6 +67,7 @@ export function makeLiveDemo({ isStudent, db = null, studentId = () => 's1' }) {
     return { q: qid, title: q.title, body: q.body_md, type: q.question_type, images, parts, paths: [...images, ...parts.flatMap((x) => x.images)].map((x) => x.path) };
   };
   lessons.find((l) => l.id === 'lv4').side = sideOf('dq11');
+  items.find((i) => i.id === 'li41').q = 'dq11'; // every board keeps its own question (M33)
   // who writes the code (M32): two raised hands in the open code lesson, for the teacher's list
   lessons.forEach((l) => { l.control_user = null; l.hands = []; });
   lessons.find((l) => l.id === 'lv3').hands = [{ u: 's7', at: ago(1) }, { u: 's12', at: ago(0.5) }];
@@ -149,7 +150,12 @@ export function makeLiveDemo({ isStudent, db = null, studentId = () => 's1' }) {
         if (l.active_item_id === i.id) l.active_item_id = itemsOf(l.id)[Math.min(i.position, itemsOf(l.id).length - 1)].id;
         return { ok: true, active_item_id: l.active_item_id };
       }
-      case 'live_set_active': { const l = lessonOf(a.p_lesson_id); l.active_item_id = a.p_item_id; bump(l); return { ok: true }; }
+      case 'live_set_active': {
+        const l = lessonOf(a.p_lesson_id);
+        const it = items.find((x) => x.id === a.p_item_id);
+        l.active_item_id = a.p_item_id; l.side = it?.q ? sideOf(it.q) : null; bump(l);
+        return { ok: true };
+      }
       case 'live_push': {
         const i = items.find((x) => x.id === a.p_item_id);
         if (lessonOf(i.lesson_id).status === 'ended') return { ok: false, reason: 'ended' };
@@ -203,6 +209,8 @@ export function makeLiveDemo({ isStudent, db = null, studentId = () => 's1' }) {
         const l = lessonOf(a.p_lesson_id);
         l.side = a.p_question_id ? sideOf(a.p_question_id) : null;
         if (a.p_question_id && !l.side) return { ok: false, reason: 'not_found' };
+        const it = items.find((x) => x.id === l.active_item_id);
+        if (it) it.q = a.p_question_id ?? null;
         bump(l);
         return { ok: true };
       }
