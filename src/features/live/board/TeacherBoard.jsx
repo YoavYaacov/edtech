@@ -17,15 +17,27 @@ import {
   BG_ID, ERASER_SIZES, FILLS, INKS, MARKERS, MARKER_ALPHA, MARKER_WIDTHS, TEXT_SIZES, VIEW_ID, WIDTHS, addPoint, applyOps, bboxOf, boxFrom,
   chunkOps, clampZoom, drawable, eraseStroke, eraserPath, fitRect, fromList, imagePathOk, inBox, mergeOps, newId, pick, placeImage, rescale,
   isMouseWheel, sameView, snapLine, startsLtr, toBoard, toWorld, topZ, translate, unionBox, viewOf, visibleRect, zoomAt,
+  moveVertex, parallelogram, polygonFrom, polyOf, trapezoid,
 } from './boardModel';
 import { liveBoard as t } from '../../../i18n/he';
 import styles from './board.module.css';
 
 const BoardFormulaInput = lazy(() => import('./BoardFormulaInput'));
 
+// lucide has no parallelogram or trapezoid: two small icons drawn the same way (24×24, 2px line)
+const polyIcon = (d) => function PolyIcon({ size = 24, ...rest }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" {...rest}>
+      <path d={d} />
+    </svg>
+  );
+};
+const Parallelogram = polyIcon('M7.5 5.5h14l-5 13h-14z');
+const Trapezoid = polyIcon('M7 5.5h10l4.5 13h-19z');
 const SHAPES = [
   { key: 'line', icon: Minus }, { key: 'arrow', icon: MoveUpRight }, { key: 'rect', icon: Square },
-  { key: 'ellipse', icon: Circle }, { key: 'triangle', icon: Triangle }, { key: 'axes', icon: Axis3d },
+  { key: 'ellipse', icon: Circle }, { key: 'triangle', icon: Triangle }, { key: 'parallelogram', icon: Parallelogram },
+  { key: 'trapezoid', icon: Trapezoid }, { key: 'axes', icon: Axis3d },
 ];
 const SHAPE_KEYS = new Set(SHAPES.map((s) => s.key));
 const KEYS = { v: 'select', h: 'hand', p: 'pen', m: 'marker', e: 'eraser', l: 'line', a: 'arrow', r: 'rect', o: 'ellipse', t: 'text', f: 'formula' };
@@ -210,6 +222,24 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   // ---------- selection actions ----------
   const selected = list.filter((o) => sel.has(o.id));
   const selBox = selected.length ? unionBox(selected.map((o) => bboxOf(o.v, measure(o.id)))) : null;
+  // one rectangle, triangle or polygon selected: each corner of the shape gets its own handle to drag (Yoav, 1.1)
+  const vertexOf = selected.length === 1 && tool === 'select' && !ended && !editor ? selected[0] : null;
+  const verts = vertexOf ? polyOf(vertexOf.v) : null;
+  const handlePad = verts ? 16 : 4; // screen px between the box and its resize handles; further out when corner handles are shown
+  // where the pointer is, in screen px: which corner of the shape, or which resize handle of the box
+  const vertexAt = (q) => {
+    if (!verts) return -1;
+    const c = camRef.current;
+    let best = -1; let bestD = 11;
+    verts.forEach(([vx, vy], i) => { const d = Math.hypot(q.sx - (vx - c.x) * c.z, q.sy - (vy - c.y) * c.z); if (d < bestD) { bestD = d; best = i; } });
+    return best;
+  };
+  const cornerAt = (q) => {
+    if (!selBox) return null;
+    const c = camRef.current; const pad = handlePad / c.z;
+    return CORNERS.find(([cx, cy]) => Math.hypot(q.sx - (selBox.x - pad + cx * (selBox.w + 2 * pad) - c.x) * c.z,
+      q.sy - (selBox.y - pad + cy * (selBox.h + 2 * pad) - c.y) * c.z) < 12) ?? null;
+  };
   const removeSel = () => {
     if (!selected.length) return;
     commit(selected.map((o) => ({ o: 'del', id: o.id })), { undo: selected.map((o) => ({ o: 'put', id: o.id, z: o.z, v: o.v })), redo: selected.map((o) => ({ o: 'del', id: o.id })) });
@@ -324,9 +354,9 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
       let v = { ...o.v };
       if (patch.c && v.k !== 'i' && !(v.k === 's' && v.h)) v.c = patch.c;
       if (patch.mc && v.k === 's' && v.h) v.c = patch.mc;
-      if (patch.w && ['s', 'l', 'r', 'e', 't', 'x'].includes(v.k) && !v.h) v.w = toBoard(patch.w, z0);
+      if (patch.w && ['s', 'l', 'r', 'e', 't', 'g', 'x'].includes(v.k) && !v.h) v.w = toBoard(patch.w, z0);
       if (patch.mw && v.k === 's' && v.h) v.w = toBoard(patch.mw, z0);
-      if ('f' in patch && ['r', 'e', 't'].includes(v.k)) { v = { ...v, f: patch.f ?? undefined }; if (!patch.f) delete v.f; }
+      if ('f' in patch && ['r', 'e', 't', 'g'].includes(v.k)) { v = { ...v, f: patch.f ?? undefined }; if (!patch.f) delete v.f; }
       if (patch.s && (v.k === 'm' || v.k === 'f')) v.s = toBoard(v.k === 'f' ? patch.s * 1.15 : patch.s, z0);
       return { o: 'put', id: o.id, z: o.z, v };
     });
@@ -385,10 +415,14 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
       if (hitKind) openEditor(hitKind, w, hit);
       else openEditor(tool, w);
     } else if (tool === 'select') {
+      const vi = vertexAt(p);
+      if (vi >= 0) {
+        gesture.current = { mode: 'vertex', id: vertexOf.id, i: vi, orig: vertexOf, moved: false };
+        return;
+      }
       if (selBox) {
         // a handle on each of the four corners resizes from the opposite corner (Yoav, 1.1)
-        const c = camRef.current;
-        const corner = CORNERS.find(([cx, cy]) => Math.hypot(p.sx - (selBox.x + cx * selBox.w - c.x) * c.z, p.sy - (selBox.y + cy * selBox.h - c.y) * c.z) < 16);
+        const corner = cornerAt(p);
         if (corner) {
           gesture.current = { mode: 'resize', box: selBox, corner, origs: new Map(selected.map((o) => [o.id, o])), start: w };
           return;
@@ -447,10 +481,9 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     if (tool === 'eraser' && !ended && vp.current) moveRing(local(e));
     if (tool === 'select' && vp.current && !gesture.current) {
       // over a corner handle, the pointer shows the resize arrow
-      const q = local(e); const c = camRef.current;
-      const corner = selBox && !editorRef.current && !ended
-        ? CORNERS.find(([cx, cy]) => Math.hypot(q.sx - (selBox.x + cx * selBox.w - c.x) * c.z, q.sy - (selBox.y + cy * selBox.h - c.y) * c.z) < 16) : null;
-      const want = corner ? (corner[0] === corner[1] ? 'nwse' : 'nesw') : '';
+      const q = local(e);
+      const corner = !editorRef.current && !ended ? cornerAt(q) : null;
+      const want = vertexAt(q) >= 0 ? 'vertex' : corner ? (corner[0] === corner[1] ? 'nwse' : 'nesw') : '';
       if ((vp.current.dataset.corner ?? '') !== want) { if (want) vp.current.dataset.corner = want; else delete vp.current.dataset.corner; }
     }
     if (!pointers.current.has(e.pointerId)) return;
@@ -488,6 +521,9 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
       if (!g.moved && Math.hypot(dx, dy) * camRef.current.z < 3) return;
       g.moved = true;
       commit([...g.origs.values()].map((o) => ({ o: 'put', id: o.id, z: o.z, v: translate(o.v, dx, dy) })));
+    } else if (g.mode === 'vertex') {
+      g.moved = true;
+      commit([{ o: 'put', id: g.id, z: g.orig.z, v: moveVertex(g.orig.v, g.i, w.x, w.y, e.shiftKey ? 0 : 6 / camRef.current.z) }]);
     } else if (g.mode === 'resize') {
       const [cx, cy] = g.corner ?? [1, 1];
       const dirX = cx ? 1 : -1; const dirY = cy ? 1 : -1;
@@ -508,8 +544,12 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     if (shape === 'line' || shape === 'arrow') {
       return { k: 'l', ...common, a: snapLine(Math.round(a.x), Math.round(a.y), b.x, b.y, square), ...(shape === 'arrow' ? { ar: 1 } : {}) };
     }
+    const box = boxFrom(a.x, a.y, b.x, b.y, square);
+    if (shape === 'parallelogram' || shape === 'trapezoid') {
+      return polygonFrom({ ...common, ...(fill ? { f: fill } : {}) }, (shape === 'parallelogram' ? parallelogram : trapezoid)(box));
+    }
     const k = { rect: 'r', ellipse: 'e', triangle: 't', axes: 'x' }[shape];
-    return { k, ...common, b: boxFrom(a.x, a.y, b.x, b.y, square), ...(fill && k !== 'x' ? { f: fill } : {}) };
+    return { k, ...common, b: box, ...(fill && k !== 'x' ? { f: fill } : {}) };
   }
 
   function onPointerUp(e) {
@@ -539,12 +579,17 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     } else if (g.mode === 'shape') {
       setDraft(null);
       let v = shapeOf(g.start, w, e.shiftKey);
-      const tiny = (v.k === 'l' ? Math.hypot(v.a[2] - v.a[0], v.a[3] - v.a[1]) : Math.max(v.b[2], v.b[3])) * camRef.current.z < 6;
+      const bb = bboxOf(v);
+      const tiny = (v.k === 'l' ? Math.hypot(v.a[2] - v.a[0], v.a[3] - v.a[1]) : Math.max(bb.w, bb.h)) * camRef.current.z < 6;
       if (tiny && v.k !== 'x') return;
       if (tiny) v = { ...v, b: [Math.round(w.x - 200), Math.round(w.y - 150), 400, 300] }; // a click makes axes of a usual size
       const id = newId();
       const op = { o: 'put', id, z: nextZ(), v };
       commit([op], { undo: [{ o: 'del', id }], redo: [op] });
+    } else if (g.mode === 'vertex') {
+      if (!g.moved) return;
+      const now = objsRef.current.get(g.id);
+      if (now) { undoStack.current.push({ undo: [{ o: 'put', id: g.id, z: g.orig.z, v: g.orig.v }], redo: [{ o: 'put', id: g.id, z: now.z, v: now.v }] }); redoStack.current = []; bump((n) => n + 1); }
     } else if (g.mode === 'move' || g.mode === 'resize') {
       if (!g.moved) {
         // one click on a formula or a text, without dragging it, opens it for editing (Yoav, 1.1: "בכל מצב")
@@ -609,10 +654,14 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     <>
       {selBox && tool === 'select' && !editor && (
         <>
-          <rect x={selBox.x - 4 / z} y={selBox.y - 4 / z} width={selBox.w + 8 / z} height={selBox.h + 8 / z} className={styles.selBox} vectorEffect="non-scaling-stroke" strokeWidth={1.5} />
+          <rect x={selBox.x - handlePad / z} y={selBox.y - handlePad / z} width={selBox.w + 2 * handlePad / z} height={selBox.h + 2 * handlePad / z} className={styles.selBox} vectorEffect="non-scaling-stroke" strokeWidth={1.5} />
           {!ended && CORNERS.map(([cx, cy]) => (
-            <circle key={`${cx}${cy}`} cx={selBox.x - 4 / z + cx * (selBox.w + 8 / z)} cy={selBox.y - 4 / z + cy * (selBox.h + 8 / z)} r={6 / z}
+            <circle key={`${cx}${cy}`} cx={selBox.x - handlePad / z + cx * (selBox.w + 2 * handlePad / z)} cy={selBox.y - handlePad / z + cy * (selBox.h + 2 * handlePad / z)} r={6 / z}
               className={styles.handle} data-corner={cx === cy ? 'nwse' : 'nesw'} vectorEffect="non-scaling-stroke" strokeWidth={2} />
+          ))}
+          {verts && verts.map(([vx, vy], i) => (
+            <rect key={`v${i}`} x={vx - 5 / z} y={vy - 5 / z} width={10 / z} height={10 / z} transform={`rotate(45 ${vx} ${vy})`}
+              className={styles.vertex} vectorEffect="non-scaling-stroke" strokeWidth={2} />
           ))}
         </>
       )}

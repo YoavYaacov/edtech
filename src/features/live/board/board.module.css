@@ -39,6 +39,9 @@
 /* over a corner handle the pointer shows which way it resizes */
 .viewport[data-corner='nwse'] { cursor: nwse-resize; }
 .viewport[data-corner='nesw'] { cursor: nesw-resize; }
+/* a corner of a shape that can be dragged on its own (rectangle, triangle, polygon) */
+.vertex { fill: #6d5bd0; stroke: #fff; }
+.viewport[data-corner='vertex'] { cursor: move; }
 
 /* ---------- the teacher's board screen ---------- */
 .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px var(--space-2) var(--space-2); gap: 6px; }
