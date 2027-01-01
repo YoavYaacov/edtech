@@ -1,6 +1,4 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
-import IconButton from '../../../components/ui/IconButton';
 import Markdown from '../../../components/markdown/Markdown';
 import { signImageUrls } from '../../questions/questionImagesApi';
 import { liveBoard as t } from '../../../i18n/he';
@@ -9,14 +7,13 @@ import { textDir } from '../../../lib/textDir';
 
 // The question shown beside the board or the code (M29): its title, text, parts and images, never a solution.
 // The database copied only those when the teacher picked it (live_set_side). Images are read with short-lived links.
-export default function QuestionSide({ side, onClose = null, actions = null }) {
+// No buttons of its own (Yoav, 1.1): the book picks the question and the eye opens and closes this panel.
+export default function QuestionSide({ side }) {
   if (!side) return null;
   return (
     <aside className={styles.side} aria-label={t.side}>
       <header className={styles.head}>
         <h2 className={styles.title} dir={textDir(side.title)}>{side.title}</h2>
-        {actions}
-        {onClose && <IconButton icon={X} label={t.sideClose} onClick={onClose} />}
       </header>
       <div className={styles.body}><QuestionBody side={side} /></div>
     </aside>
