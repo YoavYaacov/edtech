@@ -5,6 +5,7 @@ import Markdown from '../../../components/markdown/Markdown';
 import { signImageUrls } from '../../questions/questionImagesApi';
 import { liveBoard as t } from '../../../i18n/he';
 import styles from './side.module.css';
+import { textDir } from '../../../lib/textDir';
 
 // The question shown beside the board or the code (M29): its title, text, parts and images, never a solution.
 // The database copied only those when the teacher picked it (live_set_side). Images are read with short-lived links.
@@ -13,7 +14,7 @@ export default function QuestionSide({ side, onClose = null, actions = null }) {
   return (
     <aside className={styles.side} aria-label={t.side}>
       <header className={styles.head}>
-        <h2 className={styles.title} dir="auto">{side.title}</h2>
+        <h2 className={styles.title} dir={textDir(side.title)}>{side.title}</h2>
         {actions}
         {onClose && <IconButton icon={X} label={t.sideClose} onClick={onClose} />}
       </header>

@@ -24,9 +24,13 @@ describe('E1 display', () => {
     expect(Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href')).filter((h) => h?.startsWith('javascript'))).toEqual([]);
     expect(container.querySelector('a[href="https://e.com"]').rel).toContain('noopener');
   });
-  it('paragraphs take their direction from content', () => {
-    const { container } = render(<Markdown>{'שלום\n\nhello'}</Markdown>);
-    expect(Array.from(container.querySelectorAll('p')).every((p) => p.getAttribute('dir') === 'auto')).toBe(true);
+  it('Hebrew paragraphs are RTL even when they start with a Latin letter; plain English keeps auto', () => {
+    const { container } = render(<Markdown>{'שלום\n\n**i.** מה ההסתברות?\n\nI. חשבו את x\n\n$P(A)$.\n\n`a % b`\n\nhello world'}</Markdown>);
+    expect(Array.from(container.querySelectorAll('p')).map((p) => p.getAttribute('dir'))).toEqual(['rtl', 'rtl', 'rtl', 'rtl', 'rtl', 'auto']);
+  });
+  it('list items follow the same rule', () => {
+    const { container } = render(<Markdown>{'- ii. ערך\n- `x` גדול\n- only english'}</Markdown>);
+    expect(Array.from(container.querySelectorAll('li')).map((li) => li.getAttribute('dir'))).toEqual(['rtl', 'rtl', 'auto']);
   });
 });
 

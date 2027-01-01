@@ -18,6 +18,7 @@ import { LessonPick, QuestionPick, whenOf } from './LivePickers';
 import { LiveNowBar } from './LiveNow';
 import { live as t, liveBoard as tb, errors } from '../../i18n/he';
 import styles from './live.module.css';
+import { textDir } from '../../lib/textDir';
 
 // The class's live lessons (teacher): start a new one (or prepare it without broadcasting), go back to the open one,
 // and the history of lessons that took place, each of which can be opened again or used as the base of a new one.
@@ -126,7 +127,7 @@ export default function LiveClassPage() {
             {boardQuestion && (question ? (
               <div className={styles.chosenQ}>
                 <BookOpen size={18} aria-hidden="true" />
-                <span className={styles.chosenQTitle} dir="auto">{question.title || tb.untitledQ}</span>
+                <span className={styles.chosenQTitle} dir={textDir(question.title || tb.untitledQ)}>{question.title || tb.untitledQ}</span>
                 <IconButton icon={Replace} label={tb.sideChange} onClick={() => setPickerOpen(true)} />
               </div>
             ) : (
