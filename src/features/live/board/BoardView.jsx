@@ -97,10 +97,10 @@ function Line({ v }) {
 
 function Shape({ v }) {
   const [x, y, w, h] = v.b;
-  const common = { stroke: v.c, strokeWidth: v.w ?? 4, fill: v.f ?? 'none', strokeLinejoin: 'round' };
+  const common = { stroke: v.c, strokeWidth: v.w ?? 4, fill: v.f ?? 'none', strokeLinejoin: v.k === 'r' ? 'miter' : 'round' }; // a rectangle has sharp corners (Yoav, 1.1)
   return (
     <svg className={styles.svg} width="1" height="1" aria-hidden="true">
-      {v.k === 'r' && <rect x={x} y={y} width={w} height={h} rx={Math.min(6, w / 8, h / 8)} {...common} />}
+      {v.k === 'r' && <rect x={x} y={y} width={w} height={h} {...common} />}
       {v.k === 'e' && <ellipse cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} {...common} />}
       {v.k === 't' && <polygon points={triangle(v.b).map((p) => p.join(',')).join(' ')} {...common} />}
     </svg>
@@ -112,9 +112,13 @@ function Axes({ v }) {
   const [x, y, w, h] = v.b;
   const sw = Math.max(1.5, (v.w ?? 4) * 0.6);
   const cx = x + w / 2; const cy = y + h / 2;
+  // no tick under an arrowhead; the labels sit beside the arrow tips, clear of the heads (Yoav, 1.1)
+  const head = 10 + sw * 2.2; const half = head * Math.sin(0.42);
   const ticks = [];
-  for (let t = 40; t < w / 2 - 12; t += 40) ticks.push(`M${cx + t} ${cy - 5}v10M${cx - t} ${cy - 5}v10`);
-  for (let t = 40; t < h / 2 - 12; t += 40) ticks.push(`M${cx - 5} ${cy + t}h10M${cx - 5} ${cy - t}h10`);
+  for (let t = 40; t < w / 2 - head - 6; t += 40) ticks.push(`M${cx + t} ${cy - 5}v10`);
+  for (let t = 40; t < w / 2 - 12; t += 40) ticks.push(`M${cx - t} ${cy - 5}v10`);
+  for (let t = 40; t < h / 2 - head - 6; t += 40) ticks.push(`M${cx - 5} ${cy - t}h10`);
+  for (let t = 40; t < h / 2 - 12; t += 40) ticks.push(`M${cx - 5} ${cy + t}h10`);
   return (
     <svg className={styles.svg} width="1" height="1" aria-hidden="true">
       <g stroke={v.c} strokeWidth={sw} strokeLinecap="round">
@@ -124,8 +128,8 @@ function Axes({ v }) {
       </g>
       <path d={arrowHead(x, cy, x + w, cy, sw)} fill={v.c} />
       <path d={arrowHead(cx, y + h, cx, y, sw)} fill={v.c} />
-      <text x={x + w - 4} y={cy + 24} className={styles.axisLabel} fill={v.c} textAnchor="end">x</text>
-      <text x={cx + 10} y={y + 14} className={styles.axisLabel} fill={v.c}>y</text>
+      <text x={x + w - head / 2} y={cy + half + 18} className={styles.axisLabel} fill={v.c} textAnchor="middle">x</text>
+      <text x={cx + half + 8} y={y + head - 2} className={styles.axisLabel} fill={v.c} textAnchor="start">y</text>
     </svg>
   );
 }
