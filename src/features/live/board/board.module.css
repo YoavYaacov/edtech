@@ -51,7 +51,7 @@
 .toolbar::-webkit-scrollbar { display: none; }
 /* a narrow screen (phone): the tools wrap to a second row instead of hiding the pen and the select tool off the edge */
 @media (max-width: 720px) {
-  .toolbar { flex-wrap: wrap; justify-content: center; overflow: visible; top: 8px; padding: 3px 4px; }
+  .toolbar { flex-wrap: wrap; justify-content: center; overflow: visible; top: 8px; padding: 3px 4px; left: 8px; right: 8px; max-width: none; transform: none; animation: none; }
   .toolbar .sep { display: none; }
   .toolbar .tool { width: 36px; height: 36px; }
   .pop { top: 96px; }
