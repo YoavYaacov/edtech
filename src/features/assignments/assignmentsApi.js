@@ -33,7 +33,8 @@ export async function createNewModelAssignment(ownerId, { courseId, title, instr
   return { data, error: null };
 }
 
-const ASG_COLS = 'id, title, instructions_md, status, due_at, published_at, closed_at, course_id, programming_language, course:courses(id, title, programming_language, course_languages(programming_language))';
+// kind / allow_late_submission / tracking_level / response_mode (M5a-1, M6a): the progress grid's mode and the M22 return-for-correction rule need them.
+const ASG_COLS = 'id, title, instructions_md, status, due_at, published_at, closed_at, course_id, programming_language, kind, allow_late_submission, tracking_level, response_mode, course:courses(id, title, programming_language, course_languages(programming_language))';
 // allow_code_run exists only after M20; before it the same query without the column (the switch is then hidden).
 export async function fetchAssignment(id) {
   const sel = (cols) => supabase.from('assignments').select(cols).eq('id', id).maybeSingle();
@@ -67,6 +68,13 @@ export function addAssignmentQuestion(assignmentId, questionId, position) {
   return supabase.from('assignment_questions').insert({ assignment_id: assignmentId, question_id: questionId, position });
 }
 
+// Undo of a removal (Yoav 31.12): the same question back with the same hint and solution settings. Returns the new row's id.
+export function restoreAssignmentQuestion(assignmentId, { questionId, position, hintPolicy, solutionPolicy }) {
+  return supabase.from('assignment_questions')
+    .insert({ assignment_id: assignmentId, question_id: questionId, position, hint_policy: hintPolicy, solution_policy: solutionPolicy })
+    .select('id').single();
+}
+
 export function removeAssignmentQuestion(id) {
   return supabase.from('assignment_questions').delete().eq('id', id);
 }
@@ -85,8 +93,12 @@ export async function reorderAssignmentQuestions(orderedIds, currentPositions) {
   return { error: null };
 }
 
-export function fetchRecipients(assignmentId) {
-  return supabase.from('assignment_students').select('student_id, submitted_at, student:profiles(id, full_name)').eq('assignment_id', assignmentId);
+// reopened_at / submitted_by exist only after M25; before it the same query without them.
+export async function fetchRecipients(assignmentId) {
+  const sel = (extra) => supabase.from('assignment_students').select(`student_id, submitted_at${extra}, student:profiles(id, full_name)`).eq('assignment_id', assignmentId);
+  const r = await sel(', reopened_at, submitted_by');
+  if (r.error && (r.error.code === '42703' || /reopened_at|submitted_by/i.test(r.error.message ?? ''))) return sel('');
+  return r;
 }
 
 export function addRecipient(assignmentId, studentId) {
@@ -137,10 +149,21 @@ export async function fetchProgress(aqIds) {
   const reports = g.error ? [] : (g.data ?? []);
   // which answers already have at least one submission (→ the cell links to the review screen)
   const ids = (a.data ?? []).map((x) => x.id);
-  const s = ids.length ? await supabase.from('answer_submissions').select('answer_id').in('answer_id', ids) : { data: [] };
+  // ...and which of them the teacher already started checking (any feedback row, draft or sent): M22 refuses a reopen then
+  const s = ids.length ? await supabase.from('answer_submissions').select('answer_id, feedback(id)').in('answer_id', ids) : { data: [] };
   if (s.error) return { data: null, error: s.error };
-  return { data: { answers: a.data ?? [], reveals: r.data ?? [], reports, submittedAnswerIds: [...new Set(s.data.map((x) => x.answer_id))] }, error: null };
+  const hasFeedback = (x) => (Array.isArray(x.feedback) ? x.feedback.length > 0 : Boolean(x.feedback));
+  const studentOf = new Map((a.data ?? []).map((x) => [x.id, x.student_id]));
+  const reviewStartedStudentIds = [...new Set(s.data.filter(hasFeedback).map((x) => studentOf.get(x.answer_id)).filter(Boolean))];
+  return { data: { answers: a.data ?? [], reveals: r.data ?? [], reports, submittedAnswerIds: [...new Set(s.data.map((x) => x.answer_id))], reviewStartedStudentIds }, error: null };
 }
+
+// M22: the owner teacher reopens a whole-assignment submission before checking starts (answers go back to draft).
+export const reopenSubmission = (assignmentId, studentId) =>
+  supabase.rpc('reopen_submission', { p_assignment_id: assignmentId, p_student_id: studentId });
+// M25: the owner teacher submits a reopened submission on the student's behalf, with the answers as they are now.
+export const teacherSubmitForStudent = (assignmentId, studentId) =>
+  supabase.rpc('teacher_submit_for_student', { p_assignment_id: assignmentId, p_student_id: studentId });
 
 // Draft builder: which questions block publishing in this assignment's language, which recipients study another one.
 export const fetchAssignmentLanguageStatus = (id) => supabase.rpc('assignment_language_status', { p_assignment_id: id });

@@ -11,8 +11,11 @@
 .mf {
   display: block; width: 100%; box-sizing: border-box; font-size: 1.5rem; padding: var(--space-2) var(--space-3);
   border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);
-  direction: ltr; unicode-bidi: isolate; --caret-color: var(--primary);
+  direction: ltr; unicode-bidi: isolate; --caret-color: var(--primary); color: var(--text);
 }
+/* the formula editor follows the app's dark mode (it would otherwise follow only the device setting) */
+:global(:root[data-theme='dark']) .mf { --selection-background-color: var(--lavender-200); --selection-color: var(--text);
+  --contains-highlight-background-color: var(--lavender-50); --placeholder-color: var(--text-muted); }
 .mf:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--lavender-200); outline: none; }
 .palette { display: flex; flex-wrap: wrap; gap: 4px; direction: ltr; }
 .palette button, .keyBtn {

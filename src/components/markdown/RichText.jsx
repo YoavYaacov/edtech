@@ -1,4 +1,5 @@
 import Markdown from './Markdown';
+import { textDir } from '../../lib/textDir';
 
 // E1 — content written before the unified editor was plain text. It keeps its exact old look (line breaks, no formatting)
 // instead of being re-interpreted as Markdown. Anything written or edited on/after this moment renders as rich text.
@@ -12,6 +13,6 @@ export function isLegacy(stamp) {
 
 // `stamp` = when this text was last written (edited_at ?? created_at).
 export default function RichText({ children, stamp, className }) {
-  if (isLegacy(stamp)) return <div className={className} style={{ whiteSpace: 'pre-wrap' }} dir="auto">{children}</div>;
+  if (isLegacy(stamp)) return <div className={className} style={{ whiteSpace: 'pre-wrap' }} dir={textDir(typeof children === 'string' ? children : '')}>{children}</div>;
   return <div className={className}><Markdown breaks>{children}</Markdown></div>;
 }

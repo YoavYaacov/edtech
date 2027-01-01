@@ -1,5 +1,6 @@
 // Lesson package format v1 — manifest validation, stable keys and DETERMINISTIC topic assignment.
 // Pure functions only (no DOM, no network). See docs/lesson-package-format.md.
+import { parseLessonNumber } from './lessonNumber';
 
 export const FORMAT_VERSION = 1;
 export const MANIFEST_FILE = 'hevanti.json';
@@ -10,11 +11,12 @@ const KEY = /^[\p{L}\p{N}][\p{L}\p{N}_.-]{2,79}$/u;
 
 const str = (v, max) => (typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : null);
 
-// Returns { manifest, problems: [code] }. Unknown fields are ignored. Never throws.
+// Returns { manifest, problems: [code], notes: [code] }. Unknown fields are ignored. Never throws.
+// problems stop the upload; notes are only shown (an unreadable lessonNumber is dropped, the lesson still uploads).
 export function validateManifest(raw) {
-  const problems = [];
-  if (raw == null) return { manifest: null, problems };
-  if (typeof raw !== 'object' || Array.isArray(raw)) return { manifest: null, problems: ['manifest_invalid'] };
+  const problems = []; const notes = [];
+  if (raw == null) return { manifest: null, problems, notes };
+  if (typeof raw !== 'object' || Array.isArray(raw)) return { manifest: null, problems: ['manifest_invalid'], notes };
   if (raw.format != null && raw.format !== FORMAT_VERSION) problems.push('manifest_format');
   const m = { format: FORMAT_VERSION };
   if (raw.lessonId != null) {
@@ -24,6 +26,10 @@ export function validateManifest(raw) {
   if (raw.title != null) { m.title = str(raw.title, 200); if (!m.title) problems.push('manifest_title'); }
   for (const f of ['subject', 'grade', 'level', 'treeVersion', 'contentVersion']) {
     if (raw[f] != null) { m[f] = str(String(raw[f]), 100); if (!m[f]) delete m[f]; }
+  }
+  if (raw.lessonNumber != null && raw.lessonNumber !== '') {
+    const n = parseLessonNumber(raw.lessonNumber);
+    if (n) m.lessonNumber = n; else notes.push('manifest_lesson_number');
   }
   m.topicIds = [];
   if (raw.topicIds != null) {
@@ -38,7 +44,7 @@ export function validateManifest(raw) {
     if (ok) m.topicPaths = raw.topicPaths.map((p) => p.map((s) => s.trim()));
     else problems.push('manifest_topic_paths');
   }
-  return { manifest: m, problems };
+  return { manifest: m, problems, notes };
 }
 
 // Hebrew-safe normalisation for EXACT-name matching: NFKC, no niqqud, no quote/geresh marks,

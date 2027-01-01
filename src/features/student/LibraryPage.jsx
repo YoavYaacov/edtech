@@ -31,7 +31,7 @@ export default function LibraryPage() {
     ? q.data.subjects.filter((s) => !active || s.id === active.id)
       .map((s) => ({ s, ls: lessons.filter((l) => l.course?.id === s.id) })).filter((g) => g.ls.length > 0)
     : [];
-  // the mark of each lesson (M22): not seen yet / opened / completed; a mark this tab just changed animates once
+  // the mark of each lesson (M31): not seen yet / opened / completed; a mark this tab just changed animates once
   const renderLesson = (l) => {
     const state = vq.data?.get(l.id) ?? 'new';
     return (

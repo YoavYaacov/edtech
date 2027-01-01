@@ -17,11 +17,13 @@ export const pages = {
   TeacherClassBoardPage: () => import('../features/classes/TeacherClassBoardPage'),
   PrivateStudentPage: () => import('../features/private/PrivateStudentPage'),
   TeacherClassesPage: () => import('../features/classes/TeacherClassesPage'),
-  StudentBoardPage: () => import('../features/classes/StudentBoardPage'),
   WorkspacePage: () => import('../features/workspace/WorkspacePage'),
   ReviewPage: () => import('../features/review/ReviewPage'),
   ReviewQueuePage: () => import('../features/review/ReviewQueuePage'),
   ChatPage: () => import('../features/chat/ChatPage'),
+  LiveClassPage: () => import('../features/live/LiveClassPage'),
+  TeacherLivePage: () => import('../features/live/TeacherLivePage'),
+  StudentLivePage: () => import('../features/live/StudentLivePage'),
 };
 
 const byPath = {
@@ -30,7 +32,6 @@ const byPath = {
   '/teacher/assignments': 'AssignmentsPage',
   '/teacher/classes': 'TeacherClassesPage',
   '/teacher/review': 'ReviewQueuePage',
-  '/student/board': 'StudentBoardPage',
   '/teacher/chat': 'ChatPage',
   '/student/chat': 'ChatPage',
 };
@@ -63,11 +64,13 @@ const routeChunks = [
   [/^\/teacher\/assignments$/, 'AssignmentsPage'],
   [/^\/teacher\/lessons\/[^/]+$/, 'LessonDetailPage'],
   [/^\/teacher\/lessons$/, 'LessonsPage'],
+  [/^\/teacher\/classes\/[^/]+\/live$/, 'LiveClassPage'],
+  [/^\/teacher\/live\/[^/]+$/, 'TeacherLivePage'],
+  [/^\/student\/live\/[^/]+$/, 'StudentLivePage'],
   [/^\/teacher\/classes\/[^/]+(\/[^/]+)?$/, 'TeacherClassBoardPage'],
   [/^\/teacher\/classes$/, 'TeacherClassesPage'],
   [/^\/teacher\/private\/[^/]+$/, 'PrivateStudentPage'],
   [/^\/teacher\/review$/, 'ReviewQueuePage'],
-  [/^\/student\/board(\/[^/]+)?$/, 'StudentBoardPage'],
   [/^\/student\/lessons\/[^/]+$/, 'StudentLessonPage'],
   [/^\/student\/assignments\/[^/]+$/, 'WorkspacePage'],
 ];

@@ -1,11 +1,11 @@
 import { supabase } from '../../lib/supabaseClient';
 
-// The student's mark beside each lesson (M22, ✅ Yoav 30.12): not seen yet (no row) · opened · completed (the ✓ on the
+// The student's mark beside each lesson (M31, ✅ Yoav 30.12): not seen yet (no row) · opened · completed (the ✓ on the
 // last step). Stored in public.lesson_views, one row per lesson and student; the lesson page reports through
 // record_lesson_view. What the student did inside the lesson stays on the device (lessonProgress.js).
 //
 // What this tab just reported is also kept here, so the list shows it at once when the student comes back, even
-// before the report reaches the server, and even if it never does (no network, or the database does not have M22 yet).
+// before the report reaches the server, and even if it never does (no network, or the database does not have M31 yet).
 const local = new Map(); // `${userId}:${lessonId}` -> { state: 'opened' | 'done', at: time it changed }
 const FRESH_MS = 30_000;
 const key = (userId, lessonId) => `${userId}:${lessonId}`;

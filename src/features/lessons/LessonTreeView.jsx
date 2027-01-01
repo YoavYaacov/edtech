@@ -83,9 +83,11 @@ export default function LessonTreeView({ tree, renderLesson, looseTitle, storage
 }
 
 // A lesson's title, and under it the topics it covers when it is linked to several (small tags, one line, they wrap).
+// A numbered lesson (M27) shows its number first, in the unit's colour ("2.1 המחשב מקבל החלטות").
 export function LessonName({ lesson }) {
   return (
     <span className={styles.name}>
+      {lesson.lesson_number && <span className={styles.num} dir="ltr">{lesson.lesson_number}</span>}
       {lesson.title}
       {lesson.tags?.length > 0 && (
         <span className={styles.tags}>
@@ -108,7 +110,7 @@ export function StateDot({ tone, label }) {
   );
 }
 
-// The student's mark at the start of a lesson chip (M22): all in the unit's own colour (✅ Yoav 30.12: no colour that
+// The student's mark at the start of a lesson chip (M31): all in the unit's own colour (✅ Yoav 30.12: no colour that
 // stands out). Not seen yet = the play mark (as before); opened = a half-filled circle ("started, not finished");
 // completed = a check on a darker shade of the unit's colour. The shape carries the meaning, not the colour (red/green, 29.12).
 // The words are its tooltip; the link's own label says them too.

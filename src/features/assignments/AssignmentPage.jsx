@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import BackLink from '../../components/ui/BackLink';
-import { Check, ChevronDown, Copy, Lightbulb, LightbulbOff, Lock, LockOpen, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
+import { Check, ChevronDown, Copy, Lightbulb, LightbulbOff, CircleMinus, Lock, LockOpen, Plus, RotateCcw, Send, Trash2, XCircle } from 'lucide-react';
 import { DragHandle, arrayMove, useDragSort, usePendingOrder } from '../../components/ui/DragSort';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
@@ -9,6 +9,7 @@ import IconButton from '../../components/ui/IconButton';
 import Badge from '../../components/ui/Badge';
 import TextField from '../../components/ui/TextField';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import UndoBar from '../../components/ui/UndoBar';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import MarkdownField from '../../components/markdown/MarkdownField';
 import Markdown from '../../components/markdown/Markdown';
@@ -23,7 +24,7 @@ import { showsProgrammingLanguage } from '../content/courseKind';
 import { statusTone } from './AssignmentsPage';
 import {
   addAssignmentQuestion, addRecipient, assignClass, deleteAssignment, fetchAssignmentClasses, unassignClass, fetchAssignment, fetchAssignmentQuestions, fetchRecipients,
-  fetchAssignmentLanguageStatus, publishAssignment, removeAssignmentQuestion, removeRecipient, reorderAssignmentQuestions, setAssignmentClosed,
+  fetchAssignmentLanguageStatus, publishAssignment, removeAssignmentQuestion, removeRecipient, reorderAssignmentQuestions, restoreAssignmentQuestion, setAssignmentClosed,
   unpublishAssignment, updateAssignment, updateAssignmentQuestion,
 } from './assignmentsApi';
 import { courseLanguageList, fetchEnrollments } from '../content/contentApi';
@@ -178,7 +179,9 @@ export default function AssignmentPage() {
       {!isDraft && qQ.status === 'ready' && rQ.status === 'ready' && (
         <ProgressPanel questions={structureQuestions(qQ.data).units.map((x) => ({ ...x, title: x.title ?? x.question?.title, label: unitLabel(x) }))}
           students={students} assignmentId={a.id} assignment={a}
-          submittedAt={Object.fromEntries((rQ.data ?? []).map((r) => [r.student_id, r.submitted_at ?? null]))} />
+          submittedAt={Object.fromEntries((rQ.data ?? []).map((r) => [r.student_id, r.submitted_at ?? null]))}
+          recipientInfo={Object.fromEntries((rQ.data ?? []).map((r) => [r.student_id, { reopenedAt: r.reopened_at ?? null, submittedBy: r.submitted_by ?? null }]))}
+          onReopened={rQ.reload} />
       )}
 
       <DetailsPanel assignment={a} onSaved={aQ.reload}
@@ -290,6 +293,11 @@ function QuestionsPanel({ assignment, items, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const usedIds = items.map((x) => x.question_id);
+  // Removed questions that can still be brought back (Yoav 31.12: one was removed by mistake). The removal is saved at
+  // once, so leaving the page never loses or half-saves anything; "undo" puts each one back where it was, with the same
+  // hint and solution settings, for 20 seconds. A second removal in that time joins the first and restarts the clock.
+  const [removed, setRemoved] = useState([]); // [{ aqId, questionId, index, hintPolicy, solutionPolicy }]
+  const [undoBusy, setUndoBusy] = useState(false);
 
   async function run(fn) {
     setBusy(true);
@@ -307,6 +315,43 @@ function QuestionsPanel({ assignment, items, onChanged }) {
   }, { disabled: busy });
   const shown = pending.apply('', items, (x) => x.id);
   const nextPos = items.reduce((m, x) => Math.max(m, x.position), 0) + 1;
+
+  async function remove(x, index) {
+    setBusy(true);
+    setError('');
+    const { error: err } = await removeAssignmentQuestion(x.id);
+    setBusy(false);
+    if (err) return setError(errors.generic);
+    setRemoved((r) => [...r, { aqId: x.id, questionId: x.question_id, index, hintPolicy: x.hint_policy, solutionPolicy: x.solution_policy }]);
+    return onChanged();
+  }
+
+  async function undo() {
+    if (undoBusy || removed.length === 0) return;
+    setUndoBusy(true);
+    setError('');
+    const gone = new Set(removed.map((r) => r.aqId));
+    const left = items.filter((x) => !gone.has(x.id));          // the list may not have reloaded yet
+    const ids = left.map((x) => x.id);
+    const positions = new Map(left.map((x) => [x.id, x.position]));
+    const already = new Set(left.map((x) => x.question_id));     // added again from the bank meanwhile: nothing to bring back
+    let failed = false;
+    // last removed first: each goes back to the place it had at the moment it was removed, so the order is exactly as before
+    for (const r of [...removed].reverse()) {
+      if (already.has(r.questionId)) continue;
+      const at = Math.min(r.index, ids.length);
+      // eslint-disable-next-line no-await-in-loop
+      const { data, error: err } = await restoreAssignmentQuestion(assignment.id, { questionId: r.questionId, position: at + 1, hintPolicy: r.hintPolicy, solutionPolicy: r.solutionPolicy });
+      if (err || !data?.id) { failed = true; continue; }
+      ids.splice(at, 0, data.id);
+      positions.set(data.id, at + 1);
+    }
+    const { error: orderErr } = await reorderAssignmentQuestions(ids, positions);
+    setRemoved([]);
+    setUndoBusy(false);
+    if (failed || orderErr) setError(failed ? t.restoreFailed : errors.generic);
+    onChanged();
+  }
 
   return (
     <section className={styles.panel} aria-labelledby="questions-title">
@@ -334,14 +379,16 @@ function QuestionsPanel({ assignment, items, onChanged }) {
               <div className={styles.qTop}>
                 {isDraft && shown.length > 1 && <DragHandle sort={sort} index={i} count={shown.length} label={title} disabled={busy} />}
                 <span className={styles.qNum}>{i + 1}</span>
-                <span className={styles.qTitle}>{title}</span>
-                {parts.length > 0 && <Badge tone="lavender">{t.partsCount(parts.length)}</Badge>}
-                {isDraft && x.question?.status === 'draft' && <Badge tone="butter">{t.bankDraftWarning}</Badge>}
+                {/* the title and its labels stay together; the remove action sits apart at the row's end, behind a thin
+                    divider, so it can't be read as closing the "draft in the bank" label next to it (Yoav 31.12) */}
+                <span className={styles.qHead}>
+                  <span className={styles.qTitle}>{title}</span>
+                  {parts.length > 0 && <Badge tone="lavender">{t.partsCount(parts.length)}</Badge>}
+                  {isDraft && x.question?.status === 'draft' && <Badge tone="butter">{t.bankDraftWarning}</Badge>}
+                </span>
                 {isDraft && (
                   <span className={styles.qActions}>
-                    <button type="button" className={`${styles.iconBtn} ${styles.iconDanger}`} disabled={busy}
-                      onClick={() => run(() => removeAssignmentQuestion(x.id))}
-                      aria-label={`${t.remove}: ${title}`} title={t.remove}><X size={17} /></button>
+                    <RemoveQuestionButton title={title} disabled={busy || undoBusy} onClick={() => remove(x, i)} />
                   </span>
                 )}
               </div>
@@ -370,7 +417,23 @@ function QuestionsPanel({ assignment, items, onChanged }) {
           onAdd={(qid, pos) => addAssignmentQuestion(assignment.id, qid, pos)}
           onClose={(added) => { setPicking(false); if (added) onChanged(); }} />
       )}
+      <UndoBar open={removed.length > 0} restartKey={removed.length} seconds={20} busy={undoBusy}
+        message={removed.length === 1 ? t.removedOne : t.removedMany(removed.length)}
+        onUndo={undo} onExpire={() => setRemoved([])} />
     </section>
+  );
+}
+
+// "Remove from the assignment": a minus in a circle (a bare X read as closing the label beside it; lines would look like
+// the drag handle), with the
+// tooltip saying exactly what it does. Quiet until hovered; the hover is a clear pastel, not red alone (Yoav 29.12).
+function RemoveQuestionButton({ title, disabled, onClick }) {
+  const tip = useTooltip(t.remove, { disabled, rest: { onClick } });
+  return (
+    <button type="button" className={`${styles.iconBtn} ${styles.removeQ}`} disabled={disabled} aria-label={`${t.remove}: ${title}`} {...tip.triggerProps}>
+      <CircleMinus size={18} aria-hidden="true" />
+      {tip.node}
+    </button>
   );
 }
 

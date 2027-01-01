@@ -24,7 +24,7 @@ vi.mock('../../lessons/lessonViews', () => ({
 import LibraryPage from '../LibraryPage';
 
 describe('Student library in the topic tree', () => {
-  it('starts fully folded; opened, it shows each lesson once (several topics → tags) and nothing from other subjects', async () => {
+  it('starts fully folded; opened, it shows each lesson once in one list (no sub-topic tiles or tags) and nothing from other subjects', async () => {
     window.sessionStorage.clear();
     render(<MemoryRouter><LibraryPage /></MemoryRouter>);
     const unit = await screen.findByRole('button', { name: /לולאות/ });
@@ -35,9 +35,8 @@ describe('Student library in the topic tree', () => {
     const counters = screen.getAllByRole('link', { name: 'פתיחת השיעורון: מונים (הושלם)' });
     expect(counters).toHaveLength(1);
     expect(counters[0].getAttribute('href')).toBe('/student/lessons/l2');
-    expect(within(counters[0]).getByText('לולאת for')).toBeTruthy(); // its topics as tags
-    expect(within(counters[0]).getByText('לולאת while')).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'לולאת for' })).toBeNull(); // no tile left that only repeated it
+    expect(within(counters[0]).queryByText('לולאת for')).toBeNull(); // one list per unit (30.12): no topic tags
+    expect(screen.queryByRole('region', { name: 'לולאת for' })).toBeNull(); // and no sub-topic tiles
     expect(screen.getByRole('link', { name: 'פתיחת השיעורון: למה צריך לולאות? (טרם נצפה)' })).toBeTruthy();
     expect(screen.queryByText('מערכים')).toBeNull(); // no lessons → not shown
     expect(screen.queryByText('אחר')).toBeNull();
@@ -45,7 +44,7 @@ describe('Student library in the topic tree', () => {
     expect(screen.queryByRole('link', { name: /מונים/ })).toBeNull();
   });
 
-  it('shows each lesson\'s mark: not seen yet (play), completed (check) — M22', async () => {
+  it('shows each lesson\'s mark: not seen yet (play), completed (check) — M31', async () => {
     window.sessionStorage.clear();
     const { container } = render(<MemoryRouter><LibraryPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: /לולאות/ }));

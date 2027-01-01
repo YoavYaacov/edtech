@@ -1,5 +1,5 @@
 -- =====================================================================
--- Migration: 20261230000200_lesson_views   (M22, the student's mark beside each lesson: not seen / opened / completed)
+-- Migration: 20270101000200_lesson_views   (M31, the student's mark beside each lesson: not seen / opened / completed)
 -- Asked for: Yoav 30.12.2026 ("סימון פנימי לתלמיד באיזה שיעורון הוא צפה" ... "הסימון שהושלם או נפתח, או ברירת מחדל
 --   שטרם נצפה"). Migrations approved in advance by him (15.12.2026), each with a backup, a rollback and a check.
 --
@@ -18,18 +18,18 @@
 -- Risk tier: R0. New table + new function only. No existing table, column, row, function, policy or trigger is altered;
 --   nothing in TeacherApp's schemas is touched; no realtime trigger (the student's own list reads on return).
 --   Rows go away with their lesson or student (ON DELETE CASCADE, like public.answer_activity).
--- Prerequisite: 20261230000100 (last applied migration).
--- Rollback: docs/db/rollback/20261230000200_lesson_views_rollback.sql
+-- Prerequisite: 20270101000100 (last applied migration).
+-- Rollback: docs/db/rollback/20270101000200_lesson_views_rollback.sql
 -- =====================================================================
 begin;
 
 do $$
 begin
-  if not exists (select 1 from private.applied_migrations where version = '20261230000100') then
-    raise exception 'Run 20261230000100_realtime_pings.sql first.';
+  if not exists (select 1 from private.applied_migrations where version = '20270101000100') then
+    raise exception 'Run 20270101000100_bagrut_exam_difficulty.sql first.';
   end if;
-  if exists (select 1 from private.applied_migrations where version = '20261230000200') then
-    raise exception '20261230000200 already applied.';
+  if exists (select 1 from private.applied_migrations where version = '20270101000200') then
+    raise exception '20270101000200 already applied.';
   end if;
 end $$;
 
@@ -43,7 +43,7 @@ create table public.lesson_views (
 );
 create index lesson_views_student_idx on public.lesson_views (student_id);
 comment on table public.lesson_views is
-  'M22: when a student first/last opened a lesson and when they completed it (the ✓ on the last step). Times only. Student reads own, owner teacher reads; writes only via record_lesson_view.';
+  'M31: when a student first/last opened a lesson and when they completed it (the ✓ on the last step). Times only. Student reads own, owner teacher reads; writes only via record_lesson_view.';
 
 alter table public.lesson_views enable row level security;
 revoke all on public.lesson_views from public, anon, authenticated;
@@ -78,10 +78,10 @@ end;
 $function$;
 
 comment on function public.record_lesson_view(uuid, boolean) is
-  'M22: the student reports opening (false) or completing (true) a lesson that is open to them. Own row only; completion is kept once set.';
+  'M31: the student reports opening (false) or completing (true) a lesson that is open to them. Own row only; completion is kept once set.';
 revoke all on function public.record_lesson_view(uuid, boolean) from public, anon;
 grant execute on function public.record_lesson_view(uuid, boolean) to authenticated;
 
-insert into private.applied_migrations (version, name) values ('20261230000200', 'lesson_views');
+insert into private.applied_migrations (version, name) values ('20270101000200', 'lesson_views');
 
 commit;

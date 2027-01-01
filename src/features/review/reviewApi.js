@@ -47,7 +47,7 @@ export async function fetchReviewData(assignmentId) {
   const aqIds = units.map((x) => x.id);
 
   const [answers, reveals, topics, activity] = await Promise.all([
-    aqIds.length ? supabase.from('answers').select('id, assignment_question_id, student_id, status').in('assignment_question_id', aqIds)
+    aqIds.length ? supabase.from('answers').select('id, assignment_question_id, student_id, status, content, draft_saved_at').in('assignment_question_id', aqIds)
       : { data: [] },
     aqIds.length ? supabase.from('question_reveals').select('assignment_question_id, student_id, kind, level, revealed_by, revealed_at')
       .in('assignment_question_id', aqIds) : { data: [] },

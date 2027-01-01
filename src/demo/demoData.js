@@ -83,6 +83,13 @@ export function makeDb() {
   const A9_QUESTIONS = mkNew('a9', 3, { type: 'code', titles: ['הגדול מבין שני מספרים', 'לוח הכפל של 7', 'ציון במילים'],
     bodies: ['קלטו שני מספרים שלמים והדפיסו את הגדול מביניהם.\n\nכשהתוכנית מחכה לקלט, כתבו מספר ולחצו Enter.', 'הדפיסו את 10 המכפלות הראשונות של 7, כל אחת בשורה נפרדת.', 'קלטו ציון (0 עד 100) והדפיסו: 90 ומעלה "excellent", 70 עד 89 "good", 55 עד 69 "pass", ומתחת ל־55 "fail".'] })
     .map((q, i) => ({ ...q, starter_code: A9_STARTERS[i] }));
+  // the draft a3: questions still linked to the bank (question_id), one of them marked as a draft there, so the editor's
+  // remove + undo can be tried in the demo (Yoav 31.12)
+  const A3_TITLES = ['הסתברות מותנית: שתי קוביות', 'עץ הסתברויות: שליפה בלי החזרה', 'טבלה דו־ממדית: מגמה ומין', 'בדיקת אי־תלות של מאורעות'];
+  const A3_QUESTIONS = mkNew('a3', 4, { titles: A3_TITLES,
+    bodies: ['מטילים שתי קוביות. ידוע שסכום התוצאות הוא 8. מה ההסתברות שבאחת הקוביות יצא 3?', 'בכד 5 כדורים אדומים ו־3 כחולים. שולפים שני כדורים בלי החזרה. מה ההסתברות ששניהם באותו צבע?',
+      'בשכבה 60% בנות. 30% מהבנות ו־20% מהבנים לומדים מדעי המחשב. בוחרים תלמיד שלומד מדעי המחשב: מה ההסתברות שזו בת?', 'נתון P(A) = 0.4, P(B) = 0.5, P(A∩B) = 0.2. האם המאורעות בלתי תלויים? נמקו.'] })
+    .map((q, i) => ({ ...q, question_id: `bq-a3-${i + 1}`, bank_status: i === 1 ? 'draft' : 'ready', hint_count: 0, has_solution: false, snapshot_at: null }));
   const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5),
     ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'], bodies: A7_BODIES }), ...mkNew('a8', 6), ...A9_QUESTIONS];
   // multi-part question (M8): a6q3 holds only the shared stem; each part is its own row (parent_id), with its own hints and answers
@@ -95,6 +102,7 @@ export function makeDb() {
   Object.assign(stem, { title: 'חקירת פונקציה', body_md: 'נתונה הפונקציה $f(x) = x^3 - 3x^2$.', hint_count: 0, has_solution: false, has_final_answer: false });
   PARTS.forEach((pt, i) => assignment_questions.push({ ...stem, id: `a6q3p${i + 1}`, parent_id: 'a6q3', part_id: `dp${i + 1}`, position: i,
     part_label: pt.label, points: pt.points, body_md: pt.body_md, hint_count: 2, has_solution: true, has_final_answer: true }));
+  assignment_questions.push(...A3_QUESTIONS); // last, so the other rows keep their places (the demo maps bank questions by index)
   const isStem = (q) => q.id === 'a6q3';
   // class-wide self-reports for the teacher view: questions 4 and 7 are clearly harder; some students tried fewer
   const demoProgress = () => {
@@ -149,24 +157,25 @@ export function makeDb() {
   ];
 
   let made = 0; // lessons are made in teaching order (the library lists a topic's lessons oldest first)
-  const lesson = (id, title, course, o) => ({ id, title, lesson_key: id, course_id: course, published_version_id: null, is_archived: false, updated_at: NOW, created_at: day(-40 + made++), topicIds: ['p1t1'], ...o });
+  // lesson_number (M27): most lessons carry one, a few do not (they come after the numbered ones in their topic)
+  const lesson = (id, title, course, o) => ({ id, title, lesson_key: id, lesson_number: null, course_id: course, published_version_id: null, is_archived: false, updated_at: NOW, created_at: day(-40 + made++), topicIds: ['p1t1'], ...o });
   const lessons = [
-    lesson('l1', 'פונקציות ריבועיות', 'c1', { published_version_id: 'v1b' }),
-    lesson('l2', 'משפט פיתגורס', 'c1', { published_version_id: 'v2a', topicIds: ['p2t1'] }),
-    lesson('l3', 'סדרות חשבוניות', 'c1', { topicIds: ['p1t3'] }),
+    lesson('l1', 'פונקציות ריבועיות', 'c1', { lesson_number: '1.1', published_version_id: 'v1b' }),
+    lesson('l2', 'משפט פיתגורס', 'c1', { lesson_number: '3.2', published_version_id: 'v2a', topicIds: ['p2t1'] }),
+    lesson('l3', 'סדרות חשבוניות', 'c1', { lesson_number: '2.2', topicIds: ['p1t3'] }),
     lesson('l4', 'הסתברות בסיסית', 'c1', { topicIds: [] }),
-    lesson('l5', 'לולאות for', 'c2', { published_version_id: 'v5a', topicIds: ['q1t1'] }),
+    lesson('l5', 'לולאות for', 'c2', { lesson_number: '3.2', published_version_id: 'v5a', topicIds: ['q1t1'] }),
     lesson('l6', 'חקירת פונקציה (ישן)', 'c1', { is_archived: true }),
     // the library in the topic tree (18.12): one lesson on a whole unit, lessons on two topics (shown under both)
-    lesson('l7', 'אי־שוויונות ריבועיים', 'c1', { published_version_id: 'v7a', topicIds: ['p1', 'p1t1', 'p1t2'] }),
-    lesson('l8', 'מה זו סדרה?', 'c1', { published_version_id: 'v8a', topicIds: ['p1t3', 'p1t4'] }),
-    lesson('l9', 'למה לומדים גאומטריה?', 'c1', { published_version_id: 'v9a', topicIds: ['p2'] }),
-    lesson('l10', 'משולשים דומים', 'c1', { published_version_id: 'v10a', topicIds: ['p2t2'] }),
+    lesson('l7', 'אי־שוויונות ריבועיים', 'c1', { lesson_number: '1.2', published_version_id: 'v7a', topicIds: ['p1', 'p1t1', 'p1t2'] }),
+    lesson('l8', 'מה זו סדרה?', 'c1', { lesson_number: '2.1', published_version_id: 'v8a', topicIds: ['p1t3', 'p1t4'] }),
+    lesson('l9', 'למה לומדים גאומטריה?', 'c1', { lesson_number: '3.1', published_version_id: 'v9a', topicIds: ['p2'] }),
+    lesson('l10', 'משולשים דומים', 'c1', { lesson_number: '3.3', published_version_id: 'v10a', topicIds: ['p2t2'] }),
     lesson('l11', 'פיתגורס במעגל', 'c1', { published_version_id: 'v11a', topicIds: ['p2t1', 'p2t3'] }),
     lesson('l12', 'נגזרת: הרעיון', 'c1', { published_version_id: 'v12a', topicIds: ['p4t1'] }),
     lesson('l13', 'חקירת פונקציה צעד אחר צעד', 'c1', { published_version_id: 'v13a', topicIds: ['p4t2'] }),
     lesson('l14', 'הסתברות מותנית בטבלה', 'c1', { published_version_id: 'v14a', topicIds: ['p3t2'] }),
-    lesson('l15', 'סכום סדרה חשבונית', 'c1', { topicIds: ['p1t3'] }),
+    lesson('l15', 'סכום סדרה חשבונית', 'c1', { lesson_number: '2.10', topicIds: ['p1t3'] }),
   ];
   const mk = (id, lesson_id, version_no, published) => ({ id, lesson_id, version_no, title: 'x', size_bytes: 18000 + version_no * 2300, origin: 'upload', restored_from: null, created_at: day(-10 + version_no), published_at: published ? NOW : null });
   const lesson_versions = [mk('v1a', 'l1', 1, false), mk('v1b', 'l1', 2, true), mk('v2a', 'l2', 1, true), mk('v3a', 'l3', 1, false), mk('v4a', 'l4', 1, false), mk('v5a', 'l5', 1, true), mk('v6a', 'l6', 1, false),
@@ -186,7 +195,7 @@ export function makeDb() {
     topic_study_status: [...topic_study_status, ...topics.filter((t) => t.parent_id && t.course_id === 'c1').slice(0, 4)
       .map((t, j) => ({ class_id: 'kp48', course_id: 'c1', topic_id: t.id, status: j < 2 ? 'learned' : j === 2 ? 'learning' : 'not_learned' }))],
     assignments, assignment_students, assignment_classes: [...assignment_classes, { assignment_id: 'a1', class_id: 'kp48', created_at: NOW }], teacherSubmitted, lessons, lesson_versions,
-    assignment_questions, answers, answer_submissions, peerAnswers, peerSubmissions, peerReveals, activity, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml },
+    assignment_questions, answers, answer_submissions, peerAnswers, peerSubmissions, peerReveals, activity, hints, solutions, finals, progress: demoProgress(), submittedAt: {}, reopenedAt: { 'a7:s4': day(-1), 'a7:s5': day(-2) }, submittedBy: { 'a7:s5': 'auto' }, posts, reveals: [], lesson_early_access: [], lessonHtml, lessonHtmlByVersion: { v2a: bernoulliHtml },
     taGroups: [{ id: 'g1', name: 'כיתה ח׳ 3', students: 24, class_id: null }, { id: 'g2', name: 'יב׳ 2', students: 12, class_id: 'k2' }],
     // C5: the demo student's unread "new post on the board" notification (for the first post of יא׳ 1)
     boardNotes: [{ id: 'bn1', post_id: posts[0]?.id, class_id: 'k1', class_title: 'יא׳ 1', course_id: 'c1',

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Search, UsersRound } from 'lucide-react';
 import HueAvatar, { hueFor } from '../../components/ui/HueAvatar';
 import { ErrorState } from '../../components/ui/States';
 import { chat as t, common, formatTime } from '../../i18n/he';
 import { chatKey, visibleChats } from './chatModel';
+import { convLinkProps } from './chatNav';
 import styles from './chat.module.css';
 
 const shortWhen = (iso) => {
@@ -17,6 +18,8 @@ const shortWhen = (iso) => {
 // Each row is tinted in its own colour on hover and when open. The rows rise in one after another the first time only.
 export default function ChatList({ chats, error, onRetry, role, base, activeId }) {
   const [query, setQuery] = useState('');
+  // a conversation opens above the list; from an open one it takes its place (Back never walks through conversations)
+  const linkProps = convLinkProps(useLocation());
   const rows = useMemo(() => visibleChats(chats ?? [], query), [chats, query]);
   const many = (chats?.length ?? 0) > 6;
   const ready = chats !== null;
@@ -43,7 +46,7 @@ export default function ChatList({ chats, error, onRetry, role, base, activeId }
                 const active = activeId && c.thread_id === activeId;
                 return (
                   <li key={chatKey(c)}>
-                    <Link to={to} className={`hued ${styles.row} ${active ? styles.rowActive : ''}`} aria-current={active ? 'page' : undefined}
+                    <Link to={to} {...linkProps} className={`hued ${styles.row} ${active ? styles.rowActive : ''}`} aria-current={active ? 'page' : undefined}
                       style={{ '--h': hueFor(c.kind === 'class' ? c.class_id : c.person_id) }}>
                       {c.kind === 'class'
                         ? <HueAvatar seed={c.class_id} icon={UsersRound} shape="tile" size={38} />

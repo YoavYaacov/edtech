@@ -36,11 +36,11 @@ describe('homeOf', () => {
   });
 });
 
-describe('buildLessonTree', () => {
+describe('buildLessonTree (byTopic: the older tree with tiles)', () => {
   const tree = buildLessonTree(topics, [
     L('both', ['U', 'A', 'B'], '2026-12-03'), L('first', ['A'], '2026-12-01'), L('unitOnly', ['V']), L('deep', ['A1']),
     L('none', []), L('archivedOnly', ['X']),
-  ]);
+  ], { byTopic: true });
   it('a lesson on two topics is shown once, under their common topic, with the topics as tags', () => {
     const u = tree.units.find((x) => x.id === 'U');
     expect(u.lessons.map((l) => l.id)).toEqual(['both']);
@@ -61,7 +61,7 @@ describe('buildLessonTree', () => {
   });
   it('a unit keeps its colour by its place among all units', () => {
     expect(tree.units[0].hue).not.toBe(tree.units[1].hue);
-    expect(buildLessonTree(topics, [L('c', ['C'])]).units[0].hue).toBe(tree.units[1].hue);
+    expect(buildLessonTree(topics, [L('c', ['C'])], { byTopic: true }).units[0].hue).toBe(tree.units[1].hue);
   });
   it('lessons with no usable topic go to the loose group', () => {
     expect(tree.loose.map((l) => l.id).sort()).toEqual(['archivedOnly', 'none']);
@@ -70,5 +70,26 @@ describe('buildLessonTree', () => {
     const ids = []; const walk = (n) => { ids.push(...n.lessons.map((l) => l.id)); n.children.forEach(walk); };
     tree.units.forEach(walk);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('buildLessonTree (default: one list per unit, Yoav 30.12)', () => {
+  const N = (id, topicIds, n, created_at = '2026-12-01') => ({ id, title: id, topicIds, lesson_number: n, created_at });
+  const tree = buildLessonTree(topics, [
+    N('both', ['U', 'A', 'B'], '1.3'), N('first', ['A'], '1.10'), N('deep', ['A1'], '1.2'), N('bOnly', ['B'], null, '2026-11-01'),
+    N('unitOnly', ['V'], '2.1'), N('none', [], null),
+  ]);
+  it('every lesson of a unit in one list, by number, unnumbered last; no tiles, no tags', () => {
+    const u = tree.units.find((x) => x.id === 'U');
+    expect(u.lessons.map((l) => l.id)).toEqual(['deep', 'both', 'first', 'bOnly']);
+    expect(u.children).toEqual([]);
+    expect(u.lessons.some((l) => l.tags)).toBe(false);
+    expect(u.count).toBe(4);
+  });
+  it('units keep their order and colour; loose stays loose; total counts each lesson once', () => {
+    expect(tree.units.map((x) => x.id)).toEqual(['U', 'V']);
+    expect(tree.units[1].hue).toBe(buildLessonTree(topics, [N('c', ['C'], null)], { byTopic: true }).units[0].hue);
+    expect(tree.loose.map((l) => l.id)).toEqual(['none']);
+    expect(tree.total).toBe(6);
   });
 });

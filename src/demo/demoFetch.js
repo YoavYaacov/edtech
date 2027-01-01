@@ -5,6 +5,7 @@ import { DEMO_PARTS, DEMO_QUESTIONS } from './demoQuestions';
 import { makeChatDemo } from './demoChat';
 import { addDemoCsCourse, importRpc, importTables } from './demoImport';
 import { addAiSignalsDemo } from './demoAiSignals';
+import { makeLiveDemo } from './demoLive';
 
 // An in-memory PostgREST/GoTrue look-alike. Changes live only until the page is reloaded.
 const db = makeDb();
@@ -85,16 +86,19 @@ const tables = {
   teacher_students: () => db.students.map((s) => ({ status: 'active', created_at: NOW(), student: s })),
   courses: () => db.courses.map((c) => ({ ...c, course_languages: [], topics: [{ count: db.topics.filter((t) => t.course_id === c.id && t.parent_id).length }] })),
   topics: () => db.topics,
-  classes: () => db.classes.map((c) => ({ ...c, course: { id: c.course_id, title: courseTitle(c.course_id) }, members: membersOf(c.id) })),
+  // as in the real data: the maths course has no programming language, the CS course has Java
+  classes: () => db.classes.map((c) => ({ ...c, course: { id: c.course_id, title: courseTitle(c.course_id), programming_language: c.course_id === 'c2' ? 'java' : null }, members: membersOf(c.id) })),
   class_students: () => db.class_students,
   class_join_links: () => joinLinks(),
   course_enrollments: () => db.course_enrollments.map((e) => ({ ...e, student: db.students.find((s) => s.id === e.student_id), course: { ...db.courses.find((c) => c.id === e.course_id) } })),
   assignments: () => db.assignments.map(asgRow),
   assignment_classes: () => db.assignment_classes.map((r) => ({ ...r, assignment: db.assignments.find((a) => a.id === r.assignment_id) ?? null })),
-  assignment_students: () => db.assignment_students.map((r) => ({ ...r, submitted_at: db.teacherSubmitted.has(`${r.assignment_id}:${r.student_id}`) ? NOW() : null, assignment: db.assignments.find((a) => a.id === r.assignment_id), student: db.students.find((s) => s.id === r.student_id) ?? null })),
+  assignment_students: () => db.assignment_students.map((r) => ({ ...r, submitted_at: db.teacherSubmitted.has(`${r.assignment_id}:${r.student_id}`) ? NOW() : null,
+    reopened_at: db.reopenedAt?.[`${r.assignment_id}:${r.student_id}`] ?? null, submitted_by: db.submittedBy?.[`${r.assignment_id}:${r.student_id}`] ?? null, assignment: db.assignments.find((a) => a.id === r.assignment_id), student: db.students.find((s) => s.id === r.student_id) ?? null })),
   // teacher: self-reports follow the assignment's tracking level (minimal → nothing, as row-level security will do)
   assignment_progress: () => db.progress.filter((x) => asgOf(x.aq)?.tracking_level !== 'minimal').map((x) => ({ assignment_question_id: x.aq, student_id: x.student_id, state: x.state })),
-  assignment_questions: () => db.assignment_questions.map((q) => ({ ...q, question: { id: q.id, title: q.title, body_md: q.body_md, status: 'ready', updated_at: NOW(), question_type: q.question_type, question_hints: [{ count: 2 }],
+  // question_id (demo only): each made-up assignment question stands for one made-up bank question, so a live lesson can show it
+  assignment_questions: () => db.assignment_questions.map((q, i) => ({ question_id: q.parent_id ? null : `dq${(i % 12) + 1}`, ...q, question: { id: q.question_id ?? q.id, title: q.title, body_md: q.body_md, status: q.bank_status ?? 'ready', updated_at: NOW(), question_type: q.question_type, question_hints: [{ count: 2 }],
     question_parts: db.assignment_questions.filter((p) => p.parent_id === q.id).map((p) => ({ label: p.part_label ?? '', body_md: p.body_md, position: p.position })) } })),
   topic_study_status: () => db.topic_study_status,
   lessons: () => db.lessons.map((l) => ({ ...l, course: { id: l.course_id, title: courseTitle(l.course_id) }, topics: l.topicIds.map((topic_id) => ({ topic_id })),
@@ -104,7 +108,7 @@ const tables = {
   lesson_bundles: () => [{ version_id: null, html: db.lessonHtml }],
   teacher_review_queue: () => [],
   // review screen (feedback box demo): the made-up student's answers and attempts, with the feedback row id the screen keys on
-  answers: () => [...db.answers, ...(db.peerAnswers ?? [])].map(({ id, assignment_question_id, student_id, status }) => ({ id, assignment_question_id, student_id, status })),
+  answers: () => [...db.answers, ...(db.peerAnswers ?? [])].map(({ id, assignment_question_id, student_id, status, content, draft_saved_at }) => ({ id, assignment_question_id, student_id, status, content: content ?? null, draft_saved_at: draft_saved_at ?? null })),
   answer_submissions: () => [...db.answer_submissions, ...(db.peerSubmissions ?? [])].map((x) => ({ ...x, feedback: x.feedback ? { id: `fb-${x.id}`, returned_at: null, ...x.feedback } : null })),
   // teacher's progress grid: other students' hints / final answer / solution views (made up, a7)
   question_reveals: () => db.peerReveals ?? [],
@@ -122,7 +126,7 @@ const NOW = () => new Date().toISOString();
 
 // ---- the made-up student's view (what row-level security would return for her): only HER class, courses, answers
 const isStudent = () => demoPersona() === 'student';
-// M22: the demo student has completed one lesson and opened another, so the library shows all three marks
+// M31: the demo student has completed one lesson and opened another, so the library shows all three marks
 db.lessonViews = [
   { lesson_id: 'l2', student_id: DEMO_STUDENT_ID, first_opened_at: NOW(), last_opened_at: NOW(), completed_at: NOW() },
   { lesson_id: 'l7', student_id: DEMO_STUDENT_ID, first_opened_at: NOW(), last_opened_at: NOW(), completed_at: null },
@@ -182,7 +186,7 @@ const studentTables = {
   assignment_progress: () => db.progress.filter((x) => x.student_id === ME).map((x) => ({ assignment_question_id: x.aq, state: x.state })),
   assignment_students: () => db.assignment_students.filter((r) => r.student_id === ME).map((r) => ({ ...r, submitted_at: db.submittedAt[r.assignment_id] ?? null })),
   lesson_views: () => db.lessonViews.filter((v) => v.student_id === ME),
-  lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, created_at: l.created_at, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
+  lessons: () => visibleLessons().map((l) => ({ id: l.id, title: l.title, lesson_number: l.lesson_number, created_at: l.created_at, published_version_id: l.published_version_id, course: { id: l.course_id, title: courseTitle(l.course_id) },
     topics: l.topicIds.map((topic_id) => ({ topic_id })) })),
   question_images: () => [],
   question_reveals: () => [], // other students' views are the teacher's only
@@ -195,8 +199,11 @@ const studentTables = {
 // chat (M11): its own small module
 const chatDemo = makeChatDemo({ db, isStudent, me: ME, teacherId: DEMO_USER_ID, teacherName: TEACHER.full_name, courseTitle });
 
+const liveDemo = makeLiveDemo({ isStudent, db });
+
 function rpc(name, a) {
   const imp = importRpc(db, name, a); if (imp !== undefined) return imp;
+  const fromLive = liveDemo(name, a); if (fromLive !== undefined) return fromLive;
   const fromChat = chatDemo(name, a);
   if (fromChat !== undefined) return fromChat;
   switch (name) {
@@ -246,7 +253,8 @@ function rpc(name, a) {
     // demo upload: the lesson lives in memory only (never sent anywhere), so a file can be tried in the real viewer
     case 'import_lesson_version': {
       let l = db.lessons.find((x) => x.lesson_key === a.p_lesson_key);
-      if (!l) { l = { id: `lu${db.lessons.length + 1}`, title: a.p_title, lesson_key: a.p_lesson_key, course_id: a.p_course_id, published_version_id: null, is_archived: false, updated_at: NOW(), topicIds: a.p_topic_ids ?? [] }; db.lessons.push(l); }
+      if (!l) { l = { id: `lu${db.lessons.length + 1}`, title: a.p_title, lesson_key: a.p_lesson_key, lesson_number: null, course_id: a.p_course_id, published_version_id: null, is_archived: false, updated_at: NOW(), created_at: NOW(), topicIds: a.p_topic_ids ?? [] }; db.lessons.push(l); }
+      if (/^[0-9]{1,3}(\.[0-9]{1,3}){0,3}$/.test(String(a.p_meta?.lessonNumber ?? ''))) l.lesson_number = String(a.p_meta.lessonNumber);
       const no = db.lesson_versions.filter((v) => v.lesson_id === l.id).length + 1;
       const id = `${l.id}v${no}`;
       db.lesson_versions.push({ id, lesson_id: l.id, version_no: no, title: a.p_title, size_bytes: (a.p_html ?? '').length, origin: 'upload', restored_from: null, created_at: NOW(), published_at: null });
@@ -255,6 +263,12 @@ function rpc(name, a) {
     }
     case 'unpublish_lesson': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.published_version_id = null; return { ok: true }; }
     case 'archive_lesson': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.is_archived = !!a.p_archived; return { ok: true }; }
+    case 'set_lesson_number': {   // M27 demo mirror (the real rules are in the migration and its tests)
+      const l = db.lessons.find((x) => x.id === a.p_lesson_id); const v = String(a.p_number ?? '').trim();
+      if (v && !/^[0-9]{1,3}(\.[0-9]{1,3}){0,3}$/.test(v)) return { ok: false, reason: 'bad_number' };
+      const n = v ? v.split('.').map((p) => String(Number(p))).join('.') : null;
+      if (l) l.lesson_number = n; return { ok: true, lesson_number: n };
+    }
     case 'set_lesson_topics': { const l = db.lessons.find((x) => x.id === a.p_lesson_id); if (l) l.topicIds = a.p_topic_ids; return { ok: true }; }
     case 'ta_groups': return { ok: true, groups: db.taGroups };
     case 'ta_pending': return { ok: true, classes: [], unlinked_groups: 1 };
@@ -338,7 +352,7 @@ function rpc(name, a) {
       return { ok: true, path };
     }
     case 'list_post_comments': return a.p_post_id === 'po1' ? [{ id: 'cm1', body: 'תודה! מתחילה היום.', author_name: db.students[0].full_name, created_at: NOW(), mine: true }] : [];
-    // M22 demo mirror: the student's opened / completed mark (the real rules are in the migration and its tests)
+    // M31 demo mirror: the student's opened / completed mark (the real rules are in the migration and its tests)
     case 'record_lesson_view': {
       if (!isStudent() || !visibleLessons().some((l) => l.id === a.p_lesson_id)) return { ok: false, reason: 'not_available' };
       let v = db.lessonViews.find((x) => x.lesson_id === a.p_lesson_id && x.student_id === ME);
@@ -398,6 +412,33 @@ function rpc(name, a) {
       const done = qs.filter((q) => String(db.answers.find((x) => x.assignment_question_id === q.id)?.content ?? '').trim()).length;
       if (done < qs.length && !a.p_confirm_partial) return { ok: false, reason: 'partial_needs_confirm', answered: done, total: qs.length };
       db.submittedAt[a.p_assignment_id] = NOW(); return { ok: true, submitted_at: db.submittedAt[a.p_assignment_id], answered: done, total: qs.length };
+    }
+    // M22 (demo mirror; the real rules are in the migration and its tests): the teacher returns a submission for correction
+    case 'reopen_submission': {
+      const asg = db.assignments.find((x) => x.id === a.p_assignment_id); const key = `${a.p_assignment_id}:${a.p_student_id}`;
+      if (!asg) return { ok: false, reason: 'not_a_submission' };
+      if (asg.kind !== 'submission') return { ok: false, reason: 'not_a_submission' };
+      if (!db.teacherSubmitted.has(key)) return { ok: false, reason: 'not_submitted' };
+      if (asg.status !== 'published' || asg.closed_at) return { ok: false, reason: 'closed' };
+      const aqIds = db.assignment_questions.filter((q) => q.assignment_id === asg.id).map((q) => q.id);
+      const mine = [...db.answers, ...(db.peerAnswers ?? [])].filter((x) => x.student_id === a.p_student_id && aqIds.includes(x.assignment_question_id));
+      const subs = [...db.answer_submissions, ...(db.peerSubmissions ?? [])].filter((x) => mine.some((m) => m.id === x.answer_id));
+      if (subs.some((x) => x.feedback)) return { ok: false, reason: 'review_started' };
+      db.teacherSubmitted.delete(key);
+      db.reopenedAt = { ...(db.reopenedAt ?? {}), [key]: NOW() }; if (db.submittedBy) delete db.submittedBy[key];
+      const open = mine.filter((x) => x.status === 'submitted'); open.forEach((x) => { x.status = 'draft'; });
+      return { ok: true, answers_reopened: open.length };
+    }
+    // M25 (demo mirror): the teacher submits a reopened submission with the answers as they are now
+    case 'teacher_submit_for_student': {
+      const key = `${a.p_assignment_id}:${a.p_student_id}`;
+      if (db.teacherSubmitted.has(key)) return { ok: false, reason: 'already_submitted' };
+      if (!db.reopenedAt?.[key]) return { ok: false, reason: 'not_reopened' };
+      const aqIds = db.assignment_questions.filter((q) => q.assignment_id === a.p_assignment_id).map((q) => q.id);
+      const mine = [...db.answers, ...(db.peerAnswers ?? [])].filter((x) => x.student_id === a.p_student_id && aqIds.includes(x.assignment_question_id) && x.status === 'draft' && String(x.content ?? '').trim());
+      mine.forEach((x) => { x.status = 'submitted'; });
+      db.teacherSubmitted.add(key); db.submittedBy = { ...(db.submittedBy ?? {}), [key]: 'teacher' };
+      return { ok: true, answers_submitted: mine.length };
     }
     case 'clone_assignment_to_language': {
       const src = db.assignments.find((x) => x.id === a.p_source_id); if (!src) return { ok: false, reason: 'not_found' };
@@ -512,6 +553,35 @@ function demoAiReview(submissionId) {
   } };
 }
 
+// demo: the questions of an assignment are edited for this tab (remove, undo, reorder, hint/solution settings). A removed
+// row is kept aside, so the undo can bring back the same question with its text.
+const removedAq = new Map(); // question_id → row
+function aqWrite(method, params, body, wantObject) {
+  const hit = (r) => [...params.entries()].every(([k, v]) => RESERVED.has(k) || matchRow(r, k, v));
+  if (method === 'DELETE') {
+    const gone = db.assignment_questions.filter(hit);
+    for (const r of gone) if (r.question_id) removedAq.set(r.question_id, r);
+    db.assignment_questions = db.assignment_questions.filter((r) => !hit(r));
+    return J(gone);
+  }
+  if (method === 'PATCH') {
+    const rows = db.assignment_questions.filter(hit);
+    for (const r of rows) Object.assign(r, body ?? {});
+    return J(rows);
+  }
+  if (method === 'POST') {
+    const added = [].concat(body ?? []).map((f) => {
+      const bank = (db.questions ?? []).find((q) => q.id === f.question_id);
+      const base = removedAq.get(f.question_id) ?? { title: bank?.title ?? '', body_md: bank?.body_md ?? '', question_type: bank?.question_type ?? 'text', hint_count: 0, has_solution: false };
+      const row = { ...base, ...f, id: uid('aq'), parent_id: null, snapshot_at: null };
+      db.assignment_questions.push(row);
+      return row;
+    });
+    return wantObject ? J(added[0] ?? {}, 201) : J(added, 201);
+  }
+  return J([]);
+}
+
 export async function demoFetch(input, init = {}) {
   const req = input instanceof Request ? input : null;
   const url = new URL(req ? req.url : String(input));
@@ -535,6 +605,7 @@ export async function demoFetch(input, init = {}) {
     await new Promise((r) => setTimeout(r, 600 + Math.floor(Math.random() * 900)));
     return J(demoAiReview(body?.submission_id));
   }
+  if (url.pathname.startsWith('/functions/v1/chat-push')) return J({ ok: true, sent: 0 }); // demo: phone notifications are not sent
   if (url.pathname.startsWith('/rest/v1/rpc/')) {
     const out = rpc(url.pathname.split('/').pop(), body ?? {});
     return out?.__error ? J({ code: 'P0002', message: 'not found', details: '', hint: '' }, 400) : J(out);
@@ -558,6 +629,7 @@ export async function demoFetch(input, init = {}) {
     for (const r of [].concat(body ?? [])) if (!db.assignment_students.some((x) => x.assignment_id === r.assignment_id && x.student_id === r.student_id)) db.assignment_students.push({ assignment_id: r.assignment_id, student_id: r.student_id });
     return J([], 201);
   }
+  if (table === 'assignment_questions' && method !== 'GET' && method !== 'HEAD') return aqWrite(method, url.searchParams, body, wantObject);
   if (method !== 'GET' && method !== 'HEAD') return J([], method === 'POST' ? 201 : 200); // plain table writes: acknowledged, not stored
   const source = (isStudent() && studentTables[table]) || tables[table] || (() => []);
   let rows = applyQuery(source(), url.searchParams);

@@ -9,7 +9,7 @@ import LessonFrame from './LessonFrame';
 import { parseLessonUpload } from './lessonPackage';
 import { assignTopics } from './lessonFormat';
 import { importVersion } from './lessonsApi';
-import { lessonErrors, lessonWarnings, lessons as t } from '../../i18n/he';
+import { lessonErrors, lessonNumbers as ln, lessonWarnings, lessons as t } from '../../i18n/he';
 import styles from './lessons.module.css';
 
 let seq = 0;
@@ -97,7 +97,10 @@ function Item({ it, courses, patch, save, remove }) {
     <li className={styles.card}>
       <div className={styles.cardRow}>
         <div className={styles.grow}>
-          <div className={styles.name}>{r?.title || it.name}</div>
+          <div className={styles.name}>
+            {r?.ok && r.lessonNumber && <span className={styles.lessonNum} dir="ltr" title={ln.upload(r.lessonNumber)}>{r.lessonNumber}</span>}
+            {r?.title || it.name}
+          </div>
           <div className={styles.meta}>{it.source ? `${it.source} · ` : ''}{it.name}{r?.size ? ` · ${t.size(r.size)}` : ''}</div>
         </div>
         <IconButton icon={X} label={`${t.remove}: ${it.name}`} onClick={remove} />
@@ -122,7 +125,8 @@ function Item({ it, courses, patch, save, remove }) {
             </ul>
           )}
           {it.existing ? (
-            <p className={styles.msg}>{t.newVersionOf(it.existing.title, Math.max(0, ...it.existing.versions.map((v) => v.version_no)) + 1)} {t.topicsKept}</p>
+            <p className={styles.msg}>{t.newVersionOf(it.existing.title, Math.max(0, ...it.existing.versions.map((v) => v.version_no)) + 1)} {t.topicsKept}
+              {r.lessonNumber && it.existing.lesson_number && r.lessonNumber !== it.existing.lesson_number && ` ${ln.uploadChange(it.existing.lesson_number, r.lessonNumber)}.`}</p>
           ) : (
             <>
               <p className={styles.msg}>{it.assign?.status === 'assigned' ? t.assignedBy[it.assign.method] : `${t.manualNeeded} ${t.manualReason[it.assign?.reason] ?? ''}`}</p>

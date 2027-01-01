@@ -45,10 +45,19 @@
   --code-block-4: #E2F5F1;  --code-brace-4: #137A71;   /* teal */
   --code-block-5: #FCEAF3;  --code-brace-5: #B23A73;   /* pink */
   --code-block-6: #FFEDDD;  --code-brace-6: #B9550F;   /* orange */
+  /* Code text (CodeEditor's syntax colours): light = CodeMirror's own defaults, so light mode looks as before;
+     dark = the same hues, lighter, so they read on a dark surface. */
+  --code-keyword: #770088;  --code-atom: #221199;   --code-literal: #116644;  --code-string: #AA1111;
+  --code-special: #EE4400;  --code-def: #0000FF;    --code-local: #3300AA;    --code-type: #008855;
+  --code-class: #116677;    --code-macro: #225566;  --code-prop-def: #0000CC; --code-comment: #994400;
+  --code-meta: #404740;     --code-invalid: #FF0000;
+  --code-active-line: rgba(91, 83, 201, 0.05);
+  --code-live-hl: rgba(255, 221, 51, 0.42);
+  --code-live-hl-bar: #e0a800;
 
   /* Type — rem, so the font-size setting scales everything */
   --font-ui: "Rubik", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
-  --font-code: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, "Courier New", monospace;
+  --font-code: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
   --fs-xs: 0.8125rem;
   --fs-sm: 0.9rem;
   --fs-md: 1rem;
@@ -105,6 +114,13 @@
   --code-block-4: #122B28;  --code-brace-4: #6FD3C6;
   --code-block-5: #321A29;  --code-brace-5: #F29AC3;
   --code-block-6: #33221A;  --code-brace-6: #FFB27A;
+  --code-keyword: #D9A8FF;  --code-atom: #A9B8FF;   --code-literal: #7FD6C2;  --code-string: #F5B98E;
+  --code-special: #FFC97A;  --code-def: #8DB8FF;    --code-local: #C4B8FF;    --code-type: #7ED9D0;
+  --code-class: #8CCFE3;    --code-macro: #A6C6D9;  --code-prop-def: #9FB4FF; --code-comment: #B5A58C;
+  --code-meta: #AEB5AE;     --code-invalid: #FF8FAA;
+  --code-active-line: rgba(169, 164, 255, 0.08);
+  --code-live-hl: rgba(255, 214, 51, 0.22);
+  --code-live-hl-bar: #f5c451;
   --danger: #E8607F;
   --danger-hover: #F07C97;
   --on-danger: #1F0A12;

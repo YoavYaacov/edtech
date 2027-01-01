@@ -21,7 +21,7 @@ export default function StudentLessonPage() {
   const q = useAsync(() => fetchStudentLesson(lessonId, user.id), [lessonId, user.id]);
   useAdoptCourse(q.data?.lesson?.course?.id);
   const done = useLessonDone('/student/library');
-  // the mark in the library (M22): opened when the lesson shows, completed on the ✓ of its last step
+  // the mark in the library (M31): opened when the lesson shows, completed on the ✓ of its last step
   const shownId = q.data?.lesson?.id ?? null;
   useEffect(() => { if (shownId) recordLessonView(user.id, shownId, false); }, [shownId, user.id]);
   const onDone = () => { if (shownId) recordLessonView(user.id, shownId, true); done(); };

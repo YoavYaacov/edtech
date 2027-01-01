@@ -1,0 +1,5 @@
+.stars { color: #B7860B; letter-spacing: 1px; font-size: 0.85em; }
+.cap { color: #8A6508; flex: none; vertical-align: -2px; }
+.filled { fill: currentColor; }
+:global(:root[data-theme='dark']) .stars, :global(:root[data-theme='dark']) .cap { color: var(--butter-700); }
+:global(:root[data-contrast='high']) .stars, :global(:root[data-contrast='high']) .cap { color: var(--text); }

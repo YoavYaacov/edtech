@@ -20,7 +20,7 @@ beforeEach(() => {
   _resetLessonViewsForTests();
 });
 
-describe('lesson views (M22)', () => {
+describe('lesson views (M31)', () => {
   it('maps a row to its state', () => {
     expect(viewState(null)).toBe('new');
     expect(viewState({ completed_at: null })).toBe('opened');

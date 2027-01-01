@@ -27,6 +27,13 @@ describe('fresh open', () => {
     expect(freshOpenTarget(`/student/assignments/${id}`, '/student')).toBeNull();
   });
 
+  it('a tap on a chat notification opens that conversation (M23), not a bare chat or other screens', () => {
+    expect(freshOpenTarget(`/student/chat/${id}`, '/student')).toBeNull();
+    expect(freshOpenTarget(`/teacher/chat/${id}`, '/teacher')).toBeNull();
+    expect(freshOpenTarget('/student/chat', '/student')).toBe('/student');
+    expect(freshOpenTarget(`/student/chat/${id}/x`, '/student')).toBe('/student');
+  });
+
   it('never redirects away from a class join link', () => {
     expect(freshOpenTarget(`/join/${'a'.repeat(32)}`, '/student')).toBeNull();
   });

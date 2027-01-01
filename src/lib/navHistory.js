@@ -7,17 +7,17 @@ import { getScrollY, onPageScroll, scrollToY } from './scrollRoot';
 // A "screen" is the pathname (plus ?view=1 for the class page's student-view); search/filter/tab/step params are state
 // OF a screen, not a screen. Stored in sessionStorage: per tab, gone when the tab closes, nothing is sent anywhere.
 const KEY = 'hevanti.nav.v1';
-const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
+export const readNavLog = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
 const write = (m) => { try { sessionStorage.setItem(KEY, JSON.stringify(m)); } catch { /* storage blocked: back falls back to the parent */ } };
 
 export const screenKey = (loc) => loc.pathname + (new URLSearchParams(loc.search).get('view') === '1' ? '?view=1' : '');
 export const historyIdx = () => (typeof window !== 'undefined' && Number.isInteger(window.history.state?.idx) ? window.history.state.idx : 0);
 
-const NEVER = new Set(['/', '/login', '/set-password']);
+export const NEVER = new Set(['/', '/login', '/set-password']);
 // How many history steps back is the nearest earlier DIFFERENT screen in the same area (/teacher or /student) as `parent`?
 // Returns 0 when it is unknown (direct entry, reload in a new tab, storage blocked) → the caller uses the parent screen.
 export function stepsToPrevScreen(currentKey, parentPath) {
-  const log = read(); const idx = historyIdx(); const area = String(parentPath).split('/')[1];
+  const log = readNavLog(); const idx = historyIdx(); const area = String(parentPath).split('/')[1];
   for (let j = idx - 1; j >= 0; j -= 1) {
     const e = log[j];
     if (!e) return 0;
@@ -36,7 +36,7 @@ export function useNavHistory() {
 
   useLayoutEffect(() => {
     const idx = historyIdx(); idxRef.current = idx;
-    const log = read();
+    const log = readNavLog();
     // A new PUSH at idx n makes every remembered entry above n unreachable.
     if (type === 'PUSH') Object.keys(log).forEach((k) => { if (Number(k) > idx) delete log[k]; });
     const prev = log[idx];
@@ -48,7 +48,7 @@ export function useNavHistory() {
   useEffect(() => {
     if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
     let raf = 0;
-    const save = () => { raf = 0; const log = read(); const e = log[idxRef.current]; if (e) { e.y = Math.round(getScrollY()); write(log); } };
+    const save = () => { raf = 0; const log = readNavLog(); const e = log[idxRef.current]; if (e) { e.y = Math.round(getScrollY()); write(log); } };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(save); };
     const off = onPageScroll(onScroll);
     return () => { off(); if (raf) cancelAnimationFrame(raf); };

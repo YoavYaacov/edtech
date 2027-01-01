@@ -1,6 +1,6 @@
 import { DEMO_PART_IMAGE, DEMO_PART_SOLUTION_IMAGE } from './demoImages';
 // Made-up bank questions for demo mode (course c1, topics from demoData.js), so the question picker has something to
-// show: every unit, a few sub-topics and all four difficulty levels. Nothing here is real.
+// show: every unit, a few sub-topics and all five difficulty levels. Nothing here is real.
 const NOW = new Date().toISOString();
 const Q = (n, title, body_md, difficulty, topic) => ({
   id: `dq${n}`, course_id: 'c1', title, body_md, difficulty, status: 'ready', question_type: 'text', source_type: 'original', source_year: null,
@@ -27,6 +27,13 @@ export const DEMO_QUESTIONS = [
     question_hints: [{ level: 1, content_md: 'סמנו ב־$r$ את מספר האדומים.' }, { level: 2, content_md: 'סעיף ב: נוסחת בייס.' }, { level: 3, content_md: 'ב ו־ג: השתמשו בתשובת סעיף ב.' }],
     question_solutions: { final_answer_md: '**א.** $15$ כחולים ו־$3$ אדומים  **ב.** $\\frac{17}{101}$  **ג.** $0.036$',
       explanation_md: 'נסמן $r$ אדומים ו־$5r$ כחולים.\n\n**א.** משוואה אחת ב־$r$ נותנת $r = 3$.\n\n**ב.** לפי בייס, $\\frac{17}{101}$.\n\n**ג.** בינומי עם $p = \\frac{17}{101}$.\n\n**תשובה סופית (לפי מפתח התשובות במקור):** **א.** 15, 3 **ב.** 17/101 **ג.** 0.036', solution_code: '' } },
+  { ...Q(15, 'גאומטריה אנליטית · פרבולה ומשיק · שאלת בגרות לדוגמה', 'נתונה הפרבולה $y^2 = 8x$. מנקודה $A(-2, 3)$ העבירו שני משיקים לפרבולה.\n\n**א.** מצאו את נקודות ההשקה.\n\n**ב.** חשבו את שטח המשולש שקודקודיו $A$ ושתי נקודות ההשקה.', 'bagrut_exam', 'p2t3'),
+    source_type: 'bagrut', source_year: 2026, source_exam: 'שאלון לדוגמה (הדמיה)' },
+  // two made-up programming questions (course c2), so the live lesson's question panel has something beside the code
+  { ...Q(16, 'סכום איברי מערך', 'כתבו פעולה `sum` שמקבלת מערך של מספרים שלמים ומחזירה את סכום האיברים.\n\n**א.** כתבו את הפעולה.\n\n**ב.** הוסיפו ל־`main` קריאה לפעולה עם המערך `{3, 8, 1, 6}` והדפיסו את התוצאה.', 'basic', null),
+    course_id: 'c2', question_type: 'code', programming_language: 'java', question_topics: [] },
+  { ...Q(17, 'האיבר הגדול במערך', 'כתבו פעולה `max` שמקבלת מערך לא ריק ומחזירה את האיבר הגדול ביותר בו. מה תחזיר הפעולה עבור `{-4, -9, -2}`?', 'intermediate', null),
+    course_id: 'c2', question_type: 'code', programming_language: 'java', question_topics: [] },
 ];
 
 // the parts of dq11 (M8), in the shape the editor reads them (hints and solution embedded)
@@ -41,5 +48,5 @@ export const DEMO_PARTS = [
   part('dqp1', 0, 'מצאו את תחום ההגדרה של הפונקציה.', 5, ['זו פונקציה פולינומית.'], 'כל $x$ ממשי', 'לפולינום אין הגבלות על $x$.'),
   part('dqp2', 1, 'מצאו את נקודות הקיצון של הפונקציה וקבעו את סוגן.', 10, ['גזרו והשוו את הנגזרת ל-0.', 'בדקו את סימן הנגזרת משני צדי כל נקודה.'],
     'מקסימום ב-$(0, 0)$, מינימום ב-$(2, -4)$', '$f\'(x) = 3x^2 - 6x = 3x(x-2)$, ולכן $x=0$ או $x=2$.'),
-  part('dqp3', 2, 'מצאו את תחומי העלייה והירידה של הפונקציה.', 10, [], 'עולה ב-$x<0$ וב-$x>2$, יורדת ב-$0<x<2$', ''),
+  part('dqp3', 2, 'ענו על השאלות הבאות:\n\n**i.** מצאו את תחומי העלייה של הפונקציה.\n\n**ii.** מצאו את תחומי הירידה של הפונקציה.', 10, [], 'עולה ב-$x<0$ וב-$x>2$, יורדת ב-$0<x<2$', ''),
 ];

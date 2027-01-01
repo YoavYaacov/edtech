@@ -85,7 +85,7 @@
         "programming_language": { "enum": ["java", "python", "csharp", "c", "cpp", "javascript", null] },
         "is_language_neutral": { "type": "boolean" },
         "starter_code": { "type": "string", "maxLength": 50000 },
-        "difficulty": { "enum": ["basic", "intermediate", "advanced", "bagrut"] },
+        "difficulty": { "enum": ["basic", "intermediate", "advanced", "bagrut", "bagrut_exam"] },
         "topic_ids": { "type": "array", "items": { "type": "string", "format": "uuid" }, "description": "מזהי נושאים מתוך עץ הנושאים. אם לא ידוע: topic_paths" },
         "topic_paths": {
           "type": "array", "items": { "type": "array", "items": { "type": "string" }, "minItems": 1 },

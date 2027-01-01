@@ -15,7 +15,7 @@ import styles from './MathPanel.module.css';
 // MathLive is loaded lazily the first time the panel opens, so pages that never open a formula do not pay for it.
 
 let mathLivePromise = null;
-function loadMathLive() {
+export function loadMathLive() {
   if (!mathLivePromise) {
     mathLivePromise = import('mathlive').then((m) => {
       // fonts: KaTeX's own font-faces are already on the page (katex.min.css via <Markdown>), MathLive reuses the same family names
@@ -29,7 +29,7 @@ function loadMathLive() {
 }
 
 // Palette buttons. `cmd:` = a MathLive command, otherwise an insert template (#? = empty slot, #0 = selection).
-const PALETTE = [
+export const PALETTE = [
   { label: '▫/▫', title: 'שבר', frac: true }, { label: 'x²', title: 'חזקה', cmd: 'moveToSuperscript' }, { label: 'x₁', title: 'אינדקס', cmd: 'moveToSubscript' },
   { label: '√', title: 'שורש', tpl: '\\sqrt{#0}' }, { label: 'ⁿ√', title: 'שורש מסדר n', tpl: '\\sqrt[#?]{#0}' }, { label: '( )', title: 'סוגריים', tpl: '(#0)' },
   { label: '(ⁿₖ)', title: 'מקדם בינומי (\\bin)', tpl: '\\binom{#?}{#?}' }, null,
@@ -41,11 +41,12 @@ const PALETTE = [
 ];
 
 // a phone has no arrow keys: these leave an index / fraction / root and move the caret
-const ARROWS = [{ label: '◀', title: 'שמאלה', cmd: 'moveToPreviousChar' }, { label: '▶', title: 'ימינה', cmd: 'moveToNextChar' }, null];
+export const ARROWS = [{ label: '◀', title: 'שמאלה', cmd: 'moveToPreviousChar' }, { label: '▶', title: 'ימינה', cmd: 'moveToNextChar' }, null];
 
 const renderKatex = (latex, displayMode = false) => katex.renderToString(latex, { throwOnError: true, strict: 'ignore', displayMode });
 
-export default function MathPanel({ initialLatex = '', initialDisplay = false, isEdit = false, onApply, onCancel }) {
+// insertLabel / noKind (optional): another surface (the live board) names its own button and has no inline/display choice.
+export default function MathPanel({ initialLatex = '', initialDisplay = false, isEdit = false, onApply, onCancel, insertLabel = null, noKind = false }) {
   const mfRef = useRef(null);
   const popRef = useRef(null);
   const layerRef = useRef(null);
@@ -138,10 +139,10 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
     <div className={styles.panel} role="group" aria-label={isEdit ? t.titleEdit : t.title}>
       <div className={styles.head}>
         <strong>{isEdit ? t.titleEdit : t.title}</strong>
-        <div className={styles.kind} role="radiogroup" aria-label={t.title}>
+        {!noKind && <div className={styles.kind} role="radiogroup" aria-label={t.title}>
           <label><input type="radio" name="mathkind" checked={!display} onChange={() => { setDisplay(false); setTimeout(() => (phone ? phoneRef.current : mfRef.current)?.focus(), 0); }} />{t.inline}</label>
           <label><input type="radio" name="mathkind" checked={display} onChange={() => { setDisplay(true); setTimeout(() => (phone ? phoneRef.current : mfRef.current)?.focus(), 0); }} />{t.display}</label>
-        </div>
+        </div>}
       </div>
 
       {status === 'loading' && <p className={styles.muted}>{t.loading}</p>}
@@ -186,7 +187,7 @@ export default function MathPanel({ initialLatex = '', initialDisplay = false, i
       )}
 
       <div className={styles.actions}>
-        <button type="button" className={styles.primary} disabled={!canApply} onClick={confirm}>{isEdit ? t.update : t.insert}</button>
+        <button type="button" className={styles.primary} disabled={!canApply} onClick={confirm}>{isEdit ? t.update : insertLabel ?? t.insert}</button>
         <button type="button" className={styles.secondary} onClick={() => cancel.current()}>{t.cancel}</button>
       </div>
     </div>
