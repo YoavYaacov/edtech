@@ -57,7 +57,6 @@
   .toolbar { flex-wrap: wrap; justify-content: center; overflow: visible; top: 8px; padding: 3px 4px; left: 8px; right: 8px; max-width: none; transform: none; animation: none; }
   .toolbar .sep { display: none; }
   .toolbar .tool { width: 36px; height: 36px; }
-  .pop { top: 96px; }
 }
 @keyframes barIn { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .sep { width: 1px; height: 24px; background: var(--border); margin-inline: 4px; flex: none; }
@@ -144,3 +143,5 @@
   box-shadow: 0 4px 16px rgb(20 24 40 / 10%); animation: popIn 200ms ease-out;
 }
 .empty { position: absolute; inset: 0; display: grid; place-items: center; color: #8d99ae; pointer-events: none; font-size: var(--fs-sm); }
+/* a narrow screen: the palettes open below the two rows of tools (kept last, so it wins over .pop above) */
+@media (max-width: 720px) { .pop { top: 96px; } }
