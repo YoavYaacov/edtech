@@ -1,3 +1,1 @@
-.stars { color: #B7860B; letter-spacing: 1px; font-size: 0.85em; }
-:global(:root[data-theme='dark']) .stars { color: var(--butter-700); }
-:global(:root[data-contrast='high']) .stars { color: var(--text); }
+.mark { display: inline-flex; align-items: center; gap: 2px; }
