@@ -42,6 +42,27 @@ export function feedKey(mf, key) {
 
 export const RESET_IDLE_MS = 700;
 
+// A hardware keyboard on a tablet: the keys that move the caret or close the field never change the hidden field's text,
+// so they are passed on to MathLive as they are (arrows, Home/End, Delete, Escape; Shift extends the selection).
+const MOVES = {
+  ArrowLeft: ['moveToPreviousChar', 'extendSelectionBackward'], ArrowRight: ['moveToNextChar', 'extendSelectionForward'],
+  ArrowUp: ['moveUp', 'extendSelectionUpward'], ArrowDown: ['moveDown', 'extendSelectionDownward'],
+  Home: ['moveToMathfieldStart', 'extendToMathFieldStart'], End: ['moveToMathfieldEnd', 'extendToMathFieldEnd'],
+};
+export function passKey(mf, e) {
+  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const move = MOVES[e.key];
+  if (!move && e.key !== 'Delete' && e.key !== 'Escape') return false;
+  // offered first to the field's own handlers (the "\\" list takes Up/Down, the board box takes Escape)
+  const ev = new KeyboardEvent('keydown', { key: e.key, code: e.code || e.key, shiftKey: e.shiftKey, bubbles: true, cancelable: true, composed: true });
+  mf.dispatchEvent(ev);
+  e.preventDefault();
+  if (ev.defaultPrevented) return true;
+  if (move) mf.executeCommand(move[e.shiftKey ? 1 : 0]);
+  else if (e.key === 'Delete') mf.executeCommand('deleteForward');
+  return true;
+}
+
 // `log` (optional, diagnostics only: ?kbdebug=1) receives every raw event the phone keyboard sends, so a failure on a real device can be read back.
 export function attachPhoneInput(mf, el, { onChange = () => {}, log = null } = {}) {
   let prev = PAD;
@@ -82,8 +103,10 @@ export function attachPhoneInput(mf, el, { onChange = () => {}, log = null } = {
   const onEnd = (e) => { trace(e); composing = false; apply(); };
   const onFocus = () => { showCaret(); if (!composing) reset(); };
   const onBefore = (e) => trace(e);
+  const onKeyDown = (e) => { if (passKey(mf, e)) onChange(); };
 
   el.addEventListener('beforeinput', onBefore);
+  el.addEventListener('keydown', onKeyDown);
   el.addEventListener('input', onInput);
   el.addEventListener('compositionstart', onStart);
   el.addEventListener('compositionend', onEnd);
@@ -92,6 +115,7 @@ export function attachPhoneInput(mf, el, { onChange = () => {}, log = null } = {
   return () => {
     clearTimeout(timer);
     el.removeEventListener('beforeinput', onBefore);
+    el.removeEventListener('keydown', onKeyDown);
     el.removeEventListener('input', onInput);
     el.removeEventListener('compositionstart', onStart);
     el.removeEventListener('compositionend', onEnd);

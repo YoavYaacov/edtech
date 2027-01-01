@@ -4,7 +4,7 @@ import { ImageIcon } from 'lucide-react';
 import Markdown from '../../../components/markdown/Markdown';
 import 'katex/dist/katex.min.css';
 import '../../../components/markdown/mathUpright.css';
-import { MARKER_ALPHA, polyOf, strokePath, triangle } from './boardModel';
+import { MARKER_ALPHA, polyOf, startsLtr, strokePath, triangle } from './boardModel';
 import styles from './board.module.css';
 
 // Draws the board: an infinite plane seen through a camera { x, y, z }. Every object is its own element, in drawing
@@ -156,8 +156,9 @@ function useMeasure(id, onMeasure, inner = false) {
 function Text({ id, v, onMeasure }) {
   const ref = useMeasure(id, onMeasure, true);
   const [x, y, w] = v.b;
+  const ltr = startsLtr(v.md); // the box sits and aligns like the typing box did; each line reads in its own direction, as it did there
   return (
-    <div className={styles.text} style={{ left: x, top: y, width: w, fontSize: v.s ?? 26, color: v.c }}>
+    <div className={styles.text} dir={ltr ? 'ltr' : 'rtl'} style={{ left: x, top: y, width: w, fontSize: v.s ?? 26, color: v.c, textAlign: ltr ? 'left' : 'right' }}>
       <div ref={ref} className={styles.textInner}><Markdown>{v.md ?? ''}</Markdown></div>
     </div>
   );

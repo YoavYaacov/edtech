@@ -46,4 +46,8 @@ describe('sink keyboard variant', () => {
 describe('isTouchDevice', () => {
   it('computer: false (unchanged); touch: true', () => { expect(isTouchDevice('', false)).toBe(false); expect(isTouchDevice('', true)).toBe(true); });
   it('?kb=desktop forces the computer path on a phone', () => { expect(isTouchDevice('?kb=desktop', true)).toBe(false); });
+  it('a touch screen with a mouse or touchpad too (touch laptop) takes the computer path', () => {
+    expect(isTouchDevice('', true, true)).toBe(false);
+    expect(isTouchDevice('', true, false)).toBe(true);
+  });
 });

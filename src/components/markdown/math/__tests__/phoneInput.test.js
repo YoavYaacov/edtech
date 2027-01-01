@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { diffEdit, feedKey, PAD } from '../phoneInput';
+import { diffEdit, feedKey, passKey, PAD } from '../phoneInput';
 
 describe('diffEdit', () => {
   it('typing appends', () => expect(diffEdit(PAD, `${PAD}4`)).toEqual({ removed: 0, added: '4' }));
@@ -24,6 +24,32 @@ describe('feedKey', () => {
   it('the key offered to the handlers carries key and code like a hardware keyboard', () => {
     const { mf } = mk(); const seen = vi.fn(); mf.addEventListener('keydown', (e) => seen(e.key, e.code)); feedKey(mf, 'x'); feedKey(mf, '\\');
     expect(seen.mock.calls).toEqual([['x', 'KeyX'], ['\\', 'Backslash']]);
+  });
+});
+
+describe('passKey (a tablet with a hardware keyboard)', () => {
+  const mk = () => { const calls = []; const mf = new EventTarget(); mf.executeCommand = (c) => calls.push(c); return { mf, calls }; };
+  const key = (k, extra = {}) => new KeyboardEvent('keydown', { key: k, cancelable: true, ...extra });
+  it('arrow keys move the caret inside the formula', () => {
+    const { mf, calls } = mk();
+    for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']) expect(passKey(mf, key(k))).toBe(true);
+    expect(calls).toEqual(['moveToPreviousChar', 'moveToNextChar', 'moveUp', 'moveDown', 'moveToMathfieldStart', 'moveToMathfieldEnd']);
+  });
+  it('Shift + arrow extends the selection; Delete deletes forward', () => {
+    const { mf, calls } = mk(); passKey(mf, key('ArrowLeft', { shiftKey: true })); passKey(mf, key('Delete'));
+    expect(calls).toEqual(['extendSelectionBackward', 'deleteForward']);
+  });
+  it('Escape reaches the field handlers (the board box closes on it) and is not applied as text', () => {
+    const { mf, calls } = mk(); const seen = vi.fn(); mf.addEventListener('keydown', (e) => seen(e.key));
+    expect(passKey(mf, key('Escape'))).toBe(true); expect(seen).toHaveBeenCalledWith('Escape'); expect(calls).toEqual([]);
+  });
+  it('a handler that takes the key (the "\\" list and Up/Down) stops it', () => {
+    const { mf, calls } = mk(); mf.addEventListener('keydown', (e) => e.preventDefault()); passKey(mf, key('ArrowDown')); expect(calls).toEqual([]);
+  });
+  it('letters, Enter, Backspace and shortcuts stay with the hidden field', () => {
+    const { mf, calls } = mk();
+    for (const e of [key('a'), key('Enter'), key('Backspace'), key('ArrowLeft', { ctrlKey: true })]) expect(passKey(mf, e)).toBe(false);
+    expect(calls).toEqual([]);
   });
 });
 
