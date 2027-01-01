@@ -36,7 +36,7 @@ function demoBoard() {
   ];
 }
 
-export function makeLiveDemo({ isStudent, db = null }) {
+export function makeLiveDemo({ isStudent, db = null, studentId = () => 's1' }) {
   const item = (id, lesson_id, position, title, code, o = {}) => ({ id, lesson_id, position, kind: 'code', title, language: 'java', data: {},
     code, base_code: o.base ?? code, rev: 3, at_line: o.at ?? null, highlight: o.hl ?? [], last_run: o.run ?? null, is_public: true, created_at: NOW() });
   const lessons = [
@@ -67,6 +67,19 @@ export function makeLiveDemo({ isStudent, db = null }) {
     return { q: qid, title: q.title, body: q.body_md, type: q.question_type, images, parts, paths: [...images, ...parts.flatMap((x) => x.images)].map((x) => x.path) };
   };
   lessons.find((l) => l.id === 'lv4').side = sideOf('dq11');
+  items.find((i) => i.id === 'li41').q = 'dq11'; // every board keeps its own question (M33)
+  // who writes the code (M32): two raised hands in the open code lesson, for the teacher's list
+  lessons.forEach((l) => { l.control_user = null; l.hands = []; });
+  lessons.find((l) => l.id === 'lv3').hands = [{ u: 's7', at: ago(1) }, { u: 's12', at: ago(0.5) }];
+  const nameOf = (id) => db?.students?.find((x) => x.id === id)?.full_name ?? '';
+  const rosterOf = (classId) => (db?.class_students ?? []).filter((x) => x.class_id === classId).map((x) => ({ u: x.student_id, name: nameOf(x.student_id) }))
+    .concat((db?.classes ?? []).filter((c) => c.id === classId && c.personal_student_id).map((c) => ({ u: c.personal_student_id, name: nameOf(c.personal_student_id) })))
+    .sort((a, b) => a.name.localeCompare(b.name, 'he'));
+  const controlOf = (l, manage) => {
+    if (manage) return { u: l.control_user, name: l.control_user ? nameOf(l.control_user) : null, hands: l.hands.map((h) => ({ ...h, name: nameOf(h.u) })), roster: rosterOf(l.class_id) };
+    const me = studentId();
+    return { me: l.control_user === me, other: Boolean(l.control_user) && l.control_user !== me, hand: l.hands.some((h) => h.u === me) };
+  };
   const lessonOf = (id) => lessons.find((l) => l.id === id);
   const itemsOf = (id) => items.filter((i) => i.lesson_id === id).sort((a, b) => a.position - b.position);
   const json = (i, manage) => ({ id: i.id, position: i.position, kind: i.kind, title: i.title, language: i.language, data: i.data, code: i.code,
@@ -82,7 +95,7 @@ export function makeLiveDemo({ isStudent, db = null }) {
       case 'live_state': {
         const l = lessonOf(a.p_lesson_id);
         if (!l || (!manage && l.status === 'draft') || (!manage && l.class_id !== 'k1')) return { ok: false, reason: 'not_found' };
-        return { ok: true, can_manage: manage, lesson: { ...l, mode: 'teach', class_title: classTitle[l.class_id] ?? 'כיתה', course_id: course[l.class_id] ?? 'c2', members: 30, side: l.side ?? null },
+        return { ok: true, can_manage: manage, lesson: { ...l, mode: 'teach', class_title: classTitle[l.class_id] ?? 'כיתה', course_id: course[l.class_id] ?? 'c2', members: 30, side: l.side ?? null, control: controlOf(l, manage) },
           items: itemsOf(l.id).map((i) => json(i, manage)) };
       }
       case 'live_list': return lessons.filter((l) => l.class_id === a.p_class_id && (manage || l.status !== 'draft'))
@@ -102,7 +115,7 @@ export function makeLiveDemo({ isStudent, db = null }) {
         const l = lessonOf(a.p_lesson_id);
         if (!l) return { ok: false };
         if (l.status === 'ended') return { ok: false, reason: 'ended' };
-        l.status = a.p_status; if (a.p_status === 'ended') l.ended_at = NOW(); if (!l.started_at) l.started_at = NOW(); bump(l);
+        l.status = a.p_status; if (a.p_status !== 'live') { l.control_user = null; l.hands = []; } if (a.p_status === 'ended') l.ended_at = NOW(); if (!l.started_at) l.started_at = NOW(); bump(l);
         return { ok: true, status: l.status };
       }
       case 'live_set_title': { const l = lessonOf(a.p_lesson_id); if (l) l.title = a.p_title ?? ''; return { ok: true }; }
@@ -137,7 +150,12 @@ export function makeLiveDemo({ isStudent, db = null }) {
         if (l.active_item_id === i.id) l.active_item_id = itemsOf(l.id)[Math.min(i.position, itemsOf(l.id).length - 1)].id;
         return { ok: true, active_item_id: l.active_item_id };
       }
-      case 'live_set_active': { const l = lessonOf(a.p_lesson_id); l.active_item_id = a.p_item_id; bump(l); return { ok: true }; }
+      case 'live_set_active': {
+        const l = lessonOf(a.p_lesson_id);
+        const it = items.find((x) => x.id === a.p_item_id);
+        l.active_item_id = a.p_item_id; l.side = it?.q ? sideOf(it.q) : null; bump(l);
+        return { ok: true };
+      }
       case 'live_push': {
         const i = items.find((x) => x.id === a.p_item_id);
         if (lessonOf(i.lesson_id).status === 'ended') return { ok: false, reason: 'ended' };
@@ -147,6 +165,26 @@ export function makeLiveDemo({ isStudent, db = null }) {
       }
       case 'live_push_run': { const i = items.find((x) => x.id === a.p_item_id); i.last_run = a.p_run; return { ok: true }; }
       case 'live_set_base': { const i = items.find((x) => x.id === a.p_item_id); i.base_code = a.p_code; return { ok: true }; }
+      // M32. Demo only: with no teacher on the other end, a student's raised hand is approved at once, so the student's
+      // side of writing can be tried.
+      case 'live_hand': {
+        const l = lessonOf(a.p_lesson_id);
+        if (!l || l.status !== 'live') return { ok: false, reason: 'not_live' };
+        const who = manage ? a.p_student : studentId();
+        l.hands = l.hands.filter((h) => h.u !== who);
+        if (a.p_up && !manage) { l.control_user = who; }
+        bump(l);
+        return { ok: true };
+      }
+      case 'live_control': {
+        const l = lessonOf(a.p_lesson_id);
+        if (!l || l.status !== 'live') return { ok: false, reason: 'not_live' };
+        l.control_user = a.p_student ?? null;
+        if (a.p_student) l.hands = l.hands.filter((h) => h.u !== a.p_student);
+        bump(l);
+        return { ok: true };
+      }
+      case 'live_release': { const l = lessonOf(a.p_lesson_id); if (l?.control_user === studentId()) l.control_user = null; return { ok: true }; }
       case 'live_board': {
         const i = items.find((x) => x.id === a.p_item_id);
         if (!i) return { ok: false, reason: 'not_found' };
@@ -171,6 +209,8 @@ export function makeLiveDemo({ isStudent, db = null }) {
         const l = lessonOf(a.p_lesson_id);
         l.side = a.p_question_id ? sideOf(a.p_question_id) : null;
         if (a.p_question_id && !l.side) return { ok: false, reason: 'not_found' };
+        const it = items.find((x) => x.id === l.active_item_id);
+        if (it) it.q = a.p_question_id ?? null;
         bump(l);
         return { ok: true };
       }
