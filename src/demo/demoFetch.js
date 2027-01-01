@@ -86,7 +86,8 @@ const tables = {
   teacher_students: () => db.students.map((s) => ({ status: 'active', created_at: NOW(), student: s })),
   courses: () => db.courses.map((c) => ({ ...c, course_languages: [], topics: [{ count: db.topics.filter((t) => t.course_id === c.id && t.parent_id).length }] })),
   topics: () => db.topics,
-  classes: () => db.classes.map((c) => ({ ...c, course: { id: c.course_id, title: courseTitle(c.course_id) }, members: membersOf(c.id) })),
+  // as in the real data: the maths course has no programming language, the CS course has Java
+  classes: () => db.classes.map((c) => ({ ...c, course: { id: c.course_id, title: courseTitle(c.course_id), programming_language: c.course_id === 'c2' ? 'java' : null }, members: membersOf(c.id) })),
   class_students: () => db.class_students,
   class_join_links: () => joinLinks(),
   course_enrollments: () => db.course_enrollments.map((e) => ({ ...e, student: db.students.find((s) => s.id === e.student_id), course: { ...db.courses.find((c) => c.id === e.course_id) } })),
@@ -96,7 +97,8 @@ const tables = {
     reopened_at: db.reopenedAt?.[`${r.assignment_id}:${r.student_id}`] ?? null, submitted_by: db.submittedBy?.[`${r.assignment_id}:${r.student_id}`] ?? null, assignment: db.assignments.find((a) => a.id === r.assignment_id), student: db.students.find((s) => s.id === r.student_id) ?? null })),
   // teacher: self-reports follow the assignment's tracking level (minimal → nothing, as row-level security will do)
   assignment_progress: () => db.progress.filter((x) => asgOf(x.aq)?.tracking_level !== 'minimal').map((x) => ({ assignment_question_id: x.aq, student_id: x.student_id, state: x.state })),
-  assignment_questions: () => db.assignment_questions.map((q) => ({ ...q, question: { id: q.question_id ?? q.id, title: q.title, body_md: q.body_md, status: q.bank_status ?? 'ready', updated_at: NOW(), question_type: q.question_type, question_hints: [{ count: 2 }],
+  // question_id (demo only): each made-up assignment question stands for one made-up bank question, so a live lesson can show it
+  assignment_questions: () => db.assignment_questions.map((q, i) => ({ question_id: q.parent_id ? null : `dq${(i % 12) + 1}`, ...q, question: { id: q.question_id ?? q.id, title: q.title, body_md: q.body_md, status: q.bank_status ?? 'ready', updated_at: NOW(), question_type: q.question_type, question_hints: [{ count: 2 }],
     question_parts: db.assignment_questions.filter((p) => p.parent_id === q.id).map((p) => ({ label: p.part_label ?? '', body_md: p.body_md, position: p.position })) } })),
   topic_study_status: () => db.topic_study_status,
   lessons: () => db.lessons.map((l) => ({ ...l, course: { id: l.course_id, title: courseTitle(l.course_id) }, topics: l.topicIds.map((topic_id) => ({ topic_id })),
@@ -191,7 +193,7 @@ const studentTables = {
 // chat (M11): its own small module
 const chatDemo = makeChatDemo({ db, isStudent, me: ME, teacherId: DEMO_USER_ID, teacherName: TEACHER.full_name, courseTitle });
 
-const liveDemo = makeLiveDemo({ isStudent });
+const liveDemo = makeLiveDemo({ isStudent, db });
 
 function rpc(name, a) {
   const imp = importRpc(db, name, a); if (imp !== undefined) return imp;

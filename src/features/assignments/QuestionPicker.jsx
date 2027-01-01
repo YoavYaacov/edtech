@@ -14,7 +14,8 @@ import { fetchPickerPage, partCountOf, PICKER_PAGE } from '../questions/question
 import { descendantIds } from '../../lib/topicTree';
 import { useAsync } from '../../lib/useAsync';
 import { summarize } from './pickerSummary';
-import { DIFFICULTY_STARS, unitHue, unitOf } from '../../lib/topicColors';
+import { unitHue, unitOf } from '../../lib/topicColors';
+import DifficultyMark from '../../components/ui/DifficultyMark';
 import { assignments as aT, questionLabels as QL, questionPicker as t } from '../../i18n/he';
 import styles from './questionPicker.module.css';
 
@@ -176,7 +177,7 @@ export default function QuestionPicker({ courseId, usedIds, nextPos, onAdd, onCl
                 {DIFFS.map((d) => (
                   <button key={d} type="button" className={`${styles.chip} ${styles.level}`} aria-pressed={f.difficulty === d}
                     onClick={() => setF((v) => ({ ...v, difficulty: v.difficulty === d ? '' : d }))}>
-                    <span className={styles.stars} aria-hidden="true">{'★'.repeat(DIFFICULTY_STARS[d])}</span>{QL.difficulty[d]}
+                    <DifficultyMark value={d} />{QL.difficulty[d]}
                   </button>
                 ))}
               </div>

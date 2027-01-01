@@ -49,7 +49,7 @@ function pickerQuery(filters, { head = false } = {}) {
 const recentFirst = (q) => q.order('updated_at', { ascending: false }).order('id', { ascending: true });
 
 // Easiest first: the order of the difficulty levels, not the alphabet (difficulty is plain text in the database).
-export const DIFFICULTY_ORDER = ['basic', 'intermediate', 'advanced', 'bagrut'];
+export const DIFFICULTY_ORDER = ['basic', 'intermediate', 'advanced', 'bagrut', 'bagrut_exam'];
 
 // Which slices of which difficulty make up the page [from, from + size) when the levels are laid end to end.
 // counts: [{ difficulty, count }] in DIFFICULTY_ORDER → [{ difficulty, from, to }] (inclusive `to`, for .range()).

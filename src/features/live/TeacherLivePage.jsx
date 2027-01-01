@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowUpDown, Cloud, CloudOff, Copy, CopyPlus, Expand, FileCode2, FilePlus2, Highlighter, ListRestart, Pause, Pencil,
   Play, Plus, Presentation, Radio, RotateCcw, Shrink, Square, Trash2, X, ZoomIn, ZoomOut, Eraser, Flag, BookMarked, ArrowRight,
+  PenLine, BookOpen, EyeOff, Replace,
 } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import ActionMenu from '../../components/ui/ActionMenu';
@@ -13,14 +14,19 @@ import { showToast } from '../../components/ui/Toast';
 import { useJavaRun } from '../coderun/useJavaRun';
 import {
   addLiveItem, createLive, deleteLive, deleteLiveItem, duplicateLiveItem, fetchQuestionStarter, pushLiveCode, pushLiveRun, reorderLiveItems,
-  setLiveActive, setLiveBase, setLiveStatus, setLiveTitle, updateLiveItem,
+  setLiveActive, setLiveBase, setLiveSide, setLiveStatus, setLiveTitle, updateLiveItem,
 } from './liveApi';
+import TeacherBoard from './board/TeacherBoard';
+import QuestionPicker from './board/QuestionPicker';
+import QuestionSide from './board/QuestionSide';
+import sideStyles from './board/side.module.css';
 import { TEMPLATES, compileErrorLines, createSender, diffOne, runSnapshot, snapshotLines, spacingFor } from './liveSync';
 import { useLiveLesson } from './useLiveLesson';
 import LiveTerminal from './LiveTerminal';
 import { QuestionPick } from './LivePickers';
+import { fetchClassInfo } from '../classes/classesApi';
 import { ArrangeExamples, ExampleTabs, LangChip, Splitter, StatusPill, TermSizeButtons, useFontSize, useTerminalSize } from './workspaceParts';
-import { live as t } from '../../i18n/he';
+import { live as t, liveBoard as tb } from '../../i18n/he';
 import styles from './live.module.css';
 
 // The teacher's live lesson (M28): write, edit and run code in front of the class; every student of the class who
@@ -69,6 +75,19 @@ function Workspace({ live }) {
   const [title, setTitle] = useState(lesson.title ?? '');
   const view = useRef(null);
   const shellRef = useRef(null);
+  const boardFlush = useRef(null);         // the open board page's sender (M29)
+  const [boardSave, setBoardSave] = useState('saved');
+  const [sideOpen, setSideOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 760);
+  const [pickSide, setPickSide] = useState(false);
+  // a maths course (no programming language) gets boards only: no code examples, and "question" means the panel beside
+  // the board (Yoav, 1.1). Until the course is known the full menu stays.
+  const [codeCourse, setCodeCourse] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetchClassInfo(lesson.class_id).then(({ data }) => { if (alive && data) setCodeCourse(Boolean(data.course?.programming_language)); });
+    return () => { alive = false; };
+  }, [lesson.class_id]);
+
 
   const codeOf = useCallback((it) => (it ? codes.current.get(it.id) ?? it.code ?? '' : ''), []);
   const hlOf = useCallback((it) => (it ? lines.current.get(it.id) ?? it.highlight ?? [] : []), []);
@@ -91,6 +110,7 @@ function Workspace({ live }) {
     for (const it of items) if (!acked.current.has(it.id) && !codes.current.has(it.id)) acked.current.set(it.id, { code: it.code ?? '', rev: it.rev ?? 0 });
   }, [items]);
   useEffect(() => () => { sender.flush(); runSender.flush(); }, [sender, runSender]);
+  const flushAll = useCallback(() => Promise.all([sender.flush(), boardFlush.current?.()]), [sender]);
 
   // unsent typing is kept on this device until the database has it (a dropped connection never loses work)
   useEffect(() => {
@@ -147,7 +167,7 @@ function Workspace({ live }) {
   });
   const running = runner.phase === 'starting' || runner.phase === 'running';
   const onRun = useCallback(async () => {
-    if (!active || active.language !== 'java' || running) return;
+    if (!active || active.kind === 'board' || active.language !== 'java' || running) return;
     const code = codeOf(active);
     await sender.flush();
     runCtx.current = { itemId: active.id, id: Math.random().toString(36).slice(2, 10), rev: revs.current.get(active.id) ?? active.rev ?? 0, code, startedAt: Date.now() };
@@ -167,7 +187,7 @@ function Workspace({ live }) {
     if (!id || id === active?.id) return;
     if (running) await runner.stop();
     clearTimeout(lineTimer.current);
-    sender.flush();
+    flushAll();
     setActiveId(id);
     setRenaming(null);
     if (!ended) setLiveActive(lessonId, id);
@@ -184,18 +204,18 @@ function Workspace({ live }) {
   };
   async function addExample(kind, extra = {}) {
     setBusy(true);
-    sender.flush();
+    flushAll();
     const language = extra.language ?? active?.language ?? 'java';
     const code = kind === 'template' ? TEMPLATES[language] : kind === 'question' ? extra.code : '';
-    const res = await addLiveItem(lessonId, { title: extra.title ?? '', language, code });
+    const res = await addLiveItem(lessonId, { title: extra.title ?? '', language, code, kind: kind === 'board' ? 'board' : 'code' });
     setBusy(false);
     await afterChange(res, { select: res.data?.item_id });
   }
   async function duplicate() {
     if (!active) return;
     setBusy(true);
-    await sender.flush();
-    const res = await duplicateLiveItem(active.id, `${active.title || t.exampleN(items.indexOf(active) + 1)} (2)`.slice(0, 80));
+    await flushAll();
+    const res = await duplicateLiveItem(active.id, `${exampleName(active)} (2)`.slice(0, 80));
     setBusy(false);
     await afterChange(res, { select: res.data?.item_id });
   }
@@ -264,7 +284,7 @@ function Workspace({ live }) {
   // ---------- lesson ----------
   async function changeStatus(next) {
     setBusy(true);
-    await sender.flush(); await runSender.flush();
+    await flushAll(); await runSender.flush();
     const res = await setLiveStatus(lessonId, next);
     setBusy(false);
     if (res.data?.reason === 'already_live') { showToast(t.alreadyLive, { kind: 'error' }); return; }
@@ -292,7 +312,7 @@ function Workspace({ live }) {
     navigate(`/teacher/classes/${lesson.class_id}/live`, { replace: true });
   }
   const leave = async () => {
-    await sender.flush();
+    await flushAll();
     navigate(`/teacher/classes/${lesson.class_id}/live`);
   };
 
@@ -333,21 +353,44 @@ function Workspace({ live }) {
     return found.length ? found.map((x) => ({ line: x.line, ch: '!', text: x.text })) : null;
   }, [run, stale]);
 
+  // the question beside the board / the code (M29)
+  async function showSide(q) {
+    setPickSide(false);
+    const res = await setLiveSide(lessonId, q?.id ?? null);
+    if (res.error || res.data?.ok === false) { showToast(t.save.error, { kind: 'error' }); return; }
+    setSideOpen(true);
+    await live.reload();
+  }
+
   if (!active) return <ErrorState message={t.notFound} />;
-  const SaveIcon = save === 'error' ? CloudOff : Cloud;
+  const isBoard = active.kind === 'board';
+  const saveState = isBoard ? boardSave : save;
+  const SaveIcon = saveState === 'error' ? CloudOff : Cloud;
+  const side = live.state.lesson.side ?? null;
+  const exampleName = (it) => it.title || (it.kind === 'board' ? tb.boardN(items.filter((x) => x.kind === 'board').indexOf(it) + 1) : t.exampleN(items.indexOf(it) + 1));
   const shown = live.state.lesson;
   const examplesMenu = [
     { label: t.rename, icon: Pencil, onSelect: () => setRenaming(active.id) },
     { label: t.duplicate, icon: CopyPlus, onSelect: duplicate },
-    { label: 'Java', icon: FileCode2, checked: active.language === 'java', onSelect: () => setLanguage('java') },
-    { label: 'C#', icon: FileCode2, checked: active.language === 'csharp', onSelect: () => setLanguage('csharp') },
+    ...(isBoard ? [] : [
+      { label: 'Java', icon: FileCode2, checked: active.language === 'java', onSelect: () => setLanguage('java') },
+      { label: 'C#', icon: FileCode2, checked: active.language === 'csharp', onSelect: () => setLanguage('csharp') },
+    ]),
     ...(items.length > 1 ? [{ label: t.arrange, icon: ArrowUpDown, onSelect: () => setArranging(true) }] : []),
     ...(items.length > 1 ? [{ label: t.deleteExample, icon: Trash2, danger: true, onSelect: () => setAskDelete(true) }] : []),
   ];
-  const addMenu = [
+  const addMenu = codeCourse === false ? [
+    { label: tb.addBoard, icon: PenLine, onSelect: () => addExample('board') },
+    { label: side ? tb.sideChange : tb.sideShow, icon: BookOpen, onSelect: () => setPickSide(true) },
+  ] : [
     { label: t.from.template, icon: FileCode2, onSelect: () => addExample('template') },
     { label: t.from.empty, icon: FilePlus2, onSelect: () => addExample('empty') },
     { label: t.from.question, icon: BookMarked, onSelect: () => setPickQuestion(true) },
+    { label: tb.addBoard, icon: PenLine, onSelect: () => addExample('board') },
+  ];
+  const sideMenu = [
+    { label: side ? tb.sideChange : tb.sideShow, icon: BookOpen, onSelect: () => setPickSide(true) },
+    ...(side ? [{ label: tb.sideHide, icon: EyeOff, onSelect: () => showSide(null) }] : []),
   ];
 
   return (
@@ -361,7 +404,7 @@ function Workspace({ live }) {
           {!project && <span className={styles.sub}>{shown.class_title}</span>}
         </div>
         <StatusPill status={status} conn={live.conn} />
-        {!ended && <span className={`${styles.saveIcon} ${styles.hideNarrow}`} data-state={save} title={t.save[save]} aria-label={t.save[save]} role="status"><SaveIcon size={18} aria-hidden="true" /></span>}
+        {!ended && <span className={`${styles.saveIcon} ${styles.hideNarrow}`} data-state={saveState} title={t.save[saveState]} aria-label={t.save[saveState]} role="status"><SaveIcon size={18} aria-hidden="true" /></span>}
         <span className={styles.spacer} />
         <div className={styles.barGroup}>
           {status === 'draft' && <IconButton icon={Radio} variant="primary" label={t.goLive} loading={busy} onClick={() => changeStatus('live')} />}
@@ -369,9 +412,10 @@ function Workspace({ live }) {
           {status === 'paused' && <IconButton icon={Radio} variant="primary" label={t.resume} loading={busy} onClick={() => changeStatus('live')} />}
           {ended && <IconButton icon={ListRestart} variant="primary" label={t.newFromThis} loading={busy} onClick={newFromThis} />}
           {(ended || status === 'draft') && <IconButton icon={Trash2} label={status === 'draft' ? t.deleteDraft : t.deleteLesson} disabled={busy} onClick={() => setAskDeleteLesson(true)} />}
-          <span className={styles.hideTiny}><IconButton icon={ZoomOut} label={t.fontDown} onClick={() => changeFont(-1)} /></span>
-          <span className={styles.hideTiny}><IconButton icon={ZoomIn} label={t.fontUp} onClick={() => changeFont(1)} /></span>
-          <IconButton icon={Presentation} label={project ? t.projectOff : t.project} aria-pressed={project} onClick={() => setProject((p) => !p)} />
+          {!isBoard && <span className={styles.hideTiny}><IconButton icon={ZoomOut} label={t.fontDown} onClick={() => changeFont(-1)} /></span>}
+          {!isBoard && <span className={styles.hideTiny}><IconButton icon={ZoomIn} label={t.fontUp} onClick={() => changeFont(1)} /></span>}
+          {side && !sideOpen && <IconButton icon={BookOpen} label={tb.sideOpen} onClick={() => setSideOpen(true)} />}
+          {!isBoard && <IconButton icon={Presentation} label={project ? t.projectOff : t.project} aria-pressed={project} onClick={() => setProject((p) => !p)} />}
           <span className={styles.hideNarrow}><IconButton icon={full ? Shrink : Expand} label={full ? t.fullscreenOff : t.fullscreen} onClick={toggleFull} /></span>
           {!ended && <IconButton icon={Flag} label={t.end} className={styles.endBtn} disabled={busy} onClick={() => setAskEnd(true)} />}
         </div>
@@ -381,12 +425,30 @@ function Workspace({ live }) {
         <ExampleTabs items={items} activeId={active.id} onSelect={select} renaming={renaming} onRename={rename} />
         {!ended && (
           <div className={styles.tools}>
-            <ActionMenu label={t.addExample} icon={Plus} items={addMenu} />
+            <ActionMenu label={codeCourse === false ? tb.addMath : t.addExample} icon={Plus} items={addMenu} />
+            <ActionMenu label={isBoard ? tb.side : tb.sideShowCode} icon={BookOpen} items={sideMenu} />
             <ActionMenu label={t.languageOf} items={examplesMenu} />
           </div>
         )}
       </div>
 
+      <div className={sideStyles.split}>
+      {side && sideOpen && (
+        <QuestionSide side={side} onClose={() => setSideOpen(false)} actions={!ended && (
+          <>
+            <IconButton icon={Replace} label={tb.sideChange} onClick={() => setPickSide(true)} />
+            <IconButton icon={EyeOff} label={tb.sideHide} onClick={() => showSide(null)} />
+          </>
+        )} />
+      )}
+      <div className={sideStyles.main}>
+      {isBoard ? (
+        <>
+          {arranging && <ArrangeExamples items={items} onMove={reorder} onClose={() => setArranging(false)} />}
+          <TeacherBoard key={active.id} item={active} lessonId={lessonId} classId={lesson.class_id} ended={ended} limiter={limiter} members={lesson.members}
+            onSave={setBoardSave} flushRef={boardFlush} />
+        </>
+      ) : (
       <div className={styles.work} ref={size.box}>
         {arranging && <ArrangeExamples items={items} onMove={reorder} onClose={() => setArranging(false)} />}
         <div className={styles.editorBox}>
@@ -413,14 +475,19 @@ function Workspace({ live }) {
           </LiveTerminal>
         </div>
       </div>
+      )}
+      </div>
+      </div>
 
       <ConfirmDialog open={askDeleteLesson} danger title={status === 'draft' ? t.deleteDraftTitle : t.deleteLessonTitle}
         body={status === 'draft' ? t.deleteDraftBody : t.deleteLessonBody} confirmLabel={status === 'draft' ? t.deleteDraft : t.deleteLesson}
         busy={busy} onCancel={() => setAskDeleteLesson(false)} onConfirm={removeLesson} />
       <ConfirmDialog open={askEnd} title={t.endTitle} body={t.endBody} confirmLabel={t.endConfirm} busy={busy}
         onCancel={() => setAskEnd(false)} onConfirm={() => { setAskEnd(false); changeStatus('ended'); }} />
-      <ConfirmDialog open={askDelete} danger title={t.deleteExampleTitle(active.title || t.exampleN(items.indexOf(active) + 1))}
+      <ConfirmDialog open={askDelete} danger title={t.deleteExampleTitle(exampleName(active))}
         body={t.deleteExampleBody} confirmLabel={t.deleteExample} onCancel={() => setAskDelete(false)} onConfirm={removeExample} />
+      <QuestionPicker open={pickSide} classId={lesson.class_id} courseId={shown.course_id} current={side?.q ?? null} isBoard={isBoard}
+        onPick={(id) => showSide({ id })} onClose={() => setPickSide(false)} />
       <ConfirmDialog open={pickQuestion} title={t.from.question} confirmLabel={null} onCancel={() => setPickQuestion(false)}>
         {pickQuestion && shown.course_id && <QuestionPick courseId={shown.course_id} onPick={pickFromQuestion} />}
       </ConfirmDialog>

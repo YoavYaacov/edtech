@@ -12,5 +12,8 @@ export function unitOf(topicId, topicsById) {
   return cur?.id ?? null;
 }
 
-// Stars for a difficulty level: 1 (basic) … 4 (bagrut). Shown next to the label, never instead of it.
-export const DIFFICULTY_STARS = { basic: 1, intermediate: 2, advanced: 3, bagrut: 4 };
+// The mark beside a difficulty level's name, never instead of it (Yoav 1.1.2027: the two bagrut levels get an academic
+// cap, not stars). basic … advanced: 1–3 stars. bagrut = "רמת בגרות" (bagrut-level): an outlined cap.
+// bagrut_exam = "בגרות" (a real bagrut question): a filled cap. Outline vs filled tells them apart by shape, not colour.
+export const DIFFICULTY_STARS = { basic: 1, intermediate: 2, advanced: 3 };
+export const DIFFICULTY_CAP = { bagrut: 'outline', bagrut_exam: 'filled' };

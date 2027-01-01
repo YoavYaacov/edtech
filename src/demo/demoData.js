@@ -90,7 +90,7 @@ export function makeDb() {
     bodies: ['מטילים שתי קוביות. ידוע שסכום התוצאות הוא 8. מה ההסתברות שבאחת הקוביות יצא 3?', 'בכד 5 כדורים אדומים ו־3 כחולים. שולפים שני כדורים בלי החזרה. מה ההסתברות ששניהם באותו צבע?',
       'בשכבה 60% בנות. 30% מהבנות ו־20% מהבנים לומדים מדעי המחשב. בוחרים תלמיד שלומד מדעי המחשב: מה ההסתברות שזו בת?', 'נתון P(A) = 0.4, P(B) = 0.5, P(A∩B) = 0.2. האם המאורעות בלתי תלויים? נמקו.'] })
     .map((q, i) => ({ ...q, question_id: `bq-a3-${i + 1}`, bank_status: i === 1 ? 'draft' : 'ready', hint_count: 0, has_solution: false, snapshot_at: null }));
-  const assignment_questions = [...A3_QUESTIONS, ...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5),
+  const assignment_questions = [...mkQ('a1', 6), ...mkQ('a2', 4), ...mkQ('a4', 6), ...mkQ('a5', 5),
     ...mkNew('a6', 10), ...mkNew('a7', 3, { type: 'code', titles: ['סכום איברי מערך', 'מציאת המקסימום במערך', 'הפיכת מערך'], bodies: A7_BODIES }), ...mkNew('a8', 6), ...A9_QUESTIONS];
   // multi-part question (M8): a6q3 holds only the shared stem; each part is its own row (parent_id), with its own hints and answers
   const PARTS = [
@@ -102,6 +102,7 @@ export function makeDb() {
   Object.assign(stem, { title: 'חקירת פונקציה', body_md: 'נתונה הפונקציה $f(x) = x^3 - 3x^2$.', hint_count: 0, has_solution: false, has_final_answer: false });
   PARTS.forEach((pt, i) => assignment_questions.push({ ...stem, id: `a6q3p${i + 1}`, parent_id: 'a6q3', part_id: `dp${i + 1}`, position: i,
     part_label: pt.label, points: pt.points, body_md: pt.body_md, hint_count: 2, has_solution: true, has_final_answer: true }));
+  assignment_questions.push(...A3_QUESTIONS); // last, so the other rows keep their places (the demo maps bank questions by index)
   const isStem = (q) => q.id === 'a6q3';
   // class-wide self-reports for the teacher view: questions 4 and 7 are clearly harder; some students tried fewer
   const demoProgress = () => {
