@@ -4,6 +4,7 @@ import SegmentedControl from './SegmentedControl';
 import Button from './Button';
 import { useDisplayPrefs } from '../../lib/useDisplayPrefs';
 import { display as t } from '../../i18n/he';
+import { CURRENT_BUILD } from '../../lib/appUpdate';
 import styles from './DisplaySettings.module.css';
 
 // Display & accessibility settings. A button for the app header + a native <dialog> (focus trap, Esc, backdrop).
@@ -59,6 +60,8 @@ export default function DisplaySettings({ className = '' }) {
           <Switch label={t.motion} checked={prefs.motion} onChange={(v) => update({ motion: v })} />
         </div>
         <p className={styles.note}>{t.note}</p>
+        {/* which version this screen runs, to check that a fix has arrived (the same id as /version.json) */}
+        {CURRENT_BUILD && <p className={styles.build} dir="ltr">{t.version} {CURRENT_BUILD.slice(0, 7)}</p>}
         <div className={styles.actions}>
           <Button variant="ghost" onClick={reset}>{t.reset}</Button>
           <Button onClick={() => setOpen(false)}>{t.done}</Button>

@@ -34,3 +34,4 @@
 @media (max-width: 560px) {
   .dialog { margin: auto auto 0; width: 100%; max-width: none; border-end-start-radius: 0; border-end-end-radius: 0; padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); }
 }
+.build { margin: var(--space-2) 0 0; font-size: var(--fs-xs); color: var(--text-muted); text-align: end; opacity: 0.7; }

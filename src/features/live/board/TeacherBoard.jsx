@@ -692,7 +692,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
           <div className={styles.inlineEdit} data-kind={ed.kind} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
             style={{ left: edLeft, top: edTop, width: ed.kind === 'text' ? ed.w * z : undefined }}>
             {ed.kind === 'text'
-              ? <BoardTextInput key={ed.id} value={ed.value} fontSize={ed.s * z} color={ed.c} onChange={(value) => editValue(ed.id, value)} onDone={finishEditor} />
+              ? <BoardTextInput key={ed.id} value={ed.value} fontSize={ed.s} width={ed.w} scale={z} color={ed.c} onChange={(value) => editValue(ed.id, value)} onDone={finishEditor} />
               : (
                 <Suspense fallback={<span className={styles.mfWait}>…</span>}>
                   <BoardFormulaInput key={ed.id} initialLatex={ed.value} fontSize={ed.s * z} color={ed.c}
@@ -837,9 +837,12 @@ function WidthButton({ n, on, color, alpha = 1, onClick }) {
 }
 
 // Text typed straight onto the board: the words show at the board's size and colour as they are typed.
-// Escape or Ctrl+Enter finishes (so does a click elsewhere on the board).
-function BoardTextInput({ value, fontSize, color, onChange, onDone }) {
+// It is laid out in board units and scaled like the board itself, so the words look exactly the same while typing and
+// after the box closes, at any zoom (Yoav, 1.1: "צריך להישאר"). Like Miro/IDROO: Enter finishes, Shift+Enter starts a
+// new line; Escape also finishes, and so does a click elsewhere on the board.
+function BoardTextInput({ value, fontSize, width, scale, color, onChange, onDone }) {
   const ref = useRef(null);
+  const [h, setH] = useState(0);
   useEffect(() => {
     const focus = () => { const el = ref.current; if (el && document.activeElement !== el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
     focus();
@@ -851,11 +854,17 @@ function BoardTextInput({ value, fontSize, color, onChange, onDone }) {
     if (!el) return;
     el.style.height = '0px';
     el.style.height = `${el.scrollHeight}px`;
-  }, [value, fontSize]);
+    setH(el.scrollHeight);
+  }, [value, fontSize, width]);
   return (
-    <textarea ref={ref} className={styles.textInput} value={value} dir="auto" rows={1} placeholder={t.textHere} aria-label={t.tools.text}
-      style={{ fontSize, color, textAlign: startsLtr(value) ? 'left' : 'right' }}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); onDone(); } }} />
+    <div className={styles.textScaled} style={{ height: h * scale }}>
+      <textarea ref={ref} className={styles.textInput} value={value} dir="auto" rows={1} placeholder={t.textHere} aria-label={t.tools.text}
+        style={{ fontSize, width, color, textAlign: startsLtr(value) ? 'left' : 'right', transform: `scale(${scale})` }}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); onDone(); }
+        }} />
+    </div>
   );
 }
