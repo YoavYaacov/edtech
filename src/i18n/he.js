@@ -2785,7 +2785,7 @@ export const liveBoard = {
   tools: {
     select: 'בחירה והזזה (V)', hand: 'הזזת הלוח (H). גם גרירה עם הגלגלת או עם רווח', pen: 'טוש (P)', marker: 'מרקר (M)', eraser: 'מחק (E)',
     shapes: 'צורות', line: 'קו (L)', arrow: 'חץ (A)', rect: 'מלבן (R)', ellipse: 'עיגול (O)', triangle: 'משולש', parallelogram: 'מקבילית', trapezoid: 'טרפז', axes: 'מערכת צירים',
-    text: 'טקסט (T)', formula: 'נוסחה (F)', image: 'הוספת תמונה',
+    text: 'טקסט (T)', formula: 'נוסחה (F)', image: 'הוספת תמונה', laser: 'לייזר (קליק ימני)',
   },
   color: 'צבע ועובי',
   colors: 'צבע',

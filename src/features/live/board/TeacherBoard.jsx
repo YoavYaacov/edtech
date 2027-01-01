@@ -13,8 +13,9 @@ import { useTooltip } from '../../../components/ui/Tooltip';
 import { fetchBoard, makeBoardImage, pushBoard, signBoardImages, uploadBoardImage } from '../liveApi';
 import { boardIntervalFor, createSender } from '../liveSync';
 import BoardView from './BoardView';
+import { LaserLayer } from './Laser';
 import {
-  BG_ID, ERASER_SIZES, FILLS, INKS, MARKERS, MARKER_ALPHA, MARKER_WIDTHS, TEXT_SIZES, VIEW_ID, WIDTHS, addPoint, applyOps, bboxOf, boxFrom,
+  BG_ID, LASER_ID, LASER_KEEP, LASER_OFF, laserValue, ERASER_SIZES, FILLS, INKS, MARKERS, MARKER_ALPHA, MARKER_WIDTHS, TEXT_SIZES, VIEW_ID, WIDTHS, addPoint, applyOps, bboxOf, boxFrom,
   chunkOps, clampZoom, drawable, eraseStroke, eraserPath, fitRect, fromList, imagePathOk, inBox, mergeOps, newId, pick, placeImage, rescale,
   isMouseWheel, sameView, snapLine, startsLtr, toBoard, toWorld, topZ, translate, unionBox, viewOf, visibleRect, zoomAt,
   moveVertex, parallelogram, polygonFrom, polyOf, trapezoid,
@@ -34,6 +35,15 @@ const polyIcon = (d) => function PolyIcon({ size = 24, ...rest }) {
 };
 const Parallelogram = polyIcon('M7.5 5.5h14l-5 13h-14z');
 const Trapezoid = polyIcon('M7 5.5h10l4.5 13h-19z');
+// the laser pointer's icon: a dot with short rays
+function LaserIcon({ size = 24, ...rest }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" {...rest}>
+      <circle cx="12" cy="12" r="3" fill="currentColor" />
+      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+    </svg>
+  );
+}
 const SHAPES = [
   { key: 'line', icon: Minus }, { key: 'arrow', icon: MoveUpRight }, { key: 'rect', icon: Square },
   { key: 'ellipse', icon: Circle }, { key: 'triangle', icon: Triangle }, { key: 'parallelogram', icon: Parallelogram },
@@ -60,6 +70,8 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   const [size, setSize] = useState({ w: 0, h: 0 });
   const vp = useRef(null);
   const [tool, setToolState] = useState('pen');
+  const toolRef = useRef('pen');
+  const beforeLaser = useRef('pen'); // the tool that a second right-click goes back to
   const [shape, setShape] = useState('rect');
   const [ink, setInk] = useState(INKS[0].c);
   const [marker, setMarker] = useState(MARKERS[0].c);
@@ -91,7 +103,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   const [panning, setPanning] = useState(false);
   const fileRef = useRef(null);
   const localUrls = useRef(new Map());
-  const setTool = (k) => { finishEditor(); setToolState(k); setPop(null); if (k !== 'select') setSel(new Set()); if (SHAPE_KEYS.has(k)) setShape(k); };
+  const setTool = (k) => { finishEditor(); if (k !== 'laser') beforeLaser.current = k; toolRef.current = k; setToolState(k); setPop(null); if (k !== 'select') setSel(new Set()); if (SHAPE_KEYS.has(k)) setShape(k); };
   // pen, marker and eraser: the first click picks the tool and opens its own palette; another click closes it
   const toolWithPop = (k) => { if (tool === k) { setPop((x) => (x === k ? null : k)); return; } setTool(k); setPop(k); };
 
@@ -365,6 +377,47 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
 
   // ---------- pointer input ----------
   const local = (e) => { const r = vp.current.getBoundingClientRect(); return { sx: e.clientX - r.left, sy: e.clientY - r.top }; };
+
+  // ---------- the laser pointer ----------
+  // The class sees a red dot where the teacher points (never the plain cursor). The teacher's screen draws it at once;
+  // the path goes out in the usual batches as the '_laser' object (not in undo, not drawn as an object).
+  const laserLayer = useRef(null);
+  const laserBuf = useRef([]);
+  const laserShown = useRef(false);
+  const laserMove = (e) => {
+    if (ended || !vp.current) return;
+    const p = local(e);
+    const w = toWorld(camRef.current, p.sx, p.sy);
+    laserLayer.current?.add([{ x: w.x, y: w.y, at: performance.now() }]);
+    const clock = Date.now();
+    const buf = laserBuf.current;
+    const prev = buf[buf.length - 1];
+    if (prev && clock - prev[2] < 16) return;
+    buf.push([w.x, w.y, clock]);
+    while (buf.length > 1 && buf[0][2] < clock - LASER_KEEP) buf.shift();
+    laserShown.current = true;
+    sender.push(item.id, [{ o: 'put', id: LASER_ID, z: -1, v: laserValue(buf, boardIntervalFor(members)) }]);
+  };
+  const laserOff = () => {
+    laserLayer.current?.hide();
+    laserBuf.current = [];
+    if (!laserShown.current) return;
+    laserShown.current = false;
+    if (!ended) sender.push(item.id, [{ o: 'put', id: LASER_ID, z: -1, v: LASER_OFF }]);
+  };
+  const laserOffRef = useRef(laserOff);
+  laserOffRef.current = laserOff;
+  useEffect(() => { if (tool !== 'laser') laserOffRef.current(); }, [tool]);
+  useEffect(() => () => laserOffRef.current(), []);
+  // a right-click turns the laser on, and another one goes back to the tool used before it
+  const toggleLaser = () => setTool(toolRef.current === 'laser' ? beforeLaser.current : 'laser');
+  const onContextMenu = (e) => {
+    if (ended || editorRef.current) return; // in a text or formula box the browser's own menu (copy, paste) stays
+    if (e.target.closest?.(`.${styles.toolbar}, .${styles.pop}, .${styles.corner}, .${styles.selBar}`)) return;
+    e.preventDefault();
+    toggleLaser();
+    if (toolRef.current === 'laser') laserMove(e);
+  };
   const tol = () => 7 / camRef.current.z;
 
   function startPinch() {
@@ -392,6 +445,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
     const panNow = e.button === 1 || tool === 'hand' || spaceDown.current || ended || (e.pointerType === 'touch' && penSeen.current);
     if (panNow) { gesture.current = { mode: 'pan', start: p, cam: camRef.current }; setPanning(true); return; }
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (tool === 'laser') { laserMove(e); return; }
 
     if (tool === 'pen' || tool === 'marker') {
       const id = newId();
@@ -478,6 +532,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
   };
 
   function onPointerMove(e) {
+    if (tool === 'laser') laserMove(e);
     if (tool === 'eraser' && !ended && vp.current) moveRing(local(e));
     if (tool === 'select' && vp.current && !gesture.current) {
       // over a corner handle, the pointer shows the resize arrow
@@ -619,7 +674,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
 
   // ---------- keys, paste, drop ----------
   const keyRef = useRef({});
-  keyRef.current = { undo, redo, removeSel, duplicateSel, setTool, sel, editor };
+  keyRef.current = { undo, redo, removeSel, duplicateSel, setTool, sel, editor, tool, toggleLaser };
   useEffect(() => {
     const down = (e) => {
       const k = keyRef.current;
@@ -630,7 +685,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
       if (mod && e.code === 'KeyY') { e.preventDefault(); k.redo(); return; }
       if (mod && e.code === 'KeyD') { e.preventDefault(); k.duplicateSel(); return; }
       if ((e.key === 'Delete' || e.key === 'Backspace') && k.sel.size) { e.preventDefault(); k.removeSel(); return; }
-      if (e.key === 'Escape') { setSel(new Set()); setPop(null); return; }
+      if (e.key === 'Escape') { setSel(new Set()); setPop(null); if (k.tool === 'laser') k.toggleLaser(); return; }
       if (mod || e.altKey) return;
       const letter = { KeyV: 'v', KeyH: 'h', KeyP: 'p', KeyM: 'm', KeyE: 'e', KeyL: 'l', KeyA: 'a', KeyR: 'r', KeyO: 'o', KeyT: 't', KeyF: 'f' }[e.code];
       if (letter) k.setTool(KEYS[letter]);
@@ -683,7 +738,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
       <BoardView objs={list} draft={draft} cam={cam} bg={bg} imageUrl={imageUrl} onMeasure={onMeasure} overlay={overlay}
         hidden={editor?.id ?? null} viewportRef={vp} data-tool={tool} data-panning={panning || undefined}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-        onPointerLeave={() => moveRing(null, false)}
+        onPointerLeave={() => { moveRing(null, false); if (tool === 'laser') laserOff(); }} onContextMenu={onContextMenu}
         onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onAuxClick={(e) => e.preventDefault()}
         onDoubleClick={onDoubleClick} onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); const f = [...(e.dataTransfer?.files ?? [])].find((x) => x.type.startsWith('image/')); if (f) addImage(f); }}
@@ -701,11 +756,13 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
               )}
           </div>
         )}
+        <LaserLayer ref={laserLayer} cam={cam} />
         {tool === 'eraser' && !ended && <div ref={ringRef} className={styles.eraserRing} style={{ width: eraserSize, height: eraserSize }} aria-hidden="true" />}
         {!ended && (
           <div className={styles.toolbar} role="toolbar" aria-label={t.name} onPointerDown={(e) => e.stopPropagation()}>
             <Tool icon={MousePointer2} label={t.tools.select} on={tool === 'select'} onClick={() => setTool('select')} />
             <Tool icon={Hand} label={t.tools.hand} on={tool === 'hand'} onClick={() => setTool('hand')} />
+            <Tool icon={LaserIcon} label={t.tools.laser} on={tool === 'laser'} onClick={toggleLaser} />
             <span className={styles.sep} />
             <Tool icon={PenLine} label={t.tools.pen} on={tool === 'pen'} dot={ink} onClick={() => toolWithPop('pen')} />
             <Tool icon={Highlighter} label={t.tools.marker} on={tool === 'marker'} dot={marker} dotAlpha={MARKER_ALPHA * 1.6} onClick={() => toolWithPop('marker')} />
