@@ -44,10 +44,10 @@ export default function QuestionPicker({ open, classId, courseId, current = null
   useEffect(() => { if (open) setPickedId(current ?? null); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <dialog ref={ref} className={styles.dialog} onCancel={(e) => { e.preventDefault(); onClose(); }} aria-label={isBoard ? t.side : t.sideShowCode}>
+    <dialog ref={ref} className={styles.dialog} onCancel={(e) => { e.preventDefault(); onClose(); }} aria-label={t.pickQuestion}>
       <header className={styles.head}>
         <FileQuestionMark size={20} aria-hidden="true" className={styles.headIcon} />
-        <h2 className={styles.title}>{isBoard ? t.side : t.sideShowCode}</h2>
+        <h2 className={styles.title}>{t.pickQuestion}</h2>
         <SegmentedControl label={t.pickFrom} value={source} onChange={(v) => { setSource(v); setPickedId(null); }}
           options={[{ value: 'assignment', label: t.fromAssignment }, { value: 'bank', label: t.fromBank }]} />
         <span className={styles.grow} />
