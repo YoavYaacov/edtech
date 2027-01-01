@@ -862,6 +862,10 @@ export const assignments = {
   noDue: 'ללא תאריך הגשה',
   factQuestions: (n) => (n === 1 ? 'שאלה אחת' : `${n} שאלות`),
   factStudents: (n) => (n === 1 ? 'תלמיד אחד' : `${n} תלמידים`),
+  factAssignments: (n) => (n === 0 ? 'אין מטלות' : n === 1 ? 'מטלה אחת' : `${n} מטלות`),
+  courseChoice: 'קורס',
+  allCourses: 'כל הקורסים',
+  emptyCourseTitle: 'אין עדיין מטלות בקורס הזה',
   notFound: 'המטלה לא נמצאה, או שאין לך גישה אליה.',
   // details
   details: 'פרטי המטלה',
