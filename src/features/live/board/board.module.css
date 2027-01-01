@@ -49,6 +49,13 @@
   animation: barIn 240ms cubic-bezier(.2, .8, .2, 1);
 }
 .toolbar::-webkit-scrollbar { display: none; }
+/* a narrow screen (phone): the tools wrap to a second row instead of hiding the pen and the select tool off the edge */
+@media (max-width: 720px) {
+  .toolbar { flex-wrap: wrap; justify-content: center; overflow: visible; top: 8px; padding: 3px 4px; }
+  .toolbar .sep { display: none; }
+  .toolbar .tool { width: 36px; height: 36px; }
+  .pop { top: 96px; }
+}
 @keyframes barIn { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .sep { width: 1px; height: 24px; background: var(--border); margin-inline: 4px; flex: none; }
 .tool {
