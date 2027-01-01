@@ -2783,7 +2783,7 @@ export const liveBoard = {
   pickThis: 'בחירת השאלה',
   tools: {
     select: 'בחירה והזזה (V)', hand: 'הזזת הלוח (H). גם גרירה עם הגלגלת או עם רווח', pen: 'טוש (P)', marker: 'מרקר (M)', eraser: 'מחק (E)',
-    shapes: 'צורות', line: 'קו (L)', arrow: 'חץ (A)', rect: 'מלבן (R)', ellipse: 'עיגול (O)', triangle: 'משולש', axes: 'מערכת צירים',
+    shapes: 'צורות', line: 'קו (L)', arrow: 'חץ (A)', rect: 'מלבן (R)', ellipse: 'עיגול (O)', triangle: 'משולש', parallelogram: 'מקבילית', trapezoid: 'טרפז', axes: 'מערכת צירים',
     text: 'טקסט (T)', formula: 'נוסחה (F)', image: 'הוספת תמונה',
   },
   color: 'צבע ועובי',

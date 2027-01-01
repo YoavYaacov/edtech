@@ -257,3 +257,39 @@ describe('text direction and the mouse wheel', () => {
     expect(isMouseWheel({ deltaMode: 0, deltaX: 12, deltaY: 100 })).toBe(false);
   });
 });
+
+describe('shapes with corners that can be dragged (Yoav, 1.1)', () => {
+  it('a parallelogram and a trapezoid are polygons drawn in their box', async () => {
+    const { parallelogram, trapezoid, polygonFrom, bboxOf } = await import('../boardModel');
+    const par = polygonFrom({ c: '#000', w: 2 }, parallelogram([0, 0, 100, 40]));
+    expect(par.k).toBe('g');
+    expect(par.q).toEqual([25, 0, 100, 0, 75, 40, 0, 40]);
+    expect(bboxOf(par)).toEqual({ x: 0, y: 0, w: 100, h: 40 });
+    expect(polygonFrom({ c: '#000', w: 2 }, trapezoid([0, 0, 100, 40])).q).toEqual([25, 0, 75, 0, 100, 40, 0, 40]);
+  });
+
+  it('a triangle corner dragged straight below its neighbour makes a right triangle (snaps within reach)', async () => {
+    const { moveVertex, polyOf } = await import('../boardModel');
+    const tri = { k: 't', c: '#000', w: 2, b: [0, 0, 100, 80] };   // corners: (50,0) (100,80) (0,80)
+    const v = moveVertex(tri, 0, 3, 5, 6);                           // top corner dragged to just right of the left corner
+    expect(v.k).toBe('g');
+    expect(polyOf(v)).toEqual([[0, 5], [100, 80], [0, 80]]);          // x snapped to 0: a vertical side, a right angle
+    expect(polyOf(moveVertex(tri, 0, 3, 5, 0))).toEqual([[3, 5], [100, 80], [0, 80]]); // no snap (Shift)
+  });
+
+  it('a rectangle corner dragged turns it into a polygon that keeps its colour, width and fill', async () => {
+    const { moveVertex } = await import('../boardModel');
+    const v = moveVertex({ k: 'r', c: '#123', w: 3, f: '#dbeafe', b: [10, 10, 50, 30] }, 2, 80, 60);
+    expect(v).toEqual({ k: 'g', c: '#123', w: 3, f: '#dbeafe', q: [10, 10, 60, 10, 80, 60, 10, 40] });
+  });
+
+  it('a polygon is hit on its edge, inside only when filled, and moves and scales with its corners', async () => {
+    const { hits, translate, rescale } = await import('../boardModel');
+    const g = { k: 'g', c: '#000', w: 2, q: [0, 0, 100, 0, 100, 100, 0, 100] };
+    expect(hits(g, 50, 1, 3)).toBe(true);
+    expect(hits(g, 50, 50, 3)).toBe(false);
+    expect(hits({ ...g, f: '#fef3c7' }, 50, 50, 3)).toBe(true);
+    expect(translate(g, 5, -5).q).toEqual([5, -5, 105, -5, 105, 95, 5, 95]);
+    expect(rescale(g, { x: 0, y: 0, w: 100, h: 100 }, { x: 0, y: 0, w: 200, h: 50 }).q).toEqual([0, 0, 200, 0, 200, 50, 0, 50]);
+  });
+});

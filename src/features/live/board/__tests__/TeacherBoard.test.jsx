@@ -180,4 +180,28 @@ describe('TeacherBoard', () => {
     const put = pushed.flat().filter((o) => o.o === 'put' && o.v.k === 'f').at(-1);
     expect(put.v.tex).toBe('x^2');
   });
+
+  it('a parallelogram from the shapes menu; with the select tool one of its corners is dragged to a new place, and undo brings it back', async () => {
+    const { board, flush } = await mount('b10');
+    fireEvent.click(screen.getByRole('button', { name: 'צורות' }));
+    fireEvent.click(screen.getByRole('button', { name: 'מקבילית' }));
+    ptr(board, 'pointerDown', 100, 100);
+    ptr(board, 'pointerMove', 180, 140);
+    ptr(board, 'pointerUp', 200, 140);
+    await flush();
+    const made = pushed.flat().find((o) => o.o === 'put' && o.v.k === 'g');
+    expect(made.v.q).toEqual([125, 100, 200, 100, 175, 140, 100, 140]);
+    fireEvent.click(screen.getByRole('button', { name: 'בחירה והזזה (V)' }));
+    ptr(board, 'pointerDown', 160, 100);            // on the top edge: selects it
+    ptr(board, 'pointerUp', 160, 100);
+    ptr(board, 'pointerDown', 125, 100);            // its top-left corner
+    ptr(board, 'pointerMove', 110, 80);
+    ptr(board, 'pointerUp', 110, 80);
+    await flush();
+    const moved = pushed.flat().filter((o) => o.o === 'put' && o.id === made.id).at(-1);
+    expect(moved.v.q).toEqual([110, 80, 200, 100, 175, 140, 100, 140]);
+    fireEvent.click(screen.getByRole('button', { name: /ביטול \(Ctrl\+Z\)/ }));
+    await flush();
+    expect(pushed.flat().filter((o) => o.o === 'put' && o.id === made.id).at(-1).v.q).toEqual(made.v.q);
+  });
 });
