@@ -24,7 +24,11 @@
 .text { position: absolute; line-height: 1.45; pointer-events: none; overflow-wrap: anywhere; }
 .text { text-align: start; }
 .textInner { display: inline-block; max-width: 100%; vertical-align: top; }
-.text :global(p) { margin: 0 0 0.25em; }
+/* the words look exactly as they did while typing (Yoav, 1.1): the same line height as the box, one empty line between
+   paragraphs, and every Enter is a new line */
+.textInner > div { line-height: inherit; }
+.textInner > div > * + * { margin-top: 0; }
+.text :global(p) { margin: 0 0 1.45em; }
 .text :global(p:last-child) { margin-bottom: 0; }
 .formula { position: absolute; white-space: nowrap; pointer-events: none; line-height: 1.2; }
 .image { position: absolute; pointer-events: none; border-radius: 4px; overflow: hidden; }
@@ -101,6 +105,8 @@
 .textInput {
   display: block; width: 100%; box-sizing: border-box; border: 0; padding: 0; margin: 0; resize: none; overflow: hidden;
   background: transparent; font-family: inherit; line-height: 1.45; outline: none; caret-color: currentColor; min-height: 1.45em;
+  /* a textarea does not take the page's letter spacing by itself; without it the words grew wider once the box closed */
+  letter-spacing: inherit; word-spacing: inherit; font-weight: inherit;
 }
 .textInput::placeholder { color: #b5bccb; }
 .formulaEdit { position: relative; }

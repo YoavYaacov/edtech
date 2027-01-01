@@ -31,9 +31,13 @@ export function sinkInputMode(search = typeof location === 'undefined' ? '' : lo
 }
 
 // A touch device (finger, no hardware keyboard) types through the phone's own keyboard into a hidden field (see phoneInput.js).
-// Mouse + hardware keyboard (computer) is unchanged. `?kb=desktop` forces the computer path on a phone, for comparison.
+// A computer with a mouse or touchpad types through MathLive itself, also when its screen is a touch screen too (a Windows
+// laptop with a touch screen can report its main pointer as coarse): a fine pointer anywhere means a real keyboard is there,
+// and only MathLive's own field gives the arrow keys, mouse selection and copy/paste (Yoav, 1.1.2027).
+// `?kb=desktop` forces the computer path on a phone, for comparison.
 export function isTouchDevice(search = typeof location === 'undefined' ? '' : location.search,
-  coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) {
+  coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches,
+  anyFine = typeof matchMedia === 'function' && matchMedia('(any-pointer: fine)').matches) {
   if (new URLSearchParams(search).get('kb') === 'desktop') return false;
-  return Boolean(coarse);
+  return Boolean(coarse) && !anyFine;
 }
