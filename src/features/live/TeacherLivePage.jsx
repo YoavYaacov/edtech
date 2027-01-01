@@ -311,9 +311,12 @@ function Workspace({ live }) {
     showToast(t.deletedToast);
     navigate(`/teacher/classes/${lesson.class_id}/live`, { replace: true });
   }
+  // leaving goes straight back to the class page (a private student's page is that class's page too), not to the
+  // live lesson's start screen (Yoav, 1.1); full screen ends with it
   const leave = async () => {
     await flushAll();
-    navigate(`/teacher/classes/${lesson.class_id}/live`);
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    navigate(`/teacher/classes/${lesson.class_id}`, { replace: true });
   };
 
   // full screen + keys + leaving with unsent typing
