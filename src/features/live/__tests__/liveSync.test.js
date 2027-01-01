@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyMessage, compileErrorLines, createSender, mergeFetched, runSnapshot, snapshotLines } from '../liveSync';
+import { applyMessage, compileErrorLines, createSender, mergeFetched, runSnapshot, snapshotLines, teacherMessageMode } from '../liveSync';
 
 const base = () => ({ ok: true, lesson: { id: 'L', seq: 5, status: 'live', active_item_id: 'a' },
   items: [{ id: 'a', code: 'x', rev: 1, highlight: [] }, { id: 'b', code: 'y', rev: 1, highlight: [] }] });
@@ -157,5 +157,26 @@ describe('edits instead of whole code', () => {
     const { spacingFor } = await import('../liveSync');
     expect(spacingFor(9)).toBe(125);
     expect(spacingFor(40)).toBe(513);
+  });
+});
+
+describe('student writes the code (M32)', () => {
+  const st = (control = null) => ({ lesson: { id: 'L', seq: 4, control }, items: [{ id: 'i1', code: 'a', rev: 1 }] });
+  it('ctl reads the state again', () => {
+    const { refetch, state } = applyMessage(st(), { l: 'L', s: 5, t: 'ctl' });
+    expect(refetch).toBe(true);
+    expect(state.lesson.seq).toBe(5);
+  });
+  it('a hand changes nothing on a student screen', () => {
+    const { refetch } = applyMessage(st(), { l: 'L', s: 5, t: 'hand' });
+    expect(refetch).toBe(false);
+  });
+  it('the teacher reads hands and control again, and applies code only while a student writes', () => {
+    expect(teacherMessageMode({ t: 'hand' }, st())).toBe('refetch');
+    expect(teacherMessageMode({ t: 'ctl' }, st())).toBe('refetch');
+    expect(teacherMessageMode({ t: 'code' }, st())).toBe('ignore');
+    expect(teacherMessageMode({ t: 'code' }, st({ u: 's1' }))).toBe('apply');
+    expect(teacherMessageMode({ t: 'run' }, st({ u: 's1' }))).toBe('apply');
+    expect(teacherMessageMode({ t: 'meta' }, st({ u: 's1' }))).toBe('ignore');
   });
 });

@@ -13,19 +13,20 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import { showToast } from '../../components/ui/Toast';
 import { useJavaRun } from '../coderun/useJavaRun';
 import {
-  addLiveItem, createLive, deleteLive, deleteLiveItem, duplicateLiveItem, fetchQuestionStarter, pushLiveCode, pushLiveRun, reorderLiveItems,
+  addLiveItem, controlLive, createLive, deleteLive, handLive, deleteLiveItem, duplicateLiveItem, fetchQuestionStarter, pushLiveCode, pushLiveRun, reorderLiveItems,
   setLiveActive, setLiveBase, setLiveSide, setLiveStatus, setLiveTitle, updateLiveItem,
 } from './liveApi';
 import TeacherBoard from './board/TeacherBoard';
 import QuestionPicker from './board/QuestionPicker';
 import QuestionSide from './board/QuestionSide';
 import sideStyles from './board/side.module.css';
-import { TEMPLATES, compileErrorLines, createSender, diffOne, runSnapshot, snapshotLines, spacingFor } from './liveSync';
+import { TEMPLATES, compileErrorLines, createSender, diffOne, runSnapshot, snapshotLines, spacingFor, teacherMessageMode } from './liveSync';
+import { ControlButton, WriterBar } from './LiveControl';
 import { useLiveLesson } from './useLiveLesson';
 import LiveTerminal from './LiveTerminal';
 import { fetchClassInfo } from '../classes/classesApi';
 import { ArrangeExamples, ExampleTabs, LangChip, Splitter, StatusPill, TermSizeButtons, useFontSize, useTerminalSize } from './workspaceParts';
-import { live as t, liveBoard as tb } from '../../i18n/he';
+import { live as t, liveBoard as tb, liveControl as tc } from '../../i18n/he';
 import styles from './live.module.css';
 
 // The teacher's live lesson (M28): write, edit and run code in front of the class; every student of the class who
@@ -35,7 +36,7 @@ import styles from './live.module.css';
 // terminal is sent to the class. Nothing is broadcast while the lesson is paused or still a draft.
 export default function TeacherLivePage() {
   const { lessonId } = useParams();
-  const live = useLiveLesson(lessonId, { applyMessages: false });
+  const live = useLiveLesson(lessonId, { applyMessages: teacherMessageMode });
   const s = live.state;
   if (!s) return live.error ? <ErrorState message={t.notFound} onRetry={live.reload} /> : <LoadingState fullPage />;
   if (!s.ok || !s.can_manage) return <ErrorState message={t.notFound} />;
@@ -92,6 +93,64 @@ function Workspace({ live }) {
 
 
   const codeOf = useCallback((it) => (it ? codes.current.get(it.id) ?? it.code ?? '' : ''), []);
+
+  // ---------- a student writes the code (M32) ----------
+  // While a student holds control, the active example is theirs: this screen shows what the database has (their edits
+  // arrive as messages), sends nothing for it and does not run it. Whenever control changes hands, the database's copy
+  // of the active example becomes this screen's starting point again.
+  const control = lesson.control ?? null;
+  const writerId = status === 'live' ? control?.u ?? null : null;
+  const studentWrites = Boolean(writerId) && active?.kind !== 'board';
+  const resetToServer = useCallback((it) => {
+    if (!it) return;
+    codes.current.delete(it.id);
+    acked.current.set(it.id, { code: it.code ?? '', rev: it.rev ?? 0 });
+    revs.current.set(it.id, it.rev ?? 0);
+    setRuns((m) => { if (!m.has(it.id)) return m; const n = new Map(m); n.delete(it.id); return n; });
+    const p = readPending(lessonId); if (it.id in p) { delete p[it.id]; writePending(lessonId, p); }
+  }, [lessonId]);
+  const lastWriter = useRef(writerId);
+  useEffect(() => {
+    if (lastWriter.current === writerId) return;
+    lastWriter.current = writerId;
+    resetToServer(live.state.items.find((x) => x.id === activeId));
+    bump((n) => n + 1);
+  }, [writerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a raised hand shows once as a short note with a button
+  const knownHands = useRef(null);
+  const [ctlBusy, setCtlBusy] = useState(false);
+  async function giveControl(studentId) {
+    setCtlBusy(true);
+    await flushAll();
+    if (running) await runner.stop();
+    const res = await controlLive(lessonId, studentId);
+    setCtlBusy(false);
+    if (res.error || res.data?.ok === false) { showToast(t.save.error, { kind: 'error' }); return; }
+    await live.reload();
+  }
+  async function takeBack() {
+    setCtlBusy(true);
+    const res = await controlLive(lessonId, null);
+    setCtlBusy(false);
+    if (res.error || res.data?.ok === false) { showToast(t.save.error, { kind: 'error' }); return; }
+    await live.reload();
+    showToast(tc.backToast);
+  }
+  async function lowerHand(studentId) {
+    const res = await handLive(lessonId, false, studentId);
+    if (res.error || res.data?.ok === false) { showToast(t.save.error, { kind: 'error' }); return; }
+    await live.reload();
+  }
+  useEffect(() => {
+    const now = (control?.hands ?? []).map((h) => h.u);
+    const before = knownHands.current;
+    knownHands.current = new Set(now);
+    if (!before) return;
+    for (const h of control?.hands ?? []) {
+      if (!before.has(h.u)) showToast(tc.handToast(h.name || tc.student), { durationMs: 8000, action: { label: tc.give, onClick: () => giveControl(h.u) } });
+    }
+  }, [control?.hands]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const hlOf = useCallback((it) => (it ? lines.current.get(it.id) ?? it.highlight ?? [] : []), []);
 
   // ---------- sending ----------
@@ -131,17 +190,18 @@ function Workspace({ live }) {
 
   const queue = useCallback((itemId) => {
     if (ended) return;
+    if (studentWrites && itemId === active?.id) return; // the student's example: nothing is sent from here
     const it = items.find((x) => x.id === itemId);
     const code = codes.current.get(itemId) ?? it?.code ?? '';
     sender.push(itemId, { code, at: atLine.current.get(itemId) ?? null, hl: lines.current.get(itemId) ?? it?.highlight ?? [] });
     const p = readPending(lessonId); p[itemId] = code; writePending(lessonId, p);
-  }, [ended, items, sender, lessonId]);
+  }, [ended, items, sender, lessonId, studentWrites, active]);
 
   const onChange = useCallback((value) => {
-    if (!active || ended) return;
+    if (!active || ended || studentWrites) return;
     codes.current.set(active.id, value);
     queue(active.id);
-  }, [active, ended, queue]);
+  }, [active, ended, queue, studentWrites]);
 
   // the cursor's line follows to the students (only when it moves to another line, and calmly)
   const lineTimer = useRef(null);
@@ -169,12 +229,12 @@ function Workspace({ live }) {
   });
   const running = runner.phase === 'starting' || runner.phase === 'running';
   const onRun = useCallback(async () => {
-    if (!active || active.kind === 'board' || active.language !== 'java' || running) return;
+    if (!active || active.kind === 'board' || active.language !== 'java' || running || studentWrites) return;
     const code = codeOf(active);
     await sender.flush();
     runCtx.current = { itemId: active.id, id: Math.random().toString(36).slice(2, 10), rev: revs.current.get(active.id) ?? active.rev ?? 0, code, startedAt: Date.now() };
     runner.run(code);
-  }, [active, running, codeOf, sender, runner]);
+  }, [active, running, codeOf, sender, runner, studentWrites]);
   const onClearTerminal = () => {
     if (!active) return;
     runCtx.current = null;
@@ -190,10 +250,11 @@ function Workspace({ live }) {
     if (running) await runner.stop();
     clearTimeout(lineTimer.current);
     flushAll();
+    if (writerId) resetToServer(items.find((x) => x.id === id)); // control follows the active example
     setActiveId(id);
     setRenaming(null);
     if (!ended) setLiveActive(lessonId, id);
-  }, [active, running, runner, sender, ended, lessonId]);
+  }, [active, running, runner, sender, ended, lessonId, writerId, resetToServer, items]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const afterChange = async (res, { select: pick } = {}) => {
     if (res.error || res.data?.ok === false) {
@@ -435,6 +496,9 @@ function Workspace({ live }) {
             : <ActionMenu label={t.addExample} icon={Plus} items={addMenu} />)}
           {!ended && <IconButton icon={BookOpen} label={tb.pickQuestion} onClick={() => setPickSide(true)} data-testid="live-pick-question" />}
           {eye}
+          {status === 'live' && control && (!isBoard || writerId) && (
+            <ControlButton control={control} busy={ctlBusy} onGive={giveControl} onTakeBack={takeBack} onLower={lowerHand} />
+          )}
           {!ended && <ActionMenu label={t.languageOf} items={examplesMenu} />}
         </div>
       </div>
@@ -451,10 +515,12 @@ function Workspace({ live }) {
             onSave={setBoardSave} flushRef={boardFlush} />
         </>
       ) : (
+      <>
+      {studentWrites && <WriterBar name={control.name} onTakeBack={takeBack} />}
       <div className={styles.work} ref={size.box}>
         {arranging && <ArrangeExamples items={items} onMove={reorder} onClose={() => setArranging(false)} />}
         <div className={styles.editorBox}>
-          <CodeEditor value={code} onChange={onChange} language={active.language} readOnly={ended} label={active.title || t.exampleN(items.indexOf(active) + 1)}
+          <CodeEditor value={code} onChange={onChange} language={active.language} readOnly={ended || studentWrites} label={active.title || t.exampleN(items.indexOf(active) + 1)}
             fill fontSize={fontSize} highlights={hlOf(active)} completion={!ended} issues={issues}
             onView={(v) => { view.current = v; }} onUpdate={onUpdate} />
         </div>
@@ -465,18 +531,19 @@ function Workspace({ live }) {
             fontSize={Math.max(12, fontSize - 1)} collapsed={size.mode === 'min'} lead={active.language === 'java'
               ? (running && runCtx.current?.itemId === active.id
                 ? <IconButton icon={Square} variant="secondary" label={t.stop} onClick={runner.stop} className={styles.runBtn} />
-                : <IconButton icon={Play} variant="primary" label={t.run} onClick={onRun} disabled={running} className={styles.runBtn} data-testid="live-run" />)
+                : <IconButton icon={Play} variant="primary" label={t.run} onClick={onRun} disabled={running || studentWrites} className={styles.runBtn} data-testid="live-run" />)
               : <span className={styles.note} title={t.csharpNoRun}><LangChip language="csharp" /> {t.csharpNoRun}</span>}>
-            {!ended && <span className={styles.hideTiny}><IconButton icon={Highlighter} label={t.highlight} onClick={toggleHighlight} /></span>}
-            {!ended && hlOf(active).length > 0 && <IconButton icon={Eraser} label={t.clearHighlight} onClick={clearHighlight} />}
-            {!ended && active.base_code != null && <IconButton icon={RotateCcw} label={t.restore} disabled={code === (active.base_code ?? '')} onClick={restore} />}
+            {!ended && !studentWrites && <span className={styles.hideTiny}><IconButton icon={Highlighter} label={t.highlight} onClick={toggleHighlight} /></span>}
+            {!ended && !studentWrites && hlOf(active).length > 0 && <IconButton icon={Eraser} label={t.clearHighlight} onClick={clearHighlight} />}
+            {!ended && !studentWrites && active.base_code != null && <IconButton icon={RotateCcw} label={t.restore} disabled={code === (active.base_code ?? '')} onClick={restore} />}
             {!ended && <span className={styles.hideNarrow}><IconButton icon={BookMarked} label={t.setBase} disabled={code === (active.base_code ?? '')} onClick={setBase} /></span>}
             <span className={styles.hideNarrow}><IconButton icon={Copy} label={t.copy} onClick={copy} /></span>
-            {(termLines.length > 0 || run) && !running && <IconButton icon={X} label={t.clear} onClick={onClearTerminal} />}
+            {(termLines.length > 0 || run) && !running && !studentWrites && <IconButton icon={X} label={t.clear} onClick={onClearTerminal} />}
             <TermSizeButtons size={size} />
           </LiveTerminal>
         </div>
       </div>
+      </>
       )}
       </div>
       </div>
