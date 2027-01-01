@@ -1,8 +1,10 @@
+import { useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { CalendarClock, ChevronLeft, ClipboardList, ListChecks, Lock, PencilLine, Plus, Send, Users } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import CourseGroups from '../../components/ui/CourseGroups';
+import CourseChips, { ALL, readCourseChoice, saveCourseChoice } from '../../components/ui/CourseChips';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { useTooltip } from '../../components/ui/Tooltip';
 import { fetchAssignments } from './assignmentsApi';
@@ -14,11 +16,31 @@ import styles from './assignments.module.css';
 export const statusTone = { draft: 'butter', published: 'mint', closed: 'neutral' };
 
 const NEW = '/teacher/assignments/new';
+// the course chosen at the top of the list, remembered on this device between visits (1.1.2027)
+export const COURSE_CHOICE_KEY = 'hevanti:teacher-assignments:course';
 
 export default function AssignmentsPage() {
   const list = useAsync(() => fetchAssignments(), []);
   const coursesQ = useAsync(() => fetchCourses(), []);
   const [searchParams] = useSearchParams();
+
+  const courses = (coursesQ.data ?? []).filter((c) => !c.is_archived);
+  const ready = list.status === 'ready' && coursesQ.status === 'ready';
+  const all = list.data ?? [];
+  const showChips = ready && courses.length >= 2;
+  const counts = useMemo(() => {
+    const m = new Map();
+    for (const a of all) if (a.course?.id) m.set(a.course.id, (m.get(a.course.id) ?? 0) + 1);
+    return m;
+  }, [all]);
+  // first visit: the course of the newest assignment (the list comes newest first), so the screen opens on one course
+  const [picked, setPicked] = useState(null);
+  const chosen = !showChips ? ALL
+    : picked ?? readCourseChoice(COURSE_CHOICE_KEY, courses.map((c) => c.id),
+      courses.some((c) => c.id === all[0]?.course?.id) ? all[0].course.id : ALL);
+  const pick = (v) => { setPicked(v); saveCourseChoice(COURSE_CHOICE_KEY, v); };
+  const shown = chosen === ALL ? all : all.filter((a) => a.course?.id === chosen);
+  const chosenCourse = courses.find((c) => c.id === chosen);
 
   // Old links (?new=1, with course / student) open the one assignment form, keeping what they prefilled.
   if (searchParams.get('new') === '1') {
@@ -28,8 +50,8 @@ export default function AssignmentsPage() {
     return <Navigate to={q ? `${NEW}?${q}` : NEW} replace />;
   }
 
-  const courses = (coursesQ.data ?? []).filter((c) => !c.is_archived);
-  const newButton = <Button icon={Plus} to={NEW}>{t.newAssignment}</Button>;
+  const newTo = chosenCourse ? `${NEW}?course=${chosenCourse.id}` : NEW;
+  const newButton = <Button icon={Plus} to={newTo}>{t.newAssignment}</Button>;
 
   return (
     <>
@@ -37,15 +59,22 @@ export default function AssignmentsPage() {
 
       {(list.status === 'loading' || coursesQ.status === 'loading') && <LoadingState />}
       {(list.status === 'error' || coursesQ.status === 'error') && <ErrorState message={errors.generic} onRetry={list.reload} />}
-      {list.status === 'ready' && coursesQ.status === 'ready' && list.data.length === 0 && (
+      {showChips && (
+        <CourseChips label={t.courseChoice} allLabel={t.allCourses} courses={courses} counts={counts} total={all.length}
+          value={chosen} onChange={pick} countLabel={t.factAssignments} />
+      )}
+      {ready && all.length === 0 && (
         <EmptyState icon={ClipboardList} title={t.emptyTitle} body={courses.length ? t.emptyBody : t.needCourse}
           action={courses.length > 0 && newButton} />
       )}
-      {list.status === 'ready' && list.data.length > 0 && (
-        <CourseGroups items={list.data} getId={(a) => a.course?.id} getTitle={(a) => a.course?.title}
+      {ready && all.length > 0 && shown.length === 0 && (
+        <EmptyState icon={ClipboardList} title={t.emptyCourseTitle} body={chosenCourse?.title} action={newButton} />
+      )}
+      {ready && shown.length > 0 && (
+        <CourseGroups items={shown} getId={(a) => a.course?.id} getTitle={(a) => a.course?.title}
           scope="teacher-assignments" enabled={courses.length >= 2}>
           {(items) => (
-          <ul className={`${styles.list} motion-stagger`}>
+          <ul key={chosen} className={`${styles.list} motion-stagger`}>
             {items.map((a) => <AssignmentListRow key={a.id} a={a} />)}
           </ul>
           )}

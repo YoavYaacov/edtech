@@ -1,0 +1,33 @@
+/* Course chips (1.1.2027, Yoav: "which assignment belongs to which course"). One row; on a phone it scrolls
+   sideways with soft fading edges rather than wrapping into several rows. */
+.wrap { position: relative; margin: 0 0 var(--space-4); }
+.row {
+  display: flex; gap: var(--space-2); overflow-x: auto; padding: 4px 2px 6px;
+  scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain;
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+.row::-webkit-scrollbar { display: none; }
+
+.chip {
+  position: relative; flex: none; scroll-snap-align: start;
+  display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px 0 14px;
+  border-radius: 999px; border: 1.5px solid var(--hue-200); background: var(--surface); color: var(--text);
+  font: inherit; font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease),
+    transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur) var(--ease);
+}
+.chip:hover { background: var(--hue-50); }
+.chip:active { transform: scale(0.96); }
+.chip:focus-visible { outline: 3px solid var(--focus, var(--primary)); outline-offset: 2px; }
+.chip[aria-checked='true'] { background: var(--hue-100); border-color: var(--hue-500); color: var(--hue-700); font-weight: 600; box-shadow: var(--shadow-soft); }
+.chip[data-empty]:not([aria-checked='true']) { color: var(--text-muted); }
+
+.icon { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--hue-100); color: var(--hue-700); }
+.chip[aria-checked='true'] .icon { background: var(--surface); animation: chip-pop var(--dur-slow) var(--ease-spring) both; }
+.count { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px;
+  background: var(--hue-50); color: var(--hue-700); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chip[aria-checked='true'] .count { background: var(--surface); }
+.chip[data-empty] .count { opacity: .6; }
+
+@keyframes chip-pop { 0% { transform: scale(0.5); } 60% { transform: scale(1.15); } 100% { transform: none; } }
