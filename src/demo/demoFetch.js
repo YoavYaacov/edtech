@@ -86,7 +86,8 @@ const tables = {
   teacher_students: () => db.students.map((s) => ({ status: 'active', created_at: NOW(), student: s })),
   courses: () => db.courses.map((c) => ({ ...c, course_languages: [], topics: [{ count: db.topics.filter((t) => t.course_id === c.id && t.parent_id).length }] })),
   topics: () => db.topics,
-  classes: () => db.classes.map((c) => ({ ...c, course: { id: c.course_id, title: courseTitle(c.course_id) }, members: membersOf(c.id) })),
+  // as in the real data: the maths course has no programming language, the CS course has Java
+  classes: () => db.classes.map((c) => ({ ...c, course: { id: c.course_id, title: courseTitle(c.course_id), programming_language: c.course_id === 'c2' ? 'java' : null }, members: membersOf(c.id) })),
   class_students: () => db.class_students,
   class_join_links: () => joinLinks(),
   course_enrollments: () => db.course_enrollments.map((e) => ({ ...e, student: db.students.find((s) => s.id === e.student_id), course: { ...db.courses.find((c) => c.id === e.course_id) } })),
