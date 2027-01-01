@@ -28,7 +28,7 @@ export default function CourseChips({ label, allLabel, courses, counts, total, v
   // keep the chosen chip in view (a remembered course may sit past the edge of a phone screen)
   useEffect(() => {
     const el = rowRef.current?.querySelector('[aria-checked="true"]');
-    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   }, [value]);
 
   const options = [{ id: ALL, title: allLabel, n: total }, ...courses.map((c, i) => ({ id: c.id, title: c.title, n: counts.get(c.id) ?? 0, hue: CHIP_HUES[i % CHIP_HUES.length] }))];

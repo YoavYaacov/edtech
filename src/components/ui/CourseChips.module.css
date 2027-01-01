@@ -3,7 +3,7 @@
 .wrap { position: relative; margin: 0 0 var(--space-4); }
 .row {
   display: flex; gap: var(--space-2); overflow-x: auto; padding: 4px 14px 6px; margin-inline: -14px;
-  scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scroll-padding-inline: 28px; scrollbar-width: none; overscroll-behavior-x: contain;
   -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
   mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
 }
