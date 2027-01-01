@@ -24,6 +24,7 @@ import { TEMPLATES, compileErrorLines, createSender, diffOne, runSnapshot, snaps
 import { useLiveLesson } from './useLiveLesson';
 import LiveTerminal from './LiveTerminal';
 import { QuestionPick } from './LivePickers';
+import { fetchClassInfo } from '../classes/classesApi';
 import { ArrangeExamples, ExampleTabs, LangChip, Splitter, StatusPill, TermSizeButtons, useFontSize, useTerminalSize } from './workspaceParts';
 import { live as t, liveBoard as tb } from '../../i18n/he';
 import styles from './live.module.css';
@@ -78,6 +79,14 @@ function Workspace({ live }) {
   const [boardSave, setBoardSave] = useState('saved');
   const [sideOpen, setSideOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 760);
   const [pickSide, setPickSide] = useState(false);
+  // a maths course (no programming language) gets boards only: no code examples, and "question" means the panel beside
+  // the board (Yoav, 1.1). Until the course is known the full menu stays.
+  const [codeCourse, setCodeCourse] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetchClassInfo(lesson.class_id).then(({ data }) => { if (alive && data) setCodeCourse(Boolean(data.course?.programming_language)); });
+    return () => { alive = false; };
+  }, [lesson.class_id]);
 
 
   const codeOf = useCallback((it) => (it ? codes.current.get(it.id) ?? it.code ?? '' : ''), []);
@@ -370,7 +379,10 @@ function Workspace({ live }) {
     ...(items.length > 1 ? [{ label: t.arrange, icon: ArrowUpDown, onSelect: () => setArranging(true) }] : []),
     ...(items.length > 1 ? [{ label: t.deleteExample, icon: Trash2, danger: true, onSelect: () => setAskDelete(true) }] : []),
   ];
-  const addMenu = [
+  const addMenu = codeCourse === false ? [
+    { label: tb.addBoard, icon: PenLine, onSelect: () => addExample('board') },
+    { label: side ? tb.sideChange : tb.sideShow, icon: BookOpen, onSelect: () => setPickSide(true) },
+  ] : [
     { label: t.from.template, icon: FileCode2, onSelect: () => addExample('template') },
     { label: t.from.empty, icon: FilePlus2, onSelect: () => addExample('empty') },
     { label: t.from.question, icon: BookMarked, onSelect: () => setPickQuestion(true) },
@@ -413,8 +425,8 @@ function Workspace({ live }) {
         <ExampleTabs items={items} activeId={active.id} onSelect={select} renaming={renaming} onRename={rename} />
         {!ended && (
           <div className={styles.tools}>
-            <ActionMenu label={t.addExample} icon={Plus} items={addMenu} />
-            <ActionMenu label={tb.side} icon={BookOpen} items={sideMenu} />
+            <ActionMenu label={codeCourse === false ? tb.addMath : t.addExample} icon={Plus} items={addMenu} />
+            <ActionMenu label={isBoard ? tb.side : tb.sideShowCode} icon={BookOpen} items={sideMenu} />
             <ActionMenu label={t.languageOf} items={examplesMenu} />
           </div>
         )}

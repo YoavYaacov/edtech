@@ -13,8 +13,8 @@ import styles from './picker.module.css';
 // Choosing the question shown beside the board / the code (Yoav, 31.12): from an assignment of this class (the practice
 // being worked on now, a short list) or from the whole bank of a course. Each question is shown as it reads, and the
 // chosen one is previewed in full (wording, parts, pictures) before it goes beside the board.
-//   onPick(questionId) -> Promise · current: the question shown now · isBoard: the words say "board" or "code"
-export default function QuestionPicker({ open, classId, courseId, current = null, isBoard = true, onPick, onClose }) {
+//   onPick(questionId, preview) -> Promise · current: the question shown now · isBoard: the words say "board" or "code"
+export default function QuestionPicker({ open, classId, courseId, current = null, isBoard = true, pickLabel = null, onPick, onClose }) {
   const ref = useRef(null);
   const [source, setSource] = useState('assignment');
   const [assignments, setAssignments] = useState(null);
@@ -58,7 +58,7 @@ export default function QuestionPicker({ open, classId, courseId, current = null
               ? <FromAssignment assignments={assignments} asg={asg} onOpen={setAsg} pickedId={pickedId} current={current} onPick={setPickedId} />
               : <FromBank course={course} onCourse={(c) => { setCourse(c); setPickedId(null); }} pickedId={pickedId} current={current} onPick={setPickedId} />}
           </div>
-          <Preview id={pickedId} current={current} isBoard={isBoard} onBack={() => setPickedId(null)} onPick={onPick} />
+          <Preview id={pickedId} current={current} isBoard={isBoard} pickLabel={pickLabel} onBack={() => setPickedId(null)} onPick={onPick} />
         </div>
       )}
     </dialog>
@@ -161,7 +161,7 @@ function QuestionList({ rows, pickedId, current, onPick, numbered = false, empty
   );
 }
 
-function Preview({ id, current, isBoard, onBack, onPick }) {
+function Preview({ id, current, isBoard, pickLabel, onBack, onPick }) {
   const [side, setSide] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -190,8 +190,8 @@ function Preview({ id, current, isBoard, onBack, onPick }) {
           )}
           <div className={styles.actions}>
             <button type="button" className={styles.primary} disabled={!side || busy || current === id}
-              onClick={async () => { setBusy(true); try { await onPick(id); } finally { setBusy(false); } }}>
-              <BookOpen size={18} aria-hidden="true" />{current === id ? t.shownNow : isBoard ? t.toSide : t.toSideCode}
+              onClick={async () => { setBusy(true); try { await onPick(id, side); } finally { setBusy(false); } }}>
+              <BookOpen size={18} aria-hidden="true" />{current === id ? (pickLabel ? t.chosenNow : t.shownNow) : pickLabel ?? (isBoard ? t.toSide : t.toSideCode)}
             </button>
           </div>
         </>
