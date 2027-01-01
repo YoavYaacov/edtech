@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { BookOpen, Check, LayoutList } from 'lucide-react';
-import { hueFor } from './HueAvatar';
 import { useTooltip } from './Tooltip';
 import styles from './CourseChips.module.css';
 
 export const ALL = 'all';
+// Course hues by position, so neighbouring chips always differ ("all" keeps the app lavender). No red at all
+// (Yoav tells red from green with difficulty); the check mark shows the choice, never the colour alone.
+export const CHIP_HUES = [205, 45, 185, 290, 24, 150];
 
 // A stored course choice for a screen (this device only). A course that no longer exists falls back to `fallback`.
 export function readCourseChoice(key, courseIds, fallback = ALL) {
@@ -29,7 +31,7 @@ export default function CourseChips({ label, allLabel, courses, counts, total, v
     if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [value]);
 
-  const options = [{ id: ALL, title: allLabel, n: total }, ...courses.map((c) => ({ id: c.id, title: c.title, n: counts.get(c.id) ?? 0 }))];
+  const options = [{ id: ALL, title: allLabel, n: total }, ...courses.map((c, i) => ({ id: c.id, title: c.title, n: counts.get(c.id) ?? 0, hue: CHIP_HUES[i % CHIP_HUES.length] }))];
 
   function onKeyDown(e) {
     const rtl = document.documentElement.dir === 'rtl';
@@ -59,7 +61,7 @@ function Chip({ option, checked, onPick, countLabel, isAll }) {
   return (
     <button type="button" role="radio" aria-checked={checked} tabIndex={checked ? 0 : -1} data-id={option.id}
       className={`hued ${styles.chip}`} data-all={isAll || undefined} data-empty={option.n === 0 || undefined}
-      style={isAll ? undefined : { '--h': hueFor(option.id) }} {...tip.triggerProps}>
+      style={isAll ? undefined : { '--h': option.hue }} {...tip.triggerProps}>
       <span className={styles.icon} aria-hidden="true"><Icon size={15} strokeWidth={checked ? 2.6 : 2} /></span>
       <span className={styles.title}>{option.title}</span>
       <span className={styles.count} aria-hidden="true">{option.n}</span>
