@@ -4,7 +4,7 @@ import { ImageIcon } from 'lucide-react';
 import Markdown from '../../../components/markdown/Markdown';
 import 'katex/dist/katex.min.css';
 import '../../../components/markdown/mathUpright.css';
-import { MARKER_ALPHA, strokePath, triangle } from './boardModel';
+import { MARKER_ALPHA, polyOf, strokePath, triangle } from './boardModel';
 import styles from './board.module.css';
 
 // Draws the board: an infinite plane seen through a camera { x, y, z }. Every object is its own element, in drawing
@@ -57,7 +57,7 @@ const Obj = memo(function Obj({ id, v, reveal, imageUrl, onMeasure }) {
   switch (v.k) {
     case 's': return <Stroke v={v} reveal={reveal} />;
     case 'l': return <Line v={v} />;
-    case 'r': case 'e': case 't': return <Shape v={v} />;
+    case 'r': case 'e': case 't': case 'g': return <Shape v={v} />;
     case 'x': return <Axes v={v} />;
     case 'm': return <Text id={id} v={v} onMeasure={onMeasure} />;
     case 'f': return <Formula id={id} v={v} onMeasure={onMeasure} />;
@@ -96,13 +96,15 @@ function Line({ v }) {
 }
 
 function Shape({ v }) {
-  const [x, y, w, h] = v.b;
-  const common = { stroke: v.c, strokeWidth: v.w ?? 4, fill: v.f ?? 'none', strokeLinejoin: v.k === 'r' ? 'miter' : 'round' }; // a rectangle has sharp corners (Yoav, 1.1)
+  const [x, y, w, h] = v.b ?? [0, 0, 0, 0];
+  // a rectangle and a polygon (parallelogram, trapezoid, dragged corners) have sharp corners (Yoav, 1.1)
+  const common = { stroke: v.c, strokeWidth: v.w ?? 4, fill: v.f ?? 'none', strokeLinejoin: v.k === 'r' || v.k === 'g' ? 'miter' : 'round', strokeMiterlimit: 6 };
   return (
     <svg className={styles.svg} width="1" height="1" aria-hidden="true">
       {v.k === 'r' && <rect x={x} y={y} width={w} height={h} {...common} />}
       {v.k === 'e' && <ellipse cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} {...common} />}
       {v.k === 't' && <polygon points={triangle(v.b).map((p) => p.join(',')).join(' ')} {...common} />}
+      {v.k === 'g' && <polygon points={(polyOf(v) ?? []).map((p) => p.join(',')).join(' ')} {...common} />}
     </svg>
   );
 }

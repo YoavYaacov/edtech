@@ -4,6 +4,7 @@
 //   s  stroke     { k:'s', c, w, p:[x,y,x,y…], h?:1 (marker) }
 //   l  line       { k:'l', c, w, a:[x1,y1,x2,y2], ar?:1 (arrow at the end) }
 //   r  rectangle  { k:'r', c, w, b:[x,y,w,h], f?: fill }      e ellipse, t triangle, x axes: the same fields
+//   g  polygon    { k:'g', c, w, q:[x,y,x,y…], f?: fill }      (parallelogram, trapezoid, or a shape whose corners were dragged)
 //   m  text       { k:'m', c, s: font size, b:[x,y,w,h?], md }   (Markdown with $…$ formulas, like everywhere in the app)
 //   f  formula    { k:'f', c, s, x, y, tex }                     (one formula from the formula editor)
 //   i  image      { k:'i', b:[x,y,w,h], src: storage path }
@@ -131,6 +132,13 @@ export function bboxOf(v, measured) {
       const [x, y, w, h] = v.b ?? [0, 0, 0, 0];
       return { x, y, w, h };
     }
+    case 'g': {
+      const q = v.q ?? [];
+      if (q.length < 4) return null;
+      let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+      for (let i = 0; i + 1 < q.length; i += 2) { x0 = Math.min(x0, q[i]); x1 = Math.max(x1, q[i]); y0 = Math.min(y0, q[i + 1]); y1 = Math.max(y1, q[i + 1]); }
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
     case 'm': {
       const [x, y, w] = v.b ?? [0, 0, 300];
       if (measured?.w != null) return { x: x + (measured.dx ?? 0), y, w: measured.w, h: measured.h };
@@ -168,6 +176,11 @@ export function hits(v, x, y, tol, measured) {
     return false;
   }
   if (v.k === 'l') { const [x1, y1, x2, y2] = v.a; return distSeg(x, y, x1, y1, x2, y2) <= reach; }
+  if (v.k === 'g') {
+    const pts = polyOf(v);
+    if (pts.some((a, i) => distSeg(x, y, ...a, ...pts[(i + 1) % pts.length]) <= reach)) return true;
+    return Boolean(v.f) && inside(pts, x, y); // a filled shape is hit anywhere inside, an empty one on its edge only
+  }
   if ((v.k === 'r' || v.k === 'e' || v.k === 't') && !v.f) {
     // an empty outline is hit on its edge only (so what is drawn inside it can still be picked)
     const [bx, by, bw, bh] = v.b;
@@ -182,6 +195,47 @@ export function hits(v, x, y, tol, measured) {
 }
 
 export const triangle = ([x, y, w, h]) => [[x + w / 2, y], [x + w, y + h], [x, y + h]];
+
+// A parallelogram and a trapezoid drawn in a box, as the corners of a polygon (Yoav, 1.1)
+export const parallelogram = ([x, y, w, h]) => [[x + w * 0.25, y], [x + w, y], [x + w * 0.75, y + h], [x, y + h]];
+export const trapezoid = ([x, y, w, h]) => [[x + w * 0.25, y], [x + w * 0.75, y], [x + w, y + h], [x, y + h]];
+const flat = (pts) => pts.flatMap(([px, py]) => [Math.round(px * 10) / 10, Math.round(py * 10) / 10]);
+export const polygonFrom = (v, pts) => ({ k: 'g', c: v.c, w: v.w, q: flat(pts), ...(v.f ? { f: v.f } : {}) });
+
+// The corners of a shape whose corners can be dragged one by one: rectangle, triangle, polygon. Otherwise null.
+export function polyOf(v) {
+  if (!v) return null;
+  if (v.k === 'g') { const q = v.q ?? []; const out = []; for (let i = 0; i + 1 < q.length; i += 2) out.push([q[i], q[i + 1]]); return out.length >= 3 ? out : null; }
+  if (v.k === 't' && v.b) return triangle(v.b);
+  if (v.k === 'r' && v.b) { const [x, y, w, h] = v.b; return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; }
+  return null;
+}
+
+// Corner i moved to (x, y): the shape becomes (or stays) a polygon. A corner close to level with or straight above
+// a neighbour snaps to it (within `snap` world units), so a right angle is easy to make, as in a right triangle.
+export function moveVertex(v, i, x, y, snap = 0) {
+  const pts = polyOf(v);
+  if (!pts || !pts[i]) return v;
+  let nx = x; let ny = y;
+  if (snap > 0) {
+    for (const n of [pts[(i + pts.length - 1) % pts.length], pts[(i + 1) % pts.length]]) {
+      if (Math.abs(nx - n[0]) <= snap) nx = n[0];
+      if (Math.abs(ny - n[1]) <= snap) ny = n[1];
+    }
+  }
+  const next = pts.map((p, j) => (j === i ? [nx, ny] : p));
+  return polygonFrom(v, next);
+}
+
+// is (x, y) inside the polygon (even-odd rule)
+function inside(pts, x, y) {
+  let hit = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i, i += 1) {
+    const [xi, yi] = pts[i]; const [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
 
 // the topmost object under the point
 export function pick(list, x, y, tol, measure = () => null) {
@@ -201,6 +255,7 @@ export function translate(v, dx, dy) {
     case 's': return { ...v, p: (v.p ?? []).map((n, i) => r(n + (i % 2 ? dy : dx))) };
     case 'l': return { ...v, a: v.a.map((n, i) => r(n + (i % 2 ? dy : dx))) };
     case 'f': return { ...v, x: r((v.x ?? 0) + dx), y: r((v.y ?? 0) + dy) };
+    case 'g': return { ...v, q: (v.q ?? []).map((n, i) => r(n + (i % 2 ? dy : dx))) };
     default: return v.b ? { ...v, b: v.b.map((n, i) => (i < 2 ? r(n + (i ? dy : dx)) : n)) } : v;
   }
 }
@@ -214,6 +269,7 @@ export function rescale(v, from, to) {
   switch (v.k) {
     case 's': return { ...v, p: (v.p ?? []).map((n, i) => (i % 2 ? Y(n) : X(n))) };
     case 'l': return { ...v, a: [X(v.a[0]), Y(v.a[1]), X(v.a[2]), Y(v.a[3])] };
+    case 'g': return { ...v, q: (v.q ?? []).map((n, i) => (i % 2 ? Y(n) : X(n))) };
     case 'f': return { ...v, x: X(v.x), y: Y(v.y), s: Math.max(0.5, Math.round((v.s ?? 30) * k * 100) / 100) };
     case 'm': return { ...v, b: [X(v.b[0]), Y(v.b[1]), Math.max(4, Math.round(v.b[2] * sx * 10) / 10), v.b[3] ? Math.round(v.b[3] * sy) : v.b[3]], s: Math.max(0.5, Math.round((v.s ?? 26) * k * 100) / 100) };
     default: return v.b ? { ...v, b: [X(v.b[0]), Y(v.b[1]), Math.max(4, Math.round(v.b[2] * sx)), Math.max(4, Math.round(v.b[3] * sy))] } : v;
