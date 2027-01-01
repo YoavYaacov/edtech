@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EditorView } from '@codemirror/view';
-import { ArrowRight, BookOpen, Copy, Crosshair, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowRight, Copy, Crosshair, Eye, EyeOff, ZoomIn, ZoomOut } from 'lucide-react';
 import IconButton from '../../components/ui/IconButton';
 import CodeEditor from '../../components/code/CodeEditor';
 import { ErrorState, LoadingState } from '../../components/ui/States';
@@ -40,6 +40,10 @@ function Viewer({ live }) {
   const viewId = following ? teacherId : picked ?? teacherId;
   const side = lesson.side ?? null;
   const [sideOpen, setSideOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 760);
+  // a question the teacher puts beside the board or the code opens by itself (also on a phone); the eye closes it
+  const sideQ = side?.q ?? null;
+  const lastSideQ = useRef(sideQ);
+  useEffect(() => { if (sideQ && sideQ !== lastSideQ.current) setSideOpen(true); lastSideQ.current = sideQ; }, [sideQ]);
   const item = items.find((x) => x.id === viewId) ?? items[0];
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
   const [fontSize, changeFont] = useFontSize('student', narrow ? 13 : 15);
@@ -122,7 +126,7 @@ function Viewer({ live }) {
         <StatusPill status={status} conn={live.conn} />
         <span className={styles.spacer} />
         <div className={styles.barGroup}>
-          {side && <IconButton icon={BookOpen} label={sideOpen ? tb.sideClose : tb.sideOpen} aria-pressed={sideOpen} onClick={() => setSideOpen((o) => !o)} />}
+          {side && <IconButton icon={sideOpen ? Eye : EyeOff} label={sideOpen ? tb.sideHide : tb.sideReveal} aria-pressed={sideOpen} onClick={() => setSideOpen((o) => !o)} />}
           {!isBoard && <IconButton icon={ZoomOut} label={t.fontDown} onClick={() => changeFont(-1)} />}
           {!isBoard && <IconButton icon={ZoomIn} label={t.fontUp} onClick={() => changeFont(1)} />}
           {!isBoard && <IconButton icon={Copy} label={t.copy} onClick={copy} />}
@@ -135,7 +139,7 @@ function Viewer({ live }) {
         </div>
       )}
       <div className={sideStyles.split}>
-      {side && sideOpen && <QuestionSide side={side} onClose={() => setSideOpen(false)} />}
+      {side && sideOpen && <QuestionSide side={side} />}
       <div className={sideStyles.main}>
       {isBoard ? (
         <StudentBoard item={item} board={live.state.boards?.[item.id]} loadBoard={live.loadBoard} classId={lesson.class_id} ended={status === 'ended'} />

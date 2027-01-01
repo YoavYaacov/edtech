@@ -108,7 +108,7 @@ export async function fetchQuestionPreview(questionId) {
   const img = (im) => ({ path: im.path, w: im.width, h: im.height, alt: im.alt_text, position: im.position ?? 0 });
   const byPos = (a, b) => (a.position ?? 0) - (b.position ?? 0);
   const [{ data: q, error }, { data: parts }, { data: imgs }, { data: partImgs }] = await Promise.all([
-    supabase.from('questions').select('id, title, body_md').eq('id', questionId).maybeSingle(),
+    supabase.from('questions').select('id, title, body_md, question_type').eq('id', questionId).maybeSingle(),
     supabase.from('question_parts').select('id, label, body_md, position').eq('question_id', questionId),
     supabase.from('question_images').select('path, width, height, alt_text, position').eq('question_id', questionId),
     supabase.from('question_part_images').select('part_id, path, width, height, alt_text, position').eq('question_id', questionId),
@@ -118,7 +118,7 @@ export async function fetchQuestionPreview(questionId) {
   const ps = [...(parts ?? [])].sort(byPos).map((p) => ({
     label: p.label ?? '', body: p.body_md ?? '', images: (partImgs ?? []).filter((x) => x.part_id === p.id).map(img).sort(byPos),
   }));
-  return { data: { q: q.id, title: q.title ?? '', body: q.body_md ?? '', images, parts: ps, paths: [...images, ...ps.flatMap((p) => p.images)].map((x) => x.path) }, error: null };
+  return { data: { q: q.id, title: q.title ?? '', body: q.body_md ?? '', type: q.question_type ?? null, images, parts: ps, paths: [...images, ...ps.flatMap((p) => p.images)].map((x) => x.path) }, error: null };
 }
 
 // The assignments of a class (newest first), to pick a question from the practice the teacher is working on now
@@ -152,10 +152,6 @@ export async function fetchAssignmentQuestionList(assignmentId) {
 
 // Starter code from the question bank: ONLY starter_code (never a solution, explanation or hint), from the variant in
 // the lesson's language when there is one. Teachers read their own questions (RLS: owner).
-export async function fetchCodeQuestions(courseId) {
-  return supabase.from('questions').select('id, title, programming_language, is_language_neutral, updated_at')
-    .eq('course_id', courseId).eq('question_type', 'code').neq('status', 'archived').order('updated_at', { ascending: false }).limit(300);
-}
 export async function fetchQuestionStarter(questionId, language) {
   const [{ data: q, error }, { data: vars }] = await Promise.all([
     supabase.from('questions').select('title, programming_language, starter_code').eq('id', questionId).maybeSingle(),
