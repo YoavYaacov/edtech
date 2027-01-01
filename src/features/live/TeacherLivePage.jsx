@@ -426,7 +426,7 @@ function Workspace({ live }) {
         {!ended && (
           <div className={styles.tools}>
             <ActionMenu label={codeCourse === false ? tb.addMath : t.addExample} icon={Plus} items={addMenu} />
-            <ActionMenu label={tb.side} icon={BookOpen} items={sideMenu} />
+            <ActionMenu label={isBoard ? tb.side : tb.sideShowCode} icon={BookOpen} items={sideMenu} />
             <ActionMenu label={t.languageOf} items={examplesMenu} />
           </div>
         )}
