@@ -8,6 +8,7 @@ import './mathUpright.css';
 import SmartLink from '../media/SmartLink';
 import CodeLines from '../code/CodeLines';
 import { InlineVideoContext, InlineVideoSlot, useInlineVideo } from '../media/InlineVideo';
+import { nodeDir } from '../../lib/textDir';
 import styles from './Markdown.module.css';
 
 // Safe Markdown + math (decision 51: LaTeX inside Markdown, rendered by KaTeX).
@@ -31,9 +32,10 @@ function codeText(children) {
 }
 
 const components = {
-  // each block takes its own direction from its first strong character: Hebrew stays RTL, English/code stays LTR
-  p: ({ children }) => <p dir="auto">{children}</p>,
-  li: ({ children }) => <li dir="auto">{children}</li>,
+  // every block with Hebrew (or with only formulas / code / numbers) is RTL, even when it starts with a Latin letter;
+  // only plain English with no Hebrew keeps the browser's choice (lib/textDir.js)
+  p: ({ node, children }) => <p dir={nodeDir(node)}>{children}</p>,
+  li: ({ node, children }) => <li dir={nodeDir(node)}>{children}</li>,
   // code blocks get the editor's block colours (one pastel colour per "{ }" level, CodeLines.jsx)
   pre: ({ children }) => <pre className={styles.pre} dir="ltr">{codeText(children) != null ? <CodeLines text={codeText(children)} /> : children}</pre>,
   code: ({ children, className }) => <code className={className} dir="ltr">{children}</code>,

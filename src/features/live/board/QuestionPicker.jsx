@@ -9,6 +9,7 @@ import { fetchAssignmentQuestionList, fetchClassAssignments, fetchCourseQuestion
 import { QuestionBody } from './QuestionSide';
 import { liveBoard as t } from '../../../i18n/he';
 import styles from './picker.module.css';
+import { textDir } from '../../../lib/textDir';
 
 // Choosing the question shown beside the board / the code (Yoav, 31.12): from an assignment of this class (the practice
 // being worked on now, a short list) or from the whole bank of a course. Each question is shown as it reads, and the
@@ -184,7 +185,7 @@ function Preview({ id, current, isBoard, pickLabel, onBack, onPick }) {
           <button type="button" className={styles.back} onClick={onBack}><ArrowRight size={16} aria-hidden="true" />{t.pickBack}</button>
           {!side ? <LoadingState /> : (
             <div className={styles.preview} key={id}>
-              <h3 className={styles.previewTitle} dir="auto">{side.title || t.untitledQ}</h3>
+              <h3 className={styles.previewTitle} dir={textDir(side.title || t.untitledQ)}>{side.title || t.untitledQ}</h3>
               <QuestionBody side={side} />
             </div>
           )}
