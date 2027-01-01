@@ -785,7 +785,7 @@ export default function TeacherBoard({ item, lessonId, classId, ended, limiter, 
           </div>
         )}
         {selBox && tool === 'select' && !ended && !gesture.current && !ed && (
-          <div className={styles.selBar} style={{ left: (selBox.x + selBox.w / 2 - cam.x) * z, top: Math.max(56, (selBox.y - cam.y) * z - 10) }}
+          <div className={styles.selBar} style={{ left: (selBox.x + selBox.w / 2 - cam.x) * z, top: Math.max(56, (selBox.y - cam.y) * z - handlePad - 8) }}
             onPointerDown={(e) => e.stopPropagation()}>
             {textual && <IconButton icon={Pencil} label={t.edit} onClick={() => openEditor(selected[0].v.k === 'm' ? 'text' : 'formula', { x: 0, y: 0 }, selected[0])} />}
             <IconButton icon={CopyPlus} label={t.dup} onClick={duplicateSel} />
