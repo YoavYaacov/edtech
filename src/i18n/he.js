@@ -168,6 +168,7 @@ export const common = {
   back: 'חזרה',
   showPassword: 'הצגת הסיסמה',
   hidePassword: 'הסתרת הסיסמה',
+  undo: 'ביטול',
 };
 
 export const assignmentLanguage = {
@@ -861,6 +862,10 @@ export const assignments = {
   noDue: 'ללא תאריך הגשה',
   factQuestions: (n) => (n === 1 ? 'שאלה אחת' : `${n} שאלות`),
   factStudents: (n) => (n === 1 ? 'תלמיד אחד' : `${n} תלמידים`),
+  factAssignments: (n) => (n === 0 ? 'אין מטלות' : n === 1 ? 'מטלה אחת' : `${n} מטלות`),
+  courseChoice: 'קורס',
+  allCourses: 'כל הקורסים',
+  emptyCourseTitle: 'אין עדיין מטלות בקורס הזה',
   notFound: 'המטלה לא נמצאה, או שאין לך גישה אליה.',
   // details
   details: 'פרטי המטלה',
@@ -879,6 +884,9 @@ export const assignments = {
   pickerEmpty: 'אין עוד שאלות זמינות בקורס הזה.',
   add: 'הוספה',
   remove: 'הסרה מהמטלה',
+  removedOne: 'השאלה הוסרה מהמטלה',
+  removedMany: (n) => `${n} שאלות הוסרו מהמטלה`,
+  restoreFailed: 'לא הצלחנו להחזיר את השאלה. אפשר להוסיף אותה שוב מהמאגר.',
   noQuestions: 'עדיין אין שאלות במטלה.',
   hints: 'רמזים',
   solution: 'פתרון',
