@@ -41,6 +41,7 @@ export const display = {
   open: 'תצוגה והנגשה',
   title: 'תצוגה והנגשה',
   note: 'ההגדרות נשמרות במכשיר הזה בלבד.',
+  version: 'גרסה',
   theme: 'מצב תצוגה',
   themes: { device: 'לפי המכשיר', light: 'בהיר', dark: 'כהה' },
   font: 'גודל גופן',

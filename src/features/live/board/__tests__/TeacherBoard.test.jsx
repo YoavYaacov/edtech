@@ -151,6 +151,20 @@ describe('TeacherBoard', () => {
     expect(pushed.flat()).toEqual([{ o: 'del', id: stroke.id }]);
   });
 
+  it('text box: Shift+Enter is a new line and Enter finishes, like Miro (Yoav, 1.1)', async () => {
+    const { board, flush } = await mount('b8');
+    fireEvent.click(screen.getByRole('button', { name: 'טקסט (T)' }));
+    ptr(board, 'pointerDown', 300, 100);
+    ptr(board, 'pointerUp', 300, 100);
+    const box = await screen.findByRole('textbox', { name: 'טקסט (T)' });
+    fireEvent.change(box, { target: { value: 'שורה' } });
+    expect(fireEvent.keyDown(box, { key: 'Enter', shiftKey: true })).toBe(true);   // not prevented: the textarea adds the line
+    expect(screen.getByRole('textbox', { name: 'טקסט (T)' })).toBeTruthy();
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await flush();
+    expect(screen.queryByRole('textbox', { name: 'טקסט (T)' })).toBeNull();
+  });
+
   it('text is typed straight on the board, in a box at the click, and stays when the box is left', async () => {
     const { board, flush } = await mount('b8');
     fireEvent.click(screen.getByRole('button', { name: 'טקסט (T)' }));

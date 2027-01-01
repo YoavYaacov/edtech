@@ -108,11 +108,13 @@
   /* a textarea does not take the page's letter spacing by itself; without it the words grew wider once the box closed */
   letter-spacing: inherit; word-spacing: inherit; font-weight: inherit;
 }
+.textScaled { position: relative; }
+.textScaled > .textInput { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .textInput::placeholder { color: #b5bccb; }
 .formulaEdit { position: relative; }
 .mfInline {
   display: inline-block; width: auto; min-width: 1.6em; padding: 0 !important; margin: 0; border: 0 !important; box-shadow: none !important;
-  background: transparent !important; line-height: 1.2; --placeholder-color: #8d99ae; --selection-background-color: #e9e4fb;
+  background: transparent !important; line-height: 1.2; --placeholder-color: #8d99ae; --selection-background-color: #b9d7f5; /* a clear pale blue: the old lavender was too faint to see a drag selection */
   --contains-highlight-background-color: transparent; --smart-fence-color: currentColor;
 }
 .mfWait { color: #8d99ae; }
